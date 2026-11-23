@@ -49,6 +49,7 @@ const ChromeSetterContext = createContext<ChromeSetter | null>(null);
 const PrefsContext = createContext<PrefsValue | null>(null);
 const TalkingContext = createContext<TalkingSetter | null>(null);
 const HintContext = createContext<HintSetter | null>(null);
+const RouteContext = createContext<string | null>(null);
 
 const FALLBACK_PREFS: PrefsValue = {
   skin: 'kanto',
@@ -58,6 +59,15 @@ const FALLBACK_PREFS: PrefsValue = {
   lettersOn: true,
   setLettersOn: () => undefined,
 };
+
+/**
+ * A rota comprometida pelo App (o caminho da tela que está de fato na tela), ou null fora do console.
+ * Muda junto com a troca de tela, não antes (a URL muda antes da transição do App terminar): é o gatilho certo
+ * para efeitos de rota dentro do console, como restaurar a rolagem do índice da Pokédex (etapa 2).
+ */
+export function useConsoleRoute(): string | null {
+  return useContext(RouteContext);
+}
 
 /** Enquanto montado, a casca acende o botão físico `key`. Fora do console, não faz nada. */
 export function useConsoleHint(key: ConsoleHintKey | null): void {
@@ -158,19 +168,23 @@ export function ConsoleProviders({
   prefs,
   setTalking,
   setHint,
+  path,
   children,
 }: {
   setChrome: ChromeSetter;
   prefs: PrefsValue;
   setTalking: TalkingSetter;
   setHint: HintSetter;
+  path: string;
   children: ReactNode;
 }) {
   return (
     <ChromeSetterContext.Provider value={setChrome}>
       <PrefsContext.Provider value={prefs}>
         <TalkingContext.Provider value={setTalking}>
-          <HintContext.Provider value={setHint}>{children}</HintContext.Provider>
+          <HintContext.Provider value={setHint}>
+            <RouteContext.Provider value={path}>{children}</RouteContext.Provider>
+          </HintContext.Provider>
         </TalkingContext.Provider>
       </PrefsContext.Provider>
     </ChromeSetterContext.Provider>

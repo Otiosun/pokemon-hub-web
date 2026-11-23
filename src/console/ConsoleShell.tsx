@@ -166,9 +166,9 @@ const SHORTCUTS: readonly Shortcut[] = [
   },
 ];
 
-function sectionInfo(section: HubSection | null): SectionInfo {
+function sectionInfo(section: HubSection | null, path: string): SectionInfo {
   if (section) return SECTION_INFO[section];
-  return window.location.pathname.startsWith('/sistemas') ? SYSTEMS_INFO : HUB_INFO;
+  return path.startsWith('/sistemas') ? SYSTEMS_INFO : HUB_INFO;
 }
 
 function pathOnly(href: string): string {
@@ -259,11 +259,18 @@ const MENU_CHROME: Record<MenuView, { title: string; hints: ReactNode; lcd: stri
 /** A consulta `(hover: hover)`, criada uma vez por efeito (null sem matchMedia). */
 const hoverQuery = () => (typeof window.matchMedia === 'function' ? window.matchMedia('(hover: hover)') : null);
 
+/**
+ * A casca do console. `path` é a rota comprometida pelo App (o estado `path` dele, Ruling 11b), não o
+ * `window.location`: cortina, trava, rolagem ao topo, cursor, `aria-current` das teclas e o título da aba
+ * trocam quando a rota realmente troca (o App muda a URL antes e a tela depois, numa transição).
+ */
 export function ConsoleShell({
   section,
+  path,
   children,
 }: {
   section: HubSection | null;
+  path: string;
   children: ReactNode;
 }) {
   const menu = useHubMenu();
@@ -289,8 +296,7 @@ export function ConsoleShell({
   const depth = useSyncExternalStore(subscribeHubDepth, hubDepth, hubDepth);
   const sayTimerRef = useRef(0);
   const silentClickRef = useRef(false);
-  const path = window.location.pathname;
-  const info = sectionInfo(section);
+  const info = sectionInfo(section, path);
   const titleBoot = useTitleBoot(() => {
     setLidOpening(false);
     screenRef.current?.focus({ preventScroll: true });
@@ -716,7 +722,7 @@ export function ConsoleShell({
   const keyLeave = () => setKeyInfo(null);
 
   return (
-    <ConsoleProviders setChrome={setChrome} prefs={prefs} setTalking={setTalking} setHint={setHint}>
+    <ConsoleProviders setChrome={setChrome} prefs={prefs} setTalking={setTalking} setHint={setHint} path={path}>
       <div className="cs-stage">
         <div
           className={talking ? 'cs-dex is-talking' : 'cs-dex'}

@@ -562,10 +562,12 @@ type HubHistoryState = {
 type FallbackModule = LoadingModule;
 
 function HubFrame({
+  path,
   active,
   destinations,
   children,
 }: {
+  path: string;
   active: HubSection | null;
   destinations: HubDestinations;
   children: ReactNode;
@@ -580,7 +582,9 @@ function HubFrame({
   }
   return (
     <HubNavigation active={active} destinations={destinations}>
-      <ConsoleShell section={active}>{children}</ConsoleShell>
+      <ConsoleShell section={active} path={path}>
+        {children}
+      </ConsoleShell>
     </HubNavigation>
   );
 }
@@ -590,9 +594,9 @@ function RouteFallback({ label, module }: { label: string; module: FallbackModul
   return <RouteLoading label={label} module={module} />;
 }
 
-function ProductNotFound({ destinations }: { destinations: HubDestinations }) {
+function ProductNotFound({ path, destinations }: { path: string; destinations: HubDestinations }) {
   return (
-    <HubFrame active={null} destinations={destinations}>
+    <HubFrame path={path} active={null} destinations={destinations}>
       <NotFoundScreen />
     </HubFrame>
   );
@@ -876,7 +880,7 @@ export function App() {
     currentPremiumManualUiMode() !== null
   ) {
     return (
-      <HubFrame active={null} destinations={hubDestinations}>
+      <HubFrame path={path} active={null} destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="journey" label="ABRINDO CENTRAL PREMIUM" />}>
           <AdminPremiumStagingPage />
         </Suspense>
@@ -886,7 +890,7 @@ export function App() {
 
   if (path === '/admin/guia' || path === '/admin/guia/') {
     return (
-      <HubFrame active={null} destinations={hubDestinations}>
+      <HubFrame path={path} active={null} destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="journey" label="ABRINDO MANUAL DO ADM" />}>
           <AdminGuidePage />
         </Suspense>
@@ -896,7 +900,7 @@ export function App() {
 
   if (path === '/admin/audit' || path === '/admin/audit/') {
     return (
-      <HubFrame active={null} destinations={hubDestinations}>
+      <HubFrame path={path} active={null} destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="journey" label="ABRINDO AUDITORIA" />}>
           <AdminAuditPage />
         </Suspense>
@@ -906,7 +910,7 @@ export function App() {
 
   if (path === '/admin/content' || path === '/admin/content/') {
     return (
-      <HubFrame active={null} destinations={hubDestinations}>
+      <HubFrame path={path} active={null} destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="journey" label="ABRINDO CONTEÚDO" />}>
           <AdminContentPage />
         </Suspense>
@@ -916,7 +920,7 @@ export function App() {
 
   if (path === '/admin/team' || path === '/admin/team/') {
     return (
-      <HubFrame active={null} destinations={hubDestinations}>
+      <HubFrame path={path} active={null} destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="journey" label="ABRINDO EQUIPE ADMINISTRATIVA" />}>
           <AdminTeamPage />
         </Suspense>
@@ -926,7 +930,7 @@ export function App() {
 
   if (path === '/admin/rewards' || path === '/admin/rewards/') {
     return (
-      <HubFrame active={null} destinations={hubDestinations}>
+      <HubFrame path={path} active={null} destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="journey" label="ABRINDO RECOMPENSAS EM MASSA" />}>
           <AdminBatchRewardsPage />
         </Suspense>
@@ -936,7 +940,7 @@ export function App() {
 
   if (path === '/admin/players' || path === '/admin/players/') {
     return (
-      <HubFrame active={null} destinations={hubDestinations}>
+      <HubFrame path={path} active={null} destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="journey" label="ABRINDO PLAYER 360" />}>
           <AdminPlayersPage />
         </Suspense>
@@ -951,7 +955,7 @@ export function App() {
   ) {
     const playerId = getAdminPlayerId(path);
     return (
-      <HubFrame active={null} destinations={hubDestinations}>
+      <HubFrame path={path} active={null} destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="journey" label="ABRINDO FICHA OPERACIONAL" />}>
           <AdminPlayerDetailPage key={playerId} playerId={playerId} />
         </Suspense>
@@ -961,7 +965,7 @@ export function App() {
 
   if (path === '/admin' || path === '/admin/') {
     return (
-      <HubFrame active={null} destinations={hubDestinations}>
+      <HubFrame path={path} active={null} destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="journey" label="VALIDANDO CENTRAL ADM" />}>
           <AdminPage />
         </Suspense>
@@ -971,7 +975,7 @@ export function App() {
 
   if (path === '/sistemas/profissoes' || path === '/sistemas/profissoes/') {
     return (
-      <HubFrame active={null} destinations={hubDestinations}>
+      <HubFrame path={path} active={null} destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="journey" label="ABRINDO PROFISSÕES" />}>
           <ProfessionsPage />
         </Suspense>
@@ -981,7 +985,7 @@ export function App() {
 
   if (path === '/sistemas/progressao' || path === '/sistemas/progressao/') {
     return (
-      <HubFrame active={null} destinations={hubDestinations}>
+      <HubFrame path={path} active={null} destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="journey" label="ABRINDO PROGRESSÃO" />}>
           <ProgressionPage />
         </Suspense>
@@ -991,7 +995,7 @@ export function App() {
 
   if (path === '/sistemas/treinamentos' || path === '/sistemas/treinamentos/') {
     return (
-      <HubFrame active={null} destinations={hubDestinations}>
+      <HubFrame path={path} active={null} destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="journey" label="ABRINDO TREINAMENTOS" />}>
           <TrainingPage />
         </Suspense>
@@ -1001,7 +1005,7 @@ export function App() {
 
   if (path === '/sistemas' || path === '/sistemas/') {
     return (
-      <HubFrame active={null} destinations={hubDestinations}>
+      <HubFrame path={path} active={null} destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="journey" label="ABRINDO SISTEMAS" />}>
           <SystemsPage />
         </Suspense>
@@ -1011,7 +1015,7 @@ export function App() {
 
   if (path === '/champion-store' || path === '/champion-store/') {
     return (
-      <HubFrame active="store" destinations={hubDestinations}>
+      <HubFrame path={path} active="store" destinations={hubDestinations}>
         <ChampionStorePage />
       </HubFrame>
     );
@@ -1019,7 +1023,7 @@ export function App() {
 
   if (path === '/jornada/beneficios' || path === '/jornada/beneficios/') {
     return (
-      <HubFrame active="journey" destinations={hubDestinations}>
+      <HubFrame path={path} active="journey" destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="journey" label="CONSULTANDO BENEFÍCIOS" />}>
           <BenefitsPage />
         </Suspense>
@@ -1029,7 +1033,7 @@ export function App() {
 
   if (path === '/jornada/inventario' || path === '/jornada/inventario/') {
     return (
-      <HubFrame active="journey" destinations={hubDestinations}>
+      <HubFrame path={path} active="journey" destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="journey" label="ABRINDO INVENTÁRIO" />}>
           <InventoryPage />
         </Suspense>
@@ -1039,7 +1043,7 @@ export function App() {
 
   if (path === '/jornada' || path === '/jornada/') {
     return (
-      <HubFrame active="journey" destinations={hubDestinations}>
+      <HubFrame path={path} active="journey" destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="journey" label="RETOMANDO JORNADA" />}>
           <JourneyPage playerPortalSession={playerPortalSession} />
         </Suspense>
@@ -1048,7 +1052,7 @@ export function App() {
   }
   if (path === '/pokemon' || path === '/pokemon/') {
     return (
-      <HubFrame active="box" destinations={hubDestinations}>
+      <HubFrame path={path} active="box" destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="box" label="ABRINDO BOX" />}>
           <OwnedPokemonCollectionPage />
         </Suspense>
@@ -1057,7 +1061,7 @@ export function App() {
   }
   if (path === '/team' || path === '/team/') {
     return (
-      <HubFrame active="box" destinations={hubDestinations}>
+      <HubFrame path={path} active="box" destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="box" label="ABRINDO TIME" />}>
           <TeamPage playerPortalSession={playerPortalSession} />
         </Suspense>
@@ -1068,7 +1072,7 @@ export function App() {
     const historyState = (window.history.state ?? {}) as HubHistoryState;
     const instanceId = getPokemonRouteSlug(path);
     return (
-      <HubFrame active="box" destinations={hubDestinations}>
+      <HubFrame path={path} active="box" destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="box" label="ABRINDO POKÉMON" />}>
           <OwnedPokemonDetailPage
             key={instanceId}
@@ -1081,7 +1085,7 @@ export function App() {
   }
   if (path.startsWith('/pokedex/') && resolveProductRoute(path).kind === 'route') {
     return (
-      <HubFrame active="pokedex" destinations={hubDestinations}>
+      <HubFrame path={path} active="pokedex" destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="pokedex" label="ABRINDO REGISTRO" />}>
           <PokedexSpeciesPage dex={getPokedexDex(path)} />
         </Suspense>
@@ -1090,7 +1094,7 @@ export function App() {
   }
   if (path === '/pokedex' || path === '/pokedex/') {
     return (
-      <HubFrame active="pokedex" destinations={hubDestinations}>
+      <HubFrame path={path} active="pokedex" destinations={hubDestinations}>
         <Suspense fallback={<RouteFallback module="pokedex" label="PREPARANDO ÍNDICE" />}>
           <PokedexIndexPage />
         </Suspense>
@@ -1098,5 +1102,5 @@ export function App() {
     );
   }
 
-  return <ProductNotFound destinations={hubDestinations} />;
+  return <ProductNotFound path={path} destinations={hubDestinations} />;
 }

@@ -43,4 +43,10 @@ describe('casca do console', () => {
   it('a skin trocada é anunciada na região viva', () => {
     expect(shellSource).toMatch(/say\(`Skin: /);
   });
+
+  it('segue a rota comprometida pelo App (Ruling 11b), não o window.location', () => {
+    expect(appSource).toMatch(/<ConsoleShell section=\{active\} path=\{path\}>/);
+    expect(shellSource).not.toMatch(/window\.location\.pathname/);
+    expect(shellSource).toContain('path={path}');
+  });
 });
