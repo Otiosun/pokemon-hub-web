@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { modalBlocksConsole } from '../keyGuard';
-import { menuBack, planMenuOpen } from './menuView';
+import {
+  MENU_CLOSE_GRACE_MS,
+  menuBack,
+  planMenuClose,
+  planMenuOpen,
+  shouldCloseOnPop,
+  swallowBackAfterMenuClose,
+} from './menuView';
 
 describe('sub-telas do MENU', () => {
   it('B em Opções ou Ajuda volta ao MENU sem fechar', () => {
@@ -32,5 +39,34 @@ describe('teclado com diálogos abertos', () => {
 
   it('sem diálogo, nada bloqueia', () => {
     expect(modalBlocksConsole(null)).toBe(false);
+  });
+});
+
+describe('histórico do MENU', () => {
+  it('popstate fecha quando a entrada atual não é a do menu aberto agora', () => {
+    expect(shouldCloseOnPop({ hubSection: 'journey' }, 'a')).toBe(true);
+    expect(shouldCloseOnPop(null, 'a')).toBe(true);
+    // entrada velha de um menu anterior (ficou para trás): fecha também
+    expect(shouldCloseOnPop({ hubMenu: true, hubMenuId: 'velho' }, 'a')).toBe(true);
+    expect(shouldCloseOnPop({ hubMenu: true }, 'a')).toBe(true);
+    expect(shouldCloseOnPop({ hubMenu: true, hubMenuId: 'a' }, 'a')).toBe(false);
+  });
+
+  it('fechar volta no histórico só uma vez e só da entrada do menu aberto', () => {
+    const mine = { hubMenu: true, hubMenuId: 'a' };
+    expect(planMenuClose({ closing: false, state: mine, token: 'a' })).toBe('back');
+    expect(planMenuClose({ closing: true, state: mine, token: 'a' })).toBe('ignore');
+    expect(planMenuClose({ closing: false, state: { hubMenu: true, hubMenuId: 'velho' }, token: 'a' })).toBe(
+      'local',
+    );
+    expect(planMenuClose({ closing: false, state: {}, token: 'a' })).toBe('local');
+  });
+});
+
+describe('B logo depois de fechar o MENU', () => {
+  it('um segundo B colado no que fechou o menu não volta a página', () => {
+    expect(swallowBackAfterMenuClose(1000, 1200)).toBe(true);
+    expect(swallowBackAfterMenuClose(1000, 1000 + MENU_CLOSE_GRACE_MS)).toBe(false);
+    expect(swallowBackAfterMenuClose(null, 1200)).toBe(false);
   });
 });

@@ -7,13 +7,20 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { MenuHelp } from '../console/screens/MenuHelp';
 import { MenuOptions } from '../console/screens/MenuOptions';
-import { menuBack, planMenuOpen, type MenuView } from '../console/screens/menuView';
+import {
+  menuBack,
+  type MenuView,
+  planMenuClose,
+  planMenuOpen,
+  shouldCloseOnPop,
+} from '../console/screens/menuView';
 import type { HubDestinations, HubSection } from '../navigation/hubNavigationSession';
 import { preloadProductRoute } from '../navigation/productRoutePreload';
 import { usePlayerPortalAdmin } from '../player-api/usePlayerPortalAdmin';
@@ -37,6 +44,8 @@ type NavItem = {
 
 type MenuHistoryState = Record<string, unknown> & {
   hubMenu?: boolean;
+  /** Identifica qual abertura do menu gravou esta entrada (entradas velhas não seguram o menu aberto). */
+  hubMenuId?: string;
 };
 
 type HubMenuContextValue = {
@@ -255,6 +264,16 @@ function HubMenuDialog({ inConsole }: { inConsole: boolean }) {
 
   const describe = (text: string) => () => setDescription(text);
 
+  // SISTEMAS (tile do MENU e link da AJUDA): já estando lá, só fecha o menu pelo histórico.
+  const openSystems = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (systemsSelected) {
+      event.preventDefault();
+      closeMenu();
+      return;
+    }
+    dismiss();
+  };
+
   const dialog = (
     <dialog
       id="hub-global-menu"
@@ -316,14 +335,7 @@ function HubMenuDialog({ inConsole }: { inConsole: boolean }) {
               data-hub-primary="systems"
               data-cursor=""
               data-lcd={SYSTEMS_ITEM.description}
-              onClick={(event) => {
-                if (systemsSelected) {
-                  event.preventDefault();
-                  closeMenu();
-                  return;
-                }
-                dismiss();
-              }}
+              onClick={openSystems}
               onFocus={() => {
                 warmProductPath('/sistemas');
                 setDescription(SYSTEMS_ITEM.description);
@@ -386,7 +398,7 @@ function HubMenuDialog({ inConsole }: { inConsole: boolean }) {
       ) : null}
 
       {view === 'options' ? <MenuOptions /> : null}
-      {view === 'help' ? <MenuHelp onSystems={dismiss} /> : null}
+      {view === 'help' ? <MenuHelp onSystems={openSystems} /> : null}
     </dialog>
   );
 
@@ -412,6 +424,8 @@ export function HubNavigation({ active, destinations, children }: HubNavigationP
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDialogElement>(null);
   const previousViewRef = useRef<MenuView>('main');
+  const tokenRef = useRef('');
+  const closingRef = useRef(false);
 
   useEffect(() => {
     const prioritySection = active ?? 'journey';
@@ -428,13 +442,26 @@ export function HubNavigation({ active, destinations, children }: HubNavigationP
 
   useEffect(() => {
     const onPopState = () => {
-      if (open && !currentHistoryState().hubMenu) {
+      closingRef.current = false;
+      if (open && shouldCloseOnPop(currentHistoryState(), tokenRef.current)) {
         setOpen(false);
         requestAnimationFrame(() => triggerRef.current?.focus());
       }
     };
+    // Trocou de rota (atalho do console, link de dentro do menu): o menu não fica aberto sobre a nova tela.
+    const onNavigation = () => {
+      if (open) setOpen(false);
+    };
     window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    window.addEventListener('pokemon-beyond:navigation', onNavigation);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('pokemon-beyond:navigation', onNavigation);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) closingRef.current = false;
   }, [open]);
 
   useEffect(() => {
@@ -478,7 +505,14 @@ export function HubNavigation({ active, destinations, children }: HubNavigationP
       for (const item of NAV_ITEMS) warmProductPath(destinations[item.id]);
       warmProductPath('/sistemas');
       if (adminVisible) warmProductPath('/admin');
-      window.history.pushState({ ...currentHistoryState(), hubMenu: true }, '', window.location.href);
+      const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      tokenRef.current = token;
+      closingRef.current = false;
+      window.history.pushState(
+        { ...currentHistoryState(), hubMenu: true, hubMenuId: token },
+        '',
+        window.location.href,
+      );
       setOpen(true);
     }
     setView(plan.view);
@@ -488,7 +522,15 @@ export function HubNavigation({ active, destinations, children }: HubNavigationP
 
   const closeMenu = () => {
     if (!open) return;
-    if (currentHistoryState().hubMenu) {
+    const plan = planMenuClose({
+      closing: closingRef.current,
+      state: currentHistoryState(),
+      token: tokenRef.current,
+    });
+    if (plan === 'ignore') return;
+    if (plan === 'back') {
+      // Uma volta só: um segundo B/Escape antes do popstate não pode sair da página.
+      closingRef.current = true;
       window.history.back();
       return;
     }

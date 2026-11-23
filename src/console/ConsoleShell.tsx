@@ -17,6 +17,7 @@ import type { HubDestinations } from '../navigation/hubNavigationSession';
 import { ConsoleProviders, useConsoleShellState } from './ConsoleContext';
 import type { ConsoleAction } from './consoleInput';
 import { cycleSkin, SKINS } from './consolePrefs';
+import { swallowBackAfterMenuClose } from './screens/menuView';
 import { sfx } from './sfx';
 import { cursorItems, focusCursor, stepCursor, useConsoleKeyboard } from './useConsoleInput';
 import './console.css';
@@ -191,10 +192,13 @@ export function ConsoleShell({
 
   // Ao abrir ou fechar o MENU, o cursor e o LCD recomeçam.
   const menuOpen = menu?.open === true;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: abrir/fechar o menu é o gatilho
+  const menuClosedAtRef = useRef<number | null>(null);
+  const menuWasOpenRef = useRef(false);
   useEffect(() => {
     lastCursorRef.current = null;
     setFocusText(null);
+    if (menuWasOpenRef.current && !menuOpen) menuClosedAtRef.current = Date.now();
+    menuWasOpenRef.current = menuOpen;
   }, [menuOpen]);
 
   // O LCD preto comenta o item sob o cursor.
@@ -295,6 +299,8 @@ export function ConsoleShell({
       }
       case 'b': {
         const back = screen.querySelector<HTMLElement>('[data-console-back]');
+        // Duplo toque no B: o primeiro fechou o MENU, o segundo não sai da página.
+        if (!back && swallowBackAfterMenuClose(menuClosedAtRef.current, Date.now())) return;
         if (back) {
           sfx.play('back');
           back.click();

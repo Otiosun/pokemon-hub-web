@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type MouseEvent, useEffect, useState } from 'react';
 import { sfx } from '../sfx';
 
 // Caixa do Rotom simples e local; a Task 8 troca pelo RotomDialog compartilhado.
@@ -16,7 +16,7 @@ function prefersReducedMotion(): boolean {
 }
 
 /** AJUDA: o Rotom explica os controles em 4 falas, letra a letra; A completa a frase e passa para a próxima. */
-export function MenuHelp({ onSystems }: { onSystems: () => void }) {
+export function MenuHelp({ onSystems }: { onSystems: (event: MouseEvent<HTMLAnchorElement>) => void }) {
   const [line, setLine] = useState(0);
   const [shown, setShown] = useState(() => (prefersReducedMotion() ? (LINES[0]?.length ?? 0) : 0));
   const text = LINES[line] ?? '';
@@ -65,6 +65,7 @@ export function MenuHelp({ onSystems }: { onSystems: () => void }) {
       <a
         className="hub-menu-tile hub-menu-help-link"
         href="/sistemas"
+        data-hub-primary="systems"
         data-cursor=""
         data-lcd="Profissões, progressão e treinamentos."
         onClick={onSystems}
