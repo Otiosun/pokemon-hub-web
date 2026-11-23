@@ -20,12 +20,13 @@ import { consoleHints } from './consoleHints';
 import type { ConsoleAction } from './consoleInput';
 import { cycleSkin, SKINS } from './consolePrefs';
 import {
-  backAction,
+  backHint,
   documentTitle,
   type HubEntry,
   hoverMovesCursor,
   itemSound,
   NO_BACK_TEXT,
+  planBack,
   syncHubDepthOn,
 } from './consoleRules';
 import { isEditableTarget } from './consoleInput';
@@ -227,7 +228,9 @@ const TITLE_CHROME = {
   lcd: { title: 'POKÉMON BEYOND', text: 'Aperte START, A ou toque na tela.' },
 };
 
-const DEFAULT_HINTS = consoleHints(['✚', 'escolher'], ['A', 'abrir'], ['B', 'voltar']);
+// Dicas padrão: com tela do Hub atrás, B volta; na raiz o B não promete voltar (START abre o MENU).
+const DEFAULT_HINTS = consoleHints(['✚', 'escolher'], ['A', 'abrir'], backHint({ depth: 1 }));
+const ROOT_HINTS = consoleHints(['✚', 'escolher'], ['A', 'abrir'], backHint({ depth: 0 }));
 
 // Enquanto o MENU está aberto, a moldura fala dele (sem mexer no que a página declarou).
 const MENU_CHROME: Record<MenuView, { title: string; hints: ReactNode; lcd: string; key: string }> = {
@@ -239,7 +242,8 @@ const MENU_CHROME: Record<MenuView, { title: string; hints: ReactNode; lcd: stri
   },
   options: {
     title: 'OPÇÕES',
-    hints: consoleHints(['◀ ▶', 'mudar'], ['B', 'voltar'], ['A', 'trocar']),
+    // no computador só ◀▶ e B (sem redundância); no celular o ◀▶ sai e o A trocar entra no lugar
+    hints: consoleHints(['◀ ▶', 'mudar'], ['B', 'voltar'], ['A', 'trocar', 'touch']),
     lcd: 'Skin do console, sons, atalhos de letra e 2D/3D.',
     key: 'options',
   },
@@ -261,8 +265,8 @@ function syncHubDepth(traversal = false): void {
   lastHubEntry = syncHubDepthOn(window.history, lastHubEntry, { traversal, url: window.location.href });
 }
 
-const hoverPointer = () =>
-  typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover)').matches;
+/** A consulta `(hover: hover)`, criada uma vez por efeito (null sem matchMedia). */
+const hoverQuery = () => (typeof window.matchMedia === 'function' ? window.matchMedia('(hover: hover)') : null);
 
 export function ConsoleShell({
   section,
@@ -288,6 +292,11 @@ export function ConsoleShell({
   // Região viva (role=status): avisos curtos para leitor de tela (B sem volta, FM em breve).
   const [announce, setAnnounce] = useState('');
   const [wipe, setWipe] = useState(0);
+  // A trava de cliques da cortina: sai pelo animationend ou, se ele não vier, por um tempo de segurança.
+  const [guard, setGuard] = useState(false);
+  // Profundidade conhecida (reativa): decide a dica do B na tela raiz.
+  const [depth, setDepth] = useState(0);
+  const sayTimerRef = useRef(0);
   const silentClickRef = useRef(false);
   const path = window.location.pathname;
   const info = sectionInfo(section);
@@ -327,9 +336,15 @@ export function ConsoleShell({
   //   entrada sem marca alcançada por travessia vale 0;
   // - uma re-sincronização logo depois do efeito de montagem do App, que troca / por /jornada e apaga a marca.
   useEffect(() => {
-    const onNavigation = () => syncHubDepth();
-    const onPopState = () => syncHubDepth(true);
-    syncHubDepth();
+    const onNavigation = () => {
+      syncHubDepth();
+      setDepth(lastHubEntry?.depth ?? 0);
+    };
+    const onPopState = () => {
+      syncHubDepth(true);
+      setDepth(lastHubEntry?.depth ?? 0);
+    };
+    onNavigation();
     const again = window.setTimeout(onNavigation, 0);
     window.addEventListener('pokemon-beyond:navigation', onNavigation);
     window.addEventListener('popstate', onPopState, { capture: true });
@@ -357,22 +372,37 @@ export function ConsoleShell({
     }
   }, [path]);
 
+  // Avisos da região viva: um timer só (guardado em ref), limpo a cada aviso novo e ao desmontar;
+  // `clear` esvazia o aviso. Cada aviso some sozinho depois de alguns segundos.
+  const say = useCallback((text: string, ms = 4000) => {
+    window.clearTimeout(sayTimerRef.current);
+    // Esvazia antes: a mesma frase de novo também é anunciada.
+    setAnnounce('');
+    if (!text) return;
+    sayTimerRef.current = window.setTimeout(() => {
+      setAnnounce(text);
+      sayTimerRef.current = window.setTimeout(() => setAnnounce(''), ms);
+    }, 60);
+  }, []);
+  useEffect(() => () => window.clearTimeout(sayTimerRef.current), []);
+
   // Cada B sem volta (blink) recomeça a contagem de ~1,5s.
   // biome-ignore lint/correctness/useExhaustiveDependencies: blink é o gatilho de recomeçar
   useEffect(() => {
     if (!noBack) return;
     const timer = window.setTimeout(() => {
       setNoBack(false);
-      setAnnounce('');
+      say('');
     }, NO_BACK_TEXT.ms);
     return () => window.clearTimeout(timer);
-  }, [noBack, blink]);
+  }, [noBack, blink, say]);
 
-  const say = useCallback((text: string) => {
-    // Esvazia antes: a mesma frase de novo também é anunciada.
-    setAnnounce('');
-    window.setTimeout(() => setAnnounce(text), 60);
-  }, []);
+
+  useEffect(() => {
+    if (!guard) return;
+    const timer = window.setTimeout(() => setGuard(false), 600);
+    return () => window.clearTimeout(timer);
+  }, [guard]);
 
   // Ao abrir o MENU, o cursor e o LCD recomeçam; ao fechar, o cursor volta ao item marcado antes.
   const menuOpen = menu?.open === true;
@@ -421,7 +451,12 @@ export function ConsoleShell({
     // A saída da tela-título (depois do flash e do logo) usa a mesma cortina. A peça segura os cliques
     // enquanto a cortina passa (um clique duplo não atravessa para a tela nova); reduzido: só a trava, sem desenho.
     setWipe((n) => n + 1);
-  }, [screenKey]);
+    setGuard(true);
+    // Toda troca de tela (rota, MENU, sub-telas) limpa o SEM VOLTA, o aviso e a tecla azul do LCD.
+    setNoBack(false);
+    setKeyInfo(null);
+    say('');
+  }, [screenKey, say]);
 
   // O LCD preto comenta o item sob o cursor.
   useEffect(() => {
@@ -444,10 +479,11 @@ export function ConsoleShell({
     };
     // Computador: passar o mouse sobre um item leva o cursor até ele (DA §8), só com movimento de verdade.
     let lastPoint: { x: number; y: number } | null = null;
+    const hover = hoverQuery();
     const onPointerMove = (event: PointerEvent) => {
       const moved = hoverMovesCursor({
         pointerType: event.pointerType,
-        hoverCapable: hoverPointer(),
+        hoverCapable: hover?.matches === true,
         editableFocused: isEditableTarget(document.activeElement),
         last: lastPoint,
         x: event.clientX,
@@ -505,6 +541,11 @@ export function ConsoleShell({
     setPressed(action);
     // O LCD deixa de falar da tecla azul assim que o cursor anda ou algo é apertado.
     if (action !== 'skin' && action !== 'start' && action !== 'select') setKeyInfo(null);
+    // O SEM VOLTA sai na primeira ação que não seja outro B.
+    if (action !== 'b' && noBack) {
+      setNoBack(false);
+      say('');
+    }
     // Tela-título: A e START ligam; só a skin funciona junto; o resto fica parado.
     if (titleOn) {
       const gate = titlePress(action);
@@ -567,12 +608,15 @@ export function ConsoleShell({
       }
       case 'b': {
         const back = screen.querySelector<HTMLElement>('[data-console-back]');
-        const plan = backAction({
+        const { plan, entry } = planBack({
           hasBackTarget: Boolean(back),
           // Duplo toque no B: o primeiro fechou o MENU, o segundo não sai da página.
           swallow: swallowBackAfterMenuClose(menuClosedAtRef.current, Date.now()),
-          depth: lastHubEntry?.depth ?? 0,
+          entry: lastHubEntry,
         });
+        // Voltando no histórico, a profundidade já cai um degrau: um 2º B rápido não volta de novo.
+        lastHubEntry = entry;
+        setDepth(entry?.depth ?? 0);
         if (plan === 'ignore') return;
         if (plan === 'error') {
           // Tela raiz do Hub: nada atrás. Som de erro e o LCD pisca; não sai do Hub.
@@ -606,6 +650,7 @@ export function ConsoleShell({
         const next = cycleSkin(prefs.skin, 1);
         prefs.setSkin(next);
         setToast((n) => n + 1);
+        say(`Skin: ${SKINS.find((s) => s.id === next)?.name ?? ''}`, 2000);
         sfx.play('skin');
         return;
       }
@@ -624,7 +669,7 @@ export function ConsoleShell({
 
   const menuChrome = menu?.open ? MENU_CHROME[menu.view] : null;
   const title = menuChrome?.title ?? chrome?.title ?? info.title;
-  const hints = menuChrome?.hints ?? chrome?.hints ?? DEFAULT_HINTS;
+  const hints = menuChrome?.hints ?? chrome?.hints ?? (depth > 0 ? DEFAULT_HINTS : ROOT_HINTS);
   const green = titleOn
     ? TITLE_CHROME.green
     : noBack
@@ -747,12 +792,13 @@ export function ConsoleShell({
                 {/* A cortina cobre a tela inteira (barra, área e dicas), como no protótipo; é irmã
                     da tela, nunca ancestral de #console-screen (o clip-path dela não prende nada). */}
                 {wipe > 0 ? <i key={wipe} className="cs-wipe" aria-hidden="true" /> : null}
-                {wipe > 0 ? (
+                {guard ? (
                   <i
                     key={`guard-${wipe}`}
                     className="cs-wipe-guard"
                     aria-hidden="true"
                     onClick={(event) => event.stopPropagation()}
+                    onAnimationEnd={() => setGuard(false)}
                   />
                 ) : null}
               </div>
@@ -947,6 +993,15 @@ export function ConsoleShell({
               </span>
               <span className={`cs-green-text${blinkClass}`} key={`green-${blink}`}>
                 {green}
+                {/* celular (sem LCD): a 2ª linha diz o que fazer */}
+                {noBack && !titleOn ? (
+                  <span className="cs-green-hint">
+                    {/* pode quebrar depois do "=" na telinha estreita */}
+                    {` ${NO_BACK_TEXT.greenHint.split('=')[0]}=`}
+                    <wbr />
+                    {NO_BACK_TEXT.greenHint.split('=')[1]}
+                  </span>
+                ) : null}
               </span>
             </button>
 

@@ -88,9 +88,31 @@ export function hoverMovesCursor(input: {
 /** B sem ter para onde voltar: o que a telinha verde e o LCD dizem por um instante (~1,5s). */
 export const NO_BACK_TEXT = {
   green: 'SEM VOLTA',
+  /** 2ª linha da telinha verde no celular (lá não há LCD). */
+  greenHint: 'START=MENU',
   lcd: 'Você já está no começo. START abre o MENU.',
   ms: 1500,
 } as const;
+
+/**
+ * O B com a profundidade conhecida: decide o que fazer e, se for voltar no histórico, já desconta um degrau
+ * (um 2º B antes do popstate chegar vê a profundidade nova e não sai do Hub).
+ */
+export function planBack(input: {
+  hasBackTarget: boolean;
+  swallow: boolean;
+  entry: HubEntry | null;
+}): { plan: ReturnType<typeof backAction>; entry: HubEntry | null } {
+  const { entry } = input;
+  const plan = backAction({ hasBackTarget: input.hasBackTarget, swallow: input.swallow, depth: entry?.depth ?? 0 });
+  if (plan !== 'history' || !entry) return { plan, entry };
+  return { plan, entry: { depth: Math.max(0, entry.depth - 1), length: entry.length } };
+}
+
+/** Dica do B no rodapé: na tela raiz do Hub ele não promete voltar (lá o START abre o MENU). */
+export function backHint(input: { depth: number }): readonly [string, string] {
+  return input.depth > 0 ? ['B', 'voltar'] : ['START', 'menu'];
+}
 
 /** Um som por ação: item com som próprio (`data-sfx`) não recebe o select do A nem do clique. */
 export function itemSound(item: { ownSound: boolean }): SfxName | null {

@@ -4,8 +4,10 @@ import {
   documentTitle,
   type HubEntry,
   type HistoryLike,
+  backHint,
   hoverMovesCursor,
   itemSound,
+  planBack,
   NO_BACK_TEXT,
   resolveHubDepth,
   syncHubDepthOn,
@@ -195,8 +197,41 @@ describe('mouse passando leva o cursor (só com movimento de verdade)', () => {
 describe('B sem volta', () => {
   it('a telinha verde e o LCD dizem o que aconteceu', () => {
     expect(NO_BACK_TEXT.green).toBe('SEM VOLTA');
+    // no celular não há LCD: a telinha verde ganha a 2ª linha
+    expect(NO_BACK_TEXT.greenHint).toBe('START=MENU');
     expect(NO_BACK_TEXT.lcd).toBe('Você já está no começo. START abre o MENU.');
     expect(NO_BACK_TEXT.ms).toBeGreaterThanOrEqual(1400);
     expect(NO_BACK_TEXT.ms).toBeLessThanOrEqual(1600);
+  });
+});
+
+describe('B duplo rápido não volta duas vezes', () => {
+  it('a volta já desconta a profundidade antes do popstate chegar', () => {
+    const first = planBack({ hasBackTarget: false, swallow: false, entry: { depth: 1, length: 3 } });
+    expect(first.plan).toBe('history');
+    expect(first.entry).toEqual({ depth: 0, length: 3 });
+    // o segundo B, antes do popstate, já vê a raiz: erro, não sai do Hub
+    const second = planBack({ hasBackTarget: false, swallow: false, entry: first.entry });
+    expect(second.plan).toBe('error');
+    expect(second.entry).toEqual({ depth: 0, length: 3 });
+  });
+
+  it('volta própria da tela ou B engolido não mexem na profundidade', () => {
+    const entry = { depth: 2, length: 5 };
+    expect(planBack({ hasBackTarget: true, swallow: false, entry }).entry).toBe(entry);
+    expect(planBack({ hasBackTarget: false, swallow: true, entry }).entry).toBe(entry);
+  });
+
+  it('sem entrada conhecida: raiz', () => {
+    expect(planBack({ hasBackTarget: false, swallow: false, entry: null }).plan).toBe('error');
+  });
+});
+
+describe('dica do B na tela raiz', () => {
+  it('com tela do Hub atrás: B voltar', () => {
+    expect(backHint({ depth: 1 })).toEqual(['B', 'voltar']);
+  });
+  it('na raiz o B não promete voltar: START menu', () => {
+    expect(backHint({ depth: 0 })).toEqual(['START', 'menu']);
   });
 });

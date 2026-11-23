@@ -406,6 +406,13 @@ html.cs-mounted body {
   }
 }
 
+/* computador: o direcional já diz o que o A faz em Opções (dica só do celular) */
+@media (min-width: 900px) and (min-height: 520px) {
+  .cs-hint.is-touch {
+    display: none;
+  }
+}
+
 /* tela-título: a arte vai de ponta a ponta dentro do vidro (sem barra e sem dicas), como no protótipo */
 .cs-screen.is-title > .cs-bar,
 .cs-screen.is-title > .cs-hints {
@@ -746,6 +753,20 @@ html.cs-mounted body {
   font: 9px/1 var(--font-pixel);
   color: #0d3b0f;
 }
+/* B sem volta no celular (sem LCD): 2ª linha "START = MENU"; no computador o LCD já explica */
+.cs-green-hint {
+  display: block;
+}
+@media (max-width: 380px) and (orientation: portrait) {
+  .cs-green {
+    padding-inline: 2px;
+  }
+}
+@media (min-width: 900px) and (min-height: 520px) {
+  .cs-green-hint {
+    display: none;
+  }
+}
 /* duas linhas no máximo, sem reticências (PRESS START quebra em duas na telinha do computador) */
 .cs-green-text {
   max-width: 100%;
@@ -846,7 +867,11 @@ html.cs-mounted body {
 .cs-dex[data-hint='start'] .cs-start span {
   outline: 3px solid var(--lens);
   outline-offset: 2px;
-  filter: brightness(1.2);
+}
+/* o brilho fica só no reflexo da pílula: a letra continua com ≥ 4,5:1 */
+.cs-dex[data-hint='a'] .cs-key-a::after,
+.cs-dex[data-hint='b'] .cs-key-b::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.25));
 }
 .cs-dex[data-hint='dpad'] .cs-dpad > :is(button, .cs-d-mid) {
   filter: brightness(1.35);

@@ -31,10 +31,17 @@ describe('effectiveColumns (data-cursor-cols coerente com a grade desenhada)', (
   it('arranjo minúsculo com uma coluna só: o cursor anda em 1 coluna', () => {
     expect(effectiveColumns('2', '240px')).toBe(1);
   });
+  it('a grade desenhada manda: 4 colunas no celular deitado mesmo com data-cursor-cols=2', () => {
+    expect(effectiveColumns('2', '100px 100px 100px 100px')).toBe(4);
+  });
+  it('nomes de linha ([a]) não contam como colunas', () => {
+    expect(effectiveColumns('2', '[full-start] 120px [mid] 120px [full-end]')).toBe(2);
+    expect(effectiveColumns('2', '[a b] 240px [c]')).toBe(1);
+  });
   it('sem grade (none, vazio, null) ou declaração inválida: vale o declarado ou 1', () => {
     expect(effectiveColumns('2', 'none')).toBe(2);
     expect(effectiveColumns('2', null)).toBe(2);
-    expect(effectiveColumns(undefined, '100px 100px')).toBe(1);
+    expect(effectiveColumns(undefined, '100px 100px')).toBe(2);
     expect(effectiveColumns('x', '')).toBe(1);
   });
 });
