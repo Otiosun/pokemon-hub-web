@@ -1,6 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { safeStorage } from './console/consolePrefs';
+import { readTitleSeen, setTitlePending } from './console/titleBoot';
+import { shouldShowTitle } from './console/titleGate';
 import { BeyondMusicPlayer } from './features/music/BeyondMusicPlayer';
 import { ChampionStoreCanonicalDisplaySync } from './features/store/ChampionStoreCanonicalDisplaySync';
 import { ChampionStoreCartBridge } from './features/store/ChampionStoreCartBridge';
@@ -18,6 +21,16 @@ import './features/collection/owned-pokemon-context-filter.css';
 import './features/collection/owned-pokemon-collection-dex-scale.css';
 import './features/collection/owned-pokemon-detail-review-polish.css';
 import './features/store/champion-store-cart-layer.css';
+
+// Tela-título: decidida antes do React montar, porque o hook de sessão limpa o #hub_ticket
+// e o App troca "/" por "/jornada" logo depois. Admin, rotas fundas e links com ticket vão direto.
+setTitlePending(
+  shouldShowTitle({
+    pathname: window.location.pathname,
+    hash: window.location.hash,
+    alreadySeen: readTitleSeen(safeStorage('session')),
+  }),
+);
 
 const root = document.getElementById('root');
 

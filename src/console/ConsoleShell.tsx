@@ -18,6 +18,7 @@ import { ConsoleProviders, useConsoleShellState } from './ConsoleContext';
 import type { ConsoleAction } from './consoleInput';
 import { cycleSkin, SKINS } from './consolePrefs';
 import { swallowBackAfterMenuClose } from './screens/menuView';
+import { TitleScreen, useTitleBoot } from './screens/TitleScreen';
 import { sfx } from './sfx';
 import { cursorItems, focusCursor, stepCursor, useConsoleKeyboard } from './useConsoleInput';
 import './console.css';
@@ -108,6 +109,18 @@ function keepScreenFocus(event: MouseEvent) {
   event.preventDefault();
 }
 
+// Enquanto a tela-título está ligada, a moldura fala dela.
+const TITLE_CHROME = {
+  title: 'POKÉMON BEYOND',
+  green: 'BEYOND',
+  lcd: { title: 'POKÉMON BEYOND', text: 'Aperte START, A ou toque na tela.' },
+  hints: (
+    <>
+      <b>A</b> ou <b>START</b> ligar o console
+    </>
+  ),
+};
+
 const DEFAULT_HINTS = (
   <>
     <b>✚</b> escolher <b>A</b> abrir <b>B</b> voltar
@@ -159,6 +172,13 @@ export function ConsoleShell({
   const [focusText, setFocusText] = useState<string | null>(null);
   const path = window.location.pathname;
   const info = sectionInfo(section);
+  const titleBoot = useTitleBoot(() => {
+    setLidOpening(false);
+    screenRef.current?.focus({ preventScroll: true });
+  });
+  const titleOn = titleBoot.active;
+  // Computador: a tampa abre na dobradiça só na primeira entrada (quando a tela-título aparece).
+  const [lidOpening, setLidOpening] = useState(titleOn);
 
   // A página inteira não rola enquanto o console está montado; só a tela do console rola.
   useEffect(() => {
@@ -244,6 +264,11 @@ export function ConsoleShell({
 
   const press = (action: ConsoleAction) => {
     setPressed(action);
+    // Tela-título: A e START ligam; só a skin funciona junto; o resto fica parado.
+    if (titleOn && action !== 'skin') {
+      if (action === 'a' || action === 'start') titleBoot.start();
+      return;
+    }
     const view = screenRef.current;
     if (!view) return;
     // Com o MENU aberto, cursor, A e B andam só dentro dele.
@@ -338,12 +363,14 @@ export function ConsoleShell({
   );
 
   const menuChrome = menu?.open ? MENU_CHROME[menu.view] : null;
-  const title = menuChrome?.title ?? chrome?.title ?? info.title;
-  const hints = menuChrome?.hints ?? chrome?.hints ?? DEFAULT_HINTS;
-  const green = menuChrome ? 'MENU' : (chrome?.green ?? info.green);
-  const lcd = focusText
-    ? { title, text: focusText }
-    : (chrome?.lcd ?? { title: info.title, text: info.text });
+  const title = titleOn ? TITLE_CHROME.title : (menuChrome?.title ?? chrome?.title ?? info.title);
+  const hints = titleOn ? TITLE_CHROME.hints : (menuChrome?.hints ?? chrome?.hints ?? DEFAULT_HINTS);
+  const green = titleOn ? TITLE_CHROME.green : menuChrome ? 'MENU' : (chrome?.green ?? info.green);
+  const lcd = titleOn
+    ? TITLE_CHROME.lcd
+    : focusText
+      ? { title, text: focusText }
+      : (chrome?.lcd ?? { title: info.title, text: info.text });
   const skinName = SKINS.find((s) => s.id === prefs.skin)?.name ?? '';
   const isPressed = (action: ConsoleAction) => (pressed === action ? '' : undefined);
   const currentPath = pathOnly(path);
@@ -351,7 +378,14 @@ export function ConsoleShell({
   return (
     <ConsoleProviders setChrome={setChrome} prefs={prefs}>
       <div className="cs-stage">
-        <div className="cs-dex" data-skin={prefs.skin}>
+        <div
+          className="cs-dex"
+          data-skin={prefs.skin}
+          data-lid={lidOpening ? 'opening' : undefined}
+          onAnimationEnd={(event) => {
+            if (event.animationName === 'cs-lid-open') setLidOpening(false);
+          }}
+        >
           <span className="cs-body" aria-hidden="true" />
 
           <div className="cs-lid">
@@ -381,8 +415,17 @@ export function ConsoleShell({
                       <span className="cs-bat" aria-hidden="true" />
                     </span>
                   </div>
-                  <div id="console-screen" className="cs-view" ref={screenRef} tabIndex={-1}>
-                    {children}
+                  <div
+                    id="console-screen"
+                    className={titleOn ? 'cs-view cs-view-title' : 'cs-view'}
+                    ref={screenRef}
+                    tabIndex={-1}
+                  >
+                    {/* A rota já carrega embaixo da tela-título, mas fica inerte até ligar. */}
+                    <div className="cs-route" inert={titleOn || undefined}>
+                      {children}
+                    </div>
+                    {titleOn ? <TitleScreen phase={titleBoot.phase} onStart={titleBoot.start} /> : null}
                   </div>
                   <div className="cs-hints">{hints}</div>
                 </div>
@@ -398,7 +441,7 @@ export function ConsoleShell({
           </div>
 
           <div className="cs-base">
-            <nav className="cs-keypad" aria-label="Atalhos">
+            <nav className="cs-keypad" aria-label="Atalhos" inert={titleOn || undefined}>
               {SHORTCUTS.map((shortcut) => {
                 const content = (
                   <>
