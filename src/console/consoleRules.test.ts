@@ -1,5 +1,36 @@
 import { describe, expect, it } from 'vitest';
-import { backAction, documentTitle, itemSound, resolveHubDepth } from './consoleRules';
+import {
+  backAction,
+  documentTitle,
+  type HubEntry,
+  type HistoryLike,
+  itemSound,
+  resolveHubDepth,
+  syncHubDepthOn,
+} from './consoleRules';
+
+/** Histórico de mentira com as regras do navegador: push corta o futuro, back não muda o length. */
+class FakeHistory implements HistoryLike {
+  entries: unknown[] = [null];
+  index = 0;
+  get length() {
+    return this.entries.length;
+  }
+  get state() {
+    return this.entries[this.index];
+  }
+  replaceState(state: unknown) {
+    this.entries[this.index] = state;
+  }
+  pushState(state: unknown) {
+    this.entries = this.entries.slice(0, this.index + 1);
+    this.entries.push(state);
+    this.index += 1;
+  }
+  back() {
+    this.index = Math.max(0, this.index - 1);
+  }
+}
 
 describe('profundidade dentro do Hub (B nunca sai do Hub)', () => {
   it('primeira tela aberta (link do WhatsApp, entrada nova): profundidade 0 e grava na entrada', () => {
@@ -27,9 +58,65 @@ describe('profundidade dentro do Hub (B nunca sai do Hub)', () => {
     });
   });
 
+  it('popstate (travessia) para uma entrada sem marca: profundidade 0, nunca a da página anterior', () => {
+    expect(
+      resolveHubDepth({ stateDepth: undefined, length: 4, last: { depth: 1, length: 4 }, traversal: true }),
+    ).toEqual({ depth: 0, write: true });
+  });
+
+  it('popstate para uma entrada marcada: vale a marca', () => {
+    expect(resolveHubDepth({ stateDepth: 2, length: 4, last: { depth: 0, length: 4 }, traversal: true })).toEqual({
+      depth: 2,
+      write: false,
+    });
+  });
+
   it('marca estragada vale como ausente', () => {
     expect(resolveHubDepth({ stateDepth: -1, length: 3, last: null })).toEqual({ depth: 0, write: true });
     expect(resolveHubDepth({ stateDepth: '2', length: 3, last: null })).toEqual({ depth: 0, write: true });
+  });
+});
+
+describe('entrada por / (o App troca a entrada para /jornada depois da casca)', () => {
+  it('voltar para a primeira entrada deixa o B sem volta (history.length inalterado depois do back)', () => {
+    const history = new FakeHistory();
+    let last: HubEntry | null = null;
+    // 1. a casca monta em / e marca a entrada
+    last = syncHubDepthOn(history, last);
+    // 2. o efeito de montagem do App troca a entrada por /jornada e apaga a marca
+    history.replaceState({ hubSection: 'journey' });
+    // 3. a re-sincronização logo depois do efeito do App devolve a marca
+    last = syncHubDepthOn(history, last);
+    expect(history.state).toEqual({ hubSection: 'journey', hubDepth: 0 });
+    // 4. navega para outra tela do Hub (push) e volta
+    history.pushState({ hubSection: 'pokedex' });
+    last = syncHubDepthOn(history, last);
+    expect(last.depth).toBe(1);
+    const lengthBefore = history.length;
+    history.back();
+    last = syncHubDepthOn(history, last, { traversal: true });
+    expect(history.length).toBe(lengthBefore);
+    expect(last.depth).toBe(0);
+    expect(backAction({ hasBackTarget: false, swallow: false, depth: last.depth })).toBe('error');
+  });
+
+  it('mesmo sem a re-sincronização (marca apagada), o back por travessia dá 0', () => {
+    const history = new FakeHistory();
+    let last: HubEntry | null = syncHubDepthOn(history, null);
+    history.replaceState({ hubSection: 'journey' });
+    history.pushState({ hubSection: 'pokedex' });
+    last = syncHubDepthOn(history, last);
+    history.back();
+    last = syncHubDepthOn(history, last, { traversal: true });
+    expect(last.depth).toBe(0);
+  });
+
+  it('histórico bloqueado (replaceState lança): segue sem a marca', () => {
+    const history = new FakeHistory();
+    history.replaceState = () => {
+      throw new Error('SecurityError');
+    };
+    expect(syncHubDepthOn(history, null)).toEqual({ depth: 0, length: 1 });
   });
 });
 

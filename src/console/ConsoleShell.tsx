@@ -19,7 +19,7 @@ import { ConsoleProviders, useConsoleShellState } from './ConsoleContext';
 import { consoleHints } from './consoleHints';
 import type { ConsoleAction } from './consoleInput';
 import { cycleSkin, SKINS } from './consolePrefs';
-import { backAction, documentTitle, itemSound, resolveHubDepth } from './consoleRules';
+import { backAction, documentTitle, type HubEntry, itemSound, syncHubDepthOn } from './consoleRules';
 import { prefersReducedMotion } from './reducedMotion';
 import { swallowBackAfterMenuClose } from './screens/menuView';
 import { TitleScreen, useTitleBoot } from './screens/TitleScreen';
@@ -246,20 +246,10 @@ const MENU_CHROME: Record<MenuView, { title: string; hints: ReactNode; lcd: stri
  * Profundidade da entrada atual dentro do Hub, guardada fora do React: o console pode remontar
  * entre rotas e a última entrada vista tem de sobreviver (é ela que separa push de replace).
  */
-let lastHubEntry: { depth: number; length: number } | null = null;
+let lastHubEntry: HubEntry | null = null;
 
-function syncHubDepth(): void {
-  const raw: unknown = window.history.state;
-  const state = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-  const length = window.history.length;
-  const result = resolveHubDepth({ stateDepth: state.hubDepth, length, last: lastHubEntry });
-  lastHubEntry = { depth: result.depth, length };
-  if (!result.write) return;
-  try {
-    window.history.replaceState({ ...state, hubDepth: result.depth }, '', window.location.href);
-  } catch {
-    // histórico bloqueado: segue sem a marca
-  }
+function syncHubDepth(traversal = false): void {
+  lastHubEntry = syncHubDepthOn(window.history, lastHubEntry, { traversal, url: window.location.href });
 }
 
 const hoverPointer = () =>
@@ -320,13 +310,20 @@ export function ConsoleShell({
   }, []);
 
   // Quantas telas do Hub há atrás desta (B na tela raiz não sai do Hub).
+  // - popstate em captura: roda antes do ouvinte do App (que dispara pokemon-beyond:navigation), e uma
+  //   entrada sem marca alcançada por travessia vale 0;
+  // - uma re-sincronização logo depois do efeito de montagem do App, que troca / por /jornada e apaga a marca.
   useEffect(() => {
+    const onNavigation = () => syncHubDepth();
+    const onPopState = () => syncHubDepth(true);
     syncHubDepth();
-    window.addEventListener('pokemon-beyond:navigation', syncHubDepth);
-    window.addEventListener('popstate', syncHubDepth);
+    const again = window.setTimeout(onNavigation, 0);
+    window.addEventListener('pokemon-beyond:navigation', onNavigation);
+    window.addEventListener('popstate', onPopState, { capture: true });
     return () => {
-      window.removeEventListener('pokemon-beyond:navigation', syncHubDepth);
-      window.removeEventListener('popstate', syncHubDepth);
+      window.clearTimeout(again);
+      window.removeEventListener('pokemon-beyond:navigation', onNavigation);
+      window.removeEventListener('popstate', onPopState, { capture: true });
     };
   }, []);
 
