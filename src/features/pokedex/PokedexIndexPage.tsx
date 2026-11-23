@@ -604,7 +604,14 @@ export function PokedexIndexPage() {
           disabled={!controlsReady}
           onClick={openFilters}
         >
-          FILTROS<span className="pdx-filters-count"> ({activeFilterCount})</span>
+          {/* "FILTROS (1)"; na tela estreita "FILTROS 1", sem parênteses (Q2) */}
+          FILTROS
+          <span className="pdx-filters-count">
+            {' '}
+            <span className="pdx-filters-paren">(</span>
+            {activeFilterCount}
+            <span className="pdx-filters-paren">)</span>
+          </span>
         </button>
         <fieldset className="pdx-modes" aria-label="Visual do índice">
           <button
@@ -701,7 +708,14 @@ export function PokedexIndexPage() {
 
       {/* A contagem visível não é região viva; o leitor ouve só "N registros" (A6). */}
       <p className="pdx-status">
-        <span>{controlsReady && !loading ? `${visibleSpecies.length} REGISTROS` : 'REGISTROS'}</span>
+        {/* estreita: "386 REG · 374 VIS · 365 CAP" numa linha (Q3); o leitor ouve o texto inteiro */}
+        <span>
+          {controlsReady && !loading ? `${visibleSpecies.length} ` : ''}
+          <span className="pdx-reg-long">REGISTROS</span>
+          <span className="pdx-reg-short" aria-hidden="true">
+            REG
+          </span>
+        </span>
         <span>
           <b>{controlsReady ? dexProgress.seen : '—'}</b>
           <span className="pdx-long"> AVISTADOS · </span>
@@ -768,7 +782,7 @@ export function PokedexIndexPage() {
                     shinyVisualLocked ? (
                       <span className="pdx-card-glyph is-locked">✦?</span>
                     ) : (
-                      <CardArt dex={item.dex} variant={cardVisual.variant} />
+                      <CardArt key={`${item.dex}-${cardVisual.variant}`} dex={item.dex} variant={cardVisual.variant} />
                     )
                   ) : (
                     <span className="pdx-card-glyph">?</span>

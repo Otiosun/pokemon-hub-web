@@ -123,3 +123,23 @@ describe('índice da Pokédex como tela do console', () => {
     expect(css).not.toMatch(/\.pdx-chips\s*\{[^}]*flex-wrap/);
   });
 });
+
+describe('rodada 3 do portão: índice', () => {
+  it('K2: a arte do cartão recomeça ao trocar de espécie ou de variante', () => {
+    expect(page).toMatch(/<CardArt\s+key=\{`\$\{item\.dex\}-\$\{cardVisual\.variant\}`\}/);
+  });
+
+  it('Q2: nada abaixo de 9px na barra; com filtro ativo "FILTROS 1" sem parênteses e folga de 3px', () => {
+    expect(css).not.toMatch(/font-size:\s*[1-8]px/);
+    expect(css).not.toMatch(/font:\s*[1-8]px/);
+    expect(page).toContain('pdx-filters-paren');
+    expect(css).toMatch(/\.pdx-filters-paren,[\s\S]{0,80}\{\s*display: none;/);
+    expect(css).toMatch(/padding: 0 5px;/);
+    expect(css).toMatch(/padding: 0 3px;/);
+  });
+
+  it('Q3: contagem numa linha só na tela estreita ("386 REG · 374 VIS · 365 CAP")', () => {
+    expect(page).toContain('pdx-reg-short');
+    expect(css).toMatch(/\.pdx-status\s*\{[^}]*flex-wrap: nowrap/);
+  });
+});

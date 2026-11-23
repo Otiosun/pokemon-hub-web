@@ -230,6 +230,11 @@
   display: inline;
 }
 
+/* "REG" só na tela bem estreita (Q3); no resto, "REGISTROS" */
+.pdx-reg-short {
+  display: none;
+}
+
 .pdx-long {
   position: absolute;
   width: 1px;
@@ -508,27 +513,62 @@
   }
 }
 
-/* tela bem estreita (celular de 320–360px): FILTROS, NORMAL e SHINY cabem inteiros — letra 8px, folga 4px, sem
-   o ✦ do SHINY e sem o "(0)" quando não há filtro (os chips dizem quantos há) (P2) */
+/* tela bem estreita (celular de 320–360px): FILTROS, NORMAL e SHINY cabem inteiros a 9px (nada abaixo de 9px,
+   Q2) — folga 5px, sem o ✦ do SHINY e sem o "(0)" quando não há filtro (os chips dizem quantos há); com filtro
+   ativo, "FILTROS 1" sem parênteses e folga de 3px. Folgas menores e a contagem numa linha só ("386 REG · 374
+   VIS · 365 CAP"): a primeira tela mostra a fileira de cartões (Q3) */
 @container pdx (max-width: 300px) {
+  .pdx-screen {
+    padding-top: 8px;
+  }
+
   .pdx-tools {
-    gap: 6px;
+    gap: 6px 4px;
   }
 
   .pdx-button,
   .pdx-mode {
-    padding: 0 4px;
-    font-size: 8px;
+    padding: 0 5px;
+  }
+
+  .pdx-tools:has(.pdx-filters-key.has-active) :is(.pdx-button, .pdx-mode) {
+    padding: 0 3px;
   }
 
   .pdx-mode-star,
+  .pdx-filters-paren,
   .pdx-filters-key:not(.has-active) .pdx-filters-count {
     display: none;
   }
 
   .pdx-search-key {
     padding: 0 6px;
-    font-size: 8px;
+  }
+
+  .pdx-status {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 0 6px;
+    margin: 8px 0 6px;
+    padding-bottom: 4px;
+  }
+
+  .pdx-status > span + span::before {
+    content: '·' / '';
+    margin-right: 6px;
+  }
+
+  .pdx-reg-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .pdx-reg-short {
+    display: inline;
   }
 }
 
