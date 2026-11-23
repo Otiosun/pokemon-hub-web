@@ -79,6 +79,7 @@ export function useConsoleHint(key: ConsoleHintKey | null): void {
   }, [key, setHint]);
 }
 
+/** Atalhos de uma tecla (letras e Shift sozinho), o interruptor de Opções (Ruling 12). */
 export function useConsoleLetters(): { on: boolean; setOn(on: boolean): void } {
   const prefs = useContext(PrefsContext) ?? FALLBACK_PREFS;
   return { on: prefs.lettersOn, setOn: prefs.setLettersOn };

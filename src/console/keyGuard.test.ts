@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { describeFocus, type FocusContext, shouldConsoleHandleKey } from './keyGuard';
+import {
+  describeFocus,
+  type FocusContext,
+  PAGE_MODAL_SELECTOR,
+  pageModalOpen,
+  shouldConsoleHandleKey,
+} from './keyGuard';
 
 type FakeEl = {
   tagName: string;
@@ -14,9 +20,15 @@ function fake(el: FakeEl) {
     type: el.type,
     closest(selector: string) {
       const roles = [...selector.matchAll(/role="?([a-z]+)"?/g)].map((m) => m[1]);
+      const tags = selector
+        .split(',')
+        .map((part) => part.trim())
+        .filter((part) => /^[a-z]+$/.test(part))
+        .map((tag) => tag.toUpperCase());
       let node: FakeEl | undefined = el;
       while (node) {
         if (node.role && roles.includes(node.role)) return node;
+        if (tags.includes(node.tagName.toUpperCase())) return node;
         node = node.parent;
       }
       return null;
@@ -24,9 +36,21 @@ function fake(el: FakeEl) {
   };
 }
 
-const none: FocusContext = { where: 'none', tag: '', type: '', nativeArrows: false };
-const outsideLink: FocusContext = { where: 'outside', tag: 'A', type: '', nativeArrows: false };
-const screenButton: FocusContext = { where: 'screen', tag: 'BUTTON', type: 'button', nativeArrows: false };
+const none: FocusContext = { where: 'none', tag: '', type: '', nativeArrows: false, nativeSpace: false };
+const outsideLink: FocusContext = {
+  where: 'outside',
+  tag: 'A',
+  type: '',
+  nativeArrows: false,
+  nativeSpace: false,
+};
+const screenButton: FocusContext = {
+  where: 'screen',
+  tag: 'BUTTON',
+  type: 'button',
+  nativeArrows: false,
+  nativeSpace: false,
+};
 
 describe('quando o console pode agir numa tecla', () => {
   it('sem foco em nada, todas as teclas do console agem', () => {
@@ -52,20 +76,37 @@ describe('quando o console pode agir numa tecla', () => {
   });
 
   it('dentro da tela, setas não mexem em controles nativos (range, radio, abas, slider)', () => {
-    const native: FocusContext = { where: 'screen', tag: 'INPUT', type: 'range', nativeArrows: true };
+    const native: FocusContext = {
+      where: 'screen',
+      tag: 'INPUT',
+      type: 'range',
+      nativeArrows: true,
+      nativeSpace: false,
+    };
     for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
       expect(shouldConsoleHandleKey(key, native)).toBe(false);
     }
     expect(shouldConsoleHandleKey('ArrowDown', screenButton)).toBe(true);
   });
 
-  it('dentro da tela, Espaço é sempre START; só checkbox e radio mantêm o nativo', () => {
+  it('dentro da tela, Espaço é START; controles de alternância nativos mantêm o nativo (Ruling 13)', () => {
     expect(shouldConsoleHandleKey(' ', screenButton)).toBe(true);
-    const radio: FocusContext = { where: 'screen', tag: 'INPUT', type: 'radio', nativeArrows: true };
-    expect(shouldConsoleHandleKey(' ', radio)).toBe(false);
-    const checkbox: FocusContext = { where: 'screen', tag: 'INPUT', type: 'checkbox', nativeArrows: false };
-    expect(shouldConsoleHandleKey(' ', checkbox)).toBe(false);
-    const card: FocusContext = { where: 'screen', tag: 'A', type: '', nativeArrows: false };
+    const ctx = { inScreen: true, isScreen: false };
+    for (const toggle of [
+      fake({ tagName: 'INPUT', type: 'radio' }),
+      fake({ tagName: 'INPUT', type: 'checkbox' }),
+      fake({ tagName: 'BUTTON', type: 'button', role: 'switch' }),
+      fake({ tagName: 'SUMMARY' }),
+    ]) {
+      const focus = describeFocus(toggle, ctx);
+      expect(focus.nativeSpace).toBe(true);
+      expect(shouldConsoleHandleKey(' ', focus)).toBe(false);
+      // o resto das teclas do console continua (Enter = A)
+      expect(shouldConsoleHandleKey('Enter', focus)).toBe(true);
+    }
+    // botão comum: Espaço = START (o A ativa o botão)
+    expect(describeFocus(fake({ tagName: 'BUTTON', type: 'button' }), ctx).nativeSpace).toBe(false);
+    const card: FocusContext = { where: 'screen', tag: 'A', type: '', nativeArrows: false, nativeSpace: false };
     expect(shouldConsoleHandleKey(' ', card)).toBe(true);
     expect(shouldConsoleHandleKey('Enter', screenButton)).toBe(true);
   });
@@ -94,6 +135,7 @@ describe('descrição do foco', () => {
       tag: 'BUTTON',
       type: 'button',
       nativeArrows: false,
+      nativeSpace: false,
     });
   });
 
@@ -101,5 +143,27 @@ describe('descrição do foco', () => {
     expect(
       describeFocus(fake({ tagName: 'A' }), { inScreen: false, isScreen: false }).where,
     ).toBe('outside');
+  });
+});
+
+describe('diálogo da página aberto (I1)', () => {
+  const el = (consoleDialog: boolean) => ({
+    hasAttribute: (name: string) => consoleDialog && name === 'data-console-dialog',
+  });
+
+  it('nenhum diálogo, ou só os do console (MENU, SIM/NÃO): o console age', () => {
+    expect(pageModalOpen([])).toBe(false);
+    expect(pageModalOpen([el(true)])).toBe(false);
+    expect(pageModalOpen([el(true), el(true)])).toBe(false);
+  });
+
+  it('qualquer dialog[open] ou [aria-modal="true"] da página (Trainer Card, filtros, carrinho): ignora tudo', () => {
+    expect(pageModalOpen([el(false)])).toBe(true);
+    expect(pageModalOpen([el(true), el(false)])).toBe(true);
+  });
+
+  it('o seletor cobre dialog aberto e aria-modal', () => {
+    expect(PAGE_MODAL_SELECTOR).toContain('dialog[open]');
+    expect(PAGE_MODAL_SELECTOR).toContain('[aria-modal="true"]');
   });
 });

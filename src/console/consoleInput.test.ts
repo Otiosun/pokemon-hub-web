@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isEditableTarget, keyToAction, shiftSelect } from './consoleInput';
+import { isEditableTarget, isSingleKeyShortcut, keyToAction, shiftSelect } from './consoleInput';
 
 const n = { editable: false, modifier: false };
 
@@ -39,7 +39,7 @@ describe('keyToAction', () => {
     expect(keyToAction('Backspace', n)).toBeNull();
   });
 
-  it('atalhos de letra desligados: letras não agem; setas, Enter, Escape, Espaço e Shift continuam', () => {
+  it('atalhos de uma tecla desligados (Ruling 12): letras e Shift sozinho não agem; setas, Enter, Escape e Espaço continuam', () => {
     const off = { editable: false, modifier: false, letters: false };
     for (const k of ['w', 'a', 's', 'd', 'z', 'x', 'j', 'k', 'c', 'W']) {
       expect(keyToAction(k, off)).toBeNull();
@@ -48,8 +48,14 @@ describe('keyToAction', () => {
     expect(keyToAction('Enter', off)).toBe('a');
     expect(keyToAction('Escape', off)).toBe('b');
     expect(keyToAction(' ', off)).toBe('start');
-    expect(keyToAction('Shift', off)).toBe('select');
+    expect(keyToAction('Shift', off)).toBeNull();
     expect(keyToAction('w', { ...off, letters: true })).toBe('up');
+    expect(keyToAction('Shift', { ...off, letters: true })).toBe('select');
+  });
+
+  it('o mesmo interruptor cobre letras e Shift sozinho', () => {
+    for (const k of ['w', 'Z', 'Shift']) expect(isSingleKeyShortcut(k)).toBe(true);
+    for (const k of ['Enter', 'Escape', ' ', 'ArrowUp', 'Tab']) expect(isSingleKeyShortcut(k)).toBe(false);
   });
 
   it('ignora Ctrl/Cmd/Alt', () => {

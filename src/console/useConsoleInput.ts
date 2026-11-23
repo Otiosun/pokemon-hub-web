@@ -1,7 +1,13 @@
 import { useEffect, useEffectEvent } from 'react';
 import { type ConsoleAction, isEditableTarget, keyToAction, shiftSelect } from './consoleInput';
 import { effectiveColumns, nextCursorIndex } from './cursorGrid';
-import { describeFocus, modalBlocksConsole, shouldConsoleHandleKey } from './keyGuard';
+import {
+  describeFocus,
+  modalBlocksConsole,
+  PAGE_MODAL_SELECTOR,
+  pageModalOpen,
+  shouldConsoleHandleKey,
+} from './keyGuard';
 
 type Direction = 'up' | 'down' | 'left' | 'right';
 
@@ -10,11 +16,14 @@ const ONE_SHOT: ReadonlySet<ConsoleAction> = new Set(['a', 'b', 'start', 'select
 /**
  * Teclado do console no documento inteiro.
  * - Campo de texto com foco: só Escape chega aqui, e ele apenas tira o foco do campo.
- * - Foco dentro de um diálogo: o console não mexe em nada, menos no MENU desenhado na tela (`data-console-dialog`).
+ * - Diálogo da página aberto (Trainer Card, filtros...), com o foco nele ou no body: o console não mexe em nada;
+ *   os diálogos desenhados na tela (`data-console-dialog`: MENU, SIM/NÃO) não contam.
  * - Foco num controle fora da tela (atalho, A/B da tela, player do FM...): Enter, Espaço e setas ficam com ele.
- * - Dentro da tela: setas não mexem em range/radio/slider/radiogroup/abas; Espaço é START (nativo só em checkbox/radio).
+ * - Dentro da tela: setas não mexem em range/radio/slider/radiogroup/abas; Espaço é START (nativo em checkbox,
+ *   radio, role=switch e summary).
  * - Shift sozinho é SELECT, mas só ao soltar e se nenhuma tecla, clique ou toque veio no meio (Shift+Tab normal).
- * - Atalhos de letra só com foco no body ou na tela, e só se estiverem ligados em Opções (WCAG 2.1.4).
+ * - Atalhos de uma tecla (letras e Shift sozinho) só com foco no body ou na tela, e só se estiverem ligados em
+ *   Opções (WCAG 2.1.4).
  */
 export function useConsoleKeyboard(
   press: (action: ConsoleAction) => void,
@@ -32,6 +41,7 @@ export function useConsoleKeyboard(
 
     const ignored = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return true;
+      if (pageModalOpen(document.querySelectorAll(PAGE_MODAL_SELECTOR))) return true;
       const target = event.target;
       if (!(target instanceof Element)) return false;
       return modalBlocksConsole(target.closest('dialog[open], [aria-modal="true"]'));
@@ -72,7 +82,7 @@ export function useConsoleKeyboard(
       if (event.key !== 'Shift') return;
       const result = shiftSelect(shiftAlone, 'shift-up');
       shiftAlone = result.armed;
-      if (!result.fire || ignored(event) || isEditableTarget(event.target)) return;
+      if (!result.fire || ignored(event) || isEditableTarget(event.target) || !letters()) return;
       onPress('select');
     };
 

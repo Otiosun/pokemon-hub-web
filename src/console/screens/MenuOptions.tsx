@@ -136,10 +136,10 @@ export function MenuOptions() {
           onStep={toggleSound}
         />
         <OptionRow
-          label="ATALHOS DE LETRA"
-          hint="WASD, Z/J, X/K e C no teclado."
+          label="ATALHOS DE UMA TECLA"
+          hint="WASD, Z/J, X/K, C e Shift sozinho."
           value={letters.on ? 'LIGADO' : 'DESLIGADO'}
-          lcd="Teclas de uma letra do console. Setas, Enter, Esc, Espaço e Shift sempre funcionam."
+          lcd="Letras e Shift sozinho (SELECT). Setas, Enter, Esc e Espaço sempre funcionam; SELECT também na telinha verde."
           onStep={toggleLetters}
         />
         <OptionRow

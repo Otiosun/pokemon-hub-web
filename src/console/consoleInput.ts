@@ -20,9 +20,17 @@ const KEYS: Readonly<Record<string, ConsoleAction>> = {
   c: 'skin',
 };
 
-/** Teclas de uma letra (WCAG 2.1.4: podem ser desligadas em Opções). */
+/** Teclas de uma letra. */
 export function isLetterKey(key: string): boolean {
   return /^[a-z]$/i.test(key);
+}
+
+/**
+ * Atalhos de uma tecla (WCAG 2.1.4): as letras e o Shift sozinho (SELECT), todos sob o mesmo interruptor
+ * de Opções, "ATALHOS DE UMA TECLA" (Ruling 12). Desligado, o SELECT continua na telinha verde e na tecla AJUDA.
+ */
+export function isSingleKeyShortcut(key: string): boolean {
+  return key === 'Shift' || isLetterKey(key);
 }
 
 export function keyToAction(
@@ -34,7 +42,7 @@ export function keyToAction(
   const action = Object.hasOwn(KEYS, normalized) ? KEYS[normalized] : undefined;
   if (!action) return null;
   if (opts.editable) return normalized === 'Escape' ? action : null;
-  if (opts.letters === false && isLetterKey(normalized)) return null;
+  if (opts.letters === false && isSingleKeyShortcut(normalized)) return null;
   return action;
 }
 

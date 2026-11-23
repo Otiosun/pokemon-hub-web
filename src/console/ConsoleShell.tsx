@@ -144,7 +144,7 @@ const SHORTCUTS: readonly Shortcut[] = [
     icon: 'key-item/bicycle',
     view: 'options',
     lcdTitle: 'OPÇÕES',
-    lcdText: 'Skin do console, sons, atalhos de letra e 2D/3D.',
+    lcdText: 'Skin do console, sons, atalhos de uma tecla e 2D/3D.',
   },
   {
     key: 'help',
@@ -245,7 +245,7 @@ const MENU_CHROME: Record<MenuView, { title: string; hints: ReactNode; lcd: stri
     title: 'OPÇÕES',
     // no computador só ◀▶ e B (sem redundância); no celular o ◀▶ sai e o A trocar entra no lugar
     hints: consoleHints(['◀ ▶', 'mudar'], ['B', 'voltar'], ['A', 'trocar', 'touch']),
-    lcd: 'Skin do console, sons, atalhos de letra e 2D/3D.',
+    lcd: 'Skin do console, sons, atalhos de uma tecla e 2D/3D.',
     key: 'options',
   },
   help: {
