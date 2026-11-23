@@ -43,7 +43,10 @@
   overflow: hidden;
   translate: -50% -50%;
   container-type: inline-size;
-  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.35);
+  /* acabamento do quadrado: aro de 2px da noite e sombra dura curta */
+  box-shadow:
+    0 0 0 2px #2b2550,
+    0 6px 0 2px rgba(0, 0, 0, 0.25);
 }
 .cs-title .t-defs {
   position: absolute;
@@ -226,7 +229,7 @@
   left: 45.6%;
   width: 38.8%;
   margin: 0;
-  font: 2.35cqw / 1 var(--font-pixel);
+  font: max(9px, 2.35cqw) / 1 var(--font-pixel);
   letter-spacing: 0.02em;
   text-align: center;
   white-space: nowrap;
@@ -250,7 +253,7 @@
   left: 6.3%;
   width: 12.2%;
   margin: 0;
-  font: 2.3cqw / 1 var(--font-pixel);
+  font: max(9px, 2.3cqw) / 1 var(--font-pixel);
   text-align: center;
   color: #7fd6c8;
 }
@@ -265,8 +268,9 @@
 /* PRESS START: uma placa sobre as palavras pintadas, piscando como cartucho antigo */
 .cs-title .t-press {
   position: absolute;
-  /* ancorada embaixo e pelo centro da placa pintada: em telas pequenas cresce para cima, sem quebrar a linha */
-  bottom: 0.4%;
+  /* ancorada embaixo e pelo centro da placa pintada: em telas pequenas cresce para cima, sem quebrar a linha.
+     1,8% = 1,5% de arte visível abaixo do anel (0,3cqw); as letras pintadas (1,4–3,7% do pé) ficam cobertas */
+  bottom: 1.8%;
   left: 64.6%;
   min-width: 30.8%;
   height: max(4.4%, 24px);

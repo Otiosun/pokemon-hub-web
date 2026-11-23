@@ -42,6 +42,12 @@ describe('tela-título', () => {
     expect(css).toContain('t-blinkp 1.1s steps(2, start) 4');
     expect(css).toContain('t-pulse 2.2s steps(4) 2');
     expect(css).toContain('font: max(2.2cqw, 9px)');
+    // tela larga: 1,5% de arte abaixo do anel; aro e sombra dura no quadrado
+    expect(css).toContain('bottom: 1.8%;');
+    expect(css).toContain('0 0 0 2px #2b2550');
+    // textos da arte com piso de 9px
+    expect(css).toContain('font: max(9px, 2.35cqw)');
+    expect(css).toContain('font: max(9px, 2.3cqw)');
   });
 
   it('cenário leve: sem mix-blend-mode e com poucos tempos fixos', () => {

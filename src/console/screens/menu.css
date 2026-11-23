@@ -469,23 +469,14 @@
   .hub-menu-tile-prefix {
     display: none;
   }
-  /* o selo AQUI vira um triângulo de canto de 6px (como a marca do protótipo) */
+  /* o selo AQUI vira uma etiqueta pequena presa na borda de cima do tile: não ocupa a largura do nome
+     (o nome nunca quebra nem é cortado por ela) */
   .hub-menu-tile[aria-current='page']::after {
-    content: '';
     position: absolute;
-    top: 3px;
-    right: 3px;
+    top: -9px;
+    right: 8px;
     margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    width: 6px;
-    height: 6px;
-    background: var(--red);
-    clip-path: polygon(0 0, 100% 0, 100% 100%);
-  }
-  .hub-menu-tile[aria-current='page']:is(:focus-visible, [data-cursor-on]:focus)::after {
-    background: var(--white);
+    padding: 2px 3px;
   }
   /* Opções: a descrição usa a largura toda e o valor ◀ ▶ fica embaixo, à direita */
   .hub-menu-row {
@@ -546,10 +537,11 @@
   }
 }
 
-/* ================= celular alto: os tiles crescem um pouco (menos vazio entre a grade e a descrição) ================= */
+/* ================= celular alto: os tiles crescem até a descrição (sem vazio no meio) ================= */
 @media (max-width: 899px) and (min-height: 760px) {
-  .hub-menu-tile {
-    min-height: 64px;
+  .hub-menu-screen.is-main > .hub-menu-grid {
+    flex: 1 1 auto;
+    grid-auto-rows: minmax(64px, 1fr);
   }
 }
 
@@ -567,9 +559,16 @@
     width: 24px;
     height: 24px;
   }
+  /* a descrição numa linha só, presa embaixo e fora da grade (nunca cobre o último tile) */
   .hub-menu-desc {
+    position: static;
     margin-top: 8px;
     padding: 6px 8px;
+    overflow: hidden;
+    font-size: 13px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    box-shadow: none;
   }
   /* Opções: a frase fixa do pé sai; o LCD e as linhas já dizem tudo */
   .hub-menu-sub .hub-menu-desc {
@@ -608,6 +607,67 @@
   }
 }
 
+/* ================= celular deitado: MENU em 4 colunas, descrição inteira; Opções em uma linha ================= */
+@media (orientation: landscape) and (min-width: 700px) {
+  .hub-menu-row {
+    grid-template-columns: minmax(0, 1fr) auto min(var(--value-w), calc(100% - 96px)) auto;
+    grid-template-areas: none;
+    padding: 2px 4px 2px 10px;
+  }
+  .hub-menu-row > .hub-menu-row-main,
+  .hub-menu-row > .hub-menu-row-value,
+  .hub-menu-row > .hub-menu-row-arrow:nth-of-type(2),
+  .hub-menu-row > .hub-menu-row-arrow:last-child {
+    grid-area: auto;
+  }
+  .hub-menu-row > .hub-menu-row-main {
+    padding-bottom: 6px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 519px) and (min-width: 561px) {
+  .hub-menu-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .hub-menu-grid > .hub-menu-tile:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+  /* 4 colunas estreitas: ícone em cima do nome, para o nome caber inteiro */
+  .hub-menu-tile {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 5px 4px;
+    text-align: center;
+  }
+  .hub-menu-tile img {
+    width: 22px;
+    height: 22px;
+  }
+  .hub-menu-desc {
+    white-space: normal;
+  }
+  /* os tiles crescem até a descrição (sem vazio no meio) */
+  .hub-menu-screen.is-main > .hub-menu-grid {
+    flex: 1 1 auto;
+    grid-auto-rows: minmax(52px, 1fr);
+  }
+  .hub-menu-tile img {
+    width: 28px;
+    height: 28px;
+  }
+  /* Opções: cartões mais baixos, os 4 cabem sem rolar */
+  .hub-menu-list {
+    gap: 4px;
+  }
+  .hub-menu-row > .hub-menu-row-main {
+    gap: 2px;
+    padding-block: 3px;
+  }
+  .hub-menu-screen.is-options .hub-menu-list {
+    padding-bottom: 8px;
+  }
+}
 /* ================= telas minúsculas (zoom alto): a descrição volta para o fim da lista, sem cobrir os tiles ================= */
 @media (max-height: 420px) and (max-width: 899px) {
   .hub-menu-desc {

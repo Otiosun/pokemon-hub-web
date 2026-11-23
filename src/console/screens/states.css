@@ -300,15 +300,22 @@
   text-align: center;
 }
 
-/* no celular a barra vermelha já diz "ENDEREÇO INDISPONÍVEL": a placa mostra só o 404 (o leitor de tela lê tudo) */
-@media (max-width: 899px), (max-height: 519px) {
-  .cs-404-plate small {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+/* no celular a placa e o link ficam empilhados e centrados entre a barra e o Rotom, com o subtítulo */
+@media (max-width: 899px) {
+  .cs-404-main {
+    flex-direction: column;
+  }
+}
+/* celular deitado (tela baixa): placa e link lado a lado, para a fala do Rotom caber sem rolar */
+@media (orientation: landscape) and (max-height: 519px) {
+  .cs-404 {
+    gap: 24px;
+  }
+  .cs-404-main {
+    flex-direction: row;
+  }
+  .cs-404-plate {
+    padding: 8px 14px;
   }
 }
 
