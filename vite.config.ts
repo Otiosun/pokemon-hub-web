@@ -10,6 +10,6 @@ export default defineConfig({
   },
   test: {
     // Deixa `?raw` ler o texto dos CSS que os testes de contrato inspecionam.
-    css: { include: [/src\/styles\/(fonts|tokens)\.css/] },
+    css: { include: [/src\/styles\/(fonts|tokens)\.css/, /src\/console\/.+\.css/] },
   },
 });

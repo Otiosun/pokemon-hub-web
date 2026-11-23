@@ -1,6 +1,7 @@
 import { lazy, startTransition, Suspense, type ReactNode, type SyntheticEvent, useEffect, useState } from 'react';
 import { HubNavigation } from './components/HubNavigation';
 import { HubModuleHeader } from './components/HubModuleHeader';
+import { ConsoleShell } from './console/ConsoleShell';
 import { rememberPokedexIndexScroll } from './features/pokedex/pokedexIndexSession';
 import {
   hubSectionForPath,
@@ -574,9 +575,17 @@ function HubFrame({
   destinations: HubDestinations;
   children: ReactNode;
 }) {
+  // O ADM continua na moldura antiga até a etapa 7; o resto do Hub vive dentro do console.
+  if (window.location.pathname.startsWith('/admin')) {
+    return (
+      <HubNavigation active={active} destinations={destinations}>
+        {children}
+      </HubNavigation>
+    );
+  }
   return (
     <HubNavigation active={active} destinations={destinations}>
-      {children}
+      <ConsoleShell section={active}>{children}</ConsoleShell>
     </HubNavigation>
   );
 }

@@ -37,6 +37,7 @@ type HubMenuContextValue = {
   open: boolean;
   openMenu: () => void;
   triggerRef: RefObject<HTMLButtonElement | null>;
+  destinations: HubDestinations;
 };
 
 const HubMenuContext = createContext<HubMenuContextValue | null>(null);
@@ -79,6 +80,13 @@ function warmProductPath(path: string) {
 function currentHistoryState(): MenuHistoryState {
   const state = window.history.state;
   return state && typeof state === 'object' ? (state as MenuHistoryState) : {};
+}
+
+/** Estado do menu principal para a casca do console (START, SELECT e atalhos). */
+export function useHubMenu(): { open: boolean; openMenu: () => void; destinations: HubDestinations } | null {
+  const menu = useContext(HubMenuContext);
+  if (!menu) return null;
+  return { open: menu.open, openMenu: menu.openMenu, destinations: menu.destinations };
 }
 
 export function HubMenuTrigger() {
@@ -198,7 +206,7 @@ export function HubNavigation({ active, destinations, children }: HubNavigationP
   };
 
   return (
-    <HubMenuContext.Provider value={{ open, openMenu, triggerRef }}>
+    <HubMenuContext.Provider value={{ open, openMenu, triggerRef, destinations }}>
       <div className="hub-with-navigation">
         <div className="hub-navigation-content">{children}</div>
 

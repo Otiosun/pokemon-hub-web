@@ -1,0 +1,138 @@
+import { useEffect, useEffectEvent } from 'react';
+import { type ConsoleAction, isEditableTarget, keyToAction } from './consoleInput';
+import { nextCursorIndex } from './cursorGrid';
+
+type Direction = 'up' | 'down' | 'left' | 'right';
+
+const ONE_SHOT: ReadonlySet<ConsoleAction> = new Set(['a', 'b', 'start', 'select', 'skin']);
+
+/**
+ * Teclado do console no documento inteiro.
+ * - Campo de texto com foco: só Escape chega aqui, e ele apenas tira o foco do campo.
+ * - Menu antigo aberto (`blocked`) ou foco dentro de outro diálogo: o console não mexe em nada.
+ * - Shift sozinho é SELECT, mas só ao soltar e se nenhuma outra tecla veio junto (Shift+Tab continua normal).
+ */
+export function useConsoleKeyboard(
+  press: (action: ConsoleAction) => void,
+  blocked: () => boolean,
+  onEscapeField: (field: HTMLElement) => void,
+): void {
+  const onPress = useEffectEvent(press);
+  const isBlocked = useEffectEvent(blocked);
+  const leaveField = useEffectEvent(onEscapeField);
+
+  useEffect(() => {
+    let shiftAlone = false;
+
+    const ignored = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || isBlocked()) return true;
+      const target = event.target;
+      return target instanceof Element && target.closest('dialog[open], [aria-modal="true"]') !== null;
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Shift') shiftAlone = false;
+      if (ignored(event)) return;
+      const editable = isEditableTarget(event.target);
+      const action = keyToAction(event.key, {
+        editable,
+        modifier: event.ctrlKey || event.metaKey || event.altKey,
+      });
+      if (!action) return;
+      if (editable) {
+        event.preventDefault();
+        if (event.target instanceof HTMLElement) leaveField(event.target);
+        return;
+      }
+      if (action === 'select') {
+        shiftAlone = !event.repeat;
+        return;
+      }
+      event.preventDefault();
+      if (event.repeat && ONE_SHOT.has(action)) return;
+      onPress(action);
+    };
+
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key !== 'Shift') return;
+      const alone = shiftAlone;
+      shiftAlone = false;
+      if (!alone || ignored(event) || isEditableTarget(event.target)) return;
+      onPress('select');
+    };
+
+    const onBlur = () => {
+      shiftAlone = false;
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, []);
+}
+
+function isDisabled(el: HTMLElement): boolean {
+  return (
+    (el as HTMLButtonElement).disabled === true || el.getAttribute('aria-disabled') === 'true'
+  );
+}
+
+/** Itens navegáveis da tela, na ordem do documento (escondidos e desligados ficam de fora). */
+export function cursorItems(screen: HTMLElement): HTMLElement[] {
+  return Array.from(screen.querySelectorAll<HTMLElement>('[data-cursor]')).filter(
+    (el) => !isDisabled(el) && !el.closest('[hidden], [inert]') && el.getClientRects().length > 0,
+  );
+}
+
+function groupOf(el: HTMLElement, screen: HTMLElement): HTMLElement {
+  const group = el.parentElement?.closest<HTMLElement>('[data-cursor-cols]');
+  return group && screen.contains(group) ? group : screen;
+}
+
+function columnsOf(group: HTMLElement): number {
+  const cols = Number(group.dataset.cursorCols);
+  return Number.isFinite(cols) && cols >= 1 ? Math.floor(cols) : 1;
+}
+
+/**
+ * Próximo item do cursor. Dentro de uma lista (`data-cursor-cols`) usa a grade;
+ * na borda de cima/baixo passa para o item vizinho da lista anterior/seguinte.
+ */
+export function stepCursor(
+  screen: HTMLElement,
+  items: HTMLElement[],
+  current: HTMLElement,
+  direction: Direction,
+): HTMLElement {
+  const group = groupOf(current, screen);
+  const members = items.filter((el) => groupOf(el, screen) === group);
+  const at = members.indexOf(current);
+  const next = members[nextCursorIndex(at, direction, members.length, columnsOf(group))];
+  if (next && next !== current) return next;
+  if (direction === 'down') {
+    const last = members[members.length - 1];
+    const after = last ? items[items.indexOf(last) + 1] : undefined;
+    return after ?? current;
+  }
+  if (direction === 'up') {
+    const first = members[0];
+    const before = first ? items[items.indexOf(first) - 1] : undefined;
+    return before ?? current;
+  }
+  return current;
+}
+
+/** Leva o cursor (o foco) até o item, rolando só a tela do console. */
+export function focusCursor(screen: HTMLElement, el: HTMLElement): void {
+  for (const marked of screen.querySelectorAll('[data-cursor-on]')) {
+    if (marked !== el) marked.removeAttribute('data-cursor-on');
+  }
+  el.setAttribute('data-cursor-on', '');
+  el.focus({ preventScroll: true });
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
