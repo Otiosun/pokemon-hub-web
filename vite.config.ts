@@ -9,8 +9,14 @@ export default defineConfig({
     target: 'es2022',
   },
   test: {
-    // Deixa `?raw` ler o texto dos CSS que os testes de contrato inspecionam.
-    // (todos os CSS de src: o contrato da ficha prova que ninguém importa os CSS apagados da Pokédex)
-    css: { include: [/src\/.+\.css/] },
+    // Deixa `?raw` ler o texto dos CSS que os testes de contrato inspecionam (só esses).
+    css: {
+      include: [
+        /src\/styles\/(fonts|tokens)\.css/,
+        /src\/console\/.+\.css/,
+        /src\/pokedex-qa-fixes\.css/,
+        /src\/styles\/player-portal-uat-polish\.css/,
+      ],
+    },
   },
 });

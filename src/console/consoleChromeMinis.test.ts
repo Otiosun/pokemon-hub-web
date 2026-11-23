@@ -22,6 +22,13 @@ describe('adjustAxisFor', () => {
   it('xy: os quatro sentidos viram tecla sintética', () => {
     for (const a of ['up', 'down', 'left', 'right'] as const) expect(adjustAxisFor(el('xy'), a)).toBe('synthetic');
   });
+
+  it('x+up (palco da ficha): ◀ ▶ e ▲ viram tecla sintética; ▼ move o cursor para os dados', () => {
+    expect(adjustAxisFor(el('x+up'), 'left')).toBe('synthetic');
+    expect(adjustAxisFor(el('x+up'), 'right')).toBe('synthetic');
+    expect(adjustAxisFor(el('x+up'), 'up')).toBe('synthetic');
+    expect(adjustAxisFor(el('x+up'), 'down')).toBe('move');
+  });
 });
 
 describe('contadores do LCD por tela', () => {

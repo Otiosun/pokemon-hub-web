@@ -3,7 +3,12 @@ import { useConsoleChrome, useConsoleRoute } from '../../console/ConsoleContext'
 import { consoleHints } from '../../console/consoleHints';
 import { RotomDialog } from '../../console/RotomDialog';
 import { SpeciesStage, speciesHref } from '../../console/screens/pokedex/SpeciesStage';
-import { neighbourDex, padDex, speciesLcd } from '../../console/screens/pokedex/speciesView';
+import {
+  isSpeciesRoute,
+  neighbourDex,
+  padDex,
+  speciesLcd,
+} from '../../console/screens/pokedex/speciesView';
 import { sfx } from '../../console/sfx';
 import { focusCursor } from '../../console/useConsoleInput';
 import { SpeciesPokemonImage } from '../../visual-assets/PokemonPreviewImage';
@@ -92,7 +97,7 @@ const DISCOVERY_LABELS: Record<PokedexDiscoveryState, string> = {
 // Dicas constantes (o shell compara pela chave): espécie descoberta, desconhecida e telas de estado.
 const SPECIES_HINTS = consoleHints(
   ['◀ ▶', 'espécie'],
-  ['▲ ▼', '2D/3D'],
+  ['▲', '2D/3D'],
   ['A', 'girar'],
   ['B', 'voltar'],
 );
@@ -126,11 +131,6 @@ function formatTimestamp(value: string | null) {
 
 function readDexReview(dex: number) {
   return FIELD_DEX_REVIEW_SPECIES.find((species) => species.dex === dex);
-}
-
-function isSpeciesRoute(route: string | null): boolean {
-  if (route === null) return false;
-  return route.split(/[?#]/)[0]?.startsWith('/pokedex/') ?? false;
 }
 
 function initialRecord(
@@ -285,6 +285,10 @@ function PortalStateMessage({ status }: { status: 'loading' | 'unauthenticated' 
 
   return (
     <section className="pdx-screen" aria-label="Registro da espécie">
+      {/* O voltar da tela (B): sobe ao índice, também numa URL direta. */}
+      <a className="pds-up" href="/pokedex" data-nav-mode="up" data-console-back="">
+        Voltar ao Índice Nacional
+      </a>
       <div className="pdx-state">
         <h2 className="pdx-state-plate">{title}</h2>
         <RotomDialog lines={[detail]} />
@@ -336,7 +340,6 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
   const activeRecord =
     record.dex === validDex ? record : initialRecord(validDex, review, playerState);
   const artworkKey = `${validDex}:${visualVariant}`;
-  const artworkReady = artworkReadyKey === artworkKey;
   const discovered = playerState.discovery !== 'unknown';
   const shinyRegistered =
     playerState.shinyHistoryAvailable &&
@@ -548,11 +551,11 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
           modelUnavailable={modelUnavailable}
           modelFailed={modelFailed}
           artworkKey={artworkKey}
-          artworkReady={artworkReady}
+          artworkReadyKey={artworkReadyKey}
           previousDex={previousDex}
           nextDex={nextDex}
           lcd={lcd}
-          onArtworkResolved={() => setArtworkReadyKey(artworkKey)}
+          onArtworkResolved={setArtworkReadyKey}
           onModelReadyChange={setModelReady}
           onModelFailed={() => {
             setModelReady(false);
@@ -562,7 +565,7 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
           onRetry={() => setModelRetryNonce((current) => current + 1)}
         />
 
-        <div className="pds-info" ref={infoRef}>
+        <div className="pds-info" data-cursor-cols="1" ref={infoRef}>
           {/* O voltar da ficha (B clica nele): sobe ao índice; se o índice está logo atrás, o App volta no
               histórico e o índice devolve a rolagem. Fica só para teclado/leitor (aparece com foco). */}
           <a className="pds-up" href="/pokedex" data-nav-mode="up" data-console-back="">

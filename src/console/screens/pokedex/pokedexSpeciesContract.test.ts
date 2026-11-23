@@ -6,15 +6,12 @@ import hintsSource from '../../consoleHints.tsx?raw';
 import stage from './SpeciesStage.tsx?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade
-// (vite.config.ts: test.css.include cobre os CSS de src).
-const ownCss = import.meta.glob(
-  ['./pokedex-species.css', '../../../features/asset-lab/generations-viewer.css'],
-  {
-    query: '?raw',
-    import: 'default',
-    eager: true,
-  },
-) as Record<string, string>;
+// (vite.config.ts: test.css.include cobre estes CSS).
+const ownCss = import.meta.glob(['./pokedex-species.css'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
 const css = ownCss['./pokedex-species.css'] ?? '';
 
 const mixedCss = import.meta.glob(
@@ -26,9 +23,9 @@ const mixedCss = import.meta.glob(
   },
 ) as Record<string, string>;
 
-// Todos os fontes de src (e o index.html) como texto, para provar que ninguém importa os CSS apagados.
+// Todos os .ts/.tsx de src e o index.html como texto: ninguém importa os CSS apagados (CSS de src não usa @import).
 const sources = {
-  ...(import.meta.glob(['../../../**/*.{ts,tsx,css}', '!../../../**/*.test.{ts,tsx}'], {
+  ...(import.meta.glob(['../../../**/*.{ts,tsx}', '!../../../**/*.test.{ts,tsx}'], {
     query: '?raw',
     import: 'default',
     eager: true,
@@ -80,7 +77,7 @@ describe('ficha da espécie como tela do console', () => {
       expect(page + stage).toContain(needle);
     }
     expect(page + stage).toContain('GenerationsPokemonViewer');
-    expect(page + stage).toContain('assetRole="pixel-animated"');
+    expect(page + stage).toContain("'pixel-animated'");
     expect(page).not.toContain('speciesPlayerStatePreview');
     expect(page).not.toContain('researchLevel');
   });
@@ -93,7 +90,10 @@ describe('ficha da espécie como tela do console', () => {
   });
 
   it('o palco é o item do cursor com ◀▶▲▼ e começa com ele', () => {
-    expect(stage).toContain('data-cursor-adjust="xy"');
+    expect(stage).toContain('data-cursor-adjust="x+up"');
+    // ▼ não fica preso no palco: o palco e os dados são listas do cursor (▼ desce, ▲ do 1º dado volta)
+    expect(stage).toContain('className="pds-frame" data-cursor-cols="1"');
+    expect(page).toContain('className="pds-info" data-cursor-cols="1"');
     expect(stage).toContain('stageKeyAction');
     expect(page).toContain('focusCursor');
     // B sobe ao índice (volta no histórico quando o índice está atrás; sem ele, troca para /pokedex)
@@ -103,7 +103,17 @@ describe('ficha da espécie como tela do console', () => {
     expect(page).toContain('useConsoleRoute');
     expect(page).toContain('minis:');
     // no celular ficam A e B: as setas (◀ ▶ e ▲ ▼) são dicas do direcional e saem primeiro
-    expect(hintsSource).toContain("new Set(['✚', '◀ ▶', '▲ ▼'])");
+    expect(hintsSource).toContain("new Set(['✚', '◀ ▶', '▲ ▼', '▲'])");
+    expect(page).toContain("['▲', '2D/3D']");
+    // estados da sessão também têm o voltar (B numa URL direta)
+    expect(page.split('data-console-back=""').length - 1).toBe(2);
+    // movimento reduzido: sprite parado em vez do GIF animado; o pronto do sprite inclui o lado (frente/costas)
+    expect(stage).toContain('prefersReducedMotion');
+    expect(stage).toContain("'pixel' : 'pixel-animated'");
+    expect(stage).toContain(
+      ['const spriteKey = `', '$', '{artworkKey}:', '$', '{facing}`;'].join(''),
+    );
+    expect(stage).toContain('artworkReadyKey === spriteKey');
   });
 
   it('mesmas frases de estado, do 3D e do registro', () => {

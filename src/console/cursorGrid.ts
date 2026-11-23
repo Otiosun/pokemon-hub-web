@@ -27,7 +27,10 @@ export function nextCursorIndex(
  * nomes de linha como `[a]`), p.ex. o MENU em 1 coluna no arranjo minúsculo e em 4 no celular deitado.
  * Sem grade calculada, vale o `data-cursor-cols` declarado.
  */
-export function effectiveColumns(declared: string | undefined, computedTracks: string | null): number {
+export function effectiveColumns(
+  declared: string | undefined,
+  computedTracks: string | null,
+): number {
   const cols = Number(declared);
   const base = Number.isFinite(cols) && cols >= 1 ? Math.floor(cols) : 1;
   if (!computedTracks || computedTracks === 'none') return base;
@@ -41,7 +44,7 @@ export function effectiveColumns(declared: string | undefined, computedTracks: s
 
 /**
  * Itens com `data-cursor-adjust` consomem setas como valor: sem valor ou "x", só ◀▶ (MenuOptions);
- * "xy", também ▲▼ (o cursor não se move). Devolve 'synthetic' (vira tecla no item) ou 'move' (anda o cursor).
+ * "xy", também ▲▼ (o cursor não se move); "x+up", ◀▶ e só ▲ (o ▼ anda o cursor: palco da ficha). Devolve 'synthetic' (vira tecla no item) ou 'move' (anda o cursor).
  */
 export function adjustAxisFor(
   el: { getAttribute(n: string): string | null },
@@ -50,7 +53,8 @@ export function adjustAxisFor(
   const value = el.getAttribute('data-cursor-adjust');
   if (value === null) return 'move';
   if (action === 'left' || action === 'right') return 'synthetic';
-  return value === 'xy' ? 'synthetic' : 'move';
+  if (value === 'xy') return 'synthetic';
+  return value === 'x+up' && action === 'up' ? 'synthetic' : 'move';
 }
 
 /**

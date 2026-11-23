@@ -6,6 +6,7 @@ import type {
   PokemonFacing,
   PokemonVisualVariant,
 } from '../../../visual-assets/pokemonVisualRegistry';
+import { prefersReducedMotion } from '../../reducedMotion';
 import { sfx } from '../../sfx';
 import { padDex, type StageKey, stageKeyAction } from './speciesView';
 
@@ -28,8 +29,8 @@ export function speciesHref(dex: number): string {
  * Palco da ficha (protótipo `visual()`): céu e chão, o sprite de pixel animado (2D) ou o modelo do
  * GenerationsPokemonViewer (3D), o seletor 2D/3D ao lado e as setas anterior/próximo nas bordas.
  *
- * O palco é UM item do cursor (`data-cursor-adjust="xy"`): ◀ ▶ clicam os links anterior/próximo (dentro de
- * `.pokedex-species-side-nav`, que faz o App trocar o histórico em vez de empilhar), ▲ ▼ alternam 2D/3D e
+ * O palco é UM item do cursor (`data-cursor-adjust="x+up"`): ◀ ▶ clicam os links anterior/próximo (dentro de
+ * `.pokedex-species-side-nav`, que faz o App trocar o histórico em vez de empilhar), ▲ alterna 2D/3D, ▼ desce o cursor para os dados e
  * A vira o sprite (2D) ou mostra a dica de arrastar (3D: o viewer não tem giro por código).
  * As regras do 2D/3D (preferência, capacidade, nova tentativa) ficam na página; o palco só pede.
  */
@@ -48,7 +49,7 @@ export function SpeciesStage({
   modelUnavailable,
   modelFailed,
   artworkKey,
-  artworkReady,
+  artworkReadyKey,
   previousDex,
   nextDex,
   lcd,
@@ -73,11 +74,12 @@ export function SpeciesStage({
   modelUnavailable: boolean;
   modelFailed: boolean;
   artworkKey: string;
-  artworkReady: boolean;
+  /** Chave do sprite já pronto (`dex:variante:lado`): o sprite de costas nasce "não pronto". */
+  artworkReadyKey: string | null;
   previousDex: number | null;
   nextDex: number | null;
   lcd: { title: string; text: string };
-  onArtworkResolved: () => void;
+  onArtworkResolved: (spriteKey: string) => void;
   onModelReadyChange: (ready: boolean) => void;
   onModelFailed: () => void;
   onChooseMode: (mode: StageMode) => void;
@@ -86,6 +88,10 @@ export function SpeciesStage({
   const previousRef = useRef<HTMLAnchorElement>(null);
   const nextRef = useRef<HTMLAnchorElement>(null);
   const [facing, setFacing] = useState<PokemonFacing>('front');
+  // Movimento reduzido: o sprite parado no lugar do GIF animado (o GIF não obedece a CSS).
+  const [reducedMotion] = useState(prefersReducedMotion);
+  const spriteKey = `${artworkKey}:${facing}`;
+  const spriteReady = artworkReadyKey === spriteKey;
   const [notice, setNotice] = useState<{ text: string; n: number } | null>(null);
   const wants3d = discovered && mode === 'model';
 
@@ -137,9 +143,11 @@ export function SpeciesStage({
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (!STAGE_KEYS.has(event.key)) return;
+    const action = stageKeyAction(event.key as StageKey);
+    // ▼ é do cursor: a tecla segue para o console, que desce até os dados.
+    if (action === 'move') return;
     event.preventDefault();
     event.stopPropagation();
-    const action = stageKeyAction(event.key as StageKey);
     if (action === 'prev') goNeighbour(previousRef.current);
     else if (action === 'next') goNeighbour(nextRef.current);
     else toggleView();
@@ -161,20 +169,20 @@ export function SpeciesStage({
   };
 
   const stageLabel = discovered
-    ? `Palco de ${name}${facing === 'back' ? ', de costas' : ''}. Setas esquerda e direita trocam a espécie, cima e baixo alternam 2D e 3D, A gira.`
+    ? `Palco de ${name}${facing === 'back' ? ', de costas' : ''}. Setas esquerda e direita trocam a espécie, cima alterna 2D e 3D, baixo vai aos dados, A gira.`
     : `Palco do registro não identificado número ${padDex(dex)}. Setas esquerda e direita trocam a espécie.`;
   const showStatus = waitingFor3d || modelUnavailable || modelFailed;
 
   return (
     <div className={`pds-visual${discovered ? '' : ' is-unknown'}`}>
-      <div className="pds-frame">
+      <div className="pds-frame" data-cursor-cols="1">
         <div className={`pds-art${wants3d ? ' is-3d' : ''}${discovered ? '' : ' is-unknown'}`}>
           <button
             ref={stageRef}
             type="button"
             className="pds-stage"
             data-cursor=""
-            data-cursor-adjust="xy"
+            data-cursor-adjust="x+up"
             data-sfx=""
             data-lcd-title={lcd.title}
             data-lcd={lcd.text}
@@ -186,17 +194,17 @@ export function SpeciesStage({
               <>
                 <i className="pds-floor" aria-hidden="true" />
                 <SpeciesPokemonImage
-                  key={`${artworkKey}:${facing}`}
+                  key={spriteKey}
                   dex={dex}
-                  assetRole="pixel-animated"
+                  assetRole={reducedMotion ? 'pixel' : 'pixel-animated'}
                   facing={facing}
                   variant={variant}
-                  className={`pds-sprite${artworkReady ? ' is-ready' : ''}`}
+                  className={`pds-sprite${spriteReady ? ' is-ready' : ''}`}
                   alt={`Ilustração de ${name}`}
                   decoding="async"
                   fetchPriority="high"
                   fallbackLabel="?"
-                  onResolved={onArtworkResolved}
+                  onResolved={() => onArtworkResolved(spriteKey)}
                 />
               </>
             ) : null}
