@@ -29,7 +29,13 @@ export function cardLcd(input: PokedexCardInput): { title: string; text: string 
 export function cardAriaLabel(input: PokedexCardInput): string {
   if (input.discovery === 'unknown') return `Abrir registro desconhecido número ${input.dex}`;
   const name = input.name || `#${padDex(input.dex)}`;
-  return `Abrir registro de ${name}, número ${input.dex}${input.shiny ? ', shiny registrado' : ''}`;
+  const state = input.discovery === 'caught' ? 'capturado' : 'avistado';
+  return `Abrir registro de ${name}, número ${input.dex}, ${state}${input.shiny ? ', shiny registrado' : ''}`;
+}
+
+/** Placeholder da busca: curto quando a tela é estreita (P9). */
+export function searchPlaceholder(screenWidth: number): string {
+  return screenWidth < 720 ? 'Nome ou nº' : 'Nome ou número';
 }
 
 
@@ -67,12 +73,15 @@ function back(depth: number): IndexHintTuple {
 }
 
 /**
- * Dicas do índice por estado (C5, R8): grade com cursor; sub-tela de filtros (◀ ▶ mudam; o A só no celular,
- * onde o direcional some); telas de estado (sem sessão, erro) sem "✚ escolher".
+ * Dicas do índice por estado (C5, R8, P9): grade com cursor; sub-tela de filtros (◀ ▶ mudam; o A só no celular,
+ * onde o direcional some); telas de estado (sem sessão, erro) e nada achado sem "✚ escolher" nem "A abrir".
  */
-export function indexHints(input: { view: 'grid' | 'filters' | 'state'; depth: number }): IndexHintTuple[] {
+export function indexHints(input: {
+  view: 'grid' | 'filters' | 'state' | 'empty';
+  depth: number;
+}): IndexHintTuple[] {
   if (input.view === 'filters') return [['◀ ▶', 'mudar'], ['B', 'ver registros'], ['A', 'mudar', 'touch']];
-  if (input.view === 'state') return [back(input.depth)];
+  if (input.view === 'state' || input.view === 'empty') return [back(input.depth)];
   return [['✚', 'escolher'], ['A', 'abrir'], back(input.depth)];
 }
 

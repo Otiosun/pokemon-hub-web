@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import page from '../../../features/pokedex/PokedexIndexPage.tsx?raw';
 import main from '../../../main.tsx?raw';
 import shell from '../../ConsoleShell.tsx?raw';
+import cardArt from './CardArt.tsx?raw';
 import filters from './PokedexFilters.tsx?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
@@ -33,9 +34,10 @@ describe('índice da Pokédex como tela do console', () => {
 
   it('busca de verdade e filtros como sub-tela (sem modal de página)', () => {
     expect(page).toContain('type="search"');
-    expect(page).toContain('placeholder="Nome ou número"');
+    expect(page).toContain('placeholder={searchPlaceholder(');
     expect(page).toContain('data-cursor-cols');
-    expect(page).toContain('assetRole="pixel"');
+    expect(page).toContain('<CardArt');
+    expect(cardArt).toContain('assetRole="pixel"');
     expect(page + filters).not.toContain('<dialog');
     expect(page + filters).not.toContain('aria-modal');
     expect(filters).toContain('data-cursor-adjust="x"');
@@ -66,7 +68,7 @@ describe('índice da Pokédex como tela do console', () => {
     expect(page).toContain('<h1 className="cs-sr">Pokédex — Índice Nacional</h1>');
     expect(page).not.toContain('className="pdx-status" aria-live');
     expect(page).toContain('recordsAnnouncement');
-    expect(page).toContain('onErrorCapture');
+    expect(cardArt).toContain('onErrorCapture');
     expect(filters).not.toContain('pdx-filter-value" aria-live');
     // LIMPAR continua no cursor (C3)
     expect(filters).toContain('aria-disabled={!activeFilterCount}');

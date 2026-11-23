@@ -1,7 +1,6 @@
 import {
   type KeyboardEvent,
   type MouseEvent,
-  type SyntheticEvent,
   useEffect,
   useMemo,
   useRef,
@@ -11,6 +10,7 @@ import { useConsoleChrome, useConsoleDepth, useConsoleRoute } from '../../consol
 import { consoleHints } from '../../console/consoleHints';
 import { screenTransition, shrinkTo } from '../../console/consoleTransition';
 import { RotomDialog } from '../../console/RotomDialog';
+import { CardArt } from '../../console/screens/pokedex/CardArt';
 import { PokedexFilters } from '../../console/screens/pokedex/PokedexFilters';
 import {
   cardAriaLabel,
@@ -18,6 +18,7 @@ import {
   indexHints,
   indexLcdText,
   recordsAnnouncement,
+  searchPlaceholder,
 } from '../../console/screens/pokedex/pokedexIndexView';
 import {
   readPokedexScreenCard,
@@ -27,7 +28,6 @@ import {
 } from '../../console/screens/pokedex/pokedexScreenScroll';
 import { sfx } from '../../console/sfx';
 import { cursorItems, focusCursor } from '../../console/useConsoleInput';
-import { SpeciesPokemonImage } from '../../visual-assets/PokemonPreviewImage';
 import {
   getCachedNationalDexCatalog,
   loadNationalDexCatalog,
@@ -134,32 +134,6 @@ function IndexHeading() {
   return <h1 className="cs-sr">Pokédex — Índice Nacional</h1>;
 }
 
-/**
- * Arte do cartão: só o sprite de pixel. Se ele falha, o cartão mostra o "?" de reserva em vez de cair na arte
- * oficial pesada (A7): o erro do sprite é pego na captura, antes de a imagem trocar de fonte.
- */
-function CardArt({ dex, variant }: { dex: number; variant: 'regular' | 'shiny' }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return <span className="pokemon-asset-placeholder">?</span>;
-  const onErrorCapture = (event: SyntheticEvent<HTMLElement>) => {
-    const target = event.target;
-    if (target instanceof HTMLImageElement && target.dataset.assetRole === 'pixel') setFailed(true);
-  };
-  return (
-    <span className="pdx-card-sprite" onErrorCapture={onErrorCapture}>
-      <SpeciesPokemonImage
-        dex={dex}
-        assetRole="pixel"
-        variant={variant}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        fallbackLabel="?"
-      />
-    </span>
-  );
-}
-
 function matchesDiscoveryFilter(filter: PokedexDiscoveryFilter, discovery: 'unknown' | 'seen' | 'caught') {
   if (filter === 'Todos') return true;
   if (filter === 'Avistados') return discovery === 'seen';
@@ -197,6 +171,16 @@ export function PokedexIndexPage() {
   // Rolagem e filtros de quando a sub-tela abriu: voltar sem mudar nada devolve a rolagem (I10).
   const beforeFiltersRef = useRef<{ top: number; filters: string } | null>(null);
   const depth = useConsoleDepth();
+  // Largura da tela do console: o placeholder da busca encurta abaixo de 720px (P9).
+  const [screenWidth, setScreenWidth] = useState(0);
+  useEffect(() => {
+    const screen = consoleScreen();
+    if (!screen || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => setScreenWidth(screen.clientWidth));
+    observer.observe(screen);
+    setScreenWidth(screen.clientWidth);
+    return () => observer.disconnect();
+  }, []);
   const searchKeyRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const filtersKeyRef = useRef<HTMLButtonElement>(null);
@@ -496,7 +480,15 @@ export function PokedexIndexPage() {
     filtered,
     results: visibleSpecies.length,
   });
-  const hintView = view === 'filters' ? 'filters' : stateScreen || loading ? 'state' : 'grid';
+  // Nada achado: sem "✚ escolher" nem "A abrir" (P9).
+  const hintView =
+    view === 'filters'
+      ? 'filters'
+      : stateScreen || loading
+        ? 'state'
+        : visibleSpecies.length === 0
+          ? 'empty'
+          : 'grid';
   const hints = useMemo(() => consoleHints(...indexHints({ view: hintView, depth })), [hintView, depth]);
   useConsoleChrome({
     title: view === 'filters' ? 'FILTROS' : 'POKÉDEX',
@@ -612,7 +604,7 @@ export function PokedexIndexPage() {
           disabled={!controlsReady}
           onClick={openFilters}
         >
-          FILTROS ({activeFilterCount})
+          FILTROS<span className="pdx-filters-count"> ({activeFilterCount})</span>
         </button>
         <fieldset className="pdx-modes" aria-label="Visual do índice">
           <button
@@ -646,7 +638,10 @@ export function PokedexIndexPage() {
               setVisualVariant('shiny');
             }}
           >
-            <span aria-hidden="true">✦ </span>SHINY
+            <span className="pdx-mode-star" aria-hidden="true">
+              ✦{' '}
+            </span>
+            SHINY
           </button>
         </fieldset>
         <div className="pdx-search">
@@ -669,7 +664,7 @@ export function PokedexIndexPage() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={onSearchKeyDown}
-            placeholder="Nome ou número"
+            placeholder={searchPlaceholder(screenWidth || 720)}
             inputMode="search"
             enterKeyHint="search"
             autoComplete="off"

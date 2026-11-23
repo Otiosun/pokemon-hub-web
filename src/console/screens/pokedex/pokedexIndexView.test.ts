@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { cardAriaLabel, cardLcd, indexHints, indexLcdText, recordsAnnouncement } from './pokedexIndexView';
+import {
+  cardAriaLabel,
+  cardLcd,
+  indexHints,
+  indexLcdText,
+  recordsAnnouncement,
+  searchPlaceholder,
+} from './pokedexIndexView';
 
 describe('texto do LCD do índice segue o estado da tela', () => {
   const base = { session: 'authenticated', catalogFailed: false, ready: true, seen: 12, caught: 5 } as const;
@@ -68,12 +75,12 @@ describe('rótulos do índice da Pokédex', () => {
     ).toBe('Abrir registro desconhecido número 7');
     expect(cardAriaLabel({ ...unknown, shiny: true })).not.toContain('Pikachu');
     expect(cardAriaLabel({ ...unknown, discovery: 'seen', seenCount: '1' })).toBe(
-      'Abrir registro de Pikachu, número 25',
+      'Abrir registro de Pikachu, número 25, avistado',
     );
     expect(cardAriaLabel({ ...unknown, discovery: 'caught', caughtCount: '1', shiny: true })).toBe(
-      'Abrir registro de Pikachu, número 25, shiny registrado',
+      'Abrir registro de Pikachu, número 25, capturado, shiny registrado',
     );
-    expect(cardAriaLabel({ ...unknown, name: '', discovery: 'seen' })).toBe('Abrir registro de #025, número 25');
+    expect(cardAriaLabel({ ...unknown, name: '', discovery: 'seen' })).toBe('Abrir registro de #025, número 25, avistado');
   });
 });
 
@@ -109,5 +116,17 @@ describe('contagem anunciada (A6)', () => {
     expect(recordsAnnouncement(386)).toBe('386 registros');
     expect(recordsAnnouncement(1)).toBe('1 registro');
     expect(recordsAnnouncement(0)).toBe('Nenhum registro');
+  });
+});
+
+describe('estado vazio e busca curta (P9)', () => {
+  it('nada achado não promete escolher nem abrir', () => {
+    const text = indexHints({ view: 'empty', depth: 1 }).map(([key, action]) => `${key} ${action}`);
+    expect(text).toEqual(['B voltar']);
+    expect(indexHints({ view: 'empty', depth: 0 }).map(([key]) => key)).toEqual(['START']);
+  });
+  it('placeholder curto abaixo de 720px de tela', () => {
+    expect(searchPlaceholder(719)).toBe('Nome ou nº');
+    expect(searchPlaceholder(720)).toBe('Nome ou número');
   });
 });
