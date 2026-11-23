@@ -13,8 +13,6 @@ import './styles.css';
 import './form-control-reset.css';
 import './pokedex-qa-fixes.css';
 import './features/asset-lab/generations-viewer.css';
-import './features/collection/owned-pokemon-context-filter.css';
-import './features/collection/owned-pokemon-collection-dex-scale.css';
 import './features/collection/owned-pokemon-detail-review-polish.css';
 import './features/store/champion-store-cart-layer.css';
 

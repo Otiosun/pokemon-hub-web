@@ -197,7 +197,8 @@ describe('ficha da espécie como tela do console', () => {
       expect(text).not.toMatch(/\.pokedex-|\.dex-page/);
     }
     expect(qa).toContain('.hub-menu-trigger');
-    expect(uat).toContain('.owned-pokemon-page-v2');
+    // a Box virou tela do console (etapa 3): nenhuma regra .owned- sobrou no UAT
+    expect(uat).not.toMatch(/\.owned-/);
     expect(uat).toContain('.champion-store-page');
   });
 
