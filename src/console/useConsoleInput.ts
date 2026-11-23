@@ -26,7 +26,7 @@ const ONE_SHOT: ReadonlySet<ConsoleAction> = new Set(['a', 'b', 'start', 'select
  *   Opções (WCAG 2.1.4).
  */
 export function useConsoleKeyboard(
-  press: (action: ConsoleAction) => void,
+  press: (action: ConsoleAction, opts?: { repeat?: boolean }) => void,
   onEscapeField: (field: HTMLElement) => void,
   getScreen: () => HTMLElement | null,
   lettersOn: () => boolean = () => true,
@@ -75,7 +75,7 @@ export function useConsoleKeyboard(
       }
       event.preventDefault();
       if (event.repeat && ONE_SHOT.has(action)) return;
-      onPress(action);
+      onPress(action, { repeat: event.repeat });
     };
 
     const onKeyUp = (event: KeyboardEvent) => {

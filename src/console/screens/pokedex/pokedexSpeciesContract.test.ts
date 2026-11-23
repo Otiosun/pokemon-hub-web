@@ -103,7 +103,7 @@ describe('ficha da espécie como tela do console', () => {
     expect(page).toContain('useConsoleRoute');
     expect(page).toContain('minis:');
     // no celular ficam A e B: as setas (◀ ▶ e ▲ ▼) são dicas do direcional e saem primeiro
-    expect(hintsSource).toContain("new Set(['✚', '◀ ▶', '▲ ▼', '▲'])");
+    expect(hintsSource).toContain("new Set(['✚', '◀ ▶', '▲ ▼', '▲', '▼'])");
     expect(page).toContain("['▲', '2D/3D']");
     // estados da sessão também têm o voltar (B numa URL direta)
     expect(page.split('data-console-back=""').length - 1).toBe(2);

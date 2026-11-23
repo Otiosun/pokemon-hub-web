@@ -116,3 +116,17 @@ describe('Rotom fatia por código, não por unidade UTF-16 (m7)', () => {
     expect(splitShown(LINES[0], result.state.shown)).toEqual([LINES[0], '']);
   });
 });
+
+describe('dicas só do celular nunca saem como direcional (R8)', () => {
+  it('✚ com "touch" fica no celular (não é is-dpad)', () => {
+    const nodes = consoleHints(['✚', 'espécie', 'touch'], ['◀ ▶', 'espécie']) as {
+      props: { className: string };
+    }[];
+    expect(nodes[0]?.props.className).toBe('cs-hint is-touch');
+    expect(nodes[1]?.props.className).toBe('cs-hint is-dpad');
+  });
+  it('▼ é direcional', () => {
+    const nodes = consoleHints(['▼', 'dados']) as { props: { className: string } }[];
+    expect(nodes[0]?.props.className).toBe('cs-hint is-dpad');
+  });
+});

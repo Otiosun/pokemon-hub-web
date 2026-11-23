@@ -78,8 +78,10 @@ describe('índice da Pokédex como tela do console', () => {
   });
 
   it('o LCD aceita título por item (data-lcd-title) para o cartão sob o cursor', () => {
-    expect(shell).toContain('item.dataset.lcdTitle');
-    expect(shell).toContain('focusText.lcdTitle ?? title');
+    // a casca guarda o elemento e lê o título/texto na hora (C1: nada de cópia congelada)
+    expect(shell).toContain('readItemLcd(focusItem)');
+    expect(shell).toContain('focusText.title ?? title');
+    expect(shell).toContain('MutationObserver');
     expect(page).toContain('data-lcd-title');
   });
 

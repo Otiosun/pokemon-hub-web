@@ -444,6 +444,34 @@ html.cs-mounted body {
   }
 }
 
+/* abrir/fechar um item (DA §7.3): o cartão cresce até a tela em 6 degraus (0,35s) e encolhe de volta no B.
+   Peça própria por cima da tela (abaixo da cortina e da trava); parada = cobrindo a tela até o destino responder */
+.cs-morph {
+  position: absolute;
+  top: var(--fy);
+  left: var(--fx);
+  z-index: 29;
+  width: var(--fw);
+  height: var(--fh);
+  box-sizing: border-box;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  pointer-events: none;
+}
+.cs-morph.is-moving {
+  animation: cs-morph 0.35s steps(6, end) forwards;
+}
+@keyframes cs-morph {
+  to {
+    top: var(--ty);
+    left: var(--tx);
+    width: var(--tw);
+    height: var(--th);
+  }
+}
+
 /* a trava de cliques da cortina: pega os cliques enquanto a cortina passa (um clique duplo não atravessa
    para a tela nova) e some sozinha; no movimento reduzido só dura 0,25s e não desenha nada */
 .cs-wipe-guard {

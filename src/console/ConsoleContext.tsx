@@ -7,8 +7,10 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { chromeHintsKey } from './consoleHints';
+import { hubDepth, subscribeHubDepth } from './hubDepth';
 import {
   readLettersOn,
   readSkin,
@@ -27,6 +29,11 @@ export type ConsoleChrome = {
   green?: string;
   /** Contadores das duas telinhas abaixo do LCD; sem valor, o padrão da casca. */
   minis?: { left?: string; right?: string };
+  /**
+   * Sub-tela dentro da mesma rota (ex.: FILTROS do índice): trocar o valor passa a mesma cortina e a mesma
+   * trava de clique das sub-telas do MENU (I2).
+   */
+  subview?: string;
 };
 
 type ChromeUpdate = (current: ConsoleChrome | null) => ConsoleChrome | null;
@@ -98,7 +105,7 @@ export function useConsoleLetters(): { on: boolean; setOn(on: boolean): void } {
  */
 export function useConsoleChrome(chrome: ConsoleChrome): void {
   const setChrome = useContext(ChromeSetterContext);
-  const { title, hints, green } = chrome;
+  const { title, hints, green, subview } = chrome;
   const lcdTitle = chrome.lcd?.title;
   const lcdText = chrome.lcd?.text;
   const minisLeft = chrome.minis?.left;
@@ -118,6 +125,7 @@ export function useConsoleChrome(chrome: ConsoleChrome): void {
         ? { lcd: { title: lcdTitle, text: lcdText } }
         : {}),
       ...(green !== undefined ? { green } : {}),
+      ...(subview !== undefined ? { subview } : {}),
       ...(minisLeft !== undefined || minisRight !== undefined
         ? {
             minis: {
@@ -129,7 +137,12 @@ export function useConsoleChrome(chrome: ConsoleChrome): void {
     };
     setChrome(() => entry);
     return () => setChrome((current) => (current === entry ? null : current));
-  }, [setChrome, title, hintsKey, lcdTitle, lcdText, green, minisLeft, minisRight]);
+  }, [setChrome, title, hintsKey, lcdTitle, lcdText, green, subview, minisLeft, minisRight]);
+}
+
+/** Profundidade do Hub (0 = tela raiz): decide a dica do B ("voltar" ou "START menu"). */
+export function useConsoleDepth(): number {
+  return useSyncExternalStore(subscribeHubDepth, hubDepth, hubDepth);
 }
 
 /** Enquanto `on`, a casca pisca o LED amarelo (classe .is-talking). Fora do console, não faz nada. */

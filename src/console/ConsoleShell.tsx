@@ -1,4 +1,5 @@
 import {
+  type CSSProperties,
   type MouseEvent,
   type ReactNode,
   useCallback,
@@ -36,6 +37,8 @@ import { prefersReducedMotion } from './reducedMotion';
 import { swallowBackAfterMenuClose } from './screens/menuView';
 import { TitleScreen, useTitleBoot } from './screens/TitleScreen';
 import { isAudioActivation, sfx } from './sfx';
+import { readItemLcd } from './consoleLcd';
+import { type Box, onShrinkTarget, relativeBox, screenTransition, type ScreenTransition } from './consoleTransition';
 import { titlePress } from './titleBoot';
 import { cursorItems, focusCursor, stepCursor, useConsoleKeyboard } from './useConsoleInput';
 import './console.css';
@@ -212,10 +215,13 @@ function topConsoleDialog(view: HTMLElement): HTMLElement | null {
   return open[open.length - 1] ?? null;
 }
 
-function itemText(el: HTMLElement): string {
-  const text =
-    el.dataset.lcd ?? el.getAttribute('aria-label') ?? el.textContent?.replace(/\s+/g, ' ') ?? '';
-  return text.trim().slice(0, 90);
+/** Rolagem que sobra quando o cursor não tem para onde ir (C4): o rolável mais próximo do item, ou a tela. */
+function scrollerOf(el: HTMLElement, screen: HTMLElement): HTMLElement {
+  for (let node: HTMLElement | null = el.parentElement; node && node !== screen; node = node.parentElement) {
+    const overflow = getComputedStyle(node).overflowY;
+    if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight + 1) return node;
+  }
+  return screen;
 }
 
 /** Os botões do console não roubam o foco da tela: o cursor continua onde estava. */
@@ -287,8 +293,18 @@ export function ConsoleShell({
   const lastCursorRef = useRef<HTMLElement | null>(null);
   const [pressed, setPressed] = useState<ConsoleAction | null>(null);
   const [toast, setToast] = useState(0);
-  // O LCD comenta o item sob o cursor: `data-lcd` (texto) e, se houver, `data-lcd-title` (título; senão, o da barra).
-  const [focusText, setFocusText] = useState<{ lcdTitle?: string; text: string } | null>(null);
+  // O LCD comenta o item sob o cursor: a casca guarda o ELEMENTO e lê `data-lcd`/`data-lcd-title` a cada
+  // renderização (C1); quando os atributos ou o texto dele mudam, `lcdTick` renderiza de novo.
+  const [focusItem, setFocusItem] = useState<HTMLElement | null>(null);
+  const [, setLcdTick] = useState(0);
+  // Abrir/fechar um item (DA §7.3): a peça que cresce do cartão (ou encolhe até ele), no lugar da cortina.
+  const glassRef = useRef<HTMLDivElement>(null);
+  const [morph, setMorph] = useState<{
+    n: number;
+    kind: 'grow' | 'shrink';
+    from: { x: number; y: number; w: number; h: number };
+    to: { x: number; y: number; w: number; h: number } | null;
+  } | null>(null);
   const [blink, setBlink] = useState(0);
   // B sem volta: a telinha verde e o LCD trocam o texto por ~1,5s.
   const [noBack, setNoBack] = useState(false);
@@ -361,7 +377,7 @@ export function ConsoleShell({
     const screen = screenRef.current;
     screen?.scrollTo({ top: 0 });
     lastCursorRef.current = null;
-    setFocusText(null);
+    setFocusItem(null);
     setKeyInfo(null);
     // Chegou por uma tecla azul de atalho (clique ou Tab+Enter): o foco volta para a tela, e setas/Enter
     // voltam a ser do console.
@@ -415,7 +431,7 @@ export function ConsoleShell({
     const closed = menuWasOpenRef.current && !menuOpen;
     if (menuOpen && !menuWasOpenRef.current) cursorBeforeMenuRef.current = lastCursorRef.current;
     lastCursorRef.current = null;
-    setFocusText(null);
+    setFocusItem(null);
     menuWasOpenRef.current = menuOpen;
     if (!closed) return;
     menuClosedAtRef.current = Date.now();
@@ -442,8 +458,64 @@ export function ConsoleShell({
     };
   }, [menuOpen]);
 
+  // O LCD acompanha o item com o cursor enquanto ele muda (C1): atributos do LCD, rótulo ou texto.
+  useEffect(() => {
+    if (!focusItem || typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver(() => setLcdTick((n) => n + 1));
+    observer.observe(focusItem, {
+      attributes: true,
+      attributeFilter: ['data-lcd', 'data-lcd-title', 'aria-label'],
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    return () => observer.disconnect();
+  }, [focusItem]);
+
+  // Abrir/fechar um cartão (DA §7.3): a peça cresce do cartão até a tela, ou cobre a tela e encolhe até o
+  // cartão que a tela de destino indicar. Movimento reduzido: troca instantânea (sem peça).
+  const morphCount = useRef(0);
+  const startMorph = useCallback((transition: ScreenTransition | null): boolean => {
+    if (!transition || prefersReducedMotion()) return false;
+    const glass: Box | undefined = glassRef.current?.getBoundingClientRect();
+    const screen = screenRef.current?.getBoundingClientRect();
+    if (!glass || !screen) return false;
+    const full = relativeBox(screen, glass);
+    morphCount.current += 1;
+    if (transition.kind === 'grow') {
+      setMorph({ n: morphCount.current, kind: 'grow', from: relativeBox(transition.from, glass), to: full });
+    } else {
+      setMorph({ n: morphCount.current, kind: 'shrink', from: full, to: null });
+    }
+    return true;
+  }, []);
+  useEffect(() => {
+    onShrinkTarget((rect) => {
+      const glass = glassRef.current?.getBoundingClientRect();
+      setMorph((current) => {
+        if (!current || current.kind !== 'shrink' || current.to) return current;
+        if (!rect || !glass) return null;
+        return { ...current, to: relativeBox(rect, glass) };
+      });
+    });
+    return () => onShrinkTarget(null);
+  }, []);
+  // Encolher sem cartão de destino (a tela não respondeu): a peça some sozinha.
+  const waitingShrink = morph?.kind === 'shrink' && !morph.to ? morph.n : 0;
+  useEffect(() => {
+    if (!waitingShrink) return;
+    const timer = window.setTimeout(
+      () => setMorph((current) => (current?.n === waitingShrink && !current.to ? null : current)),
+      700,
+    );
+    return () => window.clearTimeout(timer);
+  }, [waitingShrink]);
+
   // Cortina de troca de tela (DA §7.2) em toda troca: rota, abrir/fechar o MENU e as sub-telas dele.
-  const screenKey = titleOn ? 'title' : `${path}|${menuOpen ? (menu?.view ?? 'main') : '-'}`;
+  // Sub-telas da própria tela (FILTROS do índice) entram na chave: mesma cortina e trava de clique (I2).
+  const screenKey = titleOn
+    ? 'title'
+    : `${path}|${menuOpen ? (menu?.view ?? 'main') : '-'}|${menuOpen ? '' : (chrome?.subview ?? '')}`;
   const screenKeyRef = useRef(screenKey);
   // Antes de pintar: a tela nova nunca aparece um quadro sem a cortina por cima.
   useLayoutEffect(() => {
@@ -452,13 +524,15 @@ export function ConsoleShell({
     screenKeyRef.current = screenKey;
     // A saída da tela-título (depois do flash e do logo) usa a mesma cortina. A peça segura os cliques
     // enquanto a cortina passa (um clique duplo não atravessa para a tela nova); reduzido: só a trava, sem desenho.
-    setWipe((n) => n + 1);
+    // Abrir/fechar um cartão troca a cortina pela peça que cresce/encolhe (a trava continua).
+    const transition = screenTransition.take(Date.now());
+    if (!startMorph(transition)) setWipe((n) => n + 1);
     setGuard(true);
     // Toda troca de tela (rota, MENU, sub-telas) limpa o SEM VOLTA, o aviso e a tecla azul do LCD.
     setNoBack(false);
     setKeyInfo(null);
     say('');
-  }, [screenKey, say]);
+  }, [screenKey, say, startMorph]);
 
   // O LCD preto comenta o item sob o cursor.
   useEffect(() => {
@@ -467,15 +541,18 @@ export function ConsoleShell({
     const onFocusIn = (event: FocusEvent) => {
       if (!(event.target instanceof HTMLElement)) return;
       const item = event.target.closest<HTMLElement>('[data-cursor]');
-      if (!item) return;
+      // Foco num controle sem cursor (o campo de busca): o LCD volta ao texto da tela.
+      if (!item) {
+        setFocusItem(null);
+        return;
+      }
       // Clique, toque ou Tab também deixam o cursor desenhado no item (e só nele).
       for (const marked of screen.querySelectorAll('[data-cursor-on]')) {
         if (marked !== item) marked.removeAttribute('data-cursor-on');
       }
       item.setAttribute('data-cursor-on', '');
       lastCursorRef.current = item;
-      const lcdTitle = item.dataset.lcdTitle;
-      setFocusText({ text: itemText(item), ...(lcdTitle ? { lcdTitle } : {}) });
+      setFocusItem(item);
     };
     const onFocusOut = (event: FocusEvent) => {
       if (event.target instanceof HTMLElement) event.target.removeAttribute('data-cursor-on');
@@ -540,7 +617,7 @@ export function ConsoleShell({
     menu?.openMenuAt(view);
   };
 
-  const press = (action: ConsoleAction) => {
+  const press = (action: ConsoleAction, opts: { repeat?: boolean } = {}) => {
     setPressed(action);
     // O LCD deixa de falar da tecla azul assim que o cursor anda ou algo é apertado.
     if (action !== 'skin' && action !== 'start' && action !== 'select') setKeyInfo(null);
@@ -581,12 +658,21 @@ export function ConsoleShell({
               key: { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }[action],
               bubbles: true,
               cancelable: true,
+              // Tecla segurada: o palco da ficha limita a repetição (I1).
+              repeat: opts.repeat === true,
             }),
           );
           return;
         }
         const next =
           current && items.includes(current) ? stepCursor(screen, items, current, action) : items[0];
+        if (current && (!next || next === current) && (action === 'up' || action === 'down')) {
+          // Sem item para onde ir: o resto do conteúdo rola (nada fica fora do alcance do direcional, C4).
+          const scroller = scrollerOf(current, screen);
+          const step = Math.max(48, scroller.clientHeight * 0.4);
+          scroller.scrollBy({ top: action === 'down' ? step : -step });
+          return;
+        }
         if (!next || next === current) return;
         focusCursor(screen, next);
         sfx.play('cursor');
@@ -679,6 +765,9 @@ export function ConsoleShell({
       : menuChrome
         ? menuChrome.title
         : (chrome?.green ?? info.green);
+  // O item com o cursor, lido agora (C1).
+  const focusText =
+    focusItem?.isConnected && screenRef.current?.contains(focusItem) ? readItemLcd(focusItem) : null;
   // O LCD e o teclado de atalhos seguem a tela VISÍVEL: título, MENU (e sub-telas) ou a rota.
   const lcd = noBack && !titleOn
     ? { title, text: NO_BACK_TEXT.lcd }
@@ -687,7 +776,7 @@ export function ConsoleShell({
     : titleOn
     ? TITLE_CHROME.lcd
     : focusText
-      ? { title: focusText.lcdTitle ?? title, text: focusText.text }
+      ? { title: focusText.title ?? title, text: focusText.text }
       : menuChrome
         ? { title: menuChrome.title, text: menuChrome.lcd }
         : (chrome?.lcd ?? { title: info.title, text: info.text });
@@ -766,7 +855,7 @@ export function ConsoleShell({
                 <i />
                 <i />
               </span>
-              <div className="cs-glass">
+              <div className="cs-glass" ref={glassRef}>
                 <div className={titleOn ? 'cs-screen is-title' : 'cs-screen'}>
                   <div className="cs-bar">
                     <span className="cs-bar-title">{title}</span>
@@ -795,6 +884,27 @@ export function ConsoleShell({
                 {/* A cortina cobre a tela inteira (barra, área e dicas), como no protótipo; é irmã
                     da tela, nunca ancestral de #console-screen (o clip-path dela não prende nada). */}
                 {wipe > 0 ? <i key={wipe} className="cs-wipe" aria-hidden="true" /> : null}
+                {/* Abrir/fechar um cartão: peça própria por cima da tela (irmã, nunca ancestral de #console-screen). */}
+                {morph ? (
+                  <i
+                    key={`morph-${morph.n}-${morph.to ? 'go' : 'hold'}`}
+                    className={`cs-morph${morph.to ? ' is-moving' : ''}`}
+                    aria-hidden="true"
+                    style={
+                      {
+                        '--fx': `${morph.from.x}px`,
+                        '--fy': `${morph.from.y}px`,
+                        '--fw': `${morph.from.w}px`,
+                        '--fh': `${morph.from.h}px`,
+                        '--tx': `${(morph.to ?? morph.from).x}px`,
+                        '--ty': `${(morph.to ?? morph.from).y}px`,
+                        '--tw': `${(morph.to ?? morph.from).w}px`,
+                        '--th': `${(morph.to ?? morph.from).h}px`,
+                      } as CSSProperties
+                    }
+                    onAnimationEnd={() => setMorph(null)}
+                  />
+                ) : null}
                 {guard ? (
                   <i
                     key={`guard-${wipe}`}
