@@ -7,16 +7,44 @@ import { isValidElement, type ReactNode } from 'react';
  * direcional já diz o mesmo); uma dica `touch` nunca sai como direcional (o ✚ que resume as setas no celular).
  */
 const DPAD_KEYS = new Set(['✚', '◀ ▶', '▲ ▼', '▲', '▼']);
+/** Quantas dicas o celular mostra (console.css: `:nth-child(n + 3 of …)`). */
+const TOUCH_HINTS = 2;
 
-export function consoleHints(
-  ...items: readonly (readonly [key: string, action: string, only?: 'touch'])[]
-): ReactNode {
+/** `touch` = só no celular; `desk` = só no computador (a mesma dica pode vir nas duas posições, M5). */
+export type HintItem = readonly [key: string, action: string, only?: 'touch' | 'desk'];
+
+function hintClass(key: string, only: HintItem[2]): string {
+  if (only === 'touch') return ' is-touch';
+  if (only === 'desk') return ' is-desk';
+  return DPAD_KEYS.has(key) ? ' is-dpad' : '';
+}
+
+/** As dicas que o celular de fato mostra: as primeiras que não são do direcional nem só do computador. */
+export function touchVisibleHints<T extends HintItem>(items: readonly T[]): T[] {
+  const shown = new Set(['', ' is-touch']);
+  return items.filter(([key, , only]) => shown.has(hintClass(key, only))).slice(0, TOUCH_HINTS);
+}
+
+/** "espécie·2D/3D·dados": numa tela bem estreita só a primeira parte fica (console.css: `.cs-hint-more`). */
+function hintAction(action: string): ReactNode {
+  const [first, ...more] = action.split('·');
+  if (more.length === 0) return action;
+  return (
+    <>
+      {first}
+      {more.map((part) => (
+        <span key={part} className="cs-hint-more">
+          ·{part}
+        </span>
+      ))}
+    </>
+  );
+}
+
+export function consoleHints(...items: readonly HintItem[]): ReactNode {
   return items.map(([key, action, only]) => (
-    <span
-      key={`${key}-${action}`}
-      className={`cs-hint${only === 'touch' ? ' is-touch' : DPAD_KEYS.has(key) ? ' is-dpad' : ''}`}
-    >
-      <b>{key}</b> {action}
+    <span key={`${key}-${action}${only ? `-${only}` : ''}`} className={`cs-hint${hintClass(key, only)}`}>
+      <b>{key}</b> {hintAction(action)}
     </span>
   ));
 }

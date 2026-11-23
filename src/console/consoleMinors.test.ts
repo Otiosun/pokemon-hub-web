@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chromeHintsKey, consoleHints } from './consoleHints';
+import { chromeHintsKey, consoleHints, touchVisibleHints } from './consoleHints';
 import { createSoundSetting } from './consolePrefs';
 import { dialogPress, dialogStart, dialogTick, lineDone, splitShown } from './rotomLines';
 import { isAudioActivation } from './sfx';
@@ -128,5 +128,28 @@ describe('dicas só do celular nunca saem como direcional (R8)', () => {
   it('▼ é direcional', () => {
     const nodes = consoleHints(['▼', 'dados']) as { props: { className: string } }[];
     expect(nodes[0]?.props.className).toBe('cs-hint is-dpad');
+  });
+});
+
+describe('dica só do computador (M5)', () => {
+  it('"desk" some no celular e não é direcional', () => {
+    const nodes = consoleHints(['B', 'voltar', 'touch'], ['B', 'voltar', 'desk']) as {
+      key: string;
+      props: { className: string };
+    }[];
+    expect(nodes[0]?.props.className).toBe('cs-hint is-touch');
+    expect(nodes[1]?.props.className).toBe('cs-hint is-desk');
+    expect(nodes[0]?.key).not.toBe(nodes[1]?.key);
+  });
+  it('no celular aparecem as duas primeiras que não são direcional nem do computador', () => {
+    expect(
+      touchVisibleHints([
+        ['✚', 'espécie', 'touch'],
+        ['◀ ▶', 'espécie'],
+        ['B', 'voltar', 'touch'],
+        ['A', 'girar'],
+        ['B', 'voltar', 'desk'],
+      ]).map(([key]) => key),
+    ).toEqual(['✚', 'B']);
   });
 });

@@ -5,7 +5,25 @@
  */
 export type Box = { left: number; top: number; width: number; height: number };
 
-export type ScreenTransition = { kind: 'grow'; from: Box } | { kind: 'shrink' };
+/**
+ * `grow`/`shrink`: abrir/fechar um cartão. `page`: virar a página entre espécies vizinhas (◀ ▶, Ruling 4) —
+ * sem cortina nem peça, só uma trava curta contra o toque duplo.
+ */
+export type ScreenTransition = { kind: 'grow'; from: Box } | { kind: 'shrink' } | { kind: 'page' };
+
+/** O que a casca desenha numa troca de tela e por quanto tempo segura os cliques (null = enquanto a peça existir). */
+export type ScreenChangePlan = { piece: 'wipe' | 'morph' | 'none'; lockMs: number | null };
+
+const WIPE_LOCK_MS = 380;
+const REDUCED_LOCK_MS = 250;
+const PAGE_LOCK_MS = 150;
+
+export function planScreenChange(transition: ScreenTransition | null, reducedMotion: boolean): ScreenChangePlan {
+  if (transition?.kind === 'page') return { piece: 'none', lockMs: PAGE_LOCK_MS };
+  if (reducedMotion) return { piece: 'none', lockMs: REDUCED_LOCK_MS };
+  if (transition) return { piece: 'morph', lockMs: null };
+  return { piece: 'wipe', lockMs: WIPE_LOCK_MS };
+}
 
 /** Um pedido vale só para a próxima troca de tela, e só por pouco tempo (o clique não virou navegação). */
 const TTL_MS = 1000;
@@ -26,11 +44,18 @@ export function createScreenTransition() {
   };
 }
 
-/** Caixa de `rect` em coordenadas de `container` (a moldura onde a peça é desenhada). */
-export function relativeBox(rect: Box, container: Box): { x: number; y: number; w: number; h: number } {
+/**
+ * Caixa de `rect` em coordenadas de `container` (a moldura onde a peça é desenhada). A peça é posicionada a
+ * partir da borda de dentro: `border` é a borda do vidro (clientLeft/clientTop), descontada (M8).
+ */
+export function relativeBox(
+  rect: Box,
+  container: Box,
+  border: { left: number; top: number } = { left: 0, top: 0 },
+): { x: number; y: number; w: number; h: number } {
   return {
-    x: Math.round(rect.left - container.left),
-    y: Math.round(rect.top - container.top),
+    x: Math.round(rect.left - container.left - border.left),
+    y: Math.round(rect.top - container.top - border.top),
     w: Math.round(rect.width),
     h: Math.round(rect.height),
   };

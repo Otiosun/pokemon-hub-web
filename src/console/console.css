@@ -392,17 +392,26 @@ html.cs-mounted body {
 .cs-hint + .cs-hint {
   margin-left: 14px;
 }
-/* celular: no máximo duas dicas; A e B ficam, o direcional (✚, ◀ ▶) é o que sai quando não cabe */
+/* celular: no máximo duas dicas; A e B ficam, o direcional (✚, ◀ ▶) é o que sai quando não cabe; as dicas
+   só do computador (is-desk) também saem e não contam */
 @media (max-width: 899px), (max-height: 519px) {
-  .cs-hint.is-dpad {
+  .cs-hint.is-dpad,
+  .cs-hint.is-desk {
     display: none;
   }
-  .cs-hint:nth-child(n + 3 of .cs-hint:not(.is-dpad)) {
+  .cs-hint:nth-child(n + 3 of .cs-hint:not(.is-dpad, .is-desk)) {
     display: none;
   }
   /* o direcional escondido vinha primeiro: a dica seguinte começa na borda */
   .cs-hint.is-dpad:first-child + .cs-hint {
     margin-left: 0;
+  }
+}
+
+/* celular bem estreito (320px): a dica longa do ✚ fica só com a primeira parte, e o B cabe inteiro (M5) */
+@media (max-width: 359px) {
+  .cs-hint-more {
+    display: none;
   }
 }
 
@@ -472,13 +481,27 @@ html.cs-mounted body {
   }
 }
 
-/* a trava de cliques da cortina: pega os cliques enquanto a cortina passa (um clique duplo não atravessa
-   para a tela nova) e some sozinha; no movimento reduzido só dura 0,25s e não desenha nada */
+/* a trava de cliques de cada troca de tela: pega os cliques enquanto a cortina passa (um clique duplo não
+   atravessa para a tela nova) e some sozinha; não desenha nada. A duração vem da casca (--lock: 0,38s com a
+   cortina, 0,15s ao virar a página, 0,25s no movimento reduzido); com a peça, fica enquanto ela existir */
 .cs-wipe-guard {
   position: absolute;
   inset: 0;
   z-index: 31;
-  animation: cs-guard 0.38s steps(1, end) forwards;
+  animation: cs-guard var(--lock, 0.38s) steps(1, end) forwards;
+}
+.cs-wipe-guard.is-held {
+  animation: none;
+}
+
+/* crescer: véu creme do tamanho da tela por baixo da peça (a ficha só aparece quando a peça termina, M1) */
+.cs-morph-veil {
+  position: absolute;
+  z-index: 28;
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px) 0 0 / 100% 3px,
+    var(--cream);
+  pointer-events: none;
 }
 @keyframes cs-guard {
   to {
@@ -509,6 +532,10 @@ html.cs-mounted body {
 }
 
 /* ---------- o cursor: o foco é o cursor, moldura vermelha piscando em 2 degraus (DA §7.4) ---------- */
+/* ao rolar até o item, sobra lugar para a moldura (3px + 2px de folga) não ficar cortada na borda (M6) */
+#console-screen [data-cursor] {
+  scroll-margin: 8px;
+}
 #console-screen [data-cursor]:not(.cs-rotom):focus-visible,
 #console-screen [data-cursor]:not(.cs-rotom)[data-cursor-on]:focus {
   outline: 3px solid var(--red);
@@ -1528,9 +1555,6 @@ html.cs-mounted body {
   .cs-wipe,
   .cs-wipe::after {
     display: none;
-  }
-  .cs-wipe-guard {
-    animation-duration: 0.25s;
   }
   .cs-info.is-blink,
   .cs-green-text.is-blink {

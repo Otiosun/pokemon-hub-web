@@ -38,7 +38,14 @@ import { swallowBackAfterMenuClose } from './screens/menuView';
 import { TitleScreen, useTitleBoot } from './screens/TitleScreen';
 import { isAudioActivation, sfx } from './sfx';
 import { readItemLcd } from './consoleLcd';
-import { type Box, onShrinkTarget, relativeBox, screenTransition, type ScreenTransition } from './consoleTransition';
+import {
+  type Box,
+  onShrinkTarget,
+  planScreenChange,
+  relativeBox,
+  type ScreenTransition,
+  screenTransition,
+} from './consoleTransition';
 import { titlePress } from './titleBoot';
 import { cursorItems, focusCursor, stepCursor, useConsoleKeyboard } from './useConsoleInput';
 import './console.css';
@@ -304,6 +311,8 @@ export function ConsoleShell({
     kind: 'grow' | 'shrink';
     from: { x: number; y: number; w: number; h: number };
     to: { x: number; y: number; w: number; h: number } | null;
+    /** A tela inteira: no crescer, um véu creme desse tamanho fica por baixo da peça (M1). */
+    full: { x: number; y: number; w: number; h: number };
   } | null>(null);
   const [blink, setBlink] = useState(0);
   // B sem volta: a telinha verde e o LCD trocam o texto por ~1,5s.
@@ -311,8 +320,10 @@ export function ConsoleShell({
   // Região viva (role=status): avisos curtos para leitor de tela (B sem volta, FM em breve).
   const [announce, setAnnounce] = useState('');
   const [wipe, setWipe] = useState(0);
-  // A trava de cliques da cortina: sai pelo animationend ou, se ele não vier, por um tempo de segurança.
-  const [guard, setGuard] = useState(false);
+  // A trava de cliques de cada troca de tela (cortina, página ou peça): sai pelo animationend ou, se ele não
+  // vier, por um tempo de segurança. `n` sobe a cada troca (a trava recomeça mesmo se ainda estava ligada, M2).
+  const [lock, setLock] = useState<{ n: number; ms: number } | null>(null);
+  const changeCount = useRef(0);
   // Profundidade conhecida (reativa, começa no registro atual): decide a dica do B na tela raiz.
   const depth = useSyncExternalStore(subscribeHubDepth, hubDepth, hubDepth);
   const sayTimerRef = useRef(0);
@@ -414,13 +425,15 @@ export function ConsoleShell({
   }, [noBack, blink, say]);
 
 
-  // O tempo de segurança recomeça a cada cortina nova (wipe), mesmo com a trava ainda ligada.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: wipe é o gatilho de recomeçar
+  // O tempo de segurança recomeça a cada troca nova (lock.n), mesmo com a trava ainda ligada.
   useEffect(() => {
-    if (!guard) return;
-    const timer = window.setTimeout(() => setGuard(false), 600);
+    if (!lock) return;
+    const timer = window.setTimeout(
+      () => setLock((current) => (current?.n === lock.n ? null : current)),
+      lock.ms + 220,
+    );
     return () => window.clearTimeout(timer);
-  }, [guard, wipe]);
+  }, [lock]);
 
   // Ao abrir o MENU, o cursor e o LCD recomeçam; ao fechar, o cursor volta ao item marcado antes.
   const menuOpen = menu?.open === true;
@@ -475,41 +488,54 @@ export function ConsoleShell({
   // Abrir/fechar um cartão (DA §7.3): a peça cresce do cartão até a tela, ou cobre a tela e encolhe até o
   // cartão que a tela de destino indicar. Movimento reduzido: troca instantânea (sem peça).
   const morphCount = useRef(0);
-  const startMorph = useCallback((transition: ScreenTransition | null): boolean => {
-    if (!transition || prefersReducedMotion()) return false;
-    const glass: Box | undefined = glassRef.current?.getBoundingClientRect();
+  const startMorph = useCallback((transition: ScreenTransition): boolean => {
+    if (transition.kind === 'page') return false;
+    const glassEl = glassRef.current;
+    const glass: Box | undefined = glassEl?.getBoundingClientRect();
     const screen = screenRef.current?.getBoundingClientRect();
-    if (!glass || !screen) return false;
-    const full = relativeBox(screen, glass);
+    if (!glassEl || !glass || !screen) return false;
+    // A peça é posicionada pela borda de dentro do vidro (M8).
+    const border = { left: glassEl.clientLeft, top: glassEl.clientTop };
+    const full = relativeBox(screen, glass, border);
     morphCount.current += 1;
     if (transition.kind === 'grow') {
-      setMorph({ n: morphCount.current, kind: 'grow', from: relativeBox(transition.from, glass), to: full });
+      setMorph({
+        n: morphCount.current,
+        kind: 'grow',
+        from: relativeBox(transition.from, glass, border),
+        to: full,
+        full,
+      });
     } else {
-      setMorph({ n: morphCount.current, kind: 'shrink', from: full, to: null });
+      setMorph({ n: morphCount.current, kind: 'shrink', from: full, to: null, full });
     }
     return true;
   }, []);
   useEffect(() => {
     onShrinkTarget((rect) => {
-      const glass = glassRef.current?.getBoundingClientRect();
+      const glassEl = glassRef.current;
+      const glass = glassEl?.getBoundingClientRect();
       setMorph((current) => {
         if (current?.kind !== 'shrink' || current.to) return current;
-        if (!rect || !glass) return null;
-        return { ...current, to: relativeBox(rect, glass) };
+        if (!rect || !glassEl || !glass) return null;
+        const border = { left: glassEl.clientLeft, top: glassEl.clientTop };
+        return { ...current, to: relativeBox(rect, glass, border) };
       });
     });
     return () => onShrinkTarget(null);
   }, []);
-  // Encolher sem cartão de destino (a tela não respondeu): a peça some sozinha.
-  const waitingShrink = morph?.kind === 'shrink' && !morph.to ? morph.n : 0;
+  // Tempo de segurança da peça (M3): parada (encolher esperando o cartão) no máximo ~400ms; andando, ~600ms.
+  // Se o animationend não vier, a peça (e a trava que ela segura) sai sozinha.
+  const morphN = morph?.n ?? 0;
+  const morphMoving = Boolean(morph?.to);
   useEffect(() => {
-    if (!waitingShrink) return;
+    if (!morphN) return;
     const timer = window.setTimeout(
-      () => setMorph((current) => (current?.n === waitingShrink && !current.to ? null : current)),
-      700,
+      () => setMorph((current) => (current?.n === morphN ? null : current)),
+      morphMoving ? 600 : 400,
     );
     return () => window.clearTimeout(timer);
-  }, [waitingShrink]);
+  }, [morphN, morphMoving]);
 
   // Cortina de troca de tela (DA §7.2) em toda troca: rota, abrir/fechar o MENU e as sub-telas dele.
   // Sub-telas da própria tela (FILTROS do índice) entram na chave: mesma cortina e trava de clique (I2).
@@ -525,9 +551,13 @@ export function ConsoleShell({
     // A saída da tela-título (depois do flash e do logo) usa a mesma cortina. A peça segura os cliques
     // enquanto a cortina passa (um clique duplo não atravessa para a tela nova); reduzido: só a trava, sem desenho.
     // Abrir/fechar um cartão troca a cortina pela peça que cresce/encolhe (a trava continua).
+    // ◀ ▶ entre espécies vira a página (Ruling 4): sem cortina, só a trava curta contra o toque duplo.
     const transition = screenTransition.take(Date.now());
-    if (!startMorph(transition)) setWipe((n) => n + 1);
-    setGuard(true);
+    let plan = planScreenChange(transition, prefersReducedMotion());
+    if (plan.piece === 'morph' && !(transition && startMorph(transition))) plan = planScreenChange(null, false);
+    if (plan.piece === 'wipe') setWipe((n) => n + 1);
+    changeCount.current += 1;
+    setLock(plan.lockMs === null ? null : { n: changeCount.current, ms: plan.lockMs });
     // Toda troca de tela (rota, MENU, sub-telas) limpa o SEM VOLTA, o aviso e a tecla azul do LCD.
     setNoBack(false);
     setKeyInfo(null);
@@ -885,6 +915,20 @@ export function ConsoleShell({
                     da tela, nunca ancestral de #console-screen (o clip-path dela não prende nada). */}
                 {wipe > 0 ? <i key={wipe} className="cs-wipe" aria-hidden="true" /> : null}
                 {/* Abrir/fechar um cartão: peça própria por cima da tela (irmã, nunca ancestral de #console-screen). */}
+                {/* Crescer: o véu creme cobre a tela nova enquanto o cartão cresce (índice → cartão → ficha, M1). */}
+                {morph?.kind === 'grow' ? (
+                  <i
+                    key={`veil-${morph.n}`}
+                    className="cs-morph-veil"
+                    aria-hidden="true"
+                    style={{
+                      top: morph.full.y,
+                      left: morph.full.x,
+                      width: morph.full.w,
+                      height: morph.full.h,
+                    }}
+                  />
+                ) : null}
                 {morph ? (
                   <i
                     key={`morph-${morph.n}-${morph.to ? 'go' : 'hold'}`}
@@ -905,13 +949,15 @@ export function ConsoleShell({
                     onAnimationEnd={() => setMorph(null)}
                   />
                 ) : null}
-                {guard ? (
+                {/* A trava dura a cortina, a página (~150ms) ou enquanto houver peça (M2). */}
+                {lock || morph ? (
                   <i
-                    key={`guard-${wipe}`}
-                    className="cs-wipe-guard"
+                    key={`guard-${lock?.n ?? 0}-${morph?.n ?? 0}`}
+                    className={`cs-wipe-guard${morph ? ' is-held' : ''}`}
                     aria-hidden="true"
+                    style={{ '--lock': `${lock?.ms ?? 380}ms` } as CSSProperties}
                     onClick={(event) => event.stopPropagation()}
-                    onAnimationEnd={() => setGuard(false)}
+                    onAnimationEnd={() => setLock(null)}
                   />
                 ) : null}
               </div>

@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -114,8 +115,10 @@ export function useConsoleChrome(chrome: ConsoleChrome): void {
   const hintsRef = useRef(hints);
   hintsRef.current = hints;
 
+  // Antes de pintar (M9): uma sub-tela nova (FILTROS) chega à casca no mesmo quadro em que é desenhada, e a
+  // cortina já cobre esse quadro (o efeito de layout da casca roda na mesma passada, antes da pintura).
   // biome-ignore lint/correctness/useExhaustiveDependencies: as dicas entram pela chave estável (hintsKey)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const hints = hintsRef.current;
     if (!setChrome) return;
     const entry: ConsoleChrome = {
