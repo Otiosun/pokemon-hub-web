@@ -67,6 +67,25 @@ export function acceptStageKey(input: {
   return input.lastAt === null || input.now - input.lastAt >= STAGE_REPEAT_MS;
 }
 
+/**
+ * Clique num link ◀ ▶ (teclado, toque ou mouse, Q7): só o clique primário sem modificadores vira a página — o
+ * botão do meio e Ctrl/Meta/Shift/Alt ficam com o navegador (nova aba/janela). Também no toque, uma troca no
+ * máximo a cada STAGE_REPEAT_MS: o clique cedo demais é bloqueado (a página não muda).
+ */
+export function pageTurnDecision(input: {
+  button: number;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+  now: number;
+  lastAt: number | null;
+}): 'turn' | 'block' | 'native' {
+  if (input.button !== 0 || input.ctrlKey || input.metaKey || input.shiftKey || input.altKey) return 'native';
+  if (input.lastAt !== null && input.now - input.lastAt < STAGE_REPEAT_MS) return 'block';
+  return 'turn';
+}
+
 export type HintTuple = readonly [key: string, action: string, only?: 'touch' | 'desk'];
 /** 2D; 3D com o modelo na tela; 3D carregando, indisponível ou com erro. */
 export type StageView = '2d' | '3d-ready' | '3d-busy';
@@ -107,6 +126,45 @@ export function speciesAnnouncement(input: { dex: number; name: string; discover
   if (!input.discovered) return `${number} desconhecido`;
   const name = input.name.trim();
   return name && name !== number ? `${number} ${name}` : number;
+}
+
+/**
+ * Uma frase só para a região viva (Q10): "Nº 002 Ivysaur. Preparando o modelo 3D." — cada parte termina em
+ * ponto quando vem outra depois; partes vazias saem.
+ */
+export function joinAnnouncements(parts: readonly string[]): string {
+  const kept = parts.map((part) => part.trim()).filter(Boolean);
+  return kept.map((part, index) => (index < kept.length - 1 && !/[.!?]$/.test(part) ? `${part}.` : part)).join(' ');
+}
+
+/**
+ * Altura da arte na linha evolutiva (Q5): o maior recorte visível da linha vezes a escala da linha, com piso de
+ * 48px — a caixa acompanha o sprite em vez de sobrar 2/3 de branco. Sem medidas (ou sem escala), null (a caixa
+ * padrão do CSS).
+ */
+export const SEAT_MIN_PX = 48;
+
+export function seatHeight(croppedHeights: readonly number[], scale: number | null): number | null {
+  if (scale === null || !Number.isFinite(scale) || croppedHeights.length === 0) return null;
+  return Math.max(SEAT_MIN_PX, Math.ceil(Math.max(...croppedHeights) * scale));
+}
+
+/**
+ * Faixa que esconde a linha cortada pela borda de baixo da coluna de dados (Q6): quanto da linha cortada
+ * aparece (de cima dela até a borda). Nada cortado, ou a peça é mais alta que `max` (um cartão): 0.
+ */
+export function foldHeight(
+  visibleBottom: number,
+  atoms: readonly { top: number; bottom: number }[],
+  max: number,
+): number {
+  for (const atom of atoms) {
+    if (atom.top < visibleBottom && atom.bottom > visibleBottom) {
+      const shown = visibleBottom - atom.top;
+      return atom.bottom - atom.top <= max ? Math.round(shown) : 0;
+    }
+  }
+  return 0;
 }
 
 /** Condição da evolução em duas linhas centradas (P4): a primeira palavra em cima ("Nível"), o resto embaixo ("16"). */

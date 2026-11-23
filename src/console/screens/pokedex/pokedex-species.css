@@ -790,7 +790,7 @@
   align-items: center;
   gap: 4px;
   max-width: 132px;
-  font: 13px/1.2 var(--font-game);
+  font: 15px/1.2 var(--font-game);
   text-align: center;
 }
 
@@ -802,7 +802,7 @@
 
 .pds-evo-card {
   --evo-art-w: 112px;
-  --evo-art-h: 96px;
+  --evo-box-h: 96px;
   display: flex;
   width: calc(var(--evo-art-w) + 14px);
   box-sizing: border-box;
@@ -815,6 +815,13 @@
   text-decoration: none;
   background: var(--white);
   box-shadow: 3px 3px 0 var(--cream-2);
+  /* deitado: a rolagem da coluna para em cartão inteiro (Q9) */
+  scroll-snap-align: center;
+}
+
+/* a linha inteira: a altura da arte vem do grupo (--evo-art-h, Q5); os cartões herdam pelo display: contents */
+.pds-evo-seats {
+  display: contents;
 }
 
 /* a arte do cartão: caixa fixa e o sprite em escala inteira apoiado embaixo (P5) — escondido até ter a medida */
@@ -823,12 +830,13 @@
   margin: 2px 0 4px;
 }
 
-/* celular (linha em pé): caixa grande para o 2× (P5); coluna larga: a linha deitada usa a caixa menor */
+/* celular (linha em pé): caixa grande para o 2× (P5); coluna larga: a linha deitada usa a caixa menor. A altura
+   é a do maior recorte da linha × a escala da linha (Q5), sem 2/3 de branco; até a medida, a caixa padrão */
 .pds-evo-card .pdx-card-sprite.is-seated {
   position: relative;
   display: block;
   width: var(--evo-art-w);
-  height: var(--evo-art-h);
+  height: var(--evo-art-h, var(--evo-box-h));
   overflow: hidden;
 }
 
@@ -854,7 +862,7 @@
 .pds-evo-glyph {
   display: grid;
   width: var(--evo-art-w);
-  height: var(--evo-art-h);
+  height: var(--evo-art-h, var(--evo-box-h));
   margin: 2px 0 4px;
   place-items: center;
   border: 0;
@@ -932,7 +940,7 @@
 
   .pds-evo-card {
     --evo-art-w: 80px;
-    --evo-art-h: 64px;
+    --evo-box-h: 64px;
   }
 }
 
@@ -991,6 +999,23 @@
     background: linear-gradient(var(--cream) 0 4px, color-mix(in srgb, var(--cream) 60%, transparent) 4px 8px);
     pointer-events: none;
   }
+
+  /* o pé da coluna: a linha que a borda de baixo cortaria fica atrás de uma faixa creme (Q6) — a altura vem da
+     página (--pds-fold, a parte que apareceria da linha cortada); sem corte, 0 */
+  .pds-info::after {
+    content: '';
+    position: sticky;
+    /* o sticky para antes da folga de 24px do pé: a faixa desce até a borda de verdade */
+    bottom: -24px;
+    z-index: 2;
+    display: block;
+    height: var(--pds-fold, 0px);
+    margin-top: calc(-1 * var(--pds-fold, 0px));
+    background:
+      linear-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px) 0 0 / 100% 3px,
+      var(--cream);
+    pointer-events: none;
+  }
 }
 
 /* palco pequeno (celular): a faixa do 3D ocupa só o chão (~30% de baixo) numa linha só — placa e botões
@@ -998,20 +1023,26 @@
    de status para o leitor de tela */
 @container pds (max-width: 719px) {
   .pds-model-status.is-strip {
-    right: 4px;
-    bottom: 4px;
-    left: 4px;
+    right: 6px;
+    bottom: 6px;
+    left: 6px;
     flex-wrap: nowrap;
     gap: 6px;
-    padding: 3px 4px;
-    border-width: 2px;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
   }
 
   .pds-model-plate {
     top: 6px;
     left: 6px;
     padding: 2px 4px;
-    font-size: 8px;
+  }
+
+  /* o seletor embaixo do palco já leva ao 2D: na faixa só fica TENTAR (Q4) */
+  .pds-chip-button.is-2d {
+    display: none;
   }
 
   .pds-model-status-line {
@@ -1033,13 +1064,28 @@
     justify-content: center;
   }
 
-  /* menores na largura e na letra; a altura continua ≥ 44px no toque (DA §8 vence o pedido de botão baixo) */
+  /* baixo (a faixa fica em ~30% do palco, Q4) e com letra de 9px (nunca 8, Q2); o alvo de toque continua com
+     44px de altura: a área de toque sobe 14px por cima do botão (dentro do palco, que corta o que sai dele) */
   .pds-chip-button {
-    padding: 0 5px;
+    position: relative;
+    min-height: 30px;
+    padding: 0 6px;
     border-width: 2px;
-    font-size: 8px;
     white-space: nowrap;
     box-shadow: 2px 2px 0 var(--cream-2);
+  }
+
+  .pds-chip-button::after {
+    content: '';
+    position: absolute;
+    inset: -14px -4px 0;
+  }
+}
+
+/* o aviso de entrada no 3D OFF é do celular: no computador a faixa já diz a frase inteira */
+@container pds (min-width: 720px) {
+  .pds-notice.is-off {
+    display: none;
   }
 }
 
@@ -1055,6 +1101,11 @@
 @container pds (min-width: 440px) and (max-width: 719px) {
   .pds-screen {
     padding-right: 8px;
+  }
+
+  /* a evolução para em cartão inteiro ao rolar a coluna (Q9); perto de um cartão só, o resto rola livre */
+  .pds-info {
+    scroll-snap-type: y proximity;
   }
 
   .pokedex-species-side-nav {

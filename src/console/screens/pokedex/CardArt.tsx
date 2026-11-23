@@ -11,7 +11,7 @@ import {
   useState,
 } from 'react';
 import { SpeciesPokemonImage } from '../../../visual-assets/PokemonPreviewImage';
-import { type Bounds, spriteFit } from './speciesView';
+import { type Bounds, seatHeight, spriteFit } from './speciesView';
 import { spriteBounds } from './spriteBounds';
 
 /**
@@ -20,7 +20,9 @@ import { spriteBounds } from './spriteBounds';
  */
 export type ArtSeat = { max: number };
 
-type SeatGroupValue = { report: (id: string, scale: number) => void; scale: number | null };
+/** O que cada cartão diz ao grupo: a escala que caberia nele e a altura do recorte visível (px da imagem). */
+type SeatReport = { scale: number; cropped: number | null };
+type SeatGroupValue = { report: (id: string, seat: SeatReport) => void; scale: number | null };
 const SeatGroupContext = createContext<SeatGroupValue | null>(null);
 /** Se um sprite do grupo não responde (rede lenta), os outros aparecem assim mesmo. */
 const GROUP_WAIT_MS = 1200;
@@ -28,25 +30,42 @@ const GROUP_WAIT_MS = 1200;
 /**
  * Os cartões de uma linha evolutiva usam a MESMA escala inteira (a maior que cabe em todos): o Bulbasaur nunca
  * aparece maior que o Venusaur (P5). Cada cartão diz a escala que caberia nele; o grupo usa a menor quando todos
- * (`expected`) responderam.
+ * (`expected`) responderam. A altura da arte da linha (`--evo-art-h`, Q5) é o maior recorte × essa escala (piso
+ * de 48px): a caixa acompanha o sprite, sem 2/3 de branco. Quem usa dá uma `key` por linha (K2): outra espécie,
+ * grupo novo, sem escalas da anterior.
  */
 export function SeatGroup({ expected, children }: { expected: number; children: ReactNode }) {
-  const [scales, setScales] = useState<Record<string, number>>({});
+  const [seats, setSeats] = useState<Record<string, SeatReport>>({});
   const [waited, setWaited] = useState(false);
   const report = useCallback(
-    (id: string, scale: number) =>
-      setScales((current) => (current[id] === scale ? current : { ...current, [id]: scale })),
+    (id: string, seat: SeatReport) =>
+      setSeats((current) => {
+        const known = current[id];
+        if (known && known.scale === seat.scale && known.cropped === seat.cropped) return current;
+        return { ...current, [id]: seat };
+      }),
     [],
   );
   useEffect(() => {
     const timer = window.setTimeout(() => setWaited(true), GROUP_WAIT_MS);
     return () => window.clearTimeout(timer);
   }, []);
-  const values = Object.values(scales);
+  const values = Object.values(seats);
   const complete = values.length >= expected;
-  const scale = (complete || waited) && values.length > 0 ? Math.min(...values) : null;
+  const scale = (complete || waited) && values.length > 0 ? Math.min(...values.map((seat) => seat.scale)) : null;
+  const cropped = values.flatMap((seat) => (seat.cropped === null ? [] : [seat.cropped]));
+  const height = seatHeight(cropped, scale);
   const value = useMemo(() => ({ report, scale }), [report, scale]);
-  return <SeatGroupContext.Provider value={value}>{children}</SeatGroupContext.Provider>;
+  return (
+    <SeatGroupContext.Provider value={value}>
+      <div
+        className="pds-evo-seats"
+        style={height === null ? undefined : ({ '--evo-art-h': `${height}px` } as CSSProperties)}
+      >
+        {children}
+      </div>
+    </SeatGroupContext.Provider>
+  );
 }
 
 type Measured = { width: number; height: number; bounds: Bounds | null; own: number };
@@ -74,11 +93,13 @@ export function CardArt({
   const [measured, setMeasured] = useState<Measured | null>(null);
   const report = group?.report;
 
-  // No grupo, o cartão diz a escala que caberia nele; um sprite que falhou não segura os outros.
+  // No grupo, o cartão diz a escala que caberia nele e a altura do recorte; um sprite que falhou não segura os
+  // outros (nem conta na altura).
   useEffect(() => {
     if (!report) return;
-    if (failed) report(id, Number.POSITIVE_INFINITY);
-    else if (measured) report(id, measured.own);
+    if (failed) report(id, { scale: Number.POSITIVE_INFINITY, cropped: null });
+    else if (measured)
+      report(id, { scale: measured.own, cropped: measured.bounds?.height ?? measured.height });
   }, [report, id, failed, measured]);
 
   if (failed) return <span className="pokemon-asset-placeholder">?</span>;
@@ -92,7 +113,9 @@ export function CardArt({
     if (!seat || !(img instanceof HTMLImageElement) || !img.naturalWidth) return;
     const { naturalWidth: width, naturalHeight: height } = img;
     const boxWidth = box.clientWidth;
-    const boxHeight = box.clientHeight;
+    // a escala é medida na caixa padrão (--evo-box-h), não na altura já ajustada da linha (Q5)
+    const fullHeight = Number.parseFloat(getComputedStyle(box).getPropertyValue('--evo-box-h'));
+    const boxHeight = Number.isFinite(fullHeight) && fullHeight > 0 ? fullHeight : box.clientHeight;
     void spriteBounds(img.currentSrc || img.src).then((bounds) => {
       const own = spriteFit({ width, height, bounds, boxWidth, boxHeight, max: seat.max }).scale;
       setMeasured({ width, height, bounds, own });

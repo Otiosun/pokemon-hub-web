@@ -3,6 +3,7 @@ import app from '../../../App.tsx?raw';
 import page from '../../../features/pokedex/PokedexSpeciesPage.tsx?raw';
 import main from '../../../main.tsx?raw';
 import hintsSource from '../../consoleHints.tsx?raw';
+import cardArtSource from './CardArt.tsx?raw';
 import stage from './SpeciesStage.tsx?raw';
 import view from './speciesView.ts?raw';
 
@@ -210,5 +211,58 @@ describe('ficha da espécie como tela do console', () => {
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
     expect(css).toContain('#cdeef0 0 62%, #a9d482 62%');
     expect(css).toMatch(/steps\(/);
+  });
+});
+
+describe('rodada 3 do portão: ficha', () => {
+  it('K1: a medida do sprite que chega atrasada (outra chave) é descartada', () => {
+    expect(stage).toMatch(/measureKeyRef\.current = spriteKey/);
+    expect(stage).toMatch(/if \(measureKeyRef\.current !== key\) return;/);
+  });
+
+  it('K2: a linha evolutiva não herda estado da espécie anterior', () => {
+    expect(page).toMatch(/<SeatGroup\s+key=\{/);
+    expect(page).toMatch(/<CardArt\s+key=\{`\$\{view\.dex\}-regular`\}/);
+  });
+
+  it('Q7: ◀ ▶ decidem pelo clique (primário, sem modificador, 250ms também no toque)', () => {
+    expect(stage).toContain('pageTurnDecision(');
+    expect(stage).toMatch(/decision === 'block'[\s\S]{0,80}event\.preventDefault\(\)/);
+  });
+
+  it('Q10: "Ver 2D" igual ao texto e espécie + 3D numa frase', () => {
+    expect(stage).toContain('aria-label="Ver 2D"');
+    expect(stage).not.toContain('Ver em 2D');
+    expect(stage).toContain('joinAnnouncements(');
+  });
+
+  it('Q4: entrar no 3D OFF avisa por 2,4s pelo caminho dos avisos do palco; o celular mostra só TENTAR', () => {
+    expect(stage).toContain("'Modelo 3D indisponível'");
+    expect(stage).toContain('pds-chip-button is-2d');
+    expect(css).toMatch(/@container pds \(max-width: 719px\)[\s\S]*\.pds-chip-button\.is-2d\s*\{\s*display: none;/);
+  });
+
+  it('Q5: a arte da linha evolutiva tem a altura do maior recorte × escala', () => {
+    expect(cardArtSource).toContain('seatHeight(');
+    expect(cardArtSource).toContain("'--evo-art-h'");
+    expect(css).toMatch(/height: var\(--evo-art-h, var\(--evo-box-h\)\)/);
+  });
+
+  it('Q6: o ▼ segue o tamanho dos dados e a primeira tela não corta uma linha', () => {
+    expect(page).toContain('MutationObserver');
+    expect(page).toContain('foldHeight(');
+    expect(css).toContain('var(--pds-fold');
+  });
+
+  it('Q9: condição a 15px, cartões com "Nº 001" e rolagem que para em cartão inteiro no deitado', () => {
+    expect(page).toContain('Nº {padDex(view.dex)}');
+    expect(css).toMatch(/\.pds-evo-conditions\s*\{[^}]*font: 15px/);
+    expect(css).toMatch(/scroll-snap-type: y proximity/);
+    expect(css).toMatch(/\.pds-evo-card\s*\{[^}]*scroll-snap-align/);
+  });
+
+  it('Q2: nada abaixo de 9px na ficha', () => {
+    expect(css).not.toMatch(/font-size:\s*[1-8]px/);
+    expect(css).not.toMatch(/font:\s*[1-8]px/);
   });
 });

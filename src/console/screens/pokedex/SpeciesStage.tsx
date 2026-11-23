@@ -22,14 +22,17 @@ import { sfx } from '../../sfx';
 import { focusCursor } from '../../useConsoleInput';
 import {
   acceptStageKey,
+  type Bounds,
+  joinAnnouncements,
   padDex,
+  pageTurnDecision,
   type StageKey,
   speciesAnnouncement,
   spriteFit,
   stageDragHint,
   stageKeyAction,
 } from './speciesView';
-import { spriteBounds } from './spriteBounds';
+import { knownSpriteBounds, spriteBounds } from './spriteBounds';
 
 export type StageMode = 'artwork' | 'model';
 
@@ -41,6 +44,10 @@ const STAGE_KEYS: ReadonlySet<string> = new Set([
 ]);
 const NOTICE_MS = 2400;
 const NO_3D_NOTICE = '3D OFF · modelo indisponível';
+/** Aviso de entrada no 3D OFF (Q4): o mesmo caminho dos avisos do palco, 2,4s. */
+const OFF_NOTICE = 'Modelo 3D indisponível';
+/** A frase do 3D que chega logo depois da troca de espécie vai junto com o nome (Q10). */
+const ANNOUNCE_JOIN_MS = 1500;
 
 /** Dica de arrastar: com mouse, a roda dá zoom; no toque, só o arrasto de lado gira e a pinça dá zoom (M7). */
 function dragHint(): string {
@@ -150,7 +157,8 @@ export function SpeciesStage({
   // Pronto = carregado e medido (a medida só existe depois do load). Não depende do aviso da página, que
   // volta a null quando o registro do jogador chega depois do sprite.
   const spriteReady = fit?.key === spriteKey;
-  const [notice, setNotice] = useState<{ text: string; n: number } | null>(null);
+  // `quiet`: aviso só visual (a região viva já recebeu a frase) — o do 3D OFF, escondido no computador
+  const [notice, setNotice] = useState<{ text: string; n: number; quiet?: boolean } | null>(null);
   // Região viva fixa do palco (X2): o texto troca, a região nunca é remontada.
   const [live, setLive] = useState('');
   const shownDexRef = useRef(dex);
@@ -176,17 +184,10 @@ export function SpeciesStage({
 
   useEffect(() => {
     if (!notice) return;
-    setLive(notice.text);
+    if (!notice.quiet) setLive(notice.text);
     const timer = window.setTimeout(() => setNotice(null), NOTICE_MS);
     return () => window.clearTimeout(timer);
   }, [notice]);
-
-  // Virou a página (◀ ▶): o leitor ouve "Nº 002 Ivysaur" (ou "Nº 002 desconhecido").
-  useEffect(() => {
-    if (shownDexRef.current === dex) return;
-    shownDexRef.current = dex;
-    setLive(speciesAnnouncement({ dex, name, discovered }));
-  }, [dex, name, discovered]);
 
   // Estados do 3D pela mesma região (as placas do palco são só visuais).
   const modelPhrase = waitingFor3d
@@ -196,9 +197,28 @@ export function SpeciesStage({
         ? 'Não foi possível abrir o modelo 3D.'
         : 'Modelo 3D indisponível.'
       : '';
+
+  // Virou a página (◀ ▶) e/ou o 3D mudou de estado: uma frase só na região viva (Q10) — "Nº 002 Ivysaur.
+  // Preparando o modelo 3D." A frase do 3D que chega logo depois do nome vai junto com ele (não o apaga).
+  const lastSpeciesRef = useRef<{ text: string; at: number } | null>(null);
+  const phraseRef = useRef('');
   useEffect(() => {
-    if (modelPhrase) setLive(modelPhrase);
-  }, [modelPhrase]);
+    const speciesChanged = shownDexRef.current !== dex;
+    const phraseChanged = phraseRef.current !== modelPhrase;
+    shownDexRef.current = dex;
+    phraseRef.current = modelPhrase;
+    if (!speciesChanged && !(phraseChanged && modelPhrase)) return;
+    const now = Date.now();
+    if (speciesChanged) lastSpeciesRef.current = { text: speciesAnnouncement({ dex, name, discovered }), at: now };
+    const recent = lastSpeciesRef.current;
+    const speciesPart = recent && now - recent.at < ANNOUNCE_JOIN_MS ? recent.text : '';
+    setLive(joinAnnouncements([speciesPart, modelPhrase]));
+  }, [dex, name, discovered, modelPhrase]);
+
+  // Entrou no 3D OFF: aviso de 2,4s no palco (Q4); a frase já foi para a região viva (acima), o aviso é quieto.
+  useEffect(() => {
+    if (model3dOff) setNotice((current) => ({ text: OFF_NOTICE, n: (current?.n ?? 0) + 1, quiet: true }));
+  }, [model3dOff]);
 
   // O modelo acabou de aparecer: a dica de arrastar aparece uma vez.
   useEffect(() => {
@@ -209,6 +229,10 @@ export function SpeciesStage({
   // pé do recorte no centro da sombra (24% do chão) e a cabeça dentro do palco; refeita quando o palco muda.
   const offRef = useRef(model3dOff);
   offRef.current = model3dOff;
+  // A chave do sprite atual (K1): a medida assíncrona de uma chave antiga é descartada — senão ela grava um
+  // `fit` de outra chave e o sprite novo nunca fica pronto (escondido).
+  const measureKeyRef = useRef(spriteKey);
+  measureKeyRef.current = spriteKey;
   const measure = useCallback((key: string) => {
     const stage = ownStageRef.current;
     const img = stage?.querySelector<HTMLImageElement>(`img[data-sprite-key="${key}"]`);
@@ -216,7 +240,8 @@ export function SpeciesStage({
     const { naturalWidth: width, naturalHeight: height } = img;
     const strip = stage.parentElement?.querySelector<HTMLElement>('.pds-model-status.is-strip');
     const lift = offRef.current && strip ? strip.offsetHeight + 10 : 0;
-    void spriteBounds(img.currentSrc || img.src).then((bounds) => {
+    const place = (bounds: Bounds | null) => {
+      if (measureKeyRef.current !== key) return;
       const placed = spriteFit({
         width,
         height,
@@ -234,7 +259,12 @@ export function SpeciesStage({
         translate: bounds ? `calc(-50% + ${placed.offsetX}px) ${placed.offsetY}px` : null,
         lift,
       });
-    });
+    };
+    // Recorte já lido deste endereço (Q11): o resize mede na hora, sem fetch nem canvas de novo.
+    const src = img.currentSrc || img.src;
+    const known = knownSpriteBounds(src);
+    if (known) place(known);
+    else void spriteBounds(src).then(place);
   }, []);
 
   // A faixa do 3D apareceu ou saiu: o sprite é medido de novo (sobe acima dela ou volta à sombra).
@@ -317,8 +347,31 @@ export function SpeciesStage({
       chooseMode(mode === 'model' ? 'artwork' : 'model');
       return;
     }
-    lastNavAtRef.current = now;
+    // o clique do link decide e marca a hora da troca (o mesmo limite do toque, Q7)
     goNeighbour(action === 'prev' ? previousRef.current : nextRef.current);
+  };
+
+  // ◀ ▶ pelo clique (teclado, toque ou mouse, Q7): só o primário sem modificadores vira a página; o botão do meio
+  // e Ctrl/Meta/Shift/Alt ficam com o navegador; cedo demais (< 250ms da última troca), o clique não faz nada.
+  const onSideClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    const now = performance.now();
+    const decision = pageTurnDecision({
+      button: event.button,
+      ctrlKey: event.ctrlKey,
+      metaKey: event.metaKey,
+      shiftKey: event.shiftKey,
+      altKey: event.altKey,
+      now,
+      lastAt: lastNavAtRef.current,
+    });
+    if (decision === 'native') return;
+    if (decision === 'block') {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    lastNavAtRef.current = now;
+    turnPage();
   };
 
   // A (ou toque no palco): 2D vira o sprite de costas e de volta; 3D pronto mostra a dica de arrastar;
@@ -461,11 +514,11 @@ export function SpeciesStage({
                 ) : null}
                 <button
                   type="button"
-                  className="pds-chip-button"
+                  className="pds-chip-button is-2d"
                   data-cursor=""
                   data-sfx=""
                   data-lcd="Volta ao sprite de pixel."
-                  aria-label="Ver em 2D"
+                  aria-label="Ver 2D"
                   onClick={() => {
                     chooseMode('artwork');
                     focusStage();
@@ -481,7 +534,7 @@ export function SpeciesStage({
           ) : null}
 
           {notice ? (
-            <p className="pds-notice" aria-hidden="true" key={notice.n}>
+            <p className={`pds-notice${notice.quiet ? ' is-off' : ''}`} aria-hidden="true" key={notice.n}>
               {notice.text}
             </p>
           ) : null}
@@ -522,7 +575,7 @@ export function SpeciesStage({
               ref={previousRef}
               className="pds-side is-previous"
               href={speciesHref(previousDex)}
-              onClick={turnPage}
+              onClick={onSideClick}
             >
               <span aria-hidden="true">◀</span>
               <span className="pds-sr">Abrir espécie anterior, número {padDex(previousDex)}</span>
@@ -537,7 +590,7 @@ export function SpeciesStage({
               ref={nextRef}
               className="pds-side is-next"
               href={speciesHref(nextDex)}
-              onClick={turnPage}
+              onClick={onSideClick}
             >
               <span aria-hidden="true">▶</span>
               <span className="pds-sr">Abrir próxima espécie, número {padDex(nextDex)}</span>

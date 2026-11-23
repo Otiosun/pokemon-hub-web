@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   acceptStageKey,
   evolutionNodeView,
+  foldHeight,
+  joinAnnouncements,
+  pageTurnDecision,
+  seatHeight,
   evolutionTreeView,
   isSpeciesRoute,
   neighbourDex,
@@ -10,7 +14,6 @@ import {
   speciesLcd,
   conditionLines,
   speciesAnnouncement,
-  speciesHints as speciesHintList,
   spriteFit,
   spriteScale,
   stageDragHint,
@@ -210,7 +213,7 @@ describe('B sempre nas dicas do celular (M5)', () => {
   it('em todo estado da ficha, o B é uma das duas dicas que o celular mostra', () => {
     for (const view of ['2d', '3d-ready', '3d-busy'] as const) {
       for (const discovered of [true, false]) {
-        const visible = touchVisibleHints(speciesHintList({ authenticated: true, discovered, view }));
+        const visible = touchVisibleHints(speciesHints({ authenticated: true, discovered, view }));
         expect(visible.map(([key]) => key)).toContain('B');
       }
     }
@@ -276,5 +279,55 @@ describe('dica de arrastar o 3D (M7)', () => {
   it('toque: de lado gira (a vertical rola a ficha)', () => {
     expect(stageDragHint(false)).toBe('Arraste de lado para girar · pinça para zoom');
     expect(stageDragHint(true)).toBe('Arraste para girar · roda para zoom');
+  });
+});
+
+describe('◀ ▶ só viram a página com clique primário sem modificadores, no máximo a cada 250ms (Q7)', () => {
+  const click = { button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
+  it('clique primário: vira; o seguinte cedo demais é bloqueado', () => {
+    expect(pageTurnDecision({ ...click, now: 1000, lastAt: null })).toBe('turn');
+    expect(pageTurnDecision({ ...click, now: 1100, lastAt: 1000 })).toBe('block');
+    expect(pageTurnDecision({ ...click, now: 1250, lastAt: 1000 })).toBe('turn');
+  });
+  it('botão do meio ou com Ctrl/Meta/Shift/Alt: o navegador faz o dele (nova aba), sem virar a página', () => {
+    expect(pageTurnDecision({ ...click, button: 1, now: 1000, lastAt: null })).toBe('native');
+    for (const mod of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey'] as const) {
+      expect(pageTurnDecision({ ...click, [mod]: true, now: 1000, lastAt: 999 })).toBe('native');
+    }
+  });
+});
+
+describe('espécie e 3D numa frase só para o leitor de tela (Q10)', () => {
+  it('junta as partes com ponto', () => {
+    expect(joinAnnouncements(['Nº 002 Ivysaur', 'Preparando o modelo 3D.'])).toBe(
+      'Nº 002 Ivysaur. Preparando o modelo 3D.',
+    );
+    expect(joinAnnouncements(['Nº 002 Ivysaur', ''])).toBe('Nº 002 Ivysaur');
+    expect(joinAnnouncements(['', 'Modelo 3D indisponível.'])).toBe('Modelo 3D indisponível.');
+  });
+});
+
+describe('altura da arte da linha evolutiva (Q5)', () => {
+  it('maior recorte da linha × escala da linha, nunca abaixo de 48px', () => {
+    expect(seatHeight([40, 56, 62], 2)).toBe(124);
+    expect(seatHeight([20, 18], 1)).toBe(48);
+    expect(seatHeight([], 2)).toBeNull();
+    expect(seatHeight([40], null)).toBeNull();
+  });
+});
+
+describe('a primeira tela dos dados não corta uma linha ao meio (Q6)', () => {
+  const rows = [
+    { top: 0, bottom: 30 },
+    { top: 30, bottom: 60 },
+    { top: 60, bottom: 90 },
+  ];
+  it('esconde a parte visível da linha cortada pela borda de baixo', () => {
+    expect(foldHeight(75, rows, 48)).toBe(15);
+    expect(foldHeight(60, rows, 48)).toBe(0);
+    expect(foldHeight(95, rows, 48)).toBe(0);
+  });
+  it('uma peça alta demais (cartão) fica cortada mesmo', () => {
+    expect(foldHeight(100, [{ top: 20, bottom: 160 }], 48)).toBe(0);
   });
 });

@@ -8,6 +8,7 @@ import { CardArt, SeatGroup } from '../../console/screens/pokedex/CardArt';
 import { SpeciesStage } from '../../console/screens/pokedex/SpeciesStage';
 import {
   conditionLines,
+  foldHeight,
   type EvolutionTreeView,
   evolutionTreeView,
   isSpeciesRoute,
@@ -210,6 +211,11 @@ async function warmSpecies3d(slug: string) {
   }
 }
 
+/** Peças da coluna de dados que nunca aparecem cortadas ao meio na borda de baixo (Q6). */
+const FOLD_ATOMS = '.pds-row, .pds-section-title, .pds-owned-link, .pds-variants, .pds-forms li';
+/** Mais alto que isso (um cartão da evolução, a descrição longa): fica cortado mesmo. */
+const FOLD_MAX_PX = 56;
+
 /** Uma condição em duas linhas centradas: "Nível" em cima, "16" embaixo (P4). */
 function EvolutionCondition({ condition }: { condition: string }) {
   const [head, rest] = conditionLines(condition);
@@ -254,14 +260,14 @@ function EvolutionBranch({ view, root = false }: { view: EvolutionTreeView; root
         {/* a mesma arte dos cartões do índice (X3): sprite de pixel em escala inteira, apoiado embaixo (P5) */}
         {node.showSprite ? (
           <span className="pds-evo-art" aria-hidden="true">
-            <CardArt dex={view.dex} seat={{ max: 3 }} />
+            <CardArt key={`${view.dex}-regular`} dex={view.dex} seat={{ max: 3 }} />
           </span>
         ) : (
           <span className="pds-evo-glyph" aria-hidden="true">
             ?
           </span>
         )}
-        <span className="pds-evo-no">#{padDex(view.dex)}</span>
+        <span className="pds-evo-no">Nº {padDex(view.dex)}</span>
         <strong>{node.name}</strong>
       </a>
 
@@ -540,28 +546,59 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
   }, [activeRecord.evolutionTree, pokedexByDex]);
 
   // ▼ piscando no pé dos dados enquanto houver o que rolar (R5): o rolável é a coluna (larga) ou a ficha.
+  // Recalculado por ResizeObserver em .pds-info e em cada filho dela — também nos que nascem depois (registro,
+  // formas, evolução chegam depois da 1ª pintura): um MutationObserver passa os novos ao ResizeObserver (Q6).
+  // Na coluna larga, a linha que a borda de baixo cortaria ao meio fica atrás da faixa creme (--pds-fold).
   // biome-ignore lint/correctness/useExhaustiveDependencies: espécie e registro mudam a altura dos dados
   useEffect(() => {
     const info = infoRef.current;
     const screen = screenRef.current;
     if (!info || !screen) return;
-    const scroller = () => (info.scrollHeight > info.clientHeight + 1 ? info : screen);
+    const columnScrolls = () => info.scrollHeight > info.clientHeight + 1;
+    let frame = 0;
     const check = () => {
-      const el = scroller();
+      const el = columnScrolls() ? info : screen;
       setMoreBelow(el.scrollTop + el.clientHeight < el.scrollHeight - 8);
+      let fold = 0;
+      if (el === info && el.scrollTop + el.clientHeight < el.scrollHeight - 8) {
+        const box = info.getBoundingClientRect();
+        const visibleBottom = box.top + info.clientTop + info.clientHeight;
+        const atoms = Array.from(info.querySelectorAll<HTMLElement>(FOLD_ATOMS), (atom) => {
+          const rect = atom.getBoundingClientRect();
+          return { top: rect.top, bottom: rect.bottom };
+        });
+        fold = foldHeight(visibleBottom, atoms, FOLD_MAX_PX);
+      }
+      info.style.setProperty('--pds-fold', `${fold}px`);
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(check);
     };
     check();
-    info.addEventListener('scroll', check, { passive: true });
-    screen.addEventListener('scroll', check, { passive: true });
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check);
+    info.addEventListener('scroll', schedule, { passive: true });
+    screen.addEventListener('scroll', schedule, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
     observer?.observe(info);
     observer?.observe(screen);
-    // A coluna larga tem altura fixa: o que cresce é o conteúdo (registro, evolução), observado direto.
-    for (const child of Array.from(info.children)) observer?.observe(child);
+    const watchChildren = () => {
+      for (const child of Array.from(info.children)) observer?.observe(child);
+    };
+    watchChildren();
+    const mutations =
+      typeof MutationObserver === 'undefined'
+        ? null
+        : new MutationObserver(() => {
+            watchChildren();
+            schedule();
+          });
+    mutations?.observe(info, { childList: true, subtree: true });
     return () => {
-      info.removeEventListener('scroll', check);
-      screen.removeEventListener('scroll', check);
+      cancelAnimationFrame(frame);
+      info.removeEventListener('scroll', schedule);
+      screen.removeEventListener('scroll', schedule);
       observer?.disconnect();
+      mutations?.disconnect();
     };
   }, [validDex, activeRecord.status, authenticated]);
 
@@ -842,7 +879,8 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
               {evolutionView ? (
                 <div className="pds-evo">
                   {/* a linha inteira na mesma escala inteira (P5) */}
-                  <SeatGroup expected={countKnownNodes(evolutionView)}>
+                  {/* uma `key` por linha (K2): outra espécie, escalas e alturas novas */}
+                  <SeatGroup key={`${validDex}-${evolutionView.dex}`} expected={countKnownNodes(evolutionView)}>
                     <EvolutionBranch view={evolutionView} root />
                   </SeatGroup>
                 </div>
