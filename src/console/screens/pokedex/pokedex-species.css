@@ -961,9 +961,10 @@
     max-width: none;
   }
 
+  /* na calha da direita, fora do texto da coluna (P6) */
   .pds-more {
     position: absolute;
-    right: 16px;
+    right: 0;
     bottom: 2px;
     margin: 0;
   }
