@@ -44,10 +44,15 @@
   animation: cs-box-in 0.18s steps(3) both;
 }
 
-/* a caixa do Rotom não ganha o anel vermelho do cursor: o ▼ e o A dizem que ela está esperando */
-#console-screen .cs-rotom.cs-rotom[data-cursor]:focus {
+/* a caixa do Rotom com o cursor: anel ink parado (não pisca; a entrada da caixa não se repete no foco,
+   e o movimento reduzido continua valendo) */
+#console-screen .cs-rotom[data-cursor]:focus {
   outline: 0;
-  animation: cs-box-in 0.18s steps(3) both;
+}
+#console-screen .cs-rotom[data-cursor]:focus-visible,
+#console-screen .cs-rotom[data-cursor][data-cursor-on]:focus {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 
 @keyframes cs-box-in {

@@ -305,6 +305,8 @@ function HubMenuDialog({ inConsole }: { inConsole: boolean }) {
                   className={`hub-menu-tile is-${item.id}${selected ? ' is-active' : ''}`}
                   href={destinations[item.id]}
                   aria-current={selected ? 'page' : undefined}
+                  // o prefixo some no celular, mas o nome acessível continua completo ("CHAMPION STORE")
+                  aria-label={item.prefix ? `${item.prefix} ${item.label}` : undefined}
                   data-hub-primary={item.id}
                   data-cursor=""
                   data-lcd={item.description}

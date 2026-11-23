@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextCursorIndex } from './cursorGrid';
+import { effectiveColumns, nextCursorIndex } from './cursorGrid';
 
 describe('nextCursorIndex', () => {
   it('move na horizontal sem atravessar a borda', () => {
@@ -21,5 +21,20 @@ describe('nextCursorIndex', () => {
   });
   it('lista vazia devolve -1', () => {
     expect(nextCursorIndex(0, 'left', 0, 2)).toBe(-1);
+  });
+});
+
+describe('effectiveColumns (data-cursor-cols coerente com a grade desenhada)', () => {
+  it('usa o número declarado quando a grade tem essas colunas', () => {
+    expect(effectiveColumns('2', '140px 140px')).toBe(2);
+  });
+  it('arranjo minúsculo com uma coluna só: o cursor anda em 1 coluna', () => {
+    expect(effectiveColumns('2', '240px')).toBe(1);
+  });
+  it('sem grade (none, vazio, null) ou declaração inválida: vale o declarado ou 1', () => {
+    expect(effectiveColumns('2', 'none')).toBe(2);
+    expect(effectiveColumns('2', null)).toBe(2);
+    expect(effectiveColumns(undefined, '100px 100px')).toBe(1);
+    expect(effectiveColumns('x', '')).toBe(1);
   });
 });

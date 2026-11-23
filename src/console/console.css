@@ -474,8 +474,8 @@ html.cs-mounted body {
 }
 
 /* ---------- o cursor: o foco é o cursor, moldura vermelha piscando em 2 degraus (DA §7.4) ---------- */
-#console-screen [data-cursor]:focus-visible,
-#console-screen [data-cursor][data-cursor-on]:focus {
+#console-screen [data-cursor]:not(.cs-rotom):focus-visible,
+#console-screen [data-cursor]:not(.cs-rotom)[data-cursor-on]:focus {
   outline: 3px solid var(--red);
   outline-offset: 2px;
   animation: cs-cursor 0.6s steps(2, jump-none) infinite;
@@ -786,11 +786,12 @@ html.cs-mounted body {
 }
 .cs-key-b {
   translate: 0 10%;
-  background: linear-gradient(180deg, #ff6b6b, #e8132b 60%, #b80d22);
+  /* o meio do degradê (onde fica a letra) com ≥ 4,5:1 para o branco */
+  background: linear-gradient(180deg, #e04050, #b80d22);
 }
 .cs-key-a {
   translate: 0 -10%;
-  background: linear-gradient(180deg, #7fd0ff, #1f8fd6 60%, #136aa6);
+  background: linear-gradient(180deg, #5bb8f0, #136aa6 45%, #0e5488);
 }
 /* apertar afunda a tecla com translate (o layout em volta não se mexe) */
 .cs-key-b:active,
@@ -1413,14 +1414,14 @@ html.cs-mounted body {
   .cs-skin-name {
     top: auto;
     bottom: 31%;
-    font-size: calc(0.9 * var(--u));
+    font-size: max(9px, 0.9 * var(--u));
   }
 }
 
 /* ================= movimento reduzido (DA §7): cursor parado, aviso de skin sem fade ================= */
 @media (prefers-reduced-motion: reduce) {
-  #console-screen [data-cursor]:focus-visible,
-  #console-screen [data-cursor][data-cursor-on]:focus {
+  #console-screen [data-cursor]:not(.cs-rotom):focus-visible,
+  #console-screen [data-cursor]:not(.cs-rotom)[data-cursor-on]:focus {
     animation: none;
   }
   .cs-skin-name {

@@ -27,6 +27,11 @@ describe('MENU como tela do console', () => {
     expect(nav).not.toContain("'./hub-navigation.css'");
   });
 
+  it('tiles com prefixo escondido no celular mantêm o nome acessível completo e ≥ 44px em telas baixas', () => {
+    expect(nav).toContain('aria-label={item.prefix ? `${item.prefix} ${item.label}` : undefined}');
+    expect(menuCss).not.toMatch(/min-height:\s*40px/);
+  });
+
   it('a casca leva SELECT e os atalhos OPÇ/AJUDA às sub-telas', () => {
     expect(shell).toContain("openMenuAt('help')");
     expect(shell).toContain("view: 'options'");

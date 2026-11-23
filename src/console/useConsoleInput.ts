@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent } from 'react';
 import { type ConsoleAction, isEditableTarget, keyToAction, shiftSelect } from './consoleInput';
-import { nextCursorIndex } from './cursorGrid';
+import { effectiveColumns, nextCursorIndex } from './cursorGrid';
 import { describeFocus, modalBlocksConsole, shouldConsoleHandleKey } from './keyGuard';
 
 type Direction = 'up' | 'down' | 'left' | 'right';
@@ -116,8 +116,8 @@ function groupOf(el: HTMLElement, screen: HTMLElement): HTMLElement {
 }
 
 function columnsOf(group: HTMLElement): number {
-  const cols = Number(group.dataset.cursorCols);
-  return Number.isFinite(cols) && cols >= 1 ? Math.floor(cols) : 1;
+  const tracks = typeof getComputedStyle === 'function' ? getComputedStyle(group).gridTemplateColumns : null;
+  return effectiveColumns(group.dataset.cursorCols, tracks);
 }
 
 /**

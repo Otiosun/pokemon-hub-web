@@ -444,7 +444,7 @@
     gap: 8px;
   }
   .hub-menu-tile {
-    min-height: 40px;
+    min-height: 44px;
     padding-top: 5px;
     padding-bottom: 5px;
   }
@@ -485,6 +485,18 @@
   .hub-menu-desc {
     position: static;
     box-shadow: none;
+  }
+}
+
+/* ================= arranjo minúsculo (320×256, zoom alto): MENU em uma coluna, nomes sempre inteiros
+   (o cursor segue as colunas desenhadas: useConsoleInput lê grid-template-columns) ================= */
+@media (orientation: landscape) and (max-width: 560px) and (max-height: 519px) {
+  .hub-menu-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .hub-menu-grid > .hub-menu-tile:last-child:nth-child(odd) {
+    grid-column: auto;
   }
 }
 
