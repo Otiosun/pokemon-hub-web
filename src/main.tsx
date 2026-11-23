@@ -4,6 +4,8 @@ import { App } from './App';
 import { BeyondMusicPlayer } from './features/music/BeyondMusicPlayer';
 import { ChampionStoreCanonicalDisplaySync } from './features/store/ChampionStoreCanonicalDisplaySync';
 import { ChampionStoreCartBridge } from './features/store/ChampionStoreCartBridge';
+import './styles/fonts.css';
+import './styles/tokens.css';
 import './styles.css';
 import './form-control-reset.css';
 import './pokedex-qa-fixes.css';

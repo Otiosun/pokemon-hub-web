@@ -1,0 +1,27 @@
+:root {
+  /* paleta do Hub (direção de arte §3) */
+  --cream: #f4ecdc;
+  --cream-2: #e9dcc3;
+  --ink: #2b2b2b;
+  --ink-2: #5d5a55;
+  --white: #ffffff;
+  --red: #d9433f;
+  --red-dark: #a92f2c;
+  --teal: #187c8d;
+  --gold: #9a7621;
+  --neon: #b026ff;
+  --neon-soft: #e0b1ff;
+
+  /* tela-título (só na abertura) */
+  --night: #2b2550;
+  --violet: #4a3f8c;
+  --peri: #8a86e0;
+  --lav: #b9b2f2;
+  --peach: #ffd59a;
+  --mint: #7fd6c8;
+
+  /* fontes */
+  --font-pixel: 'Press Start 2P', monospace;
+  --font-game: 'DotGothic16', sans-serif;
+  --font-work: 'Atkinson Hyperlegible', sans-serif;
+}

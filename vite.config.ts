@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
@@ -6,5 +7,9 @@ export default defineConfig({
   build: {
     sourcemap: false,
     target: 'es2022',
+  },
+  test: {
+    // Deixa `?raw` ler o texto dos CSS que os testes de contrato inspecionam.
+    css: { include: [/src\/styles\/(fonts|tokens)\.css/] },
   },
 });
