@@ -4,7 +4,9 @@ import {
   documentTitle,
   type HubEntry,
   type HistoryLike,
+  hoverMovesCursor,
   itemSound,
+  NO_BACK_TEXT,
   resolveHubDepth,
   syncHubDepthOn,
 } from './consoleRules';
@@ -162,5 +164,39 @@ describe('título da aba', () => {
     expect(documentTitle(null)).toBe('Pokémon Beyond');
     expect(documentTitle('  ')).toBe('Pokémon Beyond');
     expect(documentTitle('POKÉMON BEYOND')).toBe('Pokémon Beyond');
+  });
+});
+
+describe('mouse passando leva o cursor (só com movimento de verdade)', () => {
+  const base = { pointerType: 'mouse', hoverCapable: true, editableFocused: false, last: { x: 10, y: 10 }, x: 12, y: 10 };
+
+  it('mouse que se mexeu sobre um item: leva o cursor', () => {
+    expect(hoverMovesCursor(base)).toBe(true);
+  });
+
+  it('evento sem mudança de posição (troca de tela, MENU abrindo sob o mouse parado): não leva', () => {
+    expect(hoverMovesCursor({ ...base, x: 10, y: 10 })).toBe(false);
+  });
+
+  it('primeiro evento (posição anterior desconhecida): não leva', () => {
+    expect(hoverMovesCursor({ ...base, last: null })).toBe(false);
+  });
+
+  it('campo de texto com foco: passar o mouse não tira o foco dele', () => {
+    expect(hoverMovesCursor({ ...base, editableFocused: true })).toBe(false);
+  });
+
+  it('toque, caneta ou tela sem hover: não leva', () => {
+    expect(hoverMovesCursor({ ...base, pointerType: 'touch' })).toBe(false);
+    expect(hoverMovesCursor({ ...base, hoverCapable: false })).toBe(false);
+  });
+});
+
+describe('B sem volta', () => {
+  it('a telinha verde e o LCD dizem o que aconteceu', () => {
+    expect(NO_BACK_TEXT.green).toBe('SEM VOLTA');
+    expect(NO_BACK_TEXT.lcd).toBe('Você já está no começo. START abre o MENU.');
+    expect(NO_BACK_TEXT.ms).toBeGreaterThanOrEqual(1400);
+    expect(NO_BACK_TEXT.ms).toBeLessThanOrEqual(1600);
   });
 });

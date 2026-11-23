@@ -392,10 +392,17 @@ html.cs-mounted body {
 .cs-hint + .cs-hint {
   margin-left: 14px;
 }
-/* celular: no máximo duas dicas (as mais importantes vêm primeiro) */
+/* celular: no máximo duas dicas; A e B ficam, o direcional (✚, ◀ ▶) é o que sai quando não cabe */
 @media (max-width: 899px), (max-height: 519px) {
-  .cs-hint:nth-child(n + 3) {
+  .cs-hint.is-dpad {
     display: none;
+  }
+  .cs-hint:nth-child(n + 3 of .cs-hint:not(.is-dpad)) {
+    display: none;
+  }
+  /* o direcional escondido vinha primeiro: a dica seguinte começa na borda */
+  .cs-hint.is-dpad:first-child + .cs-hint {
+    margin-left: 0;
   }
 }
 
@@ -428,6 +435,31 @@ html.cs-mounted body {
   to {
     clip-path: inset(0 0 0 100%);
   }
+}
+
+/* a trava de cliques da cortina: pega os cliques enquanto a cortina passa (um clique duplo não atravessa
+   para a tela nova) e some sozinha; no movimento reduzido só dura 0,25s e não desenha nada */
+.cs-wipe-guard {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  animation: cs-guard 0.38s steps(1, end) forwards;
+}
+@keyframes cs-guard {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* avisos só para leitor de tela (role=status) */
+.cs-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* B sem ter para onde voltar: o LCD e a telinha verde piscam (2 vezes, abaixo de 3 por segundo) */
@@ -1399,6 +1431,9 @@ html.cs-mounted body {
   .cs-wipe,
   .cs-wipe::after {
     display: none;
+  }
+  .cs-wipe-guard {
+    animation-duration: 0.25s;
   }
   .cs-info.is-blink,
   .cs-green-text.is-blink {

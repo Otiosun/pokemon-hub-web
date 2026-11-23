@@ -19,7 +19,16 @@ import { ConsoleProviders, useConsoleShellState } from './ConsoleContext';
 import { consoleHints } from './consoleHints';
 import type { ConsoleAction } from './consoleInput';
 import { cycleSkin, SKINS } from './consolePrefs';
-import { backAction, documentTitle, type HubEntry, itemSound, syncHubDepthOn } from './consoleRules';
+import {
+  backAction,
+  documentTitle,
+  type HubEntry,
+  hoverMovesCursor,
+  itemSound,
+  NO_BACK_TEXT,
+  syncHubDepthOn,
+} from './consoleRules';
+import { isEditableTarget } from './consoleInput';
 import { prefersReducedMotion } from './reducedMotion';
 import { swallowBackAfterMenuClose } from './screens/menuView';
 import { TitleScreen, useTitleBoot } from './screens/TitleScreen';
@@ -231,7 +240,7 @@ const MENU_CHROME: Record<MenuView, { title: string; hints: ReactNode; lcd: stri
   options: {
     title: 'OPÇÕES',
     hints: consoleHints(['◀ ▶', 'mudar'], ['B', 'voltar'], ['A', 'trocar']),
-    lcd: 'Skin do console, sons e Pokémon em 2D ou 3D.',
+    lcd: 'Skin do console, sons, atalhos de letra e 2D/3D.',
     key: 'options',
   },
   help: {
@@ -274,6 +283,10 @@ export function ConsoleShell({
   const [toast, setToast] = useState(0);
   const [focusText, setFocusText] = useState<string | null>(null);
   const [blink, setBlink] = useState(0);
+  // B sem volta: a telinha verde e o LCD trocam o texto por ~1,5s.
+  const [noBack, setNoBack] = useState(false);
+  // Região viva (role=status): avisos curtos para leitor de tela (B sem volta, FM em breve).
+  const [announce, setAnnounce] = useState('');
   const [wipe, setWipe] = useState(0);
   const silentClickRef = useRef(false);
   const path = window.location.pathname;
@@ -330,10 +343,36 @@ export function ConsoleShell({
   // Nova rota: a tela volta ao topo e o cursor recomeça.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a troca de rota é o gatilho
   useEffect(() => {
-    screenRef.current?.scrollTo({ top: 0 });
+    const screen = screenRef.current;
+    screen?.scrollTo({ top: 0 });
     lastCursorRef.current = null;
     setFocusText(null);
+    setKeyInfo(null);
+    // Chegou por uma tecla azul de atalho (clique ou Tab+Enter): o foco volta para a tela, e setas/Enter
+    // voltam a ser do console.
+    const active = document.activeElement;
+    if (screen && active instanceof HTMLElement && active.closest('.cs-keypad')) {
+      active.blur();
+      screen.focus({ preventScroll: true });
+    }
   }, [path]);
+
+  // Cada B sem volta (blink) recomeça a contagem de ~1,5s.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: blink é o gatilho de recomeçar
+  useEffect(() => {
+    if (!noBack) return;
+    const timer = window.setTimeout(() => {
+      setNoBack(false);
+      setAnnounce('');
+    }, NO_BACK_TEXT.ms);
+    return () => window.clearTimeout(timer);
+  }, [noBack, blink]);
+
+  const say = useCallback((text: string) => {
+    // Esvazia antes: a mesma frase de novo também é anunciada.
+    setAnnounce('');
+    window.setTimeout(() => setAnnounce(text), 60);
+  }, []);
 
   // Ao abrir o MENU, o cursor e o LCD recomeçam; ao fechar, o cursor volta ao item marcado antes.
   const menuOpen = menu?.open === true;
@@ -379,8 +418,8 @@ export function ConsoleShell({
     const was = screenKeyRef.current;
     if (was === screenKey) return;
     screenKeyRef.current = screenKey;
-    // A saída da tela-título (depois do flash e do logo) usa a mesma cortina.
-    if (prefersReducedMotion()) return;
+    // A saída da tela-título (depois do flash e do logo) usa a mesma cortina. A peça segura os cliques
+    // enquanto a cortina passa (um clique duplo não atravessa para a tela nova); reduzido: só a trava, sem desenho.
     setWipe((n) => n + 1);
   }, [screenKey]);
 
@@ -403,9 +442,19 @@ export function ConsoleShell({
     const onFocusOut = (event: FocusEvent) => {
       if (event.target instanceof HTMLElement) event.target.removeAttribute('data-cursor-on');
     };
-    // Computador: passar o mouse sobre um item leva o cursor até ele (DA §8).
-    const onPointerOver = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse' || !(event.target instanceof Element) || !hoverPointer()) return;
+    // Computador: passar o mouse sobre um item leva o cursor até ele (DA §8), só com movimento de verdade.
+    let lastPoint: { x: number; y: number } | null = null;
+    const onPointerMove = (event: PointerEvent) => {
+      const moved = hoverMovesCursor({
+        pointerType: event.pointerType,
+        hoverCapable: hoverPointer(),
+        editableFocused: isEditableTarget(document.activeElement),
+        last: lastPoint,
+        x: event.clientX,
+        y: event.clientY,
+      });
+      lastPoint = { x: event.clientX, y: event.clientY };
+      if (!moved || !(event.target instanceof Element) || !screen.contains(event.target)) return;
       const item = event.target.closest<HTMLElement>('[data-cursor]');
       if (!item || item === document.activeElement) return;
       const scope = topConsoleDialog(screen) ?? screen;
@@ -423,12 +472,12 @@ export function ConsoleShell({
     };
     screen.addEventListener('focusin', onFocusIn);
     screen.addEventListener('focusout', onFocusOut);
-    screen.addEventListener('pointerover', onPointerOver);
+    document.addEventListener('pointermove', onPointerMove, { passive: true });
     screen.addEventListener('click', onClick);
     return () => {
       screen.removeEventListener('focusin', onFocusIn);
       screen.removeEventListener('focusout', onFocusOut);
-      screen.removeEventListener('pointerover', onPointerOver);
+      document.removeEventListener('pointermove', onPointerMove);
       screen.removeEventListener('click', onClick);
     };
   }, []);
@@ -454,6 +503,8 @@ export function ConsoleShell({
 
   const press = (action: ConsoleAction) => {
     setPressed(action);
+    // O LCD deixa de falar da tecla azul assim que o cursor anda ou algo é apertado.
+    if (action !== 'skin' && action !== 'start' && action !== 'select') setKeyInfo(null);
     // Tela-título: A e START ligam; só a skin funciona junto; o resto fica parado.
     if (titleOn) {
       const gate = titlePress(action);
@@ -527,6 +578,8 @@ export function ConsoleShell({
           // Tela raiz do Hub: nada atrás. Som de erro e o LCD pisca; não sai do Hub.
           sfx.play('error');
           setBlink((n) => n + 1);
+          setNoBack(true);
+          say(`Sem volta. ${NO_BACK_TEXT.lcd}`);
           return;
         }
         sfx.play('back');
@@ -572,9 +625,17 @@ export function ConsoleShell({
   const menuChrome = menu?.open ? MENU_CHROME[menu.view] : null;
   const title = menuChrome?.title ?? chrome?.title ?? info.title;
   const hints = menuChrome?.hints ?? chrome?.hints ?? DEFAULT_HINTS;
-  const green = titleOn ? TITLE_CHROME.green : menuChrome ? menuChrome.title : (chrome?.green ?? info.green);
+  const green = titleOn
+    ? TITLE_CHROME.green
+    : noBack
+      ? NO_BACK_TEXT.green
+      : menuChrome
+        ? menuChrome.title
+        : (chrome?.green ?? info.green);
   // O LCD e o teclado de atalhos seguem a tela VISÍVEL: título, MENU (e sub-telas) ou a rota.
-  const lcd = keyInfo
+  const lcd = noBack && !titleOn
+    ? { title, text: NO_BACK_TEXT.lcd }
+    : keyInfo
     ? keyInfo
     : titleOn
     ? TITLE_CHROME.lcd
@@ -686,6 +747,14 @@ export function ConsoleShell({
                 {/* A cortina cobre a tela inteira (barra, área e dicas), como no protótipo; é irmã
                     da tela, nunca ancestral de #console-screen (o clip-path dela não prende nada). */}
                 {wipe > 0 ? <i key={wipe} className="cs-wipe" aria-hidden="true" /> : null}
+                {wipe > 0 ? (
+                  <i
+                    key={`guard-${wipe}`}
+                    className="cs-wipe-guard"
+                    aria-hidden="true"
+                    onClick={(event) => event.stopPropagation()}
+                  />
+                ) : null}
               </div>
               <span className="cs-bezel-led" aria-hidden="true" />
               <span className="cs-bezel-speaker" aria-hidden="true">
@@ -718,6 +787,7 @@ export function ConsoleShell({
                       onClick={() => {
                         sfx.play('error');
                         setKeyInfo({ title: shortcut.lcdTitle, text: soon });
+                        say(soon);
                       }}
                       onFocus={keyEnter(shortcut)}
                       onBlur={keyLeave}
@@ -907,6 +977,10 @@ export function ConsoleShell({
           </div>
 
           <HubMenuScreen />
+
+          <p className="cs-live" role="status">
+            {announce}
+          </p>
 
           {toast > 0 ? (
             <p key={toast} className="cs-skin-name" role="status">

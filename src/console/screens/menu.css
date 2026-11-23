@@ -196,7 +196,9 @@
   display: grid;
   min-height: 48px;
   box-sizing: border-box;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  /* a coluna do valor tem largura fixa (17 letras de Press Start 2P): ◀ e ▶ ficam parados e alinhados */
+  --value-w: calc(17 * 9px);
+  grid-template-columns: minmax(0, 1fr) auto min(var(--value-w), calc(100% - 96px)) auto;
   align-items: center;
   gap: 0 2px;
   padding: 2px 4px 2px 10px;
@@ -252,6 +254,7 @@
 }
 
 .hub-menu-row-value {
+  min-width: 0;
   font: 9px/1.2 var(--font-pixel);
   text-align: center;
   text-transform: uppercase;
@@ -390,7 +393,7 @@
   }
   /* Opções: a descrição usa a largura toda e o valor ◀ ▶ fica embaixo, à direita */
   .hub-menu-row {
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-columns: minmax(0, 1fr) auto min(var(--value-w), calc(100% - 96px)) auto;
     grid-template-areas:
       'main main main main'
       '. prev value next';
@@ -507,6 +510,9 @@
   .hub-menu-row-main b,
   .hub-menu-row-value {
     font-size: 12px;
+  }
+  .hub-menu-row {
+    --value-w: calc(17 * 12px);
   }
   .hub-menu-row-main small {
     font-size: 15px;

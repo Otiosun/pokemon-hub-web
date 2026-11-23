@@ -67,6 +67,31 @@ export function backAction(input: {
   return input.depth > 0 ? 'history' : 'error';
 }
 
+/**
+ * Mouse passando sobre um item leva o cursor até ele, mas só com movimento real (a posição mudou): uma tela
+ * nova ou o MENU abrindo sob o mouse parado não roubam o cursor. Com um campo de texto focado, o mouse não
+ * tira o foco dele. Toque, caneta e telas sem hover ficam de fora.
+ */
+export function hoverMovesCursor(input: {
+  pointerType: string;
+  hoverCapable: boolean;
+  editableFocused: boolean;
+  last: { x: number; y: number } | null;
+  x: number;
+  y: number;
+}): boolean {
+  if (input.pointerType !== 'mouse' || !input.hoverCapable || input.editableFocused) return false;
+  if (!input.last) return false;
+  return input.last.x !== input.x || input.last.y !== input.y;
+}
+
+/** B sem ter para onde voltar: o que a telinha verde e o LCD dizem por um instante (~1,5s). */
+export const NO_BACK_TEXT = {
+  green: 'SEM VOLTA',
+  lcd: 'Você já está no começo. START abre o MENU.',
+  ms: 1500,
+} as const;
+
 /** Um som por ação: item com som próprio (`data-sfx`) não recebe o select do A nem do clique. */
 export function itemSound(item: { ownSound: boolean }): SfxName | null {
   return item.ownSound ? null : 'select';
