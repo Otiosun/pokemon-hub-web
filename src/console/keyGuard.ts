@@ -40,16 +40,14 @@ function isArrow(key: string): boolean {
 /**
  * O console só age se a tecla não tiver dono melhor:
  * - foco num controle fora da tela: Enter, Espaço e setas ficam com o controle (letras e Escape agem);
- * - dentro da tela: setas não mexem em controles nativos; Espaço mantém o nativo em botão e checkbox.
+ * - dentro da tela: setas não mexem em controles nativos; Espaço é START (nativo só em checkbox e radio).
  */
 export function shouldConsoleHandleKey(key: string, focus: FocusContext): boolean {
   if (focus.where === 'none') return true;
   if (focus.where === 'outside') return !(key === 'Enter' || key === ' ' || isArrow(key));
   if (isArrow(key) && focus.nativeArrows) return false;
-  if (key === ' ') {
-    if (focus.tag === 'BUTTON') return false;
-    if (focus.tag === 'INPUT' && SPACE_NATIVE_INPUTS.has(focus.type)) return false;
-  }
+  // Dentro da tela, Espaço é sempre START (o A já tem Enter/Z/J); só checkbox e radio mantêm o nativo.
+  if (key === ' ' && focus.tag === 'INPUT' && SPACE_NATIVE_INPUTS.has(focus.type)) return false;
   return true;
 }
 

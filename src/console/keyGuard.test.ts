@@ -55,8 +55,10 @@ describe('quando o console pode agir numa tecla', () => {
     expect(shouldConsoleHandleKey('ArrowDown', screenButton)).toBe(true);
   });
 
-  it('dentro da tela, Espaço mantém o comportamento nativo em botão e checkbox', () => {
-    expect(shouldConsoleHandleKey(' ', screenButton)).toBe(false);
+  it('dentro da tela, Espaço é sempre START; só checkbox e radio mantêm o nativo', () => {
+    expect(shouldConsoleHandleKey(' ', screenButton)).toBe(true);
+    const radio: FocusContext = { where: 'screen', tag: 'INPUT', type: 'radio', nativeArrows: true };
+    expect(shouldConsoleHandleKey(' ', radio)).toBe(false);
     const checkbox: FocusContext = { where: 'screen', tag: 'INPUT', type: 'checkbox', nativeArrows: false };
     expect(shouldConsoleHandleKey(' ', checkbox)).toBe(false);
     const card: FocusContext = { where: 'screen', tag: 'A', type: '', nativeArrows: false };

@@ -97,7 +97,7 @@ html.cs-mounted body {
 /* ---------- celular em pé (base): o console ocupa a tela inteira ---------- */
 .cs-dex {
   --u: min(1vw, 0.6dvh);
-  --dpad: clamp(132px, 36vw, 168px);
+  --dpad: clamp(112px, 30vw, 142px);
   --abkey-w: clamp(44px, 12vw, 54px);
   --abkey-h: clamp(84px, 25vw, 112px);
   position: relative;
@@ -126,7 +126,6 @@ html.cs-mounted body {
   background:
     linear-gradient(105deg, rgba(255, 255, 255, 0.28), transparent 30%),
     linear-gradient(180deg, var(--body-hi), var(--body) 25%, var(--body-lo));
-  transition: background-color 0.3s;
 }
 /* a linha escura que acompanha o degrau */
 .cs-body::after {
@@ -221,7 +220,7 @@ html.cs-mounted body {
 }
 /* o Rotom falando: o LED amarelo pisca em 2 degraus enquanto as letras saem (DA §7.5) */
 .cs-dex.is-talking .cs-led-y {
-  animation: cs-led-blink 0.18s steps(2, jump-none) infinite;
+  animation: cs-led-blink 0.34s steps(2, jump-none) infinite;
 }
 @keyframes cs-led-blink {
   to {
@@ -333,11 +332,12 @@ html.cs-mounted body {
   color: #fff;
   background: var(--red);
 }
+/* títulos curtos de propósito: nada de reticências na barra */
 .cs-bar-title {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
+  text-overflow: clip;
 }
 .cs-bar-right {
   display: flex;
@@ -371,7 +371,7 @@ html.cs-mounted body {
   border-top: 3px solid #1b1b1b;
   font: 15px/1.4 var(--font-game);
   white-space: nowrap;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   color: #e8e2d4;
   background: var(--ink);
 }
@@ -387,6 +387,58 @@ html.cs-mounted body {
 }
 .cs-hints b:first-child {
   margin-left: 0;
+}
+/* cada dica é um par [tecla] ação, com um respiro entre os pares */
+.cs-hint + .cs-hint {
+  margin-left: 14px;
+}
+/* celular: no máximo duas dicas (as mais importantes vêm primeiro) */
+@media (max-width: 899px), (max-height: 519px) {
+  .cs-hint:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+/* tela-título: a arte vai de ponta a ponta dentro do vidro (sem barra e sem dicas), como no protótipo */
+.cs-screen.is-title > .cs-bar,
+.cs-screen.is-title > .cs-hints {
+  display: none;
+}
+
+/* ---------- cortina de troca de tela (DA §7.2): persianas de pixel em 6 degraus, 0,38s ---------- */
+.cs-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 12px, transparent 12px 24px);
+  animation: cs-wipe 0.38s steps(6) both;
+}
+.cs-wipe::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 12px, var(--ink) 12px 24px);
+  animation: cs-wipe 0.32s steps(6) 0.06s both;
+}
+@keyframes cs-wipe {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+/* B sem ter para onde voltar: o LCD e a telinha verde piscam (2 vezes, abaixo de 3 por segundo) */
+.cs-info.is-blink,
+.cs-green-text.is-blink {
+  animation: cs-lcd-blink 0.34s steps(2, jump-none) 2;
+}
+@keyframes cs-lcd-blink {
+  to {
+    opacity: 0.15;
+  }
 }
 
 /* ---------- o cursor: o foco é o cursor, moldura vermelha piscando em 2 degraus (DA §7.4) ---------- */
@@ -412,8 +464,8 @@ html.cs-mounted body {
     'dpad green ab' 1fr
     / var(--dpad) minmax(0, 1fr) auto;
   gap: 8px;
-  height: calc(var(--dpad) + 18px + max(10px, env(safe-area-inset-bottom)));
-  padding: 8px 0 max(10px, env(safe-area-inset-bottom));
+  height: calc(var(--dpad) + 26px + max(24px, calc(env(safe-area-inset-bottom) + 12px)));
+  padding: 14px 0 max(24px, calc(env(safe-area-inset-bottom) + 12px));
 }
 .cs-controls button {
   font: inherit;
@@ -435,16 +487,41 @@ html.cs-mounted body {
   align-self: center;
   grid-template: repeat(3, 1fr) / repeat(3, 1fr);
 }
+/* o poço escuro atrás da cruz (bem visível, como no protótipo) */
 .cs-dpad::before {
   content: '';
   position: absolute;
-  inset: -7%;
+  inset: -11%;
   z-index: -1;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0.12) 65%, transparent 71%);
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.36), rgba(0, 0, 0, 0.22) 66%, rgba(0, 0, 0, 0.1) 70%, transparent 71%);
+}
+/* skin Sombra: a cruz ganha um aro claro para não sumir no corpo escuro */
+.cs-dex[data-skin='sombra'] .cs-dpad::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: var(--body-hi);
+  clip-path: polygon(33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%);
+}
+.cs-dex[data-skin='sombra'] .cs-dpad::before {
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.42) 66%, transparent 71%);
+}
+
+/* alvos de toque de 44px mesmo quando o desenho do botão é menor (DA §8): uma área invisível em volta */
+.cs-dpad button::before,
+.cs-start::before,
+.cs-skin::before,
+.cs-key-a::before,
+.cs-key-b::before {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - 44px) / 2));
 }
 .cs-dpad button,
 .cs-d-mid {
+  position: relative;
   display: grid;
   padding: 0;
   border: 0;
@@ -517,6 +594,7 @@ html.cs-mounted body {
   min-width: 0;
 }
 .cs-start {
+  position: relative;
   display: grid;
   flex: 1 1 auto;
   max-width: 96px;
@@ -615,12 +693,13 @@ html.cs-mounted body {
   font: 5px/1 var(--font-pixel);
   color: rgba(13, 59, 15, 0.55);
 }
+/* duas linhas no máximo, sem reticências (PRESS START quebra em duas na telinha do computador) */
 .cs-green-text {
   max-width: 100%;
   overflow: hidden;
   font: 9px/1.3 var(--font-pixel);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  text-align: center;
+  overflow-wrap: normal;
   color: #0d3b0f;
 }
 .cs-green:active,
@@ -642,7 +721,6 @@ html.cs-mounted body {
   display: grid;
   width: var(--abkey-w);
   height: var(--abkey-h);
-  overflow: hidden;
   place-items: center;
   padding: 0;
   border: 3px solid var(--edge);
@@ -678,11 +756,19 @@ html.cs-mounted body {
   translate: 0 -10%;
   background: linear-gradient(180deg, #7fd0ff, #1f8fd6 60%, #136aa6);
 }
+/* apertar afunda a tecla com translate (o layout em volta não se mexe) */
+.cs-key-b:active,
+.cs-key-b[data-pressed] {
+  translate: 0 calc(10% + 3px);
+}
+.cs-key-a:active,
+.cs-key-a[data-pressed] {
+  translate: 0 calc(-10% + 3px);
+}
 .cs-key-a:active,
 .cs-key-a[data-pressed],
 .cs-key-b:active,
 .cs-key-b[data-pressed] {
-  margin-top: 4px;
   box-shadow:
     0 1px 0 var(--edge),
     inset 0 3px 0 rgba(255, 255, 255, 0.45);
@@ -749,25 +835,51 @@ html.cs-mounted body {
     --abkey-h: clamp(76px, 24dvh, 96px);
     display: grid;
     grid-template:
+      'top lid ab' auto
+      'pills lid ab' auto
       'dpad lid ab' minmax(0, 1fr)
-      'pills lid green' auto
+      '. lid green' auto
       / calc(var(--dpad) + 8px) minmax(0, 1fr) calc(var(--abkey-w) * 2 + 24px);
     column-gap: 12px;
     row-gap: 6px;
     padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
-      max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   }
   .cs-body::before {
     clip-path: none;
   }
-  .cs-body::after,
-  .cs-top {
+  .cs-body::after {
     display: none;
   }
+  /* a tampa se desfaz na grade: lente e LEDs no topo da coluna do d-pad, a tela no meio */
   .cs-lid {
-    grid-area: lid;
+    display: contents;
+  }
+  .cs-top {
+    grid-area: top;
+    height: auto;
+    justify-content: center;
+    gap: 10px;
+    padding: 0;
+  }
+  .cs-lens {
+    width: 44px;
+    border-width: 3px;
+  }
+  .cs-lens i {
+    border-width: 2px;
+  }
+  .cs-leds {
+    align-self: center;
+    gap: 6px;
+    margin-top: 0;
+  }
+  .cs-leds i {
+    width: 12px;
+    border-width: 2px;
   }
   .cs-bezel {
+    grid-area: lid;
     margin-top: 0;
     padding: 12px 16px 26px;
   }
@@ -801,6 +913,12 @@ html.cs-mounted body {
   }
   .cs-pills {
     flex-direction: row;
+    gap: 8px;
+  }
+  .cs-start {
+    flex: 0 0 auto;
+    width: 64px;
+    min-width: 64px;
   }
   .cs-green {
     min-height: 44px;
@@ -996,19 +1114,21 @@ html.cs-mounted body {
   .cs-key span {
     position: relative;
   }
-  .cs-key-wide {
-    grid-column: span 2;
-  }
   .cs-key:hover {
     filter: brightness(1.15);
   }
   .cs-key:active {
     box-shadow: inset 0 calc(0.4 * var(--u)) 0 var(--key-lo);
   }
-  .cs-key[aria-current='page'] {
-    box-shadow:
-      inset 0 0 0 calc(0.3 * var(--u)) #fff,
-      inset 0 calc(-0.6 * var(--u)) 0 var(--key-lo);
+  /* a tecla da tela visível: um anel branco desenhado por dentro (não muda tamanho nem alinhamento) */
+  .cs-key[aria-current] {
+    outline: calc(0.3 * var(--u)) solid #fff;
+    outline-offset: calc(-0.6 * var(--u));
+  }
+  /* FM ainda não é tela do console (etapa 6): tecla apagada */
+  .cs-key.is-soon {
+    filter: saturate(0.3) brightness(0.9);
+    cursor: default;
   }
   .cs-info {
     position: relative;
@@ -1158,11 +1278,18 @@ html.cs-mounted body {
   .cs-key-b span {
     font-size: calc(1.5 * var(--u));
   }
+  .cs-key-b:active,
+  .cs-key-b[data-pressed] {
+    translate: 0 calc(10% + 0.3 * var(--u));
+  }
+  .cs-key-a:active,
+  .cs-key-a[data-pressed] {
+    translate: 0 calc(-10% + 0.3 * var(--u));
+  }
   .cs-key-a:active,
   .cs-key-a[data-pressed],
   .cs-key-b:active,
   .cs-key-b[data-pressed] {
-    margin-top: calc(0.6 * var(--u));
     box-shadow: 0 calc(0.1 * var(--u)) 0 var(--edge);
   }
   .cs-skin-name {
@@ -1182,8 +1309,14 @@ html.cs-mounted body {
     animation-name: cs-toast-cut;
     animation-timing-function: linear;
   }
-  .cs-body::before {
-    transition: none;
+  /* troca de tela instantânea; o B sem volta só toca o erro */
+  .cs-wipe,
+  .cs-wipe::after {
+    display: none;
+  }
+  .cs-info.is-blink,
+  .cs-green-text.is-blink {
+    animation: none;
   }
   /* falando sem piscar: o LED amarelo só fica mais aceso */
   .cs-dex.is-talking .cs-led-y {

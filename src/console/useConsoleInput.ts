@@ -12,7 +12,7 @@ const ONE_SHOT: ReadonlySet<ConsoleAction> = new Set(['a', 'b', 'start', 'select
  * - Campo de texto com foco: só Escape chega aqui, e ele apenas tira o foco do campo.
  * - Foco dentro de um diálogo: o console não mexe em nada, menos no MENU desenhado na tela (`data-console-dialog`).
  * - Foco num controle fora da tela (atalho, A/B da tela, player do FM...): Enter, Espaço e setas ficam com ele.
- * - Dentro da tela: setas não mexem em range/radio/slider/radiogroup/abas; Espaço é nativo em botão e checkbox.
+ * - Dentro da tela: setas não mexem em range/radio/slider/radiogroup/abas; Espaço é START (nativo só em checkbox/radio).
  * - Shift sozinho é SELECT, mas só ao soltar e se nenhuma outra tecla veio junto (Shift+Tab continua normal).
  */
 export function useConsoleKeyboard(
@@ -138,12 +138,12 @@ export function stepCursor(
   return current;
 }
 
-/** Leva o cursor (o foco) até o item, rolando só a tela do console. */
-export function focusCursor(screen: HTMLElement, el: HTMLElement): void {
+/** Leva o cursor (o foco) até o item, rolando só a tela do console (o mouse passando não rola). */
+export function focusCursor(screen: HTMLElement, el: HTMLElement, opts: { scroll?: boolean } = {}): void {
   for (const marked of screen.querySelectorAll('[data-cursor-on]')) {
     if (marked !== el) marked.removeAttribute('data-cursor-on');
   }
   el.setAttribute('data-cursor-on', '');
   el.focus({ preventScroll: true });
-  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (opts.scroll !== false) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }

@@ -3,6 +3,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -15,8 +16,10 @@ import {
 } from '../components/HubNavigation';
 import type { HubDestinations } from '../navigation/hubNavigationSession';
 import { ConsoleProviders, useConsoleShellState } from './ConsoleContext';
+import { consoleHints } from './consoleHints';
 import type { ConsoleAction } from './consoleInput';
 import { cycleSkin, SKINS } from './consolePrefs';
+import { backAction, itemSound, resolveHubDepth } from './consoleRules';
 import { prefersReducedMotion } from './reducedMotion';
 import { swallowBackAfterMenuClose } from './screens/menuView';
 import { TitleScreen, useTitleBoot } from './screens/TitleScreen';
@@ -51,15 +54,24 @@ type Shortcut = {
   href?: (destinations: HubDestinations) => string;
   /** Atalhos sem rota abrem o MENU direto na sub-tela. */
   view?: MenuView;
+  /** Tecla que ainda não tem tela (a FM vira tela do console na etapa 6): o LCD explica. */
+  soon?: string;
 };
 
-// FM entra na etapa 6 (Beyond FM vira tela do console); MENU ocupa as duas últimas casas.
+// As 10 teclas da DA §5, em duas fileiras regulares de 5 (como o protótipo).
 const SHORTCUTS: readonly Shortcut[] = [
   { key: 'journey', label: 'JORN', name: 'Jornada', icon: 'key-item/town-map', href: (d) => d.journey },
   { key: 'dex', label: 'DEX', name: 'Pokédex', icon: 'evo-item/thunder-stone', href: (d) => d.pokedex },
   { key: 'team', label: 'TIME', name: 'Time', icon: 'ball/poke', href: () => '/team' },
   { key: 'bag', label: 'BOLSA', name: 'Bolsa', icon: 'medicine/potion', href: () => '/jornada/inventario' },
   { key: 'store', label: 'STORE', name: 'Champion Store', icon: 'ball/master', href: (d) => d.store },
+  {
+    key: 'fm',
+    label: 'FM',
+    name: 'Beyond FM (em breve no console)',
+    icon: 'key-item/poke-flute',
+    soon: 'A Beyond FM vira uma tela do console em breve. Por enquanto, use o botão da rádio.',
+  },
   { key: 'benefits', label: 'BENEF', name: 'Benefícios', icon: 'hold-item/lucky-egg', href: () => '/jornada/beneficios' },
   { key: 'options', label: 'OPÇ', name: 'Opções', icon: 'key-item/bicycle', view: 'options' },
   { key: 'help', label: 'AJUDA', name: 'Ajuda', icon: 'other-item/escape-rope', view: 'help' },
@@ -122,51 +134,59 @@ function keepScreenFocus(event: MouseEvent) {
   event.preventDefault();
 }
 
-// Enquanto a tela-título está ligada, a moldura fala dela.
+// Enquanto a tela-título está ligada, a arte ocupa o vidro inteiro (sem barra nem dicas);
+// a telinha verde e o LCD dizem o que fazer.
 const TITLE_CHROME = {
-  title: 'POKÉMON BEYOND',
-  green: 'BEYOND',
+  green: 'PRESS START',
   lcd: { title: 'POKÉMON BEYOND', text: 'Aperte START, A ou toque na tela.' },
-  hints: (
-    <>
-      <b>A</b> ou <b>START</b> ligar o console
-    </>
-  ),
 };
 
-const DEFAULT_HINTS = (
-  <>
-    <b>✚</b> escolher <b>A</b> abrir <b>B</b> voltar
-  </>
-);
+const DEFAULT_HINTS = consoleHints(['✚', 'escolher'], ['A', 'abrir'], ['B', 'voltar']);
 
 // Enquanto o MENU está aberto, a moldura fala dele (sem mexer no que a página declarou).
-const MENU_CHROME: Record<MenuView, { title: string; hints: ReactNode }> = {
+const MENU_CHROME: Record<MenuView, { title: string; hints: ReactNode; lcd: string; key: string }> = {
   main: {
     title: 'MENU',
-    hints: (
-      <>
-        <b>✚</b> escolher <b>A</b> abrir <b>SELECT</b> ajuda
-      </>
-    ),
+    hints: consoleHints(['✚', 'escolher'], ['A', 'abrir'], ['B', 'fechar']),
+    lcd: 'Escolha um destino com o ✚ e abra com A.',
+    key: 'menu',
   },
   options: {
     title: 'OPÇÕES',
-    hints: (
-      <>
-        <b>◀ ▶</b> mudar <b>A</b> trocar <b>B</b> voltar
-      </>
-    ),
+    hints: consoleHints(['◀ ▶', 'mudar'], ['B', 'voltar'], ['A', 'trocar']),
+    lcd: 'Skin do console, sons e Pokémon em 2D ou 3D.',
+    key: 'options',
   },
   help: {
     title: 'AJUDA',
-    hints: (
-      <>
-        <b>A</b> próxima fala <b>B</b> voltar
-      </>
-    ),
+    hints: consoleHints(['A', 'próxima fala'], ['B', 'voltar']),
+    lcd: 'O Rotom explica os botões do console.',
+    key: 'help',
   },
 };
+
+/**
+ * Profundidade da entrada atual dentro do Hub, guardada fora do React: o console pode remontar
+ * entre rotas e a última entrada vista tem de sobreviver (é ela que separa push de replace).
+ */
+let lastHubEntry: { depth: number; length: number } | null = null;
+
+function syncHubDepth(): void {
+  const raw: unknown = window.history.state;
+  const state = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const length = window.history.length;
+  const result = resolveHubDepth({ stateDepth: state.hubDepth, length, last: lastHubEntry });
+  lastHubEntry = { depth: result.depth, length };
+  if (!result.write) return;
+  try {
+    window.history.replaceState({ ...state, hubDepth: result.depth }, '', window.location.href);
+  } catch {
+    // histórico bloqueado: segue sem a marca
+  }
+}
+
+const hoverPointer = () =>
+  typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover)').matches;
 
 export function ConsoleShell({
   section,
@@ -183,6 +203,9 @@ export function ConsoleShell({
   const [pressed, setPressed] = useState<ConsoleAction | null>(null);
   const [toast, setToast] = useState(0);
   const [focusText, setFocusText] = useState<string | null>(null);
+  const [blink, setBlink] = useState(0);
+  const [wipe, setWipe] = useState(0);
+  const silentClickRef = useRef(false);
   const path = window.location.pathname;
   const info = sectionInfo(section);
   const titleBoot = useTitleBoot(() => {
@@ -216,6 +239,17 @@ export function ConsoleShell({
     };
   }, []);
 
+  // Quantas telas do Hub há atrás desta (B na tela raiz não sai do Hub).
+  useEffect(() => {
+    syncHubDepth();
+    window.addEventListener('pokemon-beyond:navigation', syncHubDepth);
+    window.addEventListener('popstate', syncHubDepth);
+    return () => {
+      window.removeEventListener('pokemon-beyond:navigation', syncHubDepth);
+      window.removeEventListener('popstate', syncHubDepth);
+    };
+  }, []);
+
   // Nova rota: a tela volta ao topo e o cursor recomeça.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a troca de rota é o gatilho
   useEffect(() => {
@@ -224,16 +258,54 @@ export function ConsoleShell({
     setFocusText(null);
   }, [path]);
 
-  // Ao abrir ou fechar o MENU, o cursor e o LCD recomeçam.
+  // Ao abrir o MENU, o cursor e o LCD recomeçam; ao fechar, o cursor volta ao item marcado antes.
   const menuOpen = menu?.open === true;
   const menuClosedAtRef = useRef<number | null>(null);
   const menuWasOpenRef = useRef(false);
+  const cursorBeforeMenuRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
+    const closed = menuWasOpenRef.current && !menuOpen;
+    if (menuOpen && !menuWasOpenRef.current) cursorBeforeMenuRef.current = lastCursorRef.current;
     lastCursorRef.current = null;
     setFocusText(null);
-    if (menuWasOpenRef.current && !menuOpen) menuClosedAtRef.current = Date.now();
     menuWasOpenRef.current = menuOpen;
+    if (!closed) return;
+    menuClosedAtRef.current = Date.now();
+    const back = cursorBeforeMenuRef.current;
+    cursorBeforeMenuRef.current = null;
+    // Dois quadros: depois de o menu soltar a página (inert) e de devolver o foco ao gatilho antigo.
+    let second = 0;
+    const first = window.requestAnimationFrame(() => {
+      second = window.requestAnimationFrame(() => {
+        const screen = screenRef.current;
+        if (!screen) return;
+        if (back?.isConnected && screen.contains(back) && !back.closest('[inert]')) {
+          focusCursor(screen, back);
+          return;
+        }
+        // Sem item marcado antes: o foco fica na própria tela (o teclado do console segue nela), nunca no body.
+        const active = document.activeElement;
+        if (!active || active === document.body) screen.focus({ preventScroll: true });
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(first);
+      window.cancelAnimationFrame(second);
+    };
   }, [menuOpen]);
+
+  // Cortina de troca de tela (DA §7.2) em toda troca: rota, abrir/fechar o MENU e as sub-telas dele.
+  const screenKey = titleOn ? 'title' : `${path}|${menuOpen ? (menu?.view ?? 'main') : '-'}`;
+  const screenKeyRef = useRef(screenKey);
+  // Antes de pintar: a tela nova nunca aparece um quadro sem a cortina por cima.
+  useLayoutEffect(() => {
+    const was = screenKeyRef.current;
+    if (was === screenKey) return;
+    screenKeyRef.current = screenKey;
+    // Da tela-título para a rota quem faz a passagem é o próprio boot (flash e logo).
+    if (was === 'title' || prefersReducedMotion()) return;
+    setWipe((n) => n + 1);
+  }, [screenKey]);
 
   // O LCD preto comenta o item sob o cursor.
   useEffect(() => {
@@ -243,17 +315,44 @@ export function ConsoleShell({
       if (!(event.target instanceof HTMLElement)) return;
       const item = event.target.closest<HTMLElement>('[data-cursor]');
       if (!item) return;
+      // Clique, toque ou Tab também deixam o cursor desenhado no item (e só nele).
+      for (const marked of screen.querySelectorAll('[data-cursor-on]')) {
+        if (marked !== item) marked.removeAttribute('data-cursor-on');
+      }
+      item.setAttribute('data-cursor-on', '');
       lastCursorRef.current = item;
       setFocusText(itemText(item));
     };
     const onFocusOut = (event: FocusEvent) => {
       if (event.target instanceof HTMLElement) event.target.removeAttribute('data-cursor-on');
     };
+    // Computador: passar o mouse sobre um item leva o cursor até ele (DA §8).
+    const onPointerOver = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || !(event.target instanceof Element) || !hoverPointer()) return;
+      const item = event.target.closest<HTMLElement>('[data-cursor]');
+      if (!item || item === document.activeElement) return;
+      const scope = topConsoleDialog(screen) ?? screen;
+      if (!scope.contains(item) || !cursorItems(scope).includes(item)) return;
+      focusCursor(scope, item, { scroll: false });
+      sfx.play('cursor');
+    };
+    // Um som por ação: abrir um item (A ou clique) toca select, menos se o item tem som próprio.
+    const onClick = (event: globalThis.MouseEvent) => {
+      if (silentClickRef.current || !(event.target instanceof Element)) return;
+      const item = event.target.closest<HTMLElement>('[data-cursor]');
+      if (!item || !screen.contains(item)) return;
+      const sound = itemSound({ ownSound: item.hasAttribute('data-sfx') });
+      if (sound) sfx.play(sound);
+    };
     screen.addEventListener('focusin', onFocusIn);
     screen.addEventListener('focusout', onFocusOut);
+    screen.addEventListener('pointerover', onPointerOver);
+    screen.addEventListener('click', onClick);
     return () => {
       screen.removeEventListener('focusin', onFocusIn);
       screen.removeEventListener('focusout', onFocusOut);
+      screen.removeEventListener('pointerover', onPointerOver);
+      screen.removeEventListener('click', onClick);
     };
   }, []);
 
@@ -324,7 +423,8 @@ export function ConsoleShell({
       case 'a': {
         const current = currentTarget(screen);
         if (current) {
-          sfx.play('select');
+          // O som sai pelo clique (um som por ação; itens com som próprio tocam o deles).
+          if (!current.closest('[data-cursor]')) sfx.play('select');
           current.click();
           return;
         }
@@ -339,16 +439,30 @@ export function ConsoleShell({
       }
       case 'b': {
         const back = screen.querySelector<HTMLElement>('[data-console-back]');
-        // Duplo toque no B: o primeiro fechou o MENU, o segundo não sai da página.
-        if (!back && swallowBackAfterMenuClose(menuClosedAtRef.current, Date.now())) return;
-        if (back) {
-          sfx.play('back');
-          back.click();
-        } else if (window.history.length > 1) {
-          sfx.play('back');
-          window.history.back();
-        } else {
+        const plan = backAction({
+          hasBackTarget: Boolean(back),
+          // Duplo toque no B: o primeiro fechou o MENU, o segundo não sai da página.
+          swallow: swallowBackAfterMenuClose(menuClosedAtRef.current, Date.now()),
+          depth: lastHubEntry?.depth ?? 0,
+        });
+        if (plan === 'ignore') return;
+        if (plan === 'error') {
+          // Tela raiz do Hub: nada atrás. Som de erro e o LCD pisca; não sai do Hub.
           sfx.play('error');
+          setBlink((n) => n + 1);
+          return;
+        }
+        sfx.play('back');
+        if (plan === 'history' || !back) {
+          window.history.back();
+          return;
+        }
+        // O B já tocou o som dele; o clique da volta não toca o select.
+        silentClickRef.current = true;
+        try {
+          back.click();
+        } finally {
+          silentClickRef.current = false;
         }
         return;
       }
@@ -378,17 +492,22 @@ export function ConsoleShell({
   );
 
   const menuChrome = menu?.open ? MENU_CHROME[menu.view] : null;
-  const title = titleOn ? TITLE_CHROME.title : (menuChrome?.title ?? chrome?.title ?? info.title);
-  const hints = titleOn ? TITLE_CHROME.hints : (menuChrome?.hints ?? chrome?.hints ?? DEFAULT_HINTS);
-  const green = titleOn ? TITLE_CHROME.green : menuChrome ? 'MENU' : (chrome?.green ?? info.green);
+  const title = menuChrome?.title ?? chrome?.title ?? info.title;
+  const hints = menuChrome?.hints ?? chrome?.hints ?? DEFAULT_HINTS;
+  const green = titleOn ? TITLE_CHROME.green : menuChrome ? menuChrome.title : (chrome?.green ?? info.green);
+  // O LCD e o teclado de atalhos seguem a tela VISÍVEL: título, MENU (e sub-telas) ou a rota.
   const lcd = titleOn
     ? TITLE_CHROME.lcd
     : focusText
       ? { title, text: focusText }
-      : (chrome?.lcd ?? { title: info.title, text: info.text });
+      : menuChrome
+        ? { title: menuChrome.title, text: menuChrome.lcd }
+        : (chrome?.lcd ?? { title: info.title, text: info.text });
   const skinName = SKINS.find((s) => s.id === prefs.skin)?.name ?? '';
   const isPressed = (action: ConsoleAction) => (pressed === action ? '' : undefined);
   const currentPath = pathOnly(path);
+  const hereKey = titleOn ? null : (menuChrome?.key ?? null);
+  const blinkClass = blink > 0 ? ' is-blink' : '';
 
   return (
     <ConsoleProviders setChrome={setChrome} prefs={prefs} setTalking={setTalking}>
@@ -422,7 +541,7 @@ export function ConsoleShell({
                 <i />
               </span>
               <div className="cs-glass">
-                <div className="cs-screen">
+                <div className={titleOn ? 'cs-screen is-title' : 'cs-screen'}>
                   <div className="cs-bar">
                     <span className="cs-bar-title">{title}</span>
                     <span className="cs-bar-right">
@@ -444,6 +563,9 @@ export function ConsoleShell({
                   </div>
                   <div className="cs-hints">{hints}</div>
                 </div>
+                {/* A cortina cobre a tela inteira (barra, área e dicas), como no protótipo; é irmã
+                    da tela, nunca ancestral de #console-screen (o clip-path dela não prende nada). */}
+                {wipe > 0 ? <i key={wipe} className="cs-wipe" aria-hidden="true" /> : null}
               </div>
               <span className="cs-bezel-led" aria-hidden="true" />
               <span className="cs-bezel-speaker" aria-hidden="true">
@@ -464,9 +586,27 @@ export function ConsoleShell({
                     <span>{shortcut.label}</span>
                   </>
                 );
+                if (shortcut.soon) {
+                  const soon = shortcut.soon;
+                  return (
+                    <button
+                      key={shortcut.key}
+                      type="button"
+                      className="cs-key is-soon"
+                      aria-label={shortcut.name}
+                      aria-disabled="true"
+                      onClick={() => {
+                        sfx.play('error');
+                        setFocusText(soon);
+                      }}
+                    >
+                      {content}
+                    </button>
+                  );
+                }
                 if (shortcut.href && menu) {
                   const href = shortcut.href(menu.destinations);
-                  const here = pathOnly(href) === currentPath;
+                  const here = !titleOn && !menuOpen && pathOnly(href) === currentPath;
                   const warm = () => warmProductPath(pathOnly(href));
                   return (
                     <a
@@ -493,20 +633,28 @@ export function ConsoleShell({
                     </a>
                   );
                 }
+                const here = hereKey === shortcut.key;
                 return (
                   <button
                     key={shortcut.key}
                     type="button"
-                    className={`cs-key${shortcut.key === 'menu' ? ' cs-key-wide' : ''}`}
+                    className="cs-key"
                     aria-label={shortcut.name}
-                    onClick={() => openMenuAt(shortcut.view ?? 'main')}
+                    aria-current={here ? 'true' : undefined}
+                    onClick={() => {
+                      if (here) {
+                        sfx.play('error');
+                        return;
+                      }
+                      openMenuAt(shortcut.view ?? 'main');
+                    }}
                   >
                     {content}
                   </button>
                 );
               })}
             </nav>
-            <div className="cs-info">
+            <div className={`cs-info${blinkClass}`} key={`lcd-${blink}`}>
               <b>{lcd.title}</b>
               <span>{lcd.text}</span>
             </div>
@@ -591,7 +739,9 @@ export function ConsoleShell({
               <span className="cs-green-os" aria-hidden="true">
                 BEYOND OS
               </span>
-              <span className="cs-green-text">{green}</span>
+              <span className={`cs-green-text${blinkClass}`} key={`green-${blink}`}>
+                {green}
+              </span>
             </button>
 
             <div className="cs-ab">
