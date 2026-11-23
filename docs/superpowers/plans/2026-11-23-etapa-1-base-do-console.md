@@ -277,7 +277,11 @@ expect(cssSource).not.toMatch(/blur\(|backdrop-filter/); // DA §9
 - Consumes: Task 5 (`useConsoleChrome`, `useConsoleSkin`, `useConsoleSound`, cursor `data-cursor`), Task 3 (`SKINS`).
 - Produces: `HubNavigation` exporta também `openMenuAt(view: 'main' | 'options' | 'help'): void` via o mesmo contexto do `HubMenuTrigger` (usado pela casca para SELECT e pelos atalhos OPÇ/AJUDA).
 - O `<dialog id="hub-global-menu">` passa a ser desenhado **dentro de `#console-screen`** (portal para o elemento da tela) como a tela MENU do protótipo: grade 2 colunas de tiles (`data-cursor`, `data-cursor-cols="2"` no contêiner) JORNADA, POKÉDEX, BOX, CHAMPION STORE, SISTEMAS, OPÇÕES, AJUDA e ADMIN (só admin); caixa de descrição do item com foco; título da barra "MENU". Os `<a>` mantêm `href`, `data-hub-primary`, `aria-current` e o fechamento atual. FM entra na etapa 6 (não criar tile agora).
-- Opções: SKIN (◀ ▶ troca, mostra o nome), SONS (LIGADO/DESLIGADO), cada um `data-cursor`. Ajuda: o Rotom (caixa de diálogo DA §7.5) explica em 4 falas os controles (✚ escolher, A abrir, B voltar, START menu, SELECT ajuda, botão preto troca a cor) e um link "SISTEMAS" (`href="/sistemas"`). Textos no tom do protótipo.
+- Opções: SKIN (◀ ▶ troca, mostra o nome), SONS (LIGADO/DESLIGADO) e **POKÉMON 2D/3D** (escolha preferida;
+  lê `readPokedexVisualPreference('2d')` e grava com `rememberPokedexVisualPreference` + `rememberOwnedPokemonVisualPreference`
+  de `src/features/pokemon-detail/pokemonVisualPreference.ts`, motor intocado), cada um `data-cursor`. Pedido
+  explícito do dono: a escolha 2D/3D tem de existir sempre — aqui como padrão e em cada ficha (etapas 2 e 3) como
+  seletor ▲ ▼. Ajuda: o Rotom (caixa de diálogo DA §7.5) explica em 4 falas os controles (✚ escolher, A abrir, B voltar, START menu, SELECT ajuda, botão preto troca a cor) e um link "SISTEMAS" (`href="/sistemas"`). Textos no tom do protótipo.
 
 - [ ] **Step 1: Teste que falha**
 
@@ -291,7 +295,8 @@ expect(nav).toContain("status === 'admin'");
 expect(nav).toContain('data-cursor-cols="2"');
 expect(nav).toContain('createPortal');
 expect(help).toContain('href="/sistemas"');
-expect(options).toContain('SKIN'); expect(options).toContain('SONS');
+expect(options).toContain('SKIN'); expect(options).toContain('SONS'); expect(options).toContain('2D/3D');
+expect(options).toContain('rememberPokedexVisualPreference');
 ```
 
 - [ ] **Step 2:** → FAIL. **Step 3:** implementar. **Step 4:** → PASS; validação completa (inclui `pnpm check:menu-layout` e `playerFacingProductIntegrity.test.ts` verdes); no navegador: START abre o MENU na tela, B fecha (histórico `hubMenu` volta), ADMIN não aparece no showcase, trocar a skin em Opções muda o corpo e persiste após recarregar.
