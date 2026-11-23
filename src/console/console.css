@@ -540,6 +540,22 @@ html.cs-mounted body {
 .cs-dex[data-skin='sombra'] .cs-dpad::before {
   background: radial-gradient(circle, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.42) 66%, transparent 71%);
 }
+/* e os braços ficam um tom mais claros (~#4a4a52) que o corpo */
+.cs-dex[data-skin='sombra'] .cs-d-up {
+  background: linear-gradient(180deg, #6a6a74, #44444c);
+}
+.cs-dex[data-skin='sombra'] .cs-d-left {
+  background: linear-gradient(90deg, #64646e, #44444c);
+}
+.cs-dex[data-skin='sombra'] .cs-d-right {
+  background: linear-gradient(270deg, #3c3c44, #4a4a52);
+}
+.cs-dex[data-skin='sombra'] .cs-d-down {
+  background: linear-gradient(0deg, #3a3a42, #4a4a52);
+}
+.cs-dex[data-skin='sombra'] .cs-d-mid {
+  background: linear-gradient(180deg, #5e5e68 0, #4a4a52 45%, #34343b 100%);
+}
 
 /* alvos de toque de 44px mesmo quando o desenho do botão é menor (DA §8): uma área invisível em volta */
 .cs-dpad button::before,
@@ -630,7 +646,7 @@ html.cs-mounted body {
   display: grid;
   flex: 1 1 auto;
   max-width: 96px;
-  min-width: 52px;
+  min-width: 64px;
   height: 44px;
   place-items: center;
   padding: 0;
@@ -642,6 +658,7 @@ html.cs-mounted body {
   width: 100%;
   height: 24px;
   place-items: center;
+  padding: 0 6px;
   border: 3px solid var(--edge);
   border-radius: 99px;
   font: 9px/1 var(--font-pixel);
@@ -663,7 +680,7 @@ html.cs-mounted body {
   height: 44px;
   place-items: center;
   align-content: center;
-  gap: 2px;
+  gap: 6px;
   padding: 0;
   border: 0;
   background: none;
@@ -822,17 +839,26 @@ html.cs-mounted body {
   box-shadow: 0 0 0 7px var(--ink);
 }
 
-/* Ajuda: a tecla física de que o Rotom está falando acende (anel branco e ink, parado) */
+/* Ajuda: a tecla física de que o Rotom está falando acende na cor da lente, com brilho, seguindo a forma
+   da peça (pílula para A, B e START; só a cruz no d-pad). É diferente do anel de foco (branco + ink). */
 .cs-dex[data-hint='a'] .cs-key-a,
 .cs-dex[data-hint='b'] .cs-key-b,
-.cs-dex[data-hint='start'] .cs-start span,
-.cs-dex[data-hint='dpad'] .cs-dpad {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
-  filter: brightness(1.15);
+.cs-dex[data-hint='start'] .cs-start span {
+  outline: 3px solid var(--lens);
+  outline-offset: 2px;
+  filter: brightness(1.2);
 }
-.cs-dex[data-hint='dpad'] .cs-dpad {
-  border-radius: 8px;
+.cs-dex[data-hint='dpad'] .cs-dpad > :is(button, .cs-d-mid) {
+  filter: brightness(1.35);
+}
+/* o contorno acompanha só a cruz (4px em volta dos braços), atrás dela */
+.cs-dex[data-hint='dpad'] .cs-dpad::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  z-index: -1;
+  background: var(--lens);
+  clip-path: polygon(calc(33.333% - 2.667px) 0, calc(66.667% + 2.667px) 0, calc(66.667% + 2.667px) calc(33.333% - 2.667px), 100% calc(33.333% - 2.667px), 100% calc(66.667% + 2.667px), calc(66.667% + 2.667px) calc(66.667% + 2.667px), calc(66.667% + 2.667px) 100%, calc(33.333% - 2.667px) 100%, calc(33.333% - 2.667px) calc(66.667% + 2.667px), 0 calc(66.667% + 2.667px), 0 calc(33.333% - 2.667px), calc(33.333% - 2.667px) calc(33.333% - 2.667px));
 }
 
 /* teclado de atalhos inerte durante a tela-título: apagado */
@@ -894,11 +920,11 @@ html.cs-mounted body {
     --abkey-w: 44px;
     --abkey-h: clamp(76px, 24dvh, 96px);
     display: grid;
+    /* A e B no mesmo eixo do centro do d-pad; a telinha verde logo abaixo deles */
     grid-template:
-      'top lid ab' auto
-      'pills lid ab' auto
+      'top lid .' auto
+      'pills lid .' auto
       'dpad lid ab' minmax(0, 1fr)
-      '. lid green' auto
       / calc(var(--dpad) + 8px) minmax(0, 1fr) calc(var(--abkey-w) * 2 + 24px);
     column-gap: 12px;
     row-gap: 6px;
@@ -980,8 +1006,21 @@ html.cs-mounted body {
     width: 64px;
     min-width: 64px;
   }
+  .cs-ab {
+    align-self: center;
+  }
+  /* mesma célula do A/B, descida até 12px abaixo da tecla mais baixa (B desce 10% da altura) */
   .cs-green {
+    grid-area: ab;
+    align-self: center;
+    height: 52px;
     min-height: 44px;
+    padding: 6px;
+    translate: 0 calc(var(--abkey-h) * 0.6 + 4px + 12px + 26px);
+  }
+  /* a etiqueta BEYOND OS sai abaixo de 520px de altura: PRESS START cabe com respiro */
+  .cs-green-os {
+    display: none;
   }
   .cs-skin-name {
     bottom: auto;
@@ -1009,7 +1048,10 @@ html.cs-mounted body {
     display: none;
   }
   .cs-green {
-    padding: 4px;
+    grid-area: green;
+    height: auto;
+    padding: 6px 4px;
+    translate: none;
   }
   .cs-bezel {
     padding: 8px 10px 18px;
@@ -1255,7 +1297,8 @@ html.cs-mounted body {
     min-height: 0;
     grid-area: 1 / 2;
     flex-direction: column;
-    justify-content: center;
+    /* título do LCD sempre no mesmo lugar, qualquer que seja o tamanho do texto */
+    justify-content: flex-start;
     gap: calc(0.5 * var(--u));
     overflow: hidden;
     padding: calc(1 * var(--u)) calc(1.4 * var(--u));

@@ -27,8 +27,11 @@ export function MenuHelp({ onSystems }: { onSystems: (event: MouseEvent<HTMLAnch
       <ul className="hub-help-keys" aria-label="Botões do console">
         {KEYS.map((item, index) => (
           <li key={item.key} className={index === line ? 'is-on' : undefined} aria-current={index === line ? 'step' : undefined}>
-            <b>{item.key}</b>
-            <span>{item.label}</span>
+            {/* o desenho da tecla física (mini d-pad, pílulas A, B e START) */}
+            <i className={`hub-help-glyph is-${item.hint}`} aria-hidden="true" />
+            <span className="hub-help-key-text">
+              <b>{item.key}</b> <span>{item.label}</span>
+            </span>
           </li>
         ))}
       </ul>

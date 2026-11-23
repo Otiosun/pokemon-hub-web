@@ -95,6 +95,19 @@
 }
 /* a troca de tela (abrir, fechar, sub-telas) é a cortina da casca (.cs-wipe, console.css) */
 
+/* MENU: a descrição desce para junto do rodapé de dicas (sem vazio entre ela e o fim da tela) */
+.hub-menu-screen.is-main {
+  display: flex;
+  flex-direction: column;
+}
+.hub-menu-screen.is-main > .hub-menu-desc {
+  margin-top: auto;
+}
+.hub-menu-screen.is-main > .hub-menu-grid {
+  flex: none;
+  margin-bottom: 12px;
+}
+
 /* ---------- grade de tiles: 2 colunas, todas da mesma altura ---------- */
 .hub-menu-grid {
   display: grid;
@@ -281,6 +294,37 @@
   translate: 0 1px;
 }
 
+/* ---------- OPÇÕES: só a lista rola; a frase fica fixa embaixo e nunca corta o último cartão ---------- */
+.hub-menu-screen.is-options {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.hub-menu-screen.is-options > .hub-menu-sub {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.hub-menu-screen.is-options .hub-menu-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: -6px;
+  padding: 6px 6px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-2) transparent;
+  /* o fim da área que rola se apaga em 12px: dá para ver que há mais embaixo (no fim, é só o respiro) */
+  mask-image: linear-gradient(180deg, #000 calc(100% - 12px), transparent);
+}
+.hub-menu-screen.is-options .hub-menu-list > li {
+  flex-shrink: 0;
+}
+.hub-menu-screen.is-options .hub-menu-desc {
+  position: static;
+  flex: none;
+  box-shadow: none;
+}
+
 /* ---------- sub-telas: uma coluna que ocupa a tela (o Rotom fica ancorado embaixo) ---------- */
 .hub-menu-sub {
   display: flex;
@@ -305,7 +349,9 @@
   min-width: 0;
   min-height: 48px;
   box-sizing: border-box;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 10px;
   padding: 8px 10px;
   border: 3px solid var(--ink);
@@ -322,6 +368,56 @@
   font: 9px/1.2 var(--font-pixel);
   color: var(--cream);
   background: var(--ink);
+}
+
+/* os cartões crescem e ocupam o meio da Ajuda (o Rotom continua embaixo) */
+.hub-help-keys {
+  flex: 1 1 auto;
+  grid-auto-rows: minmax(48px, 1fr);
+}
+
+.hub-help-key-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* o desenho da tecla física, na cor de verdade da peça */
+.hub-help-glyph {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+}
+.hub-help-glyph.is-dpad {
+  width: 36px;
+  height: 36px;
+  background:
+    linear-gradient(#2c2c33, #2c2c33) center / 34% 100% no-repeat,
+    linear-gradient(#2c2c33, #2c2c33) center / 100% 34% no-repeat;
+  filter: drop-shadow(0 2px 0 #000);
+}
+.hub-help-glyph.is-a,
+.hub-help-glyph.is-b {
+  width: 20px;
+  height: 36px;
+  border: 3px solid var(--ink);
+  border-radius: 99px;
+  box-shadow: 0 2px 0 var(--ink);
+}
+.hub-help-glyph.is-a {
+  background: #136aa6;
+}
+.hub-help-glyph.is-b {
+  background: #b80d22;
+}
+.hub-help-glyph.is-start {
+  width: 40px;
+  height: 16px;
+  margin: 10px 0;
+  border: 3px solid var(--ink);
+  border-radius: 99px;
+  background: var(--white);
+  box-shadow: 0 2px 0 var(--ink);
 }
 
 /* o cartão do botão de que o Rotom está falando */
@@ -438,6 +534,25 @@
   }
 }
 
+/* ================= celular em pé estreito (< 340px): nome do tile sempre inteiro ================= */
+@media (max-width: 339px) {
+  .hub-menu-tile {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  .hub-menu-tile img {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/* ================= celular alto: os tiles crescem um pouco (menos vazio entre a grade e a descrição) ================= */
+@media (max-width: 899px) and (min-height: 760px) {
+  .hub-menu-tile {
+    min-height: 64px;
+  }
+}
+
 /* ================= telas baixas: tiles mais baixos e menos respiro, a descrição continua inteira ================= */
 @media (max-height: 700px) and (max-width: 899px) {
   .hub-menu-grid {
@@ -456,26 +571,39 @@
     margin-top: 8px;
     padding: 6px 8px;
   }
-  .hub-menu-sub {
-    gap: 10px;
-  }
   /* Opções: a frase fixa do pé sai; o LCD e as linhas já dizem tudo */
   .hub-menu-sub .hub-menu-desc {
     display: none;
   }
   .hub-help-keys {
-    gap: 8px;
+    gap: 6px;
   }
   .hub-help-keys li {
-    min-height: 38px;
+    min-height: 44px;
+    flex-direction: row;
+    gap: 8px;
     padding-top: 5px;
     padding-bottom: 5px;
   }
+  .hub-help-keys {
+    grid-auto-rows: minmax(44px, 1fr);
+  }
+  /* tela baixa: sem o desenho da tecla (os cartões voltam a uma linha e tudo cabe sem rolar) */
+  .hub-help-glyph {
+    display: none;
+  }
+  .hub-menu-screen.is-help {
+    padding-block: 10px;
+  }
+  .hub-menu-sub {
+    gap: 8px;
+  }
   .hub-help-talk {
-    padding-top: 4px;
+    padding-top: 0;
   }
   .hub-help-talk .cs-rotom {
-    padding-top: 16px;
+    padding-top: 14px;
+    padding-bottom: 22px;
     font-size: 15px;
   }
 }
@@ -497,6 +625,21 @@
   }
   .hub-menu-grid > .hub-menu-tile:last-child:nth-child(odd) {
     grid-column: auto;
+  }
+  /* Opções: ◀ valor ▶ ocupam a linha de baixo inteira; setas de 30px (o toque continua com 44px) */
+  .hub-menu-row {
+    grid-template-columns: 30px minmax(0, 1fr) 30px;
+    grid-template-areas:
+      'main main main'
+      'prev value next';
+  }
+  .hub-menu-row-arrow {
+    width: 30px;
+  }
+  .hub-menu-row-arrow::before {
+    content: '';
+    position: absolute;
+    inset: 0 -7px;
   }
 }
 

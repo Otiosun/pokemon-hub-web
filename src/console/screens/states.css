@@ -248,11 +248,19 @@
 }
 
 /* ================= 404 ================= */
+/* a mesma largura útil da Ajuda (14px; 10px no estreito; 18px 20px no computador) e ≥ 16px entre o link
+   VOLTAR e a etiqueta ROTOM (que sobe 12px acima da caixa) */
 .cs-404 {
   display: grid;
   grid-template-rows: 1fr auto;
-  gap: 12px;
-  padding: 16px 14px 14px;
+  gap: 28px;
+  padding: 14px;
+}
+
+@media (max-width: 380px) {
+  .cs-404 {
+    padding: 10px;
+  }
 }
 
 /* celular: placa e link lado a lado, para a fala do Rotom caber embaixo sem rolar */
@@ -353,6 +361,9 @@
   .cs-404-back,
   .cs-loading-label {
     font-size: 12px;
+  }
+  .cs-404 {
+    padding: 18px 20px;
   }
   .cs-404-main {
     flex-direction: column;
