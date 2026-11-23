@@ -7,6 +7,7 @@ import {
   markTitleSeen,
   readTitleSeen,
   setTitlePending,
+  titleBootPress,
   titlePress,
   titleSteps,
 } from './titleBoot';
@@ -69,6 +70,14 @@ describe('boot da tela-título', () => {
       expect(titlePress(action)).toBe('ignore');
     }
     expect(shell).toContain('titlePress(action)');
+  });
+
+  it('segundo A/START durante o logo pula para o fim; no flash e no fade não faz nada', () => {
+    expect(titleBootPress({ started: false, phase: 'idle' })).toBe('start');
+    expect(titleBootPress({ started: true, phase: 'logo' })).toBe('skip');
+    expect(titleBootPress({ started: true, phase: 'flash' })).toBe('ignore');
+    expect(titleBootPress({ started: true, phase: 'fade' })).toBe('ignore');
+    expect(titleBootPress({ started: true, phase: 'idle' })).toBe('ignore');
   });
 
   it('marcar como visto tira a pendência (a casca remontada não mostra o título de novo)', () => {

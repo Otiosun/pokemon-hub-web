@@ -2,7 +2,7 @@ import { type CSSProperties, useCallback, useEffect, useRef, useState } from 're
 import { safeStorage } from '../consolePrefs';
 import { prefersReducedMotion } from '../reducedMotion';
 import { sfx } from '../sfx';
-import { isTitlePending, markTitleSeen, type TitlePhase, titleSteps } from '../titleBoot';
+import { isTitlePending, markTitleSeen, type TitlePhase, titleBootPress, titleSteps } from '../titleBoot';
 import './title.css';
 
 // Tela-título portada do protótipo (referencias/prototipo-pokemon-beyond-hub).
@@ -129,15 +129,30 @@ const BULBS = buildBulbs();
 
 /**
  * Estado da tela-título do console: ativa só se o main.tsx decidiu mostrar.
- * `start` é idempotente (A, START, clique e Espaço no botão podem chegar juntos).
+ * `start` liga uma vez só (A, START, clique e Espaço podem chegar juntos); com o logo na tela,
+ * um segundo A/START pula direto para o fim.
  */
 export function useTitleBoot(onDone: () => void) {
   const [active, setActive] = useState(isTitlePending);
-  const [phase, setPhase] = useState<TitlePhase>('idle');
+  const [phase, setPhaseState] = useState<TitlePhase>('idle');
+  const phaseRef = useRef<TitlePhase>('idle');
   const startedRef = useRef(false);
   const timersRef = useRef<number[]>([]);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
+
+  const setPhase = useCallback((next: TitlePhase) => {
+    phaseRef.current = next;
+    setPhaseState(next);
+  }, []);
+
+  const finish = useCallback(() => {
+    for (const timer of timersRef.current) window.clearTimeout(timer);
+    timersRef.current = [];
+    setActive(false);
+    setPhase('idle');
+    doneRef.current();
+  }, [setPhase]);
 
   useEffect(
     () => () => {
@@ -149,7 +164,12 @@ export function useTitleBoot(onDone: () => void) {
   );
 
   const start = useCallback(() => {
-    if (startedRef.current) return;
+    const press = titleBootPress({ started: startedRef.current, phase: phaseRef.current });
+    if (press === 'skip') {
+      finish();
+      return;
+    }
+    if (press === 'ignore') return;
     startedRef.current = true;
     // Visto desde já: se a casca desmontar no meio da sequência, o título não volta.
     markTitleSeen(safeStorage('session'));
@@ -165,14 +185,8 @@ export function useTitleBoot(onDone: () => void) {
       );
       at += step.ms;
     }
-    timersRef.current.push(
-      window.setTimeout(() => {
-        setActive(false);
-        setPhase('idle');
-        doneRef.current();
-      }, at),
-    );
-  }, []);
+    timersRef.current.push(window.setTimeout(finish, at));
+  }, [finish, setPhase]);
 
   return { active, phase, start };
 }
@@ -196,11 +210,13 @@ export function TitleScreen({ phase, onStart }: { phase: TitlePhase; onStart: ()
       <div className="t-art">
         <svg className="t-defs" aria-hidden="true">
           <filter id="t-wind" x="0" y="0" width="100%" height="100%">
+            {/* vento em degraus (troca de semente), nunca recalculado a cada quadro */}
             <feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves={2} seed={3}>
               <animate
-                attributeName="baseFrequency"
-                dur="9s"
-                values="0.012 0.03;0.016 0.036;0.012 0.03"
+                attributeName="seed"
+                dur="6s"
+                values="3;4;5;4"
+                calcMode="discrete"
                 repeatCount="indefinite"
               />
             </feTurbulence>

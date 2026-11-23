@@ -24,13 +24,20 @@
   cursor: pointer;
   container-type: size;
 }
-/* a arte esticada atrás do quadrado, para telas largas ou altas não ficarem com faixas vazias
-   (a imagem de fundo já vem pequena e borrada; nada de desfoque no CSS) */
+/* nas laterais da arte quadrada, um campo de cor noturno (a arte de fundo bem apagada sob um véu da
+   noite), para não se ler como uma cópia esticada; nada de desfoque no CSS */
 .cs-title .t-backdrop {
   position: absolute;
   inset: 0;
   background: center / cover no-repeat;
-  filter: saturate(1.2) brightness(0.7);
+  filter: saturate(1.1) brightness(0.5);
+}
+.cs-title .t-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #2b2550;
+  opacity: 0.55;
 }
 /* a arte cobre a tela (quadrada, para os pontos animados ficarem no lugar) */
 .cs-title .t-art {
@@ -83,7 +90,7 @@
   );
   mix-blend-mode: screen;
   pointer-events: none;
-  animation: t-glow 4.5s ease-in-out infinite;
+  animation: t-glow 4.5s steps(6) infinite;
 }
 @keyframes t-glow {
   50% {
@@ -119,7 +126,7 @@
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 222, 140, 0.75), rgba(255, 222, 140, 0) 65%);
   mix-blend-mode: screen;
-  animation: t-ring 3.2s ease-in-out infinite;
+  animation: t-ring 3.2s steps(6) infinite;
 }
 @keyframes t-ring {
   0%,
@@ -151,7 +158,7 @@
   aspect-ratio: 1;
   background: #fff3c0;
   box-shadow: 0 0 0 0.25cqw rgba(255, 228, 150, 0.45);
-  animation: t-fly var(--d) ease-in-out infinite;
+  animation: t-fly var(--d) steps(10) infinite;
 }
 @keyframes t-fly {
   0%,
@@ -199,7 +206,7 @@
     0 0 0.8cqw 0.3cqw var(--c),
     0 0 2.6cqw 0.8cqw color-mix(in srgb, var(--c) 55%, transparent);
   pointer-events: none;
-  animation: t-bulb var(--d) ease-in-out infinite;
+  animation: t-bulb var(--d) steps(4) infinite;
 }
 .cs-title .t-bulbs i::before {
   content: "";
@@ -306,8 +313,9 @@
 }
 
 /* apertou START: o botão pisca rápido e a tela fica branca */
+/* pisca rápido, mas abaixo de 3 vezes por segundo */
 .cs-title[data-phase="flash"] .t-press span {
-  animation: t-fastblink 0.12s steps(2, start) infinite;
+  animation: t-fastblink 0.34s steps(2, start) infinite;
 }
 .cs-title[data-phase="flash"] .t-press {
   transform: scale(1.06);
@@ -323,20 +331,29 @@
   inset: 0;
   z-index: 5;
   background: #fff;
-  animation: t-flash 1.1s ease-in forwards;
+  animation: t-flash 1.1s steps(4) forwards;
 }
+/* um pico só: a tela clareia em 4 degraus até o branco */
 @keyframes t-flash {
-  0% {
+  from {
     opacity: 0;
   }
-  15% {
-    opacity: 0.9;
-  }
-  30% {
-    opacity: 0.1;
-  }
-  100% {
+  to {
     opacity: 1;
+  }
+}
+
+/* fora da espera (flash, logo, fade) o cenário para: nada de animação ambiente por baixo */
+.cs-title:not([data-phase="idle"]) .t-layer {
+  display: none;
+}
+.cs-title:not([data-phase="idle"]) :is(.t-sun, .t-fx i, .t-bulbs i, .t-name) {
+  animation-play-state: paused;
+}
+/* toque (celular, tablet): sem as cópias da arte com filtro de vento, o título fica leve */
+@media (pointer: coarse) {
+  .cs-title .t-layer {
+    display: none;
   }
 }
 

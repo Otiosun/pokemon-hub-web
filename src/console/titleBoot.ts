@@ -8,6 +8,15 @@ export function titlePress(action: ConsoleAction): 'start' | 'pass' | 'ignore' {
   return 'ignore';
 }
 
+/**
+ * A/START durante a sequência de ligar: o primeiro liga; um segundo, com o logo na tela, pula para o fim.
+ * No flash não pula (um toque duplo acidental não some com a abertura inteira).
+ */
+export function titleBootPress(input: { started: boolean; phase: TitlePhase }): 'start' | 'skip' | 'ignore' {
+  if (!input.started) return 'start';
+  return input.phase === 'logo' ? 'skip' : 'ignore';
+}
+
 // A decisão de mostrar a tela-título é tomada no main.tsx, antes do React montar
 // (o hook de sessão limpa o #hub_ticket da URL logo depois). Fica guardada aqui,
 // fora do React, para sobreviver às remontagens do console entre rotas.
