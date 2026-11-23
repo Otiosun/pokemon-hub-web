@@ -86,6 +86,19 @@ export function tabFromStep(tabs: readonly string[], current: string, step: 1 | 
   return tabs[(at + step + tabs.length) % tabs.length] ?? current;
 }
 
+/**
+ * Trocar de aba apaga o recado solto (cancelado, bloqueado), mas não um recado com DESFAZER, nem durante o mover
+ * ou o salvar — nem quando quem troca a aba pede para manter (MOVER a partir de TODOS diz "X selecionado").
+ */
+export function tabChangeClearsMessage(input: {
+  hasUndo: boolean;
+  moving: boolean;
+  saving: boolean;
+  keepMessage: boolean;
+}): boolean {
+  return !input.keepMessage && !input.hasUndo && !input.moving && !input.saving;
+}
+
 export type BoxHint = readonly [key: string, action: string, only?: 'touch'];
 
 function back(depth: number): BoxHint {

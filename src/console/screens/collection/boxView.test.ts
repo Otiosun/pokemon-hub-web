@@ -6,6 +6,7 @@ import {
   boxTabs,
   hpGauge,
   moveOutcomeMessage,
+  tabChangeClearsMessage,
   tabFromStep,
 } from './boxView';
 
@@ -92,5 +93,20 @@ describe('dicas e HP', () => {
     expect(hpGauge(10, 100)).toEqual({ ratio: 0.1, tone: 'low' });
     expect(hpGauge(10, null)).toEqual({ ratio: 1, tone: 'ok' });
     expect(hpGauge(0, 100)).toEqual({ ratio: 0, tone: 'low' });
+  });
+});
+
+describe('recado ao trocar de aba', () => {
+  const base = { hasUndo: false, moving: false, saving: false, keepMessage: false };
+  it('recado solto (cancelado, bloqueado) não segue para a outra aba', () => {
+    expect(tabChangeClearsMessage(base)).toBe(true);
+  });
+  it('DESFAZER, mover em curso ou salvando mantêm o recado', () => {
+    expect(tabChangeClearsMessage({ ...base, hasUndo: true })).toBe(false);
+    expect(tabChangeClearsMessage({ ...base, moving: true })).toBe(false);
+    expect(tabChangeClearsMessage({ ...base, saving: true })).toBe(false);
+  });
+  it('MOVER a partir de TODOS pede para manter o "selecionado" (keepMessage)', () => {
+    expect(tabChangeClearsMessage({ ...base, keepMessage: true })).toBe(false);
   });
 });

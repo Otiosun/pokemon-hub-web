@@ -746,10 +746,6 @@
 
 /* ================= tela bem estreita (celular de 320–360px) ================= */
 @container box (max-width: 300px) {
-  .box-screen {
-    padding-top: 8px;
-  }
-
   .box-tabs {
     gap: 4px;
   }
@@ -781,11 +777,14 @@
     padding-right: 8px;
   }
 
+  /* 6 colunas numa tela de ~259px: a grade avança 4px sobre a margem e o vão cai para 2px, ~39px por slot
+     (44px não cabem: 6 × 44 + 5 × 2 = 274px > 259px) */
   .box-grid {
-    gap: 3px;
+    gap: 2px;
+    margin-inline: -4px;
   }
 
-  /* coluna de ~38px: a altura fica nos 44px do toque, sem esticar a largura */
+  /* coluna de ~39px: a altura fica nos 44px do toque, sem esticar a largura */
   .box-slot {
     height: 44px;
     aspect-ratio: auto;

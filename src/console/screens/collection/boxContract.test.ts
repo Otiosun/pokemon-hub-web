@@ -123,6 +123,15 @@ describe('Box como tela do console', () => {
     }
   });
 
+  it('MOVER a partir de TODOS: a troca de aba não apaga o "selecionado" e o cursor volta depois do contexto', () => {
+    expect(page).toMatch(
+      /const startMove[\s\S]*?chooseTab\(tabOf\(candidate\), \{ focus: false, keepMessage: true \}\)[\s\S]*?setOrganizerMessage\(`\$\{candidate\.nickname\} selecionado/,
+    );
+    expect(page).toContain('tabChangeClearsMessage(');
+    expect(page).toMatch(/const clearSpeciesContext[\s\S]*?pendingFocusRef\.current = \['\.box-filters-key'/);
+    expect(page).toMatch(/view === 'filters'\) \{\s*return \(\s*<section ref=\{sectionRef\}/);
+  });
+
   it('apaga o CSS antigo da Box e ninguém mais importa esses arquivos', () => {
     expect(Object.keys(deletedFiles)).toEqual([]);
     for (const [file, text] of Object.entries(sources)) {
@@ -140,6 +149,10 @@ describe('Box como tela do console', () => {
     expect(css).not.toMatch(/blur\(|backdrop-filter|gradient\(/);
     expect(css).not.toMatch(/font-size:\s*[1-8]px/);
     expect(css).not.toMatch(/font:\s*[1-8]px/);
+    // rem/em também: nada abaixo de 9px (base 16px)
+    for (const match of css.matchAll(/font(?:-size)?:\s*(?:[a-z-]+\s+)*([\d.]+)(r?em)\b/g)) {
+      expect(Number(match[1]) * 16, match[0]).toBeGreaterThanOrEqual(9);
+    }
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
     expect(css).toContain('#ffe3a3');
     expect(css).toMatch(/steps\(/);

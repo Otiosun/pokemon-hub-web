@@ -25,6 +25,7 @@ import {
   moveOutcomeMessage,
   sexGlyph,
   sexLabel,
+  tabChangeClearsMessage,
   tabFromStep,
 } from '../../console/screens/collection/boxView';
 import { sfx } from '../../console/sfx';
@@ -395,17 +396,28 @@ export function OwnedPokemonCollectionPage() {
     url.searchParams.delete('species');
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
     rememberHubDestination('/pokemon');
+    // O botão some com a faixa: o cursor vai para FILTROS (ou para a aba aberta).
+    pendingFocusRef.current = ['.box-filters-key', `[data-box-tab="${activeTab}"]`];
   };
 
   const patchFilters = (patch: Partial<CollectionFilterState>) => {
     setFilters((current) => ({ ...current, ...patch }));
   };
 
-  const chooseTab = (next: string, focus = true) => {
+  const chooseTab = (next: string, { focus = true, keepMessage = false } = {}) => {
     setTab(next);
     rememberScreenItem(TAB_MEMORY, next);
     // Um recado sem DESFAZER (cancelado, bloqueado) não segue para a outra aba.
-    if (!lastMove && !movingId && organizerStatus !== 'saving') setOrganizerMessage('');
+    if (
+      tabChangeClearsMessage({
+        hasUndo: lastMove !== null,
+        moving: movingId !== '',
+        saving: organizerStatus === 'saving',
+        keepMessage,
+      })
+    ) {
+      setOrganizerMessage('');
+    }
     const screen = consoleScreen();
     if (screen && next !== activeTab) screen.scrollTop = 0;
     if (focus) pendingFocusRef.current = [`[data-box-tab="${next}"]`];
@@ -471,9 +483,10 @@ export function OwnedPokemonCollectionPage() {
     if (organizerStatus === 'saving') return;
     setMovingId(candidate.instanceId);
     setLastMove(null);
+    // A aba muda antes do recado: a troca de aba não apaga o "selecionado".
+    if (activeTab === ALL_TAB) chooseTab(tabOf(candidate), { focus: false, keepMessage: true });
     setOrganizerMessage(`${candidate.nickname} selecionado. Agora toque no slot de destino.`);
     setOrganizerStatus('idle');
-    if (activeTab === ALL_TAB) chooseTab(tabOf(candidate), false);
     pendingFocusRef.current = [`[data-instance="${candidate.instanceId}"]`];
   };
 
@@ -575,7 +588,7 @@ export function OwnedPokemonCollectionPage() {
       collection.replacePokemon(result.pokemon);
       const previousTab =
         lastMove.previous.placementKind === 'TEAM' ? 'TIME' : `BOX ${lastMove.previous.boxNo}`;
-      chooseTab(previousTab, false);
+      chooseTab(previousTab, { focus: false, keepMessage: true });
       pendingFocusRef.current = [`[data-instance="${lastMove.pokemonInstanceId}"]`];
       setLastMove(null);
       setOrganizerStatus('idle');
@@ -667,7 +680,7 @@ export function OwnedPokemonCollectionPage() {
 
   if (view === 'filters') {
     return (
-      <section className="box-screen" aria-label="Box">
+      <section ref={sectionRef} className="box-screen" aria-label="Box">
         <BoxHeading />
         <BoxFilters
           filters={filters}
