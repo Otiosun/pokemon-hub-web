@@ -1595,9 +1595,9 @@ html.cs-mounted body {
    o painel volta ao lugar dele. Deitado e computador continuam no canto de baixo (longe do d-pad). */
 @media (orientation: portrait) and (max-width: 899px) {
   html.cs-mounted .beyond-music-player[data-expanded='false'] {
-    /* logo abaixo dos LEDs (que terminam em ~6,9u) e acima da moldura da tela (21u); o ♫ do canto passa à
+    /* logo abaixo dos LEDs (que terminam em ~6,9u) e acima da moldura da tela (21u; 4px de folga para não encostar na prata); o ♫ do canto passa à
        direita do LED verde (a fila de LEDs termina em ~5,3vw + 37,2u) */
-    top: calc(env(safe-area-inset-top) + 7.6 * min(1vw, 0.6dvh));
+    top: calc(env(safe-area-inset-top) + 7.6 * min(1vw, 0.6dvh) - 4px);
     bottom: auto;
     left: calc(5.3vw + 37.2 * min(1vw, 0.6dvh) - 28px);
   }

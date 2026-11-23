@@ -681,6 +681,8 @@ export function PokedexIndexPage() {
         </div>
       </div>
 
+      {/* estreita: os chips ficam na mesma linha da contagem (a grade sobe na primeira tela) */}
+      <div className="pdx-meta">
       {activeFilterCount ? (
         <div className="pdx-chips" data-cursor-cols={String(activeFilterCount)}>
           {region !== 'Todos' ? (
@@ -725,6 +727,7 @@ export function PokedexIndexPage() {
           <span className="pdx-short" aria-hidden="true"> CAP</span>
         </span>
       </p>
+      </div>
       <p className="cs-sr" aria-live="polite">
         {announced}
       </p>

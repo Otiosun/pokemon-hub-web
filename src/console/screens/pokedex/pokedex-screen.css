@@ -523,7 +523,7 @@
   }
 
   .pdx-tools {
-    gap: 6px 4px;
+    gap: 4px;
   }
 
   .pdx-button,
@@ -556,6 +556,55 @@
   .pdx-status > span + span::before {
     content: '·' / '';
     margin-right: 6px;
+  }
+
+  /* com filtro ativo, os chips e a contagem dividem a mesma linha (só "N REG": o progresso VIS/CAP sai) —
+     a grade de cartões sobe e a primeira tela mostra sprites; com vários chips, a contagem desce para a
+     linha de baixo */
+  .pdx-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 8px;
+    margin: 8px 0 6px;
+    padding-bottom: 4px;
+    border-bottom: 3px solid var(--cream-2);
+  }
+
+  .pdx-meta .pdx-chips {
+    margin-top: 0;
+  }
+
+  /* com filtro: chip de 28px desenhado, alvo de toque de 44px (o ::after estica a área clicável) */
+  .pdx-meta:has(.pdx-chips) {
+    margin: 4px 0 4px;
+    padding-bottom: 3px;
+  }
+
+  .pdx-meta .pdx-chip {
+    position: relative;
+    min-height: 28px;
+  }
+
+  .pdx-meta .pdx-chip::after {
+    content: '';
+    position: absolute;
+    inset: -8px 0;
+  }
+
+  .pdx-search {
+    min-height: 44px;
+  }
+
+  .pdx-meta .pdx-status {
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .pdx-chips + .pdx-status > span + span {
+    display: none;
   }
 
   .pdx-reg-long {

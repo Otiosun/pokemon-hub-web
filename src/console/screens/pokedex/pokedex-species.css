@@ -1089,10 +1089,23 @@
   }
 }
 
+/* a condição da evolução ("Nível 16") numa linha só a partir de 360px; abaixo disso fica em duas linhas (P4) */
+@media (min-width: 360px) {
+  .pds-evo-condition {
+    display: block;
+    white-space: nowrap;
+  }
+}
+
 /* palco bem pequeno (celular de 320px): "VER 2D" vira "2D" (o nome para o leitor continua "Ver em 2D") */
 @container pds (max-width: 300px) {
   .pds-chip-long {
     display: none;
+  }
+
+  /* o sprite esmaecido desce 8px (atrás da faixa): a placa 3D OFF, no canto de cima, não cobre mais a cabeça dele */
+  .pds-sprite.is-faded {
+    translate: 0 8px;
   }
 }
 
