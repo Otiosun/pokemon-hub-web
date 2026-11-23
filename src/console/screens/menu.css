@@ -543,6 +543,28 @@
     flex: 1 1 auto;
     grid-auto-rows: minmax(64px, 1fr);
   }
+  /* tiles altos: ícone maior em cima do nome centralizado (a mesma linguagem do deitado) */
+  .hub-menu-grid > .hub-menu-tile {
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+  }
+  .hub-menu-grid > .hub-menu-tile img {
+    width: 34px;
+    height: 34px;
+  }
+  /* Opções: cartões mais justos, os 4 cabem */
+  .hub-menu-list {
+    gap: 4px;
+  }
+  .hub-menu-row > .hub-menu-row-main {
+    gap: 2px;
+    padding-top: 2px;
+  }
+  .hub-menu-screen.is-options .hub-menu-list {
+    padding-bottom: 8px;
+  }
 }
 
 /* ================= telas baixas: tiles mais baixos e menos respiro, a descrição continua inteira ================= */
@@ -632,17 +654,18 @@
   .hub-menu-grid > .hub-menu-tile:last-child:nth-child(odd) {
     grid-column: auto;
   }
-  /* 4 colunas estreitas: ícone em cima do nome, para o nome caber inteiro */
-  .hub-menu-tile {
+  /* último tile sozinho na 3ª posição da fileira (7 tiles): ocupa as 2 colunas que sobram */
+  .hub-menu-grid > .hub-menu-tile:last-child:nth-child(4n + 3) {
+    grid-column: span 2;
+  }
+  /* 4 colunas estreitas: ícone em cima do nome, para o nome caber inteiro (só nos tiles da grade;
+     o link SISTEMAS da Ajuda continua em linha) */
+  .hub-menu-grid > .hub-menu-tile {
     flex-direction: column;
     justify-content: center;
     gap: 3px;
     padding: 5px 4px;
     text-align: center;
-  }
-  .hub-menu-tile img {
-    width: 22px;
-    height: 22px;
   }
   .hub-menu-desc {
     white-space: normal;
@@ -652,7 +675,7 @@
     flex: 1 1 auto;
     grid-auto-rows: minmax(52px, 1fr);
   }
-  .hub-menu-tile img {
+  .hub-menu-grid > .hub-menu-tile img {
     width: 28px;
     height: 28px;
   }

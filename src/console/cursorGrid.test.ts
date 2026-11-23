@@ -19,6 +19,11 @@ describe('nextCursorIndex', () => {
   it('não passa do último item na horizontal', () => {
     expect(nextCursorIndex(4, 'right', 5, 2)).toBe(4);
   });
+  it('MENU deitado (7 tiles em 4 colunas, AJUDA largo no fim): baixo do STORE vai ao AJUDA, cima do AJUDA ao BOX', () => {
+    expect(nextCursorIndex(3, 'down', 7, 4)).toBe(6);
+    expect(nextCursorIndex(6, 'up', 7, 4)).toBe(2);
+    expect(nextCursorIndex(5, 'right', 7, 4)).toBe(6);
+  });
   it('lista vazia devolve -1', () => {
     expect(nextCursorIndex(0, 'left', 0, 2)).toBe(-1);
   });

@@ -270,7 +270,7 @@
   position: absolute;
   /* ancorada embaixo e pelo centro da placa pintada: em telas pequenas cresce para cima, sem quebrar a linha.
      1,8% = 1,5% de arte visível abaixo do anel (0,3cqw); as letras pintadas (1,4–3,7% do pé) ficam cobertas */
-  bottom: 1.8%;
+  bottom: max(1.8%, 8px);
   left: 64.6%;
   min-width: 30.8%;
   height: max(4.4%, 24px);
@@ -279,7 +279,11 @@
   white-space: nowrap;
   border: 0.3cqw solid #2b2550;
   background: #4a3f8c;
-  box-shadow: 0 0 0 0.3cqw #7fd6c8;
+  /* anel menta e um rodapé de sombra dura da noite: quando a placa sobe 8px (arte pequena), o rodapé
+     continua cobrindo o pé das letras pintadas */
+  box-shadow:
+    0 0 0 0.3cqw #7fd6c8,
+    0 3px 0 0.3cqw #2b2550;
   font: max(2.2cqw, 9px) / 1 var(--font-pixel);
   color: #ffd59a;
   text-shadow: 0.25cqw 0.25cqw 0 #2b2550;
@@ -300,6 +304,7 @@
   50% {
     box-shadow:
       0 0 0 0.3cqw #7fd6c8,
+      0 3px 0 0.3cqw #2b2550,
       0 0 0 0.9cqw rgba(127, 214, 200, 0.45);
   }
 }

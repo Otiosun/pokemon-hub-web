@@ -295,7 +295,7 @@ export function ConsoleShell({
   // A trava de cliques da cortina: sai pelo animationend ou, se ele não vier, por um tempo de segurança.
   const [guard, setGuard] = useState(false);
   // Profundidade conhecida (reativa): decide a dica do B na tela raiz.
-  const [depth, setDepth] = useState(0);
+  const [depth, setDepth] = useState(() => lastHubEntry?.depth ?? 0);
   const sayTimerRef = useRef(0);
   const silentClickRef = useRef(false);
   const path = window.location.pathname;
@@ -398,11 +398,13 @@ export function ConsoleShell({
   }, [noBack, blink, say]);
 
 
+  // O tempo de segurança recomeça a cada cortina nova (wipe), mesmo com a trava ainda ligada.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: wipe é o gatilho de recomeçar
   useEffect(() => {
     if (!guard) return;
     const timer = window.setTimeout(() => setGuard(false), 600);
     return () => window.clearTimeout(timer);
-  }, [guard]);
+  }, [guard, wipe]);
 
   // Ao abrir o MENU, o cursor e o LCD recomeçam; ao fechar, o cursor volta ao item marcado antes.
   const menuOpen = menu?.open === true;
