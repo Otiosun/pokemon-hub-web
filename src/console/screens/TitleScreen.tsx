@@ -1,5 +1,6 @@
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import { safeStorage } from '../consolePrefs';
+import { prefersReducedMotion } from '../reducedMotion';
 import { sfx } from '../sfx';
 import { isTitlePending, markTitleSeen, type TitlePhase, titleSteps } from '../titleBoot';
 import './title.css';
@@ -126,13 +127,6 @@ function buildBulbs(): CSSProperties[] {
 const FX = buildFx();
 const BULBS = buildBulbs();
 
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
-
 /**
  * Estado da tela-título do console: ativa só se o main.tsx decidiu mostrar.
  * `start` é idempotente (A, START, clique e Espaço no botão podem chegar juntos).
@@ -157,6 +151,8 @@ export function useTitleBoot(onDone: () => void) {
   const start = useCallback(() => {
     if (startedRef.current) return;
     startedRef.current = true;
+    // Visto desde já: se a casca desmontar no meio da sequência, o título não volta.
+    markTitleSeen(safeStorage('session'));
     sfx.unlock();
     sfx.play('start');
     let at = 0;
@@ -171,7 +167,6 @@ export function useTitleBoot(onDone: () => void) {
     }
     timersRef.current.push(
       window.setTimeout(() => {
-        markTitleSeen(safeStorage('session'));
         setActive(false);
         setPhase('idle');
         doneRef.current();

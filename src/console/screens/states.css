@@ -1,0 +1,375 @@
+/*
+ * Estados do console (DA §5 "Estados", §7.4–7.5): caixa do Rotom, caixa SIM/NÃO, carregando e 404.
+ * Caixa de diálogo e de escolha recriadas do protótipo (styles.css: .dialog, .dialog-who, .dialog-next, .choice).
+ * Dentro da tela: bordas ink, sombra dura, nada de desfoque nem degradê.
+ */
+
+/* ================= a tela de estado ocupa a área visível da tela do console ================= */
+.cs-route:has(> .cs-state) {
+  display: grid;
+  min-height: 100%;
+}
+
+.cs-state {
+  box-sizing: border-box;
+  min-height: 100svh;
+  color: var(--ink);
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px) 0 0 / 100% 3px,
+    var(--cream);
+}
+
+#console-screen .cs-state {
+  min-height: 0;
+  background: transparent;
+}
+
+/* ================= caixa de diálogo do Rotom ================= */
+.cs-rotom {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 88px;
+  box-sizing: border-box;
+  margin: 12px 0 0;
+  padding: 18px 14px 20px;
+  border: 4px double var(--ink);
+  border-radius: 8px;
+  color: var(--ink);
+  font: 16px/1.4 var(--font-game);
+  text-align: left;
+  background: var(--white);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  animation: cs-box-in 0.18s steps(3) both;
+}
+
+@keyframes cs-box-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+.cs-rotom-who {
+  position: absolute;
+  top: -12px;
+  left: 12px;
+  padding: 3px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  color: var(--white);
+  font: 7px/1.2 var(--font-pixel);
+  background: var(--red);
+}
+
+.cs-rotom-text {
+  display: block;
+}
+
+/* o resto da frase ocupa o lugar sem aparecer (a caixa não muda de altura enquanto escreve) */
+.cs-rotom-rest {
+  visibility: hidden;
+}
+
+.cs-rotom-count {
+  position: absolute;
+  bottom: 6px;
+  left: 14px;
+  font: 7px/1 var(--font-pixel);
+  color: var(--ink-2);
+}
+
+.cs-rotom-next {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  font-size: 11px;
+  font-style: normal;
+  color: var(--red);
+  opacity: 0;
+}
+
+.cs-rotom.is-done .cs-rotom-next {
+  opacity: 1;
+  animation: cs-rotom-next 0.6s steps(2, jump-none) infinite;
+}
+
+@keyframes cs-rotom-next {
+  to {
+    transform: translateY(3px);
+  }
+}
+
+/* ================= caixa SIM / NÃO ================= */
+.cs-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.cs-confirm-question {
+  flex: 1 1 220px;
+  min-height: 64px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 14px;
+  border: 4px double var(--ink);
+  border-radius: 8px;
+  font: 16px/1.4 var(--font-game);
+  background: var(--white);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+  animation: cs-box-in 0.18s steps(3) both;
+}
+
+.cs-confirm-choices {
+  display: flex;
+  flex: 0 0 auto;
+  min-width: 130px;
+  flex-direction: column;
+  margin-left: auto;
+  padding: 6px;
+  border: 4px double var(--ink);
+  border-radius: 8px;
+  background: var(--white);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+  animation: cs-box-in 0.15s steps(3) both;
+}
+
+.cs-confirm-choices button {
+  position: relative;
+  min-height: 44px;
+  padding: 6px 10px 6px 26px;
+  border: 0;
+  border-radius: 4px;
+  color: var(--ink);
+  font: 10px/1.2 var(--font-pixel);
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* a seta ▶ do jogo marca a escolha sob o cursor */
+.cs-confirm-choices button:hover::before,
+.cs-confirm-choices button:focus-visible::before,
+.cs-confirm-choices button[data-cursor-on]:focus::before {
+  content: '▶';
+  position: absolute;
+  left: 8px;
+  color: var(--red);
+}
+
+/* ================= carregando: Poké Bola girando em 8 degraus ================= */
+.cs-loading {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px 16px;
+  opacity: 0;
+  animation: cs-state-show 1ms steps(1) 160ms forwards;
+}
+
+@keyframes cs-state-show {
+  to {
+    opacity: 1;
+  }
+}
+
+.cs-loading-ball {
+  position: relative;
+  display: block;
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: linear-gradient(var(--red) 0 calc(50% - 2px), var(--ink) calc(50% - 2px) calc(50% + 2px), var(--white) calc(50% + 2px));
+  box-shadow: 3px 3px 0 var(--cream-2);
+  animation: cs-ball-spin 0.8s steps(8) infinite;
+}
+
+.cs-loading-ball i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  translate: -50% -50%;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--white);
+}
+
+@keyframes cs-ball-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.cs-loading-dots {
+  display: none;
+  margin: 0;
+  font: 16px/1 var(--font-pixel);
+}
+
+.cs-loading-label {
+  margin: 0;
+  font: 10px/1.4 var(--font-pixel);
+  text-align: center;
+}
+
+/* dentro do console a barra vermelha já diz o que está abrindo */
+#console-screen .cs-loading-label {
+  display: none;
+}
+
+/* ================= 404 ================= */
+.cs-404 {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 12px;
+  padding: 16px 14px 14px;
+}
+
+/* celular: placa e link lado a lado, para a fala do Rotom caber embaixo sem rolar */
+.cs-404-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.cs-404-plate {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: inherit;
+  line-height: 1;
+  letter-spacing: 0;
+  padding: 12px 18px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  font-weight: normal;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.cs-404-plate span {
+  font: 24px/1 var(--font-pixel);
+  color: var(--red);
+  text-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.cs-404-plate small {
+  font: 9px/1.3 var(--font-pixel);
+  text-align: center;
+}
+
+/* no celular a barra vermelha já diz "ENDEREÇO INDISPONÍVEL": a placa mostra só o 404 (o leitor de tela lê tudo) */
+@media (max-width: 899px), (max-height: 519px) {
+  .cs-404-plate small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.cs-404-back {
+  display: inline-flex;
+  min-height: 44px;
+  box-sizing: border-box;
+  align-items: center;
+  padding: 8px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 9px/1.2 var(--font-pixel);
+  text-decoration: none;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.cs-404-back::before {
+  content: '◀';
+  margin-right: 8px;
+  color: var(--red);
+}
+
+.cs-404-back:hover,
+.cs-404-back:focus-visible,
+.cs-404-back[data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red);
+}
+
+.cs-404-back:hover::before,
+.cs-404-back:focus-visible::before,
+.cs-404-back[data-cursor-on]:focus::before {
+  color: var(--white);
+}
+
+.cs-404-talk .cs-rotom {
+  margin: 0;
+}
+
+/* ================= computador: a tela é maior, as letras acompanham ================= */
+@media (min-width: 900px) and (min-height: 520px) {
+  .cs-rotom,
+  .cs-confirm-question {
+    font-size: 20px;
+  }
+  .cs-rotom-who {
+    font-size: 9px;
+  }
+  .cs-confirm-choices button,
+  .cs-404-back,
+  .cs-loading-label {
+    font-size: 12px;
+  }
+  .cs-404-main {
+    flex-direction: column;
+    gap: 18px;
+  }
+  .cs-404-plate {
+    gap: 12px;
+    padding: 16px 22px 14px;
+  }
+  .cs-404-plate span {
+    font-size: 48px;
+  }
+  .cs-404-plate small {
+    font-size: 12px;
+  }
+  .cs-loading-ball {
+    width: 64px;
+    height: 64px;
+  }
+  .cs-loading-ball i {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* ================= movimento reduzido (DA §7): fala inteira, seta ▼ parada, bola parada com "…" ================= */
+@media (prefers-reduced-motion: reduce) {
+  .cs-rotom,
+  .cs-confirm-question,
+  .cs-confirm-choices,
+  .cs-rotom.is-done .cs-rotom-next,
+  .cs-loading-ball {
+    animation: none;
+  }
+  .cs-loading-dots {
+    display: block;
+  }
+}

@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from 'react';
+import { useConsoleTalking } from './ConsoleContext';
+import { prefersReducedMotion } from './reducedMotion';
+import { dialogPress, dialogStart, dialogTick, LETTER_MS, lineDone } from './rotomLines';
+import { sfx } from './sfx';
+import { focusCursor } from './useConsoleInput';
+import './screens/states.css';
+
+/** Ninguém tem o cursor na tela: o foco está no corpo da página ou na própria tela do console. */
+function screenIsIdle(screen: HTMLElement | null): boolean {
+  const active = document.activeElement;
+  return !active || active === document.body || active === screen;
+}
+
+/**
+ * Caixa de diálogo do Rotom (DA §7.5), a mesma em todas as telas.
+ * Letra a letra (~30/s); A (ou clique) completa a fala, A de novo passa para a próxima;
+ * depois da última, chama `onDone` (sem `onDone`, volta à primeira quando há mais de uma fala).
+ * Movimento reduzido: a fala inteira de uma vez. Enquanto escreve, o LED amarelo da casca pisca.
+ */
+export function RotomDialog({
+  lines,
+  onDone,
+  speaker = 'ROTOM',
+}: {
+  lines: readonly string[];
+  onDone?: () => void;
+  speaker?: string;
+}) {
+  const boxRef = useRef<HTMLButtonElement>(null);
+  const linesRef = useRef(lines);
+  linesRef.current = lines;
+  const [state, setState] = useState(() => dialogStart(lines, prefersReducedMotion()));
+
+  // Outras falas (mesma caixa, texto novo): recomeça do começo.
+  const key = lines.join('\u0000');
+  const [shownKey, setShownKey] = useState(key);
+  if (shownKey !== key) {
+    setShownKey(key);
+    setState(dialogStart(lines, prefersReducedMotion()));
+  }
+
+  const text = lines[state.line] ?? '';
+  const done = lineDone(state, lines);
+  useConsoleTalking(!done);
+
+  useEffect(() => {
+    if (done) return;
+    const timer = window.setInterval(
+      () => setState((current) => dialogTick(current, linesRef.current)),
+      LETTER_MS,
+    );
+    return () => window.clearInterval(timer);
+  }, [done]);
+
+  // Tela sem cursor: o cursor começa na fala, para o A completar direto.
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const screen = box.closest<HTMLElement>('#console-screen');
+    if (screen && screenIsIdle(screen) && !box.closest('[inert]')) focusCursor(screen, box);
+  }, []);
+
+  const advance = () => {
+    const reduced = prefersReducedMotion();
+    const result = dialogPress(state, lines, reduced);
+    if (result.kind !== 'end') {
+      if (result.kind === 'next') sfx.play('page');
+      setState(result.state);
+      return;
+    }
+    if (onDone) {
+      onDone();
+      return;
+    }
+    if (lines.length > 1) {
+      sfx.play('page');
+      setState(dialogStart(lines, reduced));
+    }
+  };
+
+  const many = lines.length > 1;
+  const next = onDone || many;
+
+  return (
+    <button
+      ref={boxRef}
+      type="button"
+      className={done ? 'cs-rotom is-done' : 'cs-rotom'}
+      data-cursor=""
+      data-lcd={next ? 'A completa a fala e passa para a próxima.' : 'A completa a fala.'}
+      aria-label={many ? `${speaker}, fala ${state.line + 1} de ${lines.length}: ${text}` : `${speaker}: ${text}`}
+      onClick={advance}
+    >
+      <b className="cs-rotom-who" aria-hidden="true">
+        {speaker}
+      </b>
+      <span className="cs-rotom-text" aria-hidden="true">
+        {text.slice(0, state.shown)}
+        {/* O resto da frase guarda o lugar: a caixa não pula de altura enquanto escreve. */}
+        <span className="cs-rotom-rest">{text.slice(state.shown)}</span>
+      </span>
+      {many ? (
+        <small className="cs-rotom-count" aria-hidden="true">
+          {state.line + 1}/{lines.length}
+        </small>
+      ) : null}
+      {next ? (
+        <i className="cs-rotom-next" aria-hidden="true">
+          ▼
+        </i>
+      ) : null}
+    </button>
+  );
+}

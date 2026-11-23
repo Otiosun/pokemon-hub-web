@@ -406,8 +406,9 @@
   }
 }
 
-/* computador: só na primeira entrada a tampa do console abre na dobradiça */
-@media (min-width: 900px) and (min-height: 520px) {
+/* computador: só na primeira entrada a tampa do console abre na dobradiça (nunca com movimento reduzido:
+   sem animationend, a perspective ficaria presa num ancestral de #console-screen) */
+@media (min-width: 900px) and (min-height: 520px) and (prefers-reduced-motion: no-preference) {
   .cs-dex[data-lid="opening"] {
     perspective: 3200px;
   }

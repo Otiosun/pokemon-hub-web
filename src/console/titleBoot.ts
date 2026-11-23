@@ -1,4 +1,12 @@
+import type { ConsoleAction } from './consoleInput';
 import { TITLE_SEEN_KEY } from './titleGate';
+
+/** Durante a tela-título: A e START ligam o console, a skin funciona junto, o resto fica parado. */
+export function titlePress(action: ConsoleAction): 'start' | 'pass' | 'ignore' {
+  if (action === 'a' || action === 'start') return 'start';
+  if (action === 'skin') return 'pass';
+  return 'ignore';
+}
 
 // A decisão de mostrar a tela-título é tomada no main.tsx, antes do React montar
 // (o hook de sessão limpa o #hub_ticket da URL logo depois). Fica guardada aqui,

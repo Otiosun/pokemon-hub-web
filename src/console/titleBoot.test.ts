@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { TITLE_SEEN_KEY } from './titleGate';
-import { markTitleSeen, readTitleSeen, titleSteps } from './titleBoot';
+import shell from './ConsoleShell.tsx?raw';
+import title from './screens/TitleScreen.tsx?raw';
+import {
+  isTitlePending,
+  markTitleSeen,
+  readTitleSeen,
+  setTitlePending,
+  titlePress,
+  titleSteps,
+} from './titleBoot';
 
 function memoryStorage(): Storage {
   const data = new Map<string, string>();
@@ -50,5 +59,31 @@ describe('boot da tela-título', () => {
 
   it('movimento reduzido: só o fade de 200ms', () => {
     expect(titleSteps(true)).toEqual([{ phase: 'fade', ms: 200 }]);
+  });
+
+  it('durante a tela-título só A, START e a skin agem', () => {
+    expect(titlePress('a')).toBe('start');
+    expect(titlePress('start')).toBe('start');
+    expect(titlePress('skin')).toBe('pass');
+    for (const action of ['up', 'down', 'left', 'right', 'b', 'select'] as const) {
+      expect(titlePress(action)).toBe('ignore');
+    }
+    expect(shell).toContain('titlePress(action)');
+  });
+
+  it('marcar como visto tira a pendência (a casca remontada não mostra o título de novo)', () => {
+    setTitlePending(true);
+    markTitleSeen(null);
+    expect(isTitlePending()).toBe(false);
+  });
+
+  it('marca o título como visto assim que a sequência começa', () => {
+    const start = title.slice(title.indexOf('const start = useCallback'));
+    expect(start.indexOf('markTitleSeen(')).toBeGreaterThan(-1);
+    expect(start.indexOf('markTitleSeen(')).toBeLessThan(start.indexOf('titleSteps('));
+  });
+
+  it('movimento reduzido: a tampa não abre (sem perspective num ancestral da tela)', () => {
+    expect(shell).toMatch(/useState\(\s*\(\) => titleOn && !prefersReducedMotion\(\)/);
   });
 });

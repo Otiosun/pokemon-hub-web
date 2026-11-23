@@ -17,9 +17,11 @@ import type { HubDestinations } from '../navigation/hubNavigationSession';
 import { ConsoleProviders, useConsoleShellState } from './ConsoleContext';
 import type { ConsoleAction } from './consoleInput';
 import { cycleSkin, SKINS } from './consolePrefs';
+import { prefersReducedMotion } from './reducedMotion';
 import { swallowBackAfterMenuClose } from './screens/menuView';
 import { TitleScreen, useTitleBoot } from './screens/TitleScreen';
 import { sfx } from './sfx';
+import { titlePress } from './titleBoot';
 import { cursorItems, focusCursor, stepCursor, useConsoleKeyboard } from './useConsoleInput';
 import './console.css';
 
@@ -98,6 +100,17 @@ function useClock(): string {
   return now;
 }
 
+/**
+ * O diálogo desenhado na tela que está por cima (MENU, caixa SIM/NÃO): o último que não está inerte.
+ * Com ele aberto, cursor, A e B andam só dentro dele.
+ */
+function topConsoleDialog(view: HTMLElement): HTMLElement | null {
+  const open = Array.from(view.querySelectorAll<HTMLElement>('[data-console-dialog]')).filter(
+    (dialog) => !dialog.closest('[inert]'),
+  );
+  return open[open.length - 1] ?? null;
+}
+
 function itemText(el: HTMLElement): string {
   const text =
     el.dataset.lcd ?? el.getAttribute('aria-label') ?? el.textContent?.replace(/\s+/g, ' ') ?? '';
@@ -163,7 +176,7 @@ export function ConsoleShell({
   children: ReactNode;
 }) {
   const menu = useHubMenu();
-  const { chrome, setChrome, prefs } = useConsoleShellState();
+  const { chrome, setChrome, prefs, talking, setTalking } = useConsoleShellState();
   const clock = useClock();
   const screenRef = useRef<HTMLDivElement>(null);
   const lastCursorRef = useRef<HTMLElement | null>(null);
@@ -178,7 +191,8 @@ export function ConsoleShell({
   });
   const titleOn = titleBoot.active;
   // Computador: a tampa abre na dobradiça só na primeira entrada (quando a tela-título aparece).
-  const [lidOpening, setLidOpening] = useState(titleOn);
+  // Movimento reduzido: a tampa já está aberta (sem animationend, a perspective ficaria presa).
+  const [lidOpening, setLidOpening] = useState(() => titleOn && !prefersReducedMotion());
 
   // A página inteira não rola enquanto o console está montado; só a tela do console rola.
   useEffect(() => {
@@ -265,14 +279,15 @@ export function ConsoleShell({
   const press = (action: ConsoleAction) => {
     setPressed(action);
     // Tela-título: A e START ligam; só a skin funciona junto; o resto fica parado.
-    if (titleOn && action !== 'skin') {
-      if (action === 'a' || action === 'start') titleBoot.start();
-      return;
+    if (titleOn) {
+      const gate = titlePress(action);
+      if (gate === 'start') titleBoot.start();
+      if (gate !== 'pass') return;
     }
     const view = screenRef.current;
     if (!view) return;
-    // Com o MENU aberto, cursor, A e B andam só dentro dele.
-    const screen = view.querySelector<HTMLElement>('[data-console-dialog]') ?? view;
+    // Com o MENU ou uma caixa SIM/NÃO aberta, cursor, A e B andam só dentro dela.
+    const screen = topConsoleDialog(view) ?? view;
 
     switch (action) {
       case 'up':
@@ -376,10 +391,10 @@ export function ConsoleShell({
   const currentPath = pathOnly(path);
 
   return (
-    <ConsoleProviders setChrome={setChrome} prefs={prefs}>
+    <ConsoleProviders setChrome={setChrome} prefs={prefs} setTalking={setTalking}>
       <div className="cs-stage">
         <div
-          className="cs-dex"
+          className={talking ? 'cs-dex is-talking' : 'cs-dex'}
           data-skin={prefs.skin}
           data-lid={lidOpening ? 'opening' : undefined}
           onAnimationEnd={(event) => {

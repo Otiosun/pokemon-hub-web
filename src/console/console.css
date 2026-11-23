@@ -219,6 +219,15 @@ html.cs-mounted body {
 .cs-led-g {
   background: radial-gradient(circle at 35% 30%, #c9ffc2, #2dbb3c 60%);
 }
+/* o Rotom falando: o LED amarelo pisca em 2 degraus enquanto as letras saem (DA §7.5) */
+.cs-dex.is-talking .cs-led-y {
+  animation: cs-led-blink 0.18s steps(2, jump-none) infinite;
+}
+@keyframes cs-led-blink {
+  to {
+    filter: brightness(0.5);
+  }
+}
 
 /* ---------- a moldura cinza: canto de baixo cortado, dois pontos, luz e alto-falante ---------- */
 .cs-bezel {
@@ -1175,5 +1184,10 @@ html.cs-mounted body {
   }
   .cs-body::before {
     transition: none;
+  }
+  /* falando sem piscar: o LED amarelo só fica mais aceso */
+  .cs-dex.is-talking .cs-led-y {
+    animation: none;
+    background: radial-gradient(circle at 35% 30%, #ffffff, #ffe14d 60%);
   }
 }

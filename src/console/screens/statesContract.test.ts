@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import app from '../../App.tsx?raw';
+import confirmBox from '../ConfirmBox.tsx?raw';
+import context from '../ConsoleContext.tsx?raw';
+import shell from '../ConsoleShell.tsx?raw';
+import rotom from '../RotomDialog.tsx?raw';
+import help from './MenuHelp.tsx?raw';
+import notFound from './NotFoundScreen.tsx?raw';
+import loading from './RouteLoading.tsx?raw';
+
+// Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
+const cssFiles = import.meta.glob(['./states.css', '../console.css'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+const statesCss = cssFiles['./states.css'] ?? '';
+const consoleCss = cssFiles['../console.css'] ?? '';
+
+// Sem `eager`, o glob só lista os arquivos que existem.
+const oldFallbackCss = import.meta.glob('../../hub-route-fallback-v3.css');
+
+describe('estados do console: 404 e carregando', () => {
+  it('404 é dito pelo Rotom, com o rótulo na barra e a volta para a Jornada', () => {
+    expect(notFound).toContain('ENDEREÇO INDISPONÍVEL');
+    expect(notFound).toContain('Este endereço não faz parte da versão atual do Hub.');
+    expect(notFound).toContain('href="/jornada"');
+    expect(notFound).toContain('VOLTAR À JORNADA');
+    expect(notFound).toContain('<RotomDialog');
+    expect(notFound).toMatch(/<a[^>]*data-cursor=""[^>]*data-console-back=""/s);
+  });
+
+  it('as rotas usam as telas novas e a moldura antiga sai', () => {
+    expect(app).toContain('<RouteLoading');
+    expect(app).toContain('<NotFoundScreen');
+    expect(app).not.toContain('hub-route-fallback-v3.css');
+    expect(app).not.toContain('hub-route-fallback');
+    expect(loading).toContain('data-hub-fallback={module}');
+    expect(loading).toContain('aria-busy="true"');
+    expect(notFound).toContain('data-hub-fallback="journey"');
+    expect(Object.keys(oldFallbackCss)).toHaveLength(0);
+  });
+
+  it('carregando mostra o rótulo na barra e a Poké Bola em 8 degraus', () => {
+    expect(loading).toContain('useConsoleChrome');
+    expect(loading).toContain('…');
+    expect(statesCss.length).toBeGreaterThan(0);
+    expect(statesCss).toContain('steps(8)');
+  });
+
+  it('o CSS dos estados segue a DA: sem desfoque e com versão reduzida', () => {
+    expect(statesCss).not.toMatch(/blur\(|backdrop-filter/);
+    expect(statesCss).toContain('@media (prefers-reduced-motion: reduce)');
+  });
+});
+
+describe('Rotom e caixa de confirmação', () => {
+  it('o Rotom fala pela entrada do console e acende o LED amarelo pela casca', () => {
+    expect(rotom).toContain('data-cursor=""');
+    expect(rotom).toContain("speaker = 'ROTOM'");
+    expect(rotom).toContain('useConsoleTalking');
+    expect(context).toContain('useConsoleTalking');
+    expect(shell).toContain('is-talking');
+    expect(consoleCss).toMatch(/\.is-talking \.cs-led-y/);
+  });
+
+  it('a Ajuda usa o Rotom compartilhado', () => {
+    expect(help).toContain('<RotomDialog');
+    expect(help).not.toContain('setInterval');
+  });
+
+  it('a confirmação tem SIM e NÃO com cursor, e B responde NÃO', () => {
+    expect(confirmBox).toContain("yes = 'SIM'");
+    expect(confirmBox).toContain("no = 'NÃO'");
+    expect(confirmBox).toContain('data-console-dialog=""');
+    expect(confirmBox).toMatch(/data-cursor=""[^>]*data-console-back=""/s);
+  });
+
+  it('a casca procura o diálogo do console de cima (o último que não está inerte)', () => {
+    expect(shell).toContain('topConsoleDialog');
+  });
+});

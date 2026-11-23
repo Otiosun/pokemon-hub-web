@@ -245,70 +245,11 @@
   color: var(--red);
 }
 
-/* ---------- AJUDA: caixa de diálogo do Rotom (DA §7.5; a Task 8 traz a versão compartilhada) ---------- */
+/* ---------- AJUDA: o Rotom compartilhado (RotomDialog, states.css) e o atalho para SISTEMAS ---------- */
 .hub-menu-sub {
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-
-.hub-menu-rotom {
-  position: relative;
-  display: block;
-  width: 100%;
-  min-height: 96px;
-  box-sizing: border-box;
-  margin-top: 10px;
-  padding: 20px 14px 22px;
-  border: 4px double var(--ink);
-  border-radius: 8px;
-  color: var(--ink);
-  font: 16px/1.4 var(--font-game);
-  text-align: left;
-  background: var(--white);
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
-  cursor: pointer;
-}
-
-.hub-menu-rotom-who {
-  position: absolute;
-  top: -12px;
-  left: 12px;
-  padding: 3px 8px;
-  border: 2px solid var(--ink);
-  border-radius: 4px;
-  color: var(--white);
-  font: 7px/1.2 var(--font-pixel);
-  background: var(--red);
-}
-
-.hub-menu-rotom-count {
-  position: absolute;
-  bottom: 6px;
-  left: 14px;
-  font: 7px/1 var(--font-pixel);
-  color: var(--ink-2);
-}
-
-.hub-menu-rotom-next {
-  position: absolute;
-  right: 10px;
-  bottom: 6px;
-  font-size: 11px;
-  font-style: normal;
-  color: var(--red);
-  opacity: 0;
-}
-
-.hub-menu-rotom.is-done .hub-menu-rotom-next {
-  opacity: 1;
-  animation: hub-menu-next 0.6s steps(2, jump-none) infinite;
-}
-
-@keyframes hub-menu-next {
-  to {
-    transform: translateY(3px);
-  }
 }
 
 .hub-menu-help-link {
@@ -375,8 +316,7 @@
     width: 36px;
     height: 36px;
   }
-  .hub-menu-desc,
-  .hub-menu-rotom {
+  .hub-menu-desc {
     font-size: 20px;
   }
   .hub-menu-row-main b,
@@ -388,12 +328,9 @@
   }
 }
 
-/* ================= movimento reduzido (DA §7): troca instantânea, seta ▼ parada ================= */
+/* ================= movimento reduzido (DA §7): troca instantânea ================= */
 @media (prefers-reduced-motion: reduce) {
   .hub-menu-screen {
-    animation: none;
-  }
-  .hub-menu-rotom.is-done .hub-menu-rotom-next {
     animation: none;
   }
 }

@@ -34,8 +34,12 @@ type PrefsValue = {
   setSoundOn: (on: boolean) => void;
 };
 
+/** O Rotom avisa a casca que está falando (LED amarelo piscando); true soma, false tira. */
+type TalkingSetter = (on: boolean) => void;
+
 const ChromeSetterContext = createContext<ChromeSetter | null>(null);
 const PrefsContext = createContext<PrefsValue | null>(null);
+const TalkingContext = createContext<TalkingSetter | null>(null);
 
 const FALLBACK_PREFS: PrefsValue = {
   skin: 'kanto',
@@ -66,6 +70,16 @@ export function useConsoleChrome(chrome: ConsoleChrome): void {
   }, [setChrome, title, hints, lcdTitle, lcdText, green]);
 }
 
+/** Enquanto `on`, a casca pisca o LED amarelo (classe .is-talking). Fora do console, não faz nada. */
+export function useConsoleTalking(on: boolean): void {
+  const setTalking = useContext(TalkingContext);
+  useEffect(() => {
+    if (!on || !setTalking) return;
+    setTalking(true);
+    return () => setTalking(false);
+  }, [on, setTalking]);
+}
+
 export function useConsoleSkin(): { skin: SkinId; setSkin(id: SkinId): void } {
   const prefs = useContext(PrefsContext) ?? FALLBACK_PREFS;
   return { skin: prefs.skin, setSkin: prefs.setSkin };
@@ -81,6 +95,12 @@ export function useConsoleShellState() {
   const [chrome, setChromeState] = useState<ConsoleChrome | null>(null);
   const [skin, setSkinState] = useState<SkinId>(() => readSkin(safeStorage('local')));
   const [soundOn, setSoundState] = useState<boolean>(() => readSoundOn(safeStorage('local')));
+  // Contador: duas falas ao mesmo tempo não apagam o LED uma da outra.
+  const [talkers, setTalkers] = useState(0);
+  const setTalking = useCallback<TalkingSetter>(
+    (on) => setTalkers((n) => Math.max(0, n + (on ? 1 : -1))),
+    [],
+  );
 
   const setChrome = useCallback<ChromeSetter>((update) => setChromeState(update), []);
   const setSkin = useCallback((id: SkinId) => {
@@ -97,21 +117,25 @@ export function useConsoleShellState() {
     [skin, setSkin, soundOn, setSoundOn],
   );
 
-  return { chrome, setChrome, prefs };
+  return { chrome, setChrome, prefs, talking: talkers > 0, setTalking };
 }
 
 export function ConsoleProviders({
   setChrome,
   prefs,
+  setTalking,
   children,
 }: {
   setChrome: ChromeSetter;
   prefs: PrefsValue;
+  setTalking: TalkingSetter;
   children: ReactNode;
 }) {
   return (
     <ChromeSetterContext.Provider value={setChrome}>
-      <PrefsContext.Provider value={prefs}>{children}</PrefsContext.Provider>
+      <PrefsContext.Provider value={prefs}>
+        <TalkingContext.Provider value={setTalking}>{children}</TalkingContext.Provider>
+      </PrefsContext.Provider>
     </ChromeSetterContext.Provider>
   );
 }

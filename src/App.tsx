@@ -2,6 +2,8 @@ import { lazy, startTransition, Suspense, type ReactNode, type SyntheticEvent, u
 import { HubNavigation } from './components/HubNavigation';
 import { HubModuleHeader } from './components/HubModuleHeader';
 import { ConsoleShell } from './console/ConsoleShell';
+import { NotFoundScreen } from './console/screens/NotFoundScreen';
+import { type LoadingModule, RouteLoading } from './console/screens/RouteLoading';
 import { rememberPokedexIndexScroll } from './features/pokedex/pokedexIndexSession';
 import {
   hubSectionForPath,
@@ -15,7 +17,6 @@ import { resolveProductRoute } from './navigation/productIntegrity';
 import { preloadProductRoute } from './navigation/productRoutePreload';
 import { usePlayerPortalBrowserSession } from './player-api/playerPortalBrowserSession';
 import { currentPremiumManualUiMode } from './player-api/premiumManualUiMode';
-import './hub-route-fallback-v3.css';
 
 const JourneyPage = lazy(() =>
   import('./features/journey/JourneyPage').then((module) => ({ default: module.JourneyPage })),
@@ -558,13 +559,7 @@ type HubHistoryState = {
   hubParentInHistory?: boolean;
 };
 
-type FallbackModule = 'journey' | 'pokedex' | 'box';
-
-const FALLBACK_LABELS: Record<FallbackModule, string> = {
-  journey: 'JORNADA',
-  pokedex: 'POKÉDEX',
-  box: 'BOX',
-};
+type FallbackModule = LoadingModule;
 
 function HubFrame({
   active,
@@ -590,46 +585,15 @@ function HubFrame({
   );
 }
 
+// Carregando e 404 são telas do console (DA §5 "Estados"); data-hub-fallback e aria-busy moram nelas.
 function RouteFallback({ label, module }: { label: string; module: FallbackModule }) {
-  return (
-    <section
-      className="hub-route-fallback"
-      data-hub-fallback={module}
-      aria-busy="true"
-      aria-label={label}
-    >
-      <div className="hub-route-fallback-head">
-        <span className="hub-route-fallback-lens" aria-hidden="true" />
-        <span>
-          <strong>{FALLBACK_LABELS[module]}</strong>
-          <small>{label}</small>
-        </span>
-      </div>
-      <div className="hub-route-fallback-body" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-      </div>
-    </section>
-  );
+  return <RouteLoading label={label} module={module} />;
 }
 
 function ProductNotFound({ destinations }: { destinations: HubDestinations }) {
   return (
     <HubFrame active={null} destinations={destinations}>
-      <section className="hub-route-fallback hub-product-not-found" data-hub-fallback="journey">
-        <div className="hub-route-fallback-head">
-          <span className="hub-route-fallback-lens" aria-hidden="true" />
-          <span>
-            <strong>POKÉMON HUB</strong>
-            <small>ENDEREÇO INDISPONÍVEL</small>
-          </span>
-        </div>
-        <div className="hub-product-not-found-body">
-          <p>Este endereço não faz parte da versão atual do Hub.</p>
-          <a href="/jornada">VOLTAR À JORNADA</a>
-        </div>
-      </section>
+      <NotFoundScreen />
     </HubFrame>
   );
 }
