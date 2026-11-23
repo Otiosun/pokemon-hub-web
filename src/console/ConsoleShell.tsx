@@ -287,7 +287,8 @@ export function ConsoleShell({
   const lastCursorRef = useRef<HTMLElement | null>(null);
   const [pressed, setPressed] = useState<ConsoleAction | null>(null);
   const [toast, setToast] = useState(0);
-  const [focusText, setFocusText] = useState<string | null>(null);
+  // O LCD comenta o item sob o cursor: `data-lcd` (texto) e, se houver, `data-lcd-title` (título; senão, o da barra).
+  const [focusText, setFocusText] = useState<{ lcdTitle?: string; text: string } | null>(null);
   const [blink, setBlink] = useState(0);
   // B sem volta: a telinha verde e o LCD trocam o texto por ~1,5s.
   const [noBack, setNoBack] = useState(false);
@@ -473,7 +474,8 @@ export function ConsoleShell({
       }
       item.setAttribute('data-cursor-on', '');
       lastCursorRef.current = item;
-      setFocusText(itemText(item));
+      const lcdTitle = item.dataset.lcdTitle;
+      setFocusText({ text: itemText(item), ...(lcdTitle ? { lcdTitle } : {}) });
     };
     const onFocusOut = (event: FocusEvent) => {
       if (event.target instanceof HTMLElement) event.target.removeAttribute('data-cursor-on');
@@ -685,7 +687,7 @@ export function ConsoleShell({
     : titleOn
     ? TITLE_CHROME.lcd
     : focusText
-      ? { title, text: focusText }
+      ? { title: focusText.lcdTitle ?? title, text: focusText.text }
       : menuChrome
         ? { title: menuChrome.title, text: menuChrome.lcd }
         : (chrome?.lcd ?? { title: info.title, text: info.text });
