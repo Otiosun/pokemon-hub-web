@@ -10,3 +10,7 @@
   color: rgba(91, 125, 129, 0.34);
   font: 700 1.8rem/1 'Space Grotesk', sans-serif;
 }
+
+.pokemon-asset-pixel {
+  image-rendering: pixelated;
+}
