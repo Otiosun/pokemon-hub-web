@@ -3,13 +3,14 @@ import { useConsoleChrome, useConsoleRoute } from '../../console/ConsoleContext'
 import { consoleHints } from '../../console/consoleHints';
 import { RotomDialog } from '../../console/RotomDialog';
 import { PokedexFilters } from '../../console/screens/pokedex/PokedexFilters';
-import { cardAriaLabel, cardLcd } from '../../console/screens/pokedex/pokedexIndexView';
+import { cardAriaLabel, cardLcd, indexLcdText } from '../../console/screens/pokedex/pokedexIndexView';
 import {
   readPokedexScreenCard,
   readPokedexScreenScroll,
   rememberPokedexScreenCard,
   rememberPokedexScreenScroll,
 } from '../../console/screens/pokedex/pokedexScreenScroll';
+import { sfx } from '../../console/sfx';
 import { cursorItems, focusCursor } from '../../console/useConsoleInput';
 import { SpeciesPokemonImage } from '../../visual-assets/PokemonPreviewImage';
 import {
@@ -40,6 +41,7 @@ import {
   loadTypeMembers,
   POKEDEX_TYPE_FILTERS,
 } from './pokedexTypeFilter';
+import '../../console/screens/pokedex/pokedex-screen.css';
 
 const SKELETON_KEYS = [
   'dex-skeleton-01', 'dex-skeleton-02', 'dex-skeleton-03', 'dex-skeleton-04',
@@ -63,7 +65,7 @@ function regionForDex(dex: number): Exclude<PokedexRegionFilter, 'Todos'> {
 function normalize(value: string) {
   return value
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .trim();
 }
@@ -363,9 +365,13 @@ export function PokedexIndexPage() {
     setTypeSlug(null);
   };
 
-  const progressText = controlsReady
-    ? `${dexProgress.seen} avistados · ${dexProgress.caught} capturados.`
-    : 'Abrindo o seu registro.';
+  const progressText = indexLcdText({
+    session: pokedexState.status,
+    catalogFailed: catalogFailed && !catalogReady,
+    ready: controlsReady,
+    seen: dexProgress.seen,
+    caught: dexProgress.caught,
+  });
   useConsoleChrome({
     title: view === 'filters' ? 'FILTROS' : 'POKÉDEX',
     hints: view === 'filters' ? FILTER_HINTS : GRID_HINTS,
@@ -469,14 +475,23 @@ export function PokedexIndexPage() {
           >
             NORMAL
           </button>
+          {/* aria-disabled (não disabled): o SHINY continua no cursor e a ordem da linha não muda */}
           <button
             type="button"
             className={`pdx-mode is-shiny${visualVariant === 'shiny' ? ' is-active' : ''}`}
             data-cursor=""
+            data-sfx=""
             data-lcd={shinyReady ? 'Mostrar variantes shiny registradas.' : 'Histórico shiny indisponível.'}
             aria-pressed={visualVariant === 'shiny'}
-            disabled={!controlsReady || !shinyReady}
-            onClick={() => setVisualVariant('shiny')}
+            aria-disabled={!controlsReady || !shinyReady}
+            onClick={() => {
+              if (!controlsReady || !shinyReady) {
+                sfx.play('error');
+                return;
+              }
+              sfx.play('select');
+              setVisualVariant('shiny');
+            }}
           >
             SHINY
           </button>

@@ -10,8 +10,6 @@ import { TypeIcon } from '../../../visual-assets/TypeIcon';
 import { sfx } from '../../sfx';
 import { focusCursor } from '../../useConsoleInput';
 import '../menu.css';
-// O CSS da tela inteira do índice (grade, cartões, busca) entra por aqui: a página não importa CSS próprio.
-import './pokedex-index.css';
 
 type Step = 1 | -1;
 

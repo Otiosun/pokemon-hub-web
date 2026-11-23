@@ -5,12 +5,12 @@ import shell from '../../ConsoleShell.tsx?raw';
 import filters from './PokedexFilters.tsx?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
-const cssFiles = import.meta.glob('./pokedex-index.css', {
+const cssFiles = import.meta.glob('./pokedex-screen.css', {
   query: '?raw',
   import: 'default',
   eager: true,
 }) as Record<string, string>;
-const css = cssFiles['./pokedex-index.css'] ?? '';
+const css = cssFiles['./pokedex-screen.css'] ?? '';
 
 describe('índice da Pokédex como tela do console', () => {
   it('mantém o motor e as rotas', () => {
@@ -51,6 +51,7 @@ describe('índice da Pokédex como tela do console', () => {
       'Use /site no privado para carregar o seu registro de treinador.',
       'NÃO FOI POSSÍVEL CARREGAR SEU REGISTRO',
       'NÃO FOI POSSÍVEL ABRIR A POKÉDEX',
+      'Tente novamente em instantes.',
       'NENHUM REGISTRO ENCONTRADO',
       'Ajuste a busca ou os filtros.',
     ]) {
@@ -60,8 +61,20 @@ describe('índice da Pokédex como tela do console', () => {
 
   it('deixa o CSS antigo do índice e os remendos de lado', () => {
     expect(page).not.toContain('pokedex-index.css');
+    expect(filters).not.toContain('pokedex-index.css');
+    expect(page).toContain("import '../../console/screens/pokedex/pokedex-screen.css';");
+    expect(filters).not.toContain('pokedex-screen.css');
     expect(main).not.toContain('pokedex-index-discovery.css');
     expect(main).not.toContain('pokedex-progress-readout.css');
+  });
+
+  it('SHINY bloqueado continua no cursor (aria-disabled, recusa no clique) e o LCD segue o estado', () => {
+    expect(page).toContain('aria-disabled={!controlsReady || !shinyReady}');
+    expect(page).not.toMatch(/\sdisabled=\{!controlsReady \|\| !shinyReady\}/);
+    expect(page).toContain('indexLcdText');
+    // sem marcas combinantes literais no código (a regex de acentos fica escapada)
+    expect(page).not.toMatch(/[̀-ͯ]/);
+    expect(page).toContain('/[\\u0300-\\u036f]/g');
   });
 
   it('o LCD aceita título por item (data-lcd-title) para o cartão sob o cursor', () => {
@@ -77,5 +90,10 @@ describe('índice da Pokédex como tela do console', () => {
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
     expect(css).toMatch(/grid-template-columns:\s*repeat\(6/);
     expect(css).toMatch(/grid-template-columns:\s*repeat\(4/);
+  });
+
+  it('chips em grade (as colunas do cursor são as desenhadas)', () => {
+    expect(css).toMatch(/\.pdx-chips\s*\{[^}]*display:\s*grid/);
+    expect(css).not.toMatch(/\.pdx-chips\s*\{[^}]*flex-wrap/);
   });
 });

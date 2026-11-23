@@ -52,3 +52,11 @@ export function adjustAxisFor(
   if (action === 'left' || action === 'right') return 'synthetic';
   return value === 'xy' ? 'synthetic' : 'move';
 }
+
+/**
+ * Item fora do cursor: só o `disabled` nativo. Um item com `aria-disabled="true"` continua navegável (a ordem
+ * de uma linha não muda quando ele bloqueia) e a própria tela recusa a ação no clique.
+ */
+export function isCursorDisabled(el: { disabled?: boolean }): boolean {
+  return el.disabled === true;
+}

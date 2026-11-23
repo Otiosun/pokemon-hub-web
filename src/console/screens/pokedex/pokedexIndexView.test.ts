@@ -1,5 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { cardAriaLabel, cardLcd } from './pokedexIndexView';
+import { cardAriaLabel, cardLcd, indexLcdText } from './pokedexIndexView';
+
+describe('texto do LCD do índice segue o estado da tela', () => {
+  const base = { session: 'authenticated', catalogFailed: false, ready: true, seen: 12, caught: 5 } as const;
+  it('pronto mostra o progresso', () => {
+    expect(indexLcdText(base)).toBe('12 avistados · 5 capturados.');
+  });
+  it('carregando abre o registro', () => {
+    expect(indexLcdText({ ...base, ready: false })).toBe('Abrindo o seu registro.');
+    expect(indexLcdText({ ...base, session: 'loading', ready: false })).toBe('Abrindo o seu registro.');
+  });
+  it('sem sessão, indisponível e catálogo com falha dizem o próprio estado', () => {
+    expect(indexLcdText({ ...base, session: 'unauthenticated', ready: false })).toBe(
+      'Abra o seu Hub pelo WhatsApp.',
+    );
+    expect(indexLcdText({ ...base, session: 'unavailable', ready: false })).toBe(
+      'Não foi possível carregar seu registro.',
+    );
+    expect(indexLcdText({ ...base, catalogFailed: true, ready: false })).toBe(
+      'Não foi possível abrir a Pokédex.',
+    );
+  });
+});
 
 const unknown = {
   dex: 25,

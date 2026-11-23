@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent } from 'react';
 import { type ConsoleAction, isEditableTarget, keyToAction, shiftSelect } from './consoleInput';
-import { effectiveColumns, nextCursorIndex } from './cursorGrid';
+import { effectiveColumns, isCursorDisabled, nextCursorIndex } from './cursorGrid';
 import {
   describeFocus,
   modalBlocksConsole,
@@ -107,16 +107,16 @@ export function useConsoleKeyboard(
   }, []);
 }
 
-function isDisabled(el: HTMLElement): boolean {
-  return (
-    (el as HTMLButtonElement).disabled === true || el.getAttribute('aria-disabled') === 'true'
-  );
-}
-
-/** Itens navegáveis da tela, na ordem do documento (escondidos e desligados ficam de fora). */
+/**
+ * Itens navegáveis da tela, na ordem do documento. Escondidos e `disabled` ficam de fora; `aria-disabled`
+ * fica (a tela recusa a ação no clique), para a ordem de uma linha não mudar quando um item bloqueia.
+ */
 export function cursorItems(screen: HTMLElement): HTMLElement[] {
   return Array.from(screen.querySelectorAll<HTMLElement>('[data-cursor]')).filter(
-    (el) => !isDisabled(el) && !el.closest('[hidden], [inert]') && el.getClientRects().length > 0,
+    (el) =>
+      !isCursorDisabled(el as HTMLButtonElement) &&
+      !el.closest('[hidden], [inert]') &&
+      el.getClientRects().length > 0,
   );
 }
 

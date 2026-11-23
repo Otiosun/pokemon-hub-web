@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { effectiveColumns, nextCursorIndex } from './cursorGrid';
+import { effectiveColumns, isCursorDisabled, nextCursorIndex } from './cursorGrid';
+
+describe('isCursorDisabled (aria-disabled continua no cursor; só o disabled nativo sai)', () => {
+  const el = (disabled: boolean, aria: string | null) => ({ disabled, getAttribute: () => aria });
+  it('disabled nativo sai do cursor', () => {
+    expect(isCursorDisabled(el(true, null))).toBe(true);
+  });
+  it('aria-disabled fica no cursor (a ordem da linha não muda) e a tela recusa no clique', () => {
+    expect(isCursorDisabled(el(false, 'true'))).toBe(false);
+    expect(isCursorDisabled(el(false, null))).toBe(false);
+  });
+});
 
 describe('nextCursorIndex', () => {
   it('move na horizontal sem atravessar a borda', () => {

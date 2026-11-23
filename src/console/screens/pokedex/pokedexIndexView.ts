@@ -32,3 +32,22 @@ export function cardAriaLabel(input: PokedexCardInput): string {
   return `Abrir registro de ${name}, número ${input.dex}${input.shiny ? ', shiny registrado' : ''}`;
 }
 
+
+export type IndexLcdInput = {
+  session: 'loading' | 'authenticated' | 'unauthenticated' | 'unavailable';
+  /** O catálogo de nomes falhou e não há cópia em memória (a tela mostra o estado de erro). */
+  catalogFailed: boolean;
+  /** Catálogo e registro prontos (a tela mostra a grade). */
+  ready: boolean;
+  seen: number;
+  caught: number;
+};
+
+/** Texto do LCD do índice: segue o estado da tela (nunca "abrindo" numa tela de erro). */
+export function indexLcdText(input: IndexLcdInput): string {
+  if (input.session === 'unauthenticated') return 'Abra o seu Hub pelo WhatsApp.';
+  if (input.session === 'unavailable') return 'Não foi possível carregar seu registro.';
+  if (input.catalogFailed) return 'Não foi possível abrir a Pokédex.';
+  if (input.ready) return `${input.seen} avistados · ${input.caught} capturados.`;
+  return 'Abrindo o seu registro.';
+}
