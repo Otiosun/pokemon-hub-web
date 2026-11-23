@@ -17,6 +17,10 @@ export function titleBootPress(input: { started: boolean; phase: TitlePhase }): 
   return input.phase === 'logo' ? 'skip' : 'ignore';
 }
 
+/** Arte da tela-título (SILPHWAVE): 1024px para 1x e a original de 1472px para 2x. */
+export const TITLE_ART = '/assets/console/titulo-1024.webp';
+export const TITLE_ART_SRCSET = '/assets/console/titulo-1024.webp 1x, /assets/console/titulo.webp 2x';
+
 // A decisão de mostrar a tela-título é tomada no main.tsx, antes do React montar
 // (o hook de sessão limpa o #hub_ticket da URL logo depois). Fica guardada aqui,
 // fora do React, para sobreviver às remontagens do console entre rotas.

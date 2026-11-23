@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { safeStorage } from './console/consolePrefs';
-import { readTitleSeen, setTitlePending } from './console/titleBoot';
+import { isTitlePending, readTitleSeen, setTitlePending, TITLE_ART, TITLE_ART_SRCSET } from './console/titleBoot';
 import { shouldShowTitle } from './console/titleGate';
 import { BeyondMusicPlayer } from './features/music/BeyondMusicPlayer';
 import { ChampionStoreCanonicalDisplaySync } from './features/store/ChampionStoreCanonicalDisplaySync';
@@ -31,6 +31,17 @@ setTitlePending(
     alreadySeen: readTitleSeen(safeStorage('session')),
   }),
 );
+
+// A arte do título só é pré-carregada quando o título vai mesmo aparecer.
+if (isTitlePending()) {
+  const preload = document.createElement('link');
+  preload.rel = 'preload';
+  preload.as = 'image';
+  preload.href = TITLE_ART;
+  preload.setAttribute('imagesrcset', TITLE_ART_SRCSET);
+  preload.setAttribute('fetchpriority', 'high');
+  document.head.append(preload);
+}
 
 const root = document.getElementById('root');
 

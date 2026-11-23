@@ -2,14 +2,23 @@ import { type CSSProperties, useCallback, useEffect, useRef, useState } from 're
 import { safeStorage } from '../consolePrefs';
 import { prefersReducedMotion } from '../reducedMotion';
 import { sfx } from '../sfx';
-import { isTitlePending, markTitleSeen, type TitlePhase, titleBootPress, titleSteps } from '../titleBoot';
+import {
+  isTitlePending,
+  markTitleSeen,
+  TITLE_ART,
+  TITLE_ART_SRCSET,
+  type TitlePhase,
+  titleBootPress,
+  titleSteps,
+} from '../titleBoot';
 import './title.css';
 
 // Tela-título portada do protótipo (referencias/prototipo-pokemon-beyond-hub).
 // Arte de abertura (titulo.webp e titulo-fundo.webp) por SILPHWAVE, usada com permissão.
 // Os efeitos (estrelas, anéis, janelas, vaga-lumes, varal de luzes, vento) são desenhados por cima da arte.
 
-const ART = '/assets/console/titulo.webp';
+// A arte principal: 1024px (1x) e a original de 1472px (2x), as duas em /assets/console/titulo*.webp.
+const ART = TITLE_ART;
 const BACKDROP = '/assets/console/titulo-fundo.webp';
 
 type Fx = { cls: 'star' | 'ring' | 'win' | 'fly'; style: CSSProperties };
@@ -248,11 +257,13 @@ export function TitleScreen({ phase, onStart }: { phase: TitlePhase; onStart: ()
         <img
           className="t-img t-base"
           src={ART}
+          srcSet={TITLE_ART_SRCSET}
           alt="Arte de abertura: um Umbreon numa colina olhando a cidade ao pôr do sol"
+          fetchPriority="high"
           decoding="async"
         />
-        <img className="t-img t-layer t-clouds" src={ART} alt="" decoding="async" />
-        <img className="t-img t-layer t-leaves" src={ART} alt="" decoding="async" />
+        <img className="t-img t-layer t-clouds" src={ART} srcSet={TITLE_ART_SRCSET} alt="" decoding="async" />
+        <img className="t-img t-layer t-leaves" src={ART} srcSet={TITLE_ART_SRCSET} alt="" decoding="async" />
         <i className="t-sun" aria-hidden="true" />
         <div className="t-fx" aria-hidden="true">
           {FX.map((fx, i) => (

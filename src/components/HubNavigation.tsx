@@ -433,15 +433,24 @@ export function HubNavigation({ active, destinations, children }: HubNavigationP
   const tokenRef = useRef('');
   const closingRef = useRef(false);
 
+  // Aquecimento das rotas do MENU: o mesmo de antes, mas só quando o navegador está ocioso
+  // (não disputa com a primeira tela, a arte do título e as fontes).
   useEffect(() => {
     const prioritySection = active ?? 'journey';
-    warmProductPath(destinations[prioritySection]);
-    const preloadTimers = NAV_ITEMS
-      .filter((item) => item.id !== prioritySection)
-      .map((item, index) =>
-        window.setTimeout(() => warmProductPath(destinations[item.id]), 1800 + index * 900),
-      );
+    const preloadTimers: number[] = [];
+    const warmAll = () => {
+      warmProductPath(destinations[prioritySection]);
+      NAV_ITEMS.filter((item) => item.id !== prioritySection).forEach((item, index) => {
+        preloadTimers.push(window.setTimeout(() => warmProductPath(destinations[item.id]), 1800 + index * 900));
+      });
+    };
+    const idle = typeof window.requestIdleCallback === 'function';
+    const handle = idle
+      ? window.requestIdleCallback(warmAll, { timeout: 4000 })
+      : window.setTimeout(warmAll, 1200);
     return () => {
+      if (idle) window.cancelIdleCallback(handle);
+      else window.clearTimeout(handle);
       for (const timer of preloadTimers) window.clearTimeout(timer);
     };
   }, [active, destinations]);

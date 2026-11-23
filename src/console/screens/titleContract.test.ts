@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import main from '../../main.tsx?raw';
 import shell from '../ConsoleShell.tsx?raw';
 import title from './TitleScreen.tsx?raw';
+import boot from '../titleBoot.ts?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
 const cssFiles = import.meta.glob('./title.css', {
@@ -18,7 +19,10 @@ describe('tela-título', () => {
   });
 
   it('usa a arte local da SILPHWAVE e um PRESS START de verdade', () => {
-    expect(title).toContain('/assets/console/titulo.webp');
+    expect(boot).toContain('/assets/console/titulo.webp');
+    expect(boot).toContain('/assets/console/titulo-1024.webp');
+    expect(title).toContain('srcSet={TITLE_ART_SRCSET}');
+    expect(title).toContain('fetchPriority="high"');
     expect(title).toContain('PRESS START');
     expect(title).toContain('SILPHWAVE');
     expect(title).toMatch(/<button[^>]*type="button"/);

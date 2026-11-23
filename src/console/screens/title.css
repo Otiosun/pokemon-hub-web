@@ -288,10 +288,11 @@
   color: #ffd59a;
   text-shadow: 0.25cqw 0.25cqw 0 #2b2550;
   cursor: pointer;
-  animation: t-pulse 2.2s steps(4) infinite;
+  animation: t-pulse 2.2s steps(4) 3;
 }
+/* pisca devagar por alguns ciclos (menos de 1 por segundo) e para aceso */
 .cs-title .t-press span {
-  animation: t-blinkp 1.1s steps(2, start) infinite;
+  animation: t-blinkp 1.1s steps(2, start) 5;
 }
 @keyframes t-blinkp {
   to {
@@ -305,7 +306,9 @@
       0 0 0 0.9cqw rgba(127, 214, 200, 0.45);
   }
 }
+/* o foco inicial (programático) também mostra o anel */
 .cs-title .t-press:hover,
+.cs-title .t-press:focus,
 .cs-title .t-press:focus-visible {
   outline: 0.4cqw solid #fff;
   outline-offset: 0.3cqw;
