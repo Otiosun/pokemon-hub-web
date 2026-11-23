@@ -1,22 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyHubDepth,
   backAction,
-  documentTitle,
-  type HubEntry,
-  type HistoryLike,
   backHint,
+  documentTitle,
+  type HistoryLike,
   hoverMovesCursor,
   itemSound,
-  planBack,
+  menuEntryState,
   NO_BACK_TEXT,
-  resolveHubDepth,
-  syncHubDepthOn,
+  navigationKind,
+  nextHubDepth,
+  planBack,
 } from './consoleRules';
 
-/** Histórico de mentira com as regras do navegador: push corta o futuro, back não muda o length. */
+/**
+ * Histórico de mentira com as regras do navegador: push corta o futuro, back não muda o length.
+ * `cap` imita a aba cheia: o navegador descarta as entradas mais velhas e o length fica travado.
+ */
 class FakeHistory implements HistoryLike {
   entries: unknown[] = [null];
   index = 0;
+  constructor(private readonly cap = Number.POSITIVE_INFINITY) {}
   get length() {
     return this.entries.length;
   }
@@ -30,89 +35,88 @@ class FakeHistory implements HistoryLike {
     this.entries = this.entries.slice(0, this.index + 1);
     this.entries.push(state);
     this.index += 1;
+    if (this.entries.length > this.cap) {
+      this.entries.shift();
+      this.index -= 1;
+    }
   }
   back() {
     this.index = Math.max(0, this.index - 1);
   }
 }
 
-describe('profundidade dentro do Hub (B nunca sai do Hub)', () => {
-  it('primeira tela aberta (link do WhatsApp, entrada nova): profundidade 0 e grava na entrada', () => {
-    expect(resolveHubDepth({ stateDepth: undefined, length: 3, last: null })).toEqual({ depth: 0, write: true });
-  });
+/** A casca + o App: cada navegação do App avisa o tipo (Ruling 11) e a casca grava a marca. */
+function hub(cap?: number) {
+  const history = new FakeHistory(cap);
+  let depth = applyHubDepth(history, null, 'init');
+  return {
+    history,
+    get depth() {
+      return depth;
+    },
+    push(state: Record<string, unknown> = {}) {
+      history.pushState(state);
+      depth = applyHubDepth(history, depth, 'push');
+    },
+    replace(state: Record<string, unknown> = {}, kind: 'replace' | 'up' = 'replace') {
+      history.replaceState(state);
+      depth = applyHubDepth(history, depth, kind);
+    },
+    back() {
+      history.back();
+      depth = applyHubDepth(history, depth, 'pop');
+    },
+    /** START: o MENU grava a própria entrada (pushState) já com a marca d+1. */
+    openMenu() {
+      const next = menuEntryState(history.state, depth);
+      history.pushState({ ...next.state, hubMenu: true, hubMenuId: 'x' });
+      depth = next.depth;
+    },
+    b() {
+      return backAction({ hasBackTarget: false, swallow: false, depth });
+    },
+  };
+}
 
-  it('entrada que já tem a marca (voltar/avançar, recarregar): usa a marca e não grava', () => {
-    expect(resolveHubDepth({ stateDepth: 2, length: 5, last: { depth: 0, length: 3 } })).toEqual({
-      depth: 2,
-      write: false,
-    });
-  });
-
-  it('entrada nova com o histórico maior (pushState): um degrau a mais', () => {
-    expect(resolveHubDepth({ stateDepth: undefined, length: 4, last: { depth: 1, length: 3 } })).toEqual({
-      depth: 2,
-      write: true,
-    });
-  });
-
-  it('entrada trocada no lugar (replaceState): mesma profundidade', () => {
-    expect(resolveHubDepth({ stateDepth: undefined, length: 3, last: { depth: 1, length: 3 } })).toEqual({
-      depth: 1,
-      write: true,
-    });
-  });
-
-  it('popstate (travessia) para uma entrada sem marca: profundidade 0, nunca a da página anterior', () => {
-    expect(
-      resolveHubDepth({ stateDepth: undefined, length: 4, last: { depth: 1, length: 4 }, traversal: true }),
-    ).toEqual({ depth: 0, write: true });
-  });
-
-  it('popstate para uma entrada marcada: vale a marca', () => {
-    expect(resolveHubDepth({ stateDepth: 2, length: 4, last: { depth: 0, length: 4 }, traversal: true })).toEqual({
-      depth: 2,
-      write: false,
-    });
-  });
-
-  it('marca estragada vale como ausente', () => {
-    expect(resolveHubDepth({ stateDepth: -1, length: 3, last: null })).toEqual({ depth: 0, write: true });
-    expect(resolveHubDepth({ stateDepth: '2', length: 3, last: null })).toEqual({ depth: 0, write: true });
+describe('tipo da navegação (detail.kind do App)', () => {
+  it('lê push, replace, up e pop; o resto é desconhecido', () => {
+    for (const kind of ['push', 'replace', 'up', 'pop'] as const) expect(navigationKind({ kind })).toBe(kind);
+    expect(navigationKind(null)).toBeNull();
+    expect(navigationKind({ kind: 'jump' })).toBeNull();
+    expect(navigationKind(undefined)).toBeNull();
   });
 });
 
-describe('entrada por / (o App troca a entrada para /jornada depois da casca)', () => {
-  it('voltar para a primeira entrada deixa o B sem volta (history.length inalterado depois do back)', () => {
-    const history = new FakeHistory();
-    let last: HubEntry | null = null;
-    // 1. a casca monta em / e marca a entrada
-    last = syncHubDepthOn(history, last);
-    // 2. o efeito de montagem do App troca a entrada por /jornada e apaga a marca
-    history.replaceState({ hubSection: 'journey' });
-    // 3. a re-sincronização logo depois do efeito do App devolve a marca
-    last = syncHubDepthOn(history, last);
-    expect(history.state).toEqual({ hubSection: 'journey', hubDepth: 0 });
-    // 4. navega para outra tela do Hub (push) e volta
-    history.pushState({ hubSection: 'pokedex' });
-    last = syncHubDepthOn(history, last);
-    expect(last.depth).toBe(1);
-    const lengthBefore = history.length;
-    history.back();
-    last = syncHubDepthOn(history, last, { traversal: true });
-    expect(history.length).toBe(lengthBefore);
-    expect(last.depth).toBe(0);
-    expect(backAction({ hasBackTarget: false, swallow: false, depth: last.depth })).toBe('error');
+describe('profundidade dentro do Hub pelo tipo da navegação (nunca pelo history.length)', () => {
+  it('push soma um; replace e up mantêm; pop vale a marca da entrada ou 0 sem marca', () => {
+    expect(nextHubDepth({ kind: 'push', current: 2, mark: null })).toBe(3);
+    expect(nextHubDepth({ kind: 'replace', current: 2, mark: null })).toBe(2);
+    expect(nextHubDepth({ kind: 'up', current: 2, mark: null })).toBe(2);
+    expect(nextHubDepth({ kind: 'pop', current: 2, mark: 1 })).toBe(1);
+    expect(nextHubDepth({ kind: 'pop', current: 2, mark: null })).toBe(0);
   });
 
-  it('mesmo sem a re-sincronização (marca apagada), o back por travessia dá 0', () => {
-    const history = new FakeHistory();
-    let last: HubEntry | null = syncHubDepthOn(history, null);
-    history.replaceState({ hubSection: 'journey' });
-    history.pushState({ hubSection: 'pokedex' });
-    last = syncHubDepthOn(history, last);
-    history.back();
-    last = syncHubDepthOn(history, last, { traversal: true });
-    expect(last.depth).toBe(0);
+  it('primeira tela (init): o registro atual, senão a marca da entrada, senão 0', () => {
+    expect(nextHubDepth({ kind: 'init', current: 3, mark: 1 })).toBe(3);
+    expect(nextHubDepth({ kind: 'init', current: null, mark: 1 })).toBe(1);
+    expect(nextHubDepth({ kind: 'init', current: null, mark: null })).toBe(0);
+  });
+
+  it('evento sem tipo: a marca, senão o registro', () => {
+    expect(nextHubDepth({ kind: null, current: 2, mark: 4 })).toBe(4);
+    expect(nextHubDepth({ kind: null, current: 2, mark: null })).toBe(2);
+  });
+
+  it('marca estragada vale como ausente', () => {
+    expect(nextHubDepth({ kind: 'pop', current: 2, mark: -1 })).toBe(0);
+    expect(nextHubDepth({ kind: 'pop', current: 2, mark: 1.5 })).toBe(0);
+    expect(nextHubDepth({ kind: 'pop', current: 2, mark: '1' })).toBe(0);
+  });
+
+  it('grava a marca na própria entrada, preservando o estado do App', () => {
+    const h = hub();
+    h.push({ hubSection: 'pokedex' });
+    expect(h.history.state).toEqual({ hubSection: 'pokedex', hubDepth: 1 });
   });
 
   it('histórico bloqueado (replaceState lança): segue sem a marca', () => {
@@ -120,7 +124,99 @@ describe('entrada por / (o App troca a entrada para /jornada depois da casca)', 
     history.replaceState = () => {
       throw new Error('SecurityError');
     };
-    expect(syncHubDepthOn(history, null)).toEqual({ depth: 0, length: 1 });
+    expect(applyHubDepth(history, null, 'init')).toBe(0);
+  });
+});
+
+describe('B volta sempre para a tela certa (FakeHistory)', () => {
+  it('lista → abrir espécie → B → abrir outra → B volta à lista (não SEM VOLTA)', () => {
+    const h = hub();
+    h.replace({ hubSection: 'pokedex' });
+    expect(h.depth).toBe(0);
+    h.push({ hubSection: 'pokedex', hubParent: '/pokedex' });
+    expect(h.depth).toBe(1);
+    expect(h.b()).toBe('history');
+    h.back();
+    expect(h.depth).toBe(0);
+    // o push corta o futuro: o history.length não muda, mas a profundidade sobe
+    const lengthBefore = h.history.length;
+    h.push({ hubSection: 'pokedex', hubParent: '/pokedex' });
+    expect(h.history.length).toBe(lengthBefore);
+    expect(h.depth).toBe(1);
+    expect(h.b()).toBe('history');
+    h.back();
+    expect(h.depth).toBe(0);
+    expect(h.history.state).toMatchObject({ hubSection: 'pokedex', hubDepth: 0 });
+  });
+
+  it('MENU abre e fecha (push + back) → navegar: profundidade 1 e o B volta', () => {
+    const h = hub();
+    h.openMenu();
+    expect(h.depth).toBe(1);
+    expect(h.history.state).toMatchObject({ hubMenu: true, hubDepth: 1 });
+    h.back();
+    expect(h.depth).toBe(0);
+    h.push({ hubSection: 'pokedex' });
+    expect(h.depth).toBe(1);
+    expect(h.b()).toBe('history');
+    h.back();
+    expect(h.depth).toBe(0);
+    expect(h.b()).toBe('error');
+  });
+
+  it('tile principal do MENU (replace sobre a entrada do MENU) fica com d+1; o B volta à tela de antes', () => {
+    const h = hub();
+    h.push({ hubSection: 'pokedex' });
+    expect(h.depth).toBe(1);
+    h.openMenu();
+    expect(h.depth).toBe(2);
+    h.replace({ hubSection: 'box' });
+    expect(h.depth).toBe(2);
+    expect(h.history.state).toEqual({ hubSection: 'box', hubDepth: 2 });
+    h.back();
+    expect(h.depth).toBe(1);
+    expect(h.history.state).toMatchObject({ hubSection: 'pokedex' });
+  });
+
+  it('atalho do teclado azul com o MENU aberto (data-hub-primary → replace) não deixa entrada morta', () => {
+    const h = hub();
+    h.openMenu();
+    h.replace({ hubSection: 'journey' });
+    expect(h.depth).toBe(1);
+    h.back();
+    expect(h.depth).toBe(0);
+    expect(h.b()).toBe('error');
+  });
+
+  it('subir (up por replace) mantém a profundidade', () => {
+    const h = hub();
+    h.push({ hubSection: 'pokedex' });
+    h.replace({ hubSection: 'pokedex' }, 'up');
+    expect(h.depth).toBe(1);
+  });
+
+  it('entrada por /: o App troca a entrada e apaga a marca; a re-sincronização (replace) devolve', () => {
+    const h = hub();
+    h.history.replaceState({ hubSection: 'journey' });
+    const depth = applyHubDepth(h.history, h.depth, 'replace');
+    expect(depth).toBe(0);
+    expect(h.history.state).toEqual({ hubSection: 'journey', hubDepth: 0 });
+  });
+
+  it('aba cheia (history.length travado em 50) continua contando certo', () => {
+    const h = hub(50);
+    for (let i = 0; i < 60; i += 1) h.push({ n: i });
+    expect(h.history.length).toBe(50);
+    expect(h.depth).toBe(60);
+    h.back();
+    expect(h.depth).toBe(59);
+    h.push({ n: 'outra' });
+    expect(h.history.length).toBe(50);
+    expect(h.depth).toBe(60);
+    h.openMenu();
+    expect(h.depth).toBe(61);
+    h.back();
+    expect(h.depth).toBe(60);
   });
 });
 
@@ -207,23 +303,18 @@ describe('B sem volta', () => {
 
 describe('B duplo rápido não volta duas vezes', () => {
   it('a volta já desconta a profundidade antes do popstate chegar', () => {
-    const first = planBack({ hasBackTarget: false, swallow: false, entry: { depth: 1, length: 3 } });
-    expect(first.plan).toBe('history');
-    expect(first.entry).toEqual({ depth: 0, length: 3 });
+    const first = planBack({ hasBackTarget: false, swallow: false, depth: 1 });
+    expect(first).toEqual({ plan: 'history', depth: 0 });
     // o segundo B, antes do popstate, já vê a raiz: erro, não sai do Hub
-    const second = planBack({ hasBackTarget: false, swallow: false, entry: first.entry });
-    expect(second.plan).toBe('error');
-    expect(second.entry).toEqual({ depth: 0, length: 3 });
+    expect(planBack({ hasBackTarget: false, swallow: false, depth: first.depth })).toEqual({
+      plan: 'error',
+      depth: 0,
+    });
   });
 
   it('volta própria da tela ou B engolido não mexem na profundidade', () => {
-    const entry = { depth: 2, length: 5 };
-    expect(planBack({ hasBackTarget: true, swallow: false, entry }).entry).toBe(entry);
-    expect(planBack({ hasBackTarget: false, swallow: true, entry }).entry).toBe(entry);
-  });
-
-  it('sem entrada conhecida: raiz', () => {
-    expect(planBack({ hasBackTarget: false, swallow: false, entry: null }).plan).toBe('error');
+    expect(planBack({ hasBackTarget: true, swallow: false, depth: 2 }).depth).toBe(2);
+    expect(planBack({ hasBackTarget: false, swallow: true, depth: 2 }).depth).toBe(2);
   });
 });
 

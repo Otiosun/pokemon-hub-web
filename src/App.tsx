@@ -746,7 +746,7 @@ export function App() {
 
   useEffect(() => {
     const onPopState = () => {
-      window.dispatchEvent(new Event('pokemon-beyond:navigation'));
+      window.dispatchEvent(new CustomEvent('pokemon-beyond:navigation', { detail: { kind: 'pop' } }));
       const nextPath = getPath();
       const remembered = rememberHubDestination(getHubLocation());
       startTransition(() => {
@@ -812,6 +812,7 @@ export function App() {
       const nextLocation = `${destination.pathname}${destination.search}${destination.hash}`;
       const historyState = (window.history.state ?? {}) as HubHistoryState;
       const isPrimaryNavigation = Boolean(anchor.dataset.hubPrimary);
+      let navigationKind: 'push' | 'replace' | 'up' = 'push';
 
       if (anchor.dataset.navMode === 'up') {
         if (
@@ -827,10 +828,13 @@ export function App() {
         const destinationSection = hubSectionForPath(destination.pathname);
         const nextState: HubHistoryState = destinationSection ? { hubSection: destinationSection } : {};
         window.history.replaceState(nextState, '', nextLocation);
+        navigationKind = 'up';
       } else if (isPrimaryNavigation) {
         window.history.replaceState(stateForPrimaryDestination(destination.pathname), '', nextLocation);
+        navigationKind = 'replace';
       } else if (usesSiblingHistoryReplacement(anchor)) {
         window.history.replaceState(historyState, '', nextLocation);
+        navigationKind = 'replace';
       } else {
         const destinationSection = hubSectionForPath(destination.pathname);
         const parent =
@@ -843,7 +847,9 @@ export function App() {
         window.history.pushState(nextState, '', nextLocation);
       }
 
-      window.dispatchEvent(new Event('pokemon-beyond:navigation'));
+      window.dispatchEvent(
+        new CustomEvent('pokemon-beyond:navigation', { detail: { kind: navigationKind } }),
+      );
       const remembered = rememberHubDestination(`${destination.pathname}${destination.search}`);
       startTransition(() => {
         setPath(destination.pathname);

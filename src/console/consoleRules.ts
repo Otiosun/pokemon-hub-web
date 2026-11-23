@@ -1,30 +1,55 @@
 import type { SfxName } from './sfx';
 
 /**
- * Profundidade dentro do Hub: quantas telas do Hub há atrás da entrada atual do histórico.
- * O console grava `hubDepth` na própria entrada (replaceState), sem mexer no roteamento do App:
- * - entrada já marcada (voltar, avançar, recarregar): vale a marca;
- * - entrada nova com o histórico maior (pushState): um degrau a mais que a última vista;
- * - entrada nova do mesmo tamanho (replaceState): a mesma profundidade;
- * - primeira entrada vista (link do WhatsApp, aba nova): 0;
- * - entrada sem marca alcançada por travessia (popstate: voltar/avançar): 0. Travessia não cria entrada, então
- *   ela não herda a profundidade da página anterior (o erro fica para o lado seguro: o B avisa em vez de sair).
+ * Tipo da navegação que o App avisa no evento `pokemon-beyond:navigation` (Ruling 11):
+ * push (pushState), replace (replaceState), up (subir por replaceState) e pop (popstate: voltar/avançar).
  */
-export function resolveHubDepth(input: {
-  stateDepth: unknown;
-  length: number;
-  last: HubEntry | null;
-  traversal?: boolean;
-}): { depth: number; write: boolean } {
-  const { stateDepth, length, last } = input;
-  if (typeof stateDepth === 'number' && Number.isInteger(stateDepth) && stateDepth >= 0) {
-    return { depth: stateDepth, write: false };
-  }
-  if (!last || input.traversal) return { depth: 0, write: true };
-  return { depth: length > last.length ? last.depth + 1 : last.depth, write: true };
+export type NavigationKind = 'push' | 'replace' | 'up' | 'pop';
+
+const NAVIGATION_KINDS: ReadonlySet<string> = new Set(['push', 'replace', 'up', 'pop']);
+
+/** Lê o `detail.kind` do evento do App; qualquer outra coisa é desconhecida (null). */
+export function navigationKind(detail: unknown): NavigationKind | null {
+  const kind = detail && typeof detail === 'object' ? (detail as { kind?: unknown }).kind : undefined;
+  return typeof kind === 'string' && NAVIGATION_KINDS.has(kind) ? (kind as NavigationKind) : null;
 }
 
-export type HubEntry = { depth: number; length: number };
+function validMark(mark: unknown): number | null {
+  return typeof mark === 'number' && Number.isInteger(mark) && mark >= 0 ? mark : null;
+}
+
+/**
+ * Profundidade dentro do Hub: quantas telas do Hub há atrás da entrada atual do histórico.
+ * Vem do tipo da navegação, nunca do `history.length` (voltar e abrir outra tela corta o futuro e deixa o
+ * length igual; com a aba cheia o length fica travado em 50):
+ * - push: um degrau a mais; replace: o mesmo; up (subir trocando a entrada no lugar): o mesmo, porque as
+ *   entradas de trás não mudam (a subida que volta de verdade chega como pop, com a marca do pai);
+ * - pop (voltar/avançar): a marca gravada na entrada, ou 0 sem marca (o erro fica para o lado seguro: o B avisa
+ *   em vez de sair do Hub);
+ * - init (a casca montou): o registro atual, senão a marca da entrada, senão 0;
+ * - evento sem tipo: a marca, senão o registro.
+ */
+export function nextHubDepth(input: {
+  kind: NavigationKind | 'init' | null;
+  current: number | null;
+  mark: unknown;
+}): number {
+  const mark = validMark(input.mark);
+  const current = input.current ?? 0;
+  switch (input.kind) {
+    case 'push':
+      return current + 1;
+    case 'replace':
+    case 'up':
+      return current;
+    case 'pop':
+      return mark ?? 0;
+    case 'init':
+      return input.current ?? mark ?? 0;
+    default:
+      return mark ?? current;
+  }
+}
 
 /** O pedaço do `window.history` que a profundidade usa (testável em node). */
 export type HistoryLike = {
@@ -33,27 +58,43 @@ export type HistoryLike = {
   replaceState(state: unknown, unused: string, url?: string): void;
 };
 
+function stateObject(raw: unknown): Record<string, unknown> {
+  return raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+}
+
 /**
- * Lê a entrada atual, resolve a profundidade e grava `hubDepth` na própria entrada (preservando o estado
- * do App). Devolve a nova "última entrada vista".
+ * Resolve a profundidade da entrada atual depois de uma navegação e grava `hubDepth` na própria entrada
+ * (preservando o estado do App). Devolve a profundidade nova (o registro).
  */
-export function syncHubDepthOn(
+export function applyHubDepth(
   history: HistoryLike,
-  last: HubEntry | null,
-  opts: { traversal?: boolean; url?: string } = {},
-): HubEntry {
-  const raw = history.state;
-  const state = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-  const length = history.length;
-  const result = resolveHubDepth({ stateDepth: state.hubDepth, length, last, traversal: opts.traversal === true });
-  if (result.write) {
+  current: number | null,
+  kind: NavigationKind | 'init' | null,
+  url?: string,
+): number {
+  const state = stateObject(history.state);
+  const depth = nextHubDepth({ kind, current, mark: state.hubDepth });
+  if (state.hubDepth !== depth) {
     try {
-      history.replaceState({ ...state, hubDepth: result.depth }, '', opts.url);
+      history.replaceState({ ...state, hubDepth: depth }, '', url);
     } catch {
       // histórico bloqueado: segue sem a marca
     }
   }
-  return { depth: result.depth, length };
+  return depth;
+}
+
+/**
+ * O MENU grava a própria entrada (pushState): ela já nasce marcada com d+1, e o registro passa a d+1.
+ * Um tile que troca a entrada do MENU (replace) fica com d+1; fechar o MENU pelo histórico volta à marca d.
+ */
+export function menuEntryState(
+  state: unknown,
+  current: number | null,
+): { state: Record<string, unknown>; depth: number } {
+  const base = stateObject(state);
+  const depth = (current ?? validMark(base.hubDepth) ?? 0) + 1;
+  return { state: { ...base, hubDepth: depth }, depth };
 }
 
 /** O B: volta própria da tela, engole o duplo toque, volta no Hub ou avisa que não há para onde voltar. */
@@ -101,12 +142,10 @@ export const NO_BACK_TEXT = {
 export function planBack(input: {
   hasBackTarget: boolean;
   swallow: boolean;
-  entry: HubEntry | null;
-}): { plan: ReturnType<typeof backAction>; entry: HubEntry | null } {
-  const { entry } = input;
-  const plan = backAction({ hasBackTarget: input.hasBackTarget, swallow: input.swallow, depth: entry?.depth ?? 0 });
-  if (plan !== 'history' || !entry) return { plan, entry };
-  return { plan, entry: { depth: Math.max(0, entry.depth - 1), length: entry.length } };
+  depth: number;
+}): { plan: ReturnType<typeof backAction>; depth: number } {
+  const plan = backAction(input);
+  return { plan, depth: plan === 'history' ? Math.max(0, input.depth - 1) : input.depth };
 }
 
 /** Dica do B no rodapé: na tela raiz do Hub ele não promete voltar (lá o START abre o MENU). */

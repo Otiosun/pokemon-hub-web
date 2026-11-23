@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import {
   type HubSection,
@@ -22,13 +23,13 @@ import { cycleSkin, SKINS } from './consolePrefs';
 import {
   backHint,
   documentTitle,
-  type HubEntry,
   hoverMovesCursor,
   itemSound,
   NO_BACK_TEXT,
+  navigationKind,
   planBack,
-  syncHubDepthOn,
 } from './consoleRules';
+import { hubDepth, recordHubNavigation, setHubDepth, subscribeHubDepth } from './hubDepth';
 import { isEditableTarget } from './consoleInput';
 import { prefersReducedMotion } from './reducedMotion';
 import { swallowBackAfterMenuClose } from './screens/menuView';
@@ -255,16 +256,6 @@ const MENU_CHROME: Record<MenuView, { title: string; hints: ReactNode; lcd: stri
   },
 };
 
-/**
- * Profundidade da entrada atual dentro do Hub, guardada fora do React: o console pode remontar
- * entre rotas e a última entrada vista tem de sobreviver (é ela que separa push de replace).
- */
-let lastHubEntry: HubEntry | null = null;
-
-function syncHubDepth(traversal = false): void {
-  lastHubEntry = syncHubDepthOn(window.history, lastHubEntry, { traversal, url: window.location.href });
-}
-
 /** A consulta `(hover: hover)`, criada uma vez por efeito (null sem matchMedia). */
 const hoverQuery = () => (typeof window.matchMedia === 'function' ? window.matchMedia('(hover: hover)') : null);
 
@@ -294,8 +285,8 @@ export function ConsoleShell({
   const [wipe, setWipe] = useState(0);
   // A trava de cliques da cortina: sai pelo animationend ou, se ele não vier, por um tempo de segurança.
   const [guard, setGuard] = useState(false);
-  // Profundidade conhecida (reativa): decide a dica do B na tela raiz.
-  const [depth, setDepth] = useState(() => lastHubEntry?.depth ?? 0);
+  // Profundidade conhecida (reativa, começa no registro atual): decide a dica do B na tela raiz.
+  const depth = useSyncExternalStore(subscribeHubDepth, hubDepth, hubDepth);
   const sayTimerRef = useRef(0);
   const silentClickRef = useRef(false);
   const path = window.location.pathname;
@@ -331,27 +322,19 @@ export function ConsoleShell({
     };
   }, []);
 
-  // Quantas telas do Hub há atrás desta (B na tela raiz não sai do Hub).
-  // - popstate em captura: roda antes do ouvinte do App (que dispara pokemon-beyond:navigation), e uma
-  //   entrada sem marca alcançada por travessia vale 0;
-  // - uma re-sincronização logo depois do efeito de montagem do App, que troca / por /jornada e apaga a marca.
+  // Quantas telas do Hub há atrás desta (B na tela raiz não sai do Hub): o App avisa cada navegação com o
+  // tipo (detail.kind: push, replace, up ou pop) e a casca grava a marca na entrada. Uma re-sincronização logo
+  // depois do efeito de montagem do App, que troca / por /jornada e apaga a marca, devolve a marca.
   useEffect(() => {
-    const onNavigation = () => {
-      syncHubDepth();
-      setDepth(lastHubEntry?.depth ?? 0);
+    const onNavigation = (event: Event) => {
+      recordHubNavigation(navigationKind((event as CustomEvent<unknown>).detail));
     };
-    const onPopState = () => {
-      syncHubDepth(true);
-      setDepth(lastHubEntry?.depth ?? 0);
-    };
-    onNavigation();
-    const again = window.setTimeout(onNavigation, 0);
+    recordHubNavigation('init');
+    const again = window.setTimeout(() => recordHubNavigation('replace'), 0);
     window.addEventListener('pokemon-beyond:navigation', onNavigation);
-    window.addEventListener('popstate', onPopState, { capture: true });
     return () => {
       window.clearTimeout(again);
       window.removeEventListener('pokemon-beyond:navigation', onNavigation);
-      window.removeEventListener('popstate', onPopState, { capture: true });
     };
   }, []);
 
@@ -610,15 +593,14 @@ export function ConsoleShell({
       }
       case 'b': {
         const back = screen.querySelector<HTMLElement>('[data-console-back]');
-        const { plan, entry } = planBack({
+        const { plan, depth: nextDepth } = planBack({
           hasBackTarget: Boolean(back),
           // Duplo toque no B: o primeiro fechou o MENU, o segundo não sai da página.
           swallow: swallowBackAfterMenuClose(menuClosedAtRef.current, Date.now()),
-          entry: lastHubEntry,
+          depth: hubDepth(),
         });
         // Voltando no histórico, a profundidade já cai um degrau: um 2º B rápido não volta de novo.
-        lastHubEntry = entry;
-        setDepth(entry?.depth ?? 0);
+        setHubDepth(nextDepth);
         if (plan === 'ignore') return;
         if (plan === 'error') {
           // Tela raiz do Hub: nada atrás. Som de erro e o LCD pisca; não sai do Hub.
@@ -857,6 +839,9 @@ export function ConsoleShell({
                       href={href}
                       aria-label={shortcut.name}
                       aria-current={here ? 'page' : undefined}
+                      // Com o MENU aberto, o atalho troca a entrada do MENU (replace no App) em vez de empilhar
+                      // por cima dela: nenhuma entrada morta fica no histórico.
+                      data-hub-primary={menuOpen ? shortcut.key : undefined}
                       onClick={(event) => {
                         warm();
                         if (here) {

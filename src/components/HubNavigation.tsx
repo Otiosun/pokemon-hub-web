@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { MenuHelp } from '../console/screens/MenuHelp';
+import { menuHistoryState } from '../console/hubDepth';
 import { MenuOptions } from '../console/screens/MenuOptions';
 import {
   menuBack,
@@ -525,8 +526,9 @@ export function HubNavigation({ active, destinations, children }: HubNavigationP
       const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
       tokenRef.current = token;
       closingRef.current = false;
+      // A entrada do MENU já nasce com a profundidade d+1 (o B de quem navegar dali volta certo).
       window.history.pushState(
-        { ...currentHistoryState(), hubMenu: true, hubMenuId: token },
+        { ...menuHistoryState(currentHistoryState()), hubMenu: true, hubMenuId: token },
         '',
         window.location.href,
       );
