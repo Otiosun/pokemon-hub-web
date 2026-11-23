@@ -34,6 +34,7 @@ Tokens do protótipo, mantidos com os mesmos valores:
 | `--ink` | `#2b2b2b` | texto, bordas de 3px, rodapé de dicas | 20% |
 | `--white` | `#ffffff` | cartões, caixas de diálogo | 12% |
 | `--red` / `--red-dark` | `#d9433f` / `#a92f2c` | barra de título, item selecionado, ações | 8% |
+| `--red-ui` | `#c83c38` | fundo de texto branco (barra, item com cursor, etiqueta ROTOM, link com foco): 5,0:1 com branco; `--red` fica para fundos sem texto, contornos e setas | — |
 | `--teal` | `#187c8d` | barras de status, "capturado", links de dado | 3% |
 | `--gold` | `#9a7621` | insígnias, shiny, nível | 1% |
 | `--neon` / `--neon-soft` | `#b026ff` / `#e0b1ff` | só a Champion Store e a skin Champion | ≤1% (loja: 15%) |

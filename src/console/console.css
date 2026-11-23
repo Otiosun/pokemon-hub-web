@@ -330,7 +330,7 @@ html.cs-mounted body {
   border-bottom: 3px solid var(--red-dark);
   font: 12px/1 var(--font-pixel);
   color: #fff;
-  background: var(--red);
+  background: var(--red-ui);
 }
 /* títulos curtos de propósito: nada de reticências na barra */
 .cs-bar-title {
@@ -612,7 +612,7 @@ html.cs-mounted body {
   place-items: center;
   border: 3px solid var(--edge);
   border-radius: 99px;
-  font: 8px/1 var(--font-pixel);
+  font: 9px/1 var(--font-pixel);
   white-space: nowrap;
   color: var(--edge);
   background: linear-gradient(180deg, #ffffff, #d6d6d6);
@@ -639,7 +639,7 @@ html.cs-mounted body {
 .cs-skin-dome {
   position: relative;
   display: block;
-  width: 26px;
+  width: 22px;
   aspect-ratio: 1;
   border: 3px solid #000;
   border-radius: 50%;
@@ -657,9 +657,13 @@ html.cs-mounted body {
   background: rgba(255, 255, 255, 0.28);
   rotate: -25deg;
 }
+/* SKIN: plaquinha creme com letra ink (12:1), legível em qualquer skin e fora da cúpula */
 .cs-skin-label {
-  font: 6px/1 var(--font-pixel);
-  color: var(--edge);
+  padding: 1px 3px;
+  border-radius: 2px;
+  font: 9px/1 var(--font-pixel);
+  color: var(--ink);
+  background: var(--cream);
 }
 .cs-skin:active .cs-skin-dome,
 .cs-skin[data-pressed] .cs-skin-dome {
@@ -675,7 +679,7 @@ html.cs-mounted body {
   min-width: 0;
   min-height: 44px;
   place-items: center;
-  padding: 10px 6px 6px;
+  padding: 16px 6px 6px;
   border: 3px solid var(--edge);
   border-radius: 4px;
   background:
@@ -690,8 +694,8 @@ html.cs-mounted body {
   position: absolute;
   top: 4px;
   left: 6px;
-  font: 5px/1 var(--font-pixel);
-  color: rgba(13, 59, 15, 0.55);
+  font: 9px/1 var(--font-pixel);
+  color: #0d3b0f;
 }
 /* duas linhas no máximo, sem reticências (PRESS START quebra em duas na telinha do computador) */
 .cs-green-text {
@@ -774,10 +778,33 @@ html.cs-mounted body {
     inset 0 3px 0 rgba(255, 255, 255, 0.45);
 }
 
+/* anel de foco dos controles do corpo: branco entre dois traços ink, visível em qualquer skin
+   (branco ≥ 3:1 sobre os corpos escuros; ink ≥ 3:1 sobre Pérola e Pikachu) */
 .cs-controls button:focus-visible,
 .cs-key:focus-visible {
-  outline: 3px solid var(--ink);
+  position: relative;
+  z-index: 2;
+  outline: 3px solid #fff;
   outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--ink);
+}
+
+/* Ajuda: a tecla física de que o Rotom está falando acende (anel branco e ink, parado) */
+.cs-dex[data-hint='a'] .cs-key-a,
+.cs-dex[data-hint='b'] .cs-key-b,
+.cs-dex[data-hint='start'] .cs-start span,
+.cs-dex[data-hint='dpad'] .cs-dpad {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+  filter: brightness(1.15);
+}
+.cs-dex[data-hint='dpad'] .cs-dpad {
+  border-radius: 8px;
+}
+
+/* teclado de atalhos inerte durante a tela-título: apagado */
+.cs-keypad[inert] {
+  opacity: 0.55;
 }
 
 /* a base com atalhos e LCD preto só existe no computador */
@@ -830,7 +857,7 @@ html.cs-mounted body {
 /* ================= celular deitado: d-pad à esquerda, tela no meio, B/A à direita ================= */
 @media (orientation: landscape) and (max-height: 519px) {
   .cs-dex {
-    --dpad: clamp(120px, 34dvh, 140px);
+    --dpad: clamp(132px, 34dvh, 140px);
     --abkey-w: 44px;
     --abkey-h: clamp(76px, 24dvh, 96px);
     display: grid;
@@ -926,6 +953,60 @@ html.cs-mounted body {
   .cs-skin-name {
     bottom: auto;
     top: 12px;
+  }
+}
+
+/* ================= telas minúsculas (zoom de 300–400%, 320×256): só START, telinha verde e a tela =================
+   O teclado e a própria tela fazem tudo o que o d-pad e o A/B fazem; a tela fica com o resto do espaço. */
+@media (orientation: landscape) and (max-width: 560px) and (max-height: 519px) {
+  .cs-dex {
+    grid-template:
+      'pills lid' auto
+      'green lid' auto
+      '. lid' minmax(0, 1fr)
+      / 72px minmax(0, 1fr);
+    column-gap: 8px;
+  }
+  /* a skin continua no C e em Opções; a etiqueta BEYOND OS é enfeite e não cabe */
+  .cs-top,
+  .cs-dpad,
+  .cs-ab,
+  .cs-skin,
+  .cs-green-os {
+    display: none;
+  }
+  .cs-green {
+    padding: 4px;
+  }
+  .cs-bezel {
+    padding: 8px 10px 18px;
+  }
+  .cs-bar {
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+  .cs-bat {
+    display: none;
+  }
+}
+
+/* em pé e estreito (< 340px): START e SKIN quebram em duas linhas em vez de vazar */
+@media (orientation: portrait) and (max-width: 339px) {
+  .cs-dex {
+    --dpad: 96px;
+  }
+  .cs-controls {
+    grid-template-rows: auto minmax(44px, 1fr);
+    height: auto;
+  }
+  .cs-pills {
+    flex-wrap: wrap;
+  }
+  .cs-green {
+    padding: 4px 2px;
+  }
+  .cs-green-os {
+    display: none;
   }
 }
 
@@ -1088,7 +1169,7 @@ html.cs-mounted body {
     overflow: hidden;
     padding: 0;
     border: 0;
-    font: calc(0.85 * var(--u)) / 1 var(--font-pixel);
+    font: max(10px, 0.9 * var(--u)) / 1 var(--font-pixel);
     color: #fff;
     text-decoration: none;
     text-shadow: 1px 1px 0 var(--key-lo);
@@ -1111,8 +1192,13 @@ html.cs-mounted body {
     image-rendering: pixelated;
     filter: drop-shadow(0 calc(0.25 * var(--u)) 0 rgba(0, 0, 0, 0.35));
   }
+  /* rótulo sobre uma faixa --key-lo: branco com ≥ 4,5:1 em todas as skins */
   .cs-key span {
     position: relative;
+    padding: 2px 4px;
+    border-radius: 2px;
+    background: var(--key-lo);
+    text-shadow: none;
   }
   .cs-key:hover {
     filter: brightness(1.15);
@@ -1148,7 +1234,7 @@ html.cs-mounted body {
   }
   .cs-info b {
     overflow: hidden;
-    font: calc(1.15 * var(--u)) / 1.3 var(--font-pixel);
+    font: max(9px, 1.15 * var(--u)) / 1.3 var(--font-pixel);
     white-space: nowrap;
     text-overflow: ellipsis;
     color: #c9ffd0;
@@ -1156,7 +1242,7 @@ html.cs-mounted body {
   .cs-info span {
     display: -webkit-box;
     overflow: hidden;
-    font: calc(1.4 * var(--u)) / 1.35 var(--font-game);
+    font: max(12px, 1.4 * var(--u)) / 1.35 var(--font-game);
     color: #9ff7a8;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
@@ -1171,7 +1257,7 @@ html.cs-mounted body {
     padding: calc(0.8 * var(--u));
     border: calc(0.4 * var(--u)) solid var(--edge);
     border-radius: calc(0.8 * var(--u));
-    font: calc(1.1 * var(--u)) / 1 var(--font-pixel);
+    font: max(9px, 1.1 * var(--u)) / 1 var(--font-pixel);
     font-style: normal;
     text-align: center;
     color: #7cf28a;
@@ -1225,7 +1311,7 @@ html.cs-mounted body {
   .cs-start span {
     height: calc(2 * var(--u));
     border-width: calc(0.3 * var(--u));
-    font-size: calc(0.75 * var(--u));
+    font-size: max(9px, 0.75 * var(--u));
     box-shadow: 0 calc(0.3 * var(--u)) 0 var(--edge);
   }
   .cs-skin {
@@ -1241,9 +1327,9 @@ html.cs-mounted body {
   .cs-skin-label {
     position: absolute;
     top: 50%;
-    left: 100%;
+    left: calc(100% + 2px);
     translate: 0 -50%;
-    font-size: calc(0.6 * var(--u));
+    font-size: max(9px, 0.6 * var(--u));
   }
   .cs-green {
     min-height: 0;
@@ -1255,10 +1341,10 @@ html.cs-mounted body {
   .cs-green-os {
     top: calc(0.4 * var(--u));
     left: calc(0.6 * var(--u));
-    font-size: calc(0.55 * var(--u));
+    font-size: max(9px, 0.55 * var(--u));
   }
   .cs-green-text {
-    font-size: calc(1 * var(--u));
+    font-size: max(9px, 1 * var(--u));
   }
   .cs-ab {
     height: 100%;

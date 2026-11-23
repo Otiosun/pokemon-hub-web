@@ -65,8 +65,8 @@
   border: 2px solid var(--ink);
   border-radius: 4px;
   color: var(--white);
-  font: 7px/1.2 var(--font-pixel);
-  background: var(--red);
+  font: 9px/1.2 var(--font-pixel);
+  background: var(--red-ui);
 }
 
 .cs-rotom-text {
@@ -105,6 +105,16 @@
   to {
     transform: translateY(3px);
   }
+}
+
+/* só para leitor de tela (a fala nova do Rotom é anunciada inteira) */
+.cs-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ================= caixa SIM / NÃO ================= */
@@ -313,7 +323,7 @@
 .cs-404-back:focus-visible,
 .cs-404-back[data-cursor-on]:focus {
   color: var(--white);
-  background: var(--red);
+  background: var(--red-ui);
 }
 
 .cs-404-back:focus-visible::before,

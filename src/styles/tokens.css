@@ -6,6 +6,8 @@
   --ink-2: #5d5a55;
   --white: #ffffff;
   --red: #d9433f;
+  /* fundo de texto branco (barra, item com cursor, etiquetas): 5,0:1 com branco */
+  --red-ui: #c83c38;
   --red-dark: #a92f2c;
   --teal: #187c8d;
   --gold: #9a7621;

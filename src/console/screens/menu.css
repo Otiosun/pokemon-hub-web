@@ -155,7 +155,7 @@
   padding: 2px 4px;
   border: 2px solid var(--ink);
   border-radius: 3px;
-  font: 6px/1 var(--font-pixel);
+  font: 9px/1 var(--font-pixel);
   color: var(--ink);
   background: var(--cream);
 }
@@ -163,7 +163,7 @@
 .hub-menu-tile:focus-visible,
 .hub-menu-tile[data-cursor-on]:focus {
   color: var(--white);
-  background: var(--red);
+  background: var(--red-ui);
 }
 
 /* caixa de descrição do item com o cursor: presa ao pé da lista que rola, sempre inteira */
@@ -324,7 +324,7 @@
 /* o cartão do botão de que o Rotom está falando */
 .hub-help-keys li.is-on {
   color: var(--white);
-  background: var(--red);
+  background: var(--red-ui);
 }
 
 .hub-help-keys li.is-on b {
@@ -423,7 +423,7 @@
   .hub-menu-tile {
     gap: 5px;
     padding: 7px 6px;
-    font-size: 8px;
+    font-size: 9px;
   }
   .hub-menu-tile img {
     width: 24px;
@@ -474,6 +474,14 @@
   .hub-help-talk .cs-rotom {
     padding-top: 16px;
     font-size: 15px;
+  }
+}
+
+/* ================= telas minúsculas (zoom alto): a descrição volta para o fim da lista, sem cobrir os tiles ================= */
+@media (max-height: 420px) and (max-width: 899px) {
+  .hub-menu-desc {
+    position: static;
+    box-shadow: none;
   }
 }
 
