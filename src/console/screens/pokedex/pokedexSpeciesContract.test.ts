@@ -4,6 +4,7 @@ import page from '../../../features/pokedex/PokedexSpeciesPage.tsx?raw';
 import main from '../../../main.tsx?raw';
 import hintsSource from '../../consoleHints.tsx?raw';
 import stage from './SpeciesStage.tsx?raw';
+import view from './speciesView.ts?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade
 // (vite.config.ts: test.css.include cobre estes CSS).
@@ -116,7 +117,7 @@ describe('ficha da espécie como tela do console', () => {
     expect(stage).toContain('const spriteReady = fit?.key === spriteKey;');
     // tecla segurada limitada (I1), escala inteira (R1), 3D só com intenção (A4)
     expect(stage).toContain('acceptStageKey');
-    expect(stage).toContain('spriteScale');
+    expect(stage).toContain('spriteFit');
     expect(page).toContain('shouldWarm3d');
     // B grava a espécie na memória do cartão (I3) e pede o encolher (I5)
     expect(page).toContain('rememberPokedexScreenCard(validDex)');
@@ -155,7 +156,7 @@ describe('ficha da espécie como tela do console', () => {
       'roda para zoom',
       'pinça para zoom',
     ]) {
-      expect(stage).toContain(line);
+      expect(stage + view).toContain(line);
     }
     expect(page).toContain('RotomDialog');
   });

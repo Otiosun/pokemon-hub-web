@@ -67,13 +67,13 @@ export function acceptStageKey(input: {
   return input.lastAt === null || input.now - input.lastAt >= STAGE_REPEAT_MS;
 }
 
-export type HintTuple = readonly [key: string, action: string, only?: 'touch'];
+export type HintTuple = readonly [key: string, action: string, only?: 'touch' | 'desk'];
 /** 2D; 3D com o modelo na tela; 3D carregando, indisponível ou com erro. */
 export type StageView = '2d' | '3d-ready' | '3d-busy';
 
 /**
- * Dicas da ficha por estado: A só promete girar no 2D; ▼ leva aos dados; no celular (direcional escondido)
- * a primeira dica é o ✚ que resume as setas.
+ * Dicas da ficha por estado: A só promete girar no 2D; ▼ leva aos dados. No celular (direcional escondido, só
+ * duas dicas) aparecem o ✚ que resume as setas e o B, sempre (M5); no computador o B fica no fim.
  */
 export function speciesHints(input: {
   authenticated: boolean;
@@ -82,15 +82,39 @@ export function speciesHints(input: {
 }): HintTuple[] {
   const back: HintTuple = ['B', 'voltar'];
   if (!input.authenticated) return [back];
-  if (!input.discovered) return [['✚', 'espécie', 'touch'], ['◀ ▶', 'espécie'], back];
+  const touchBack: HintTuple = ['B', 'voltar', 'touch'];
+  const deskBack: HintTuple = ['B', 'voltar', 'desk'];
+  if (!input.discovered) return [['✚', 'espécie', 'touch'], touchBack, ['◀ ▶', 'espécie'], deskBack];
   return [
     ['✚', 'espécie·2D/3D·dados', 'touch'],
+    touchBack,
     ['◀ ▶', 'espécie'],
     ['▲', '2D/3D'],
     ['▼', 'dados'],
     ...(input.view === '2d' ? [['A', 'girar'] as HintTuple] : []),
-    back,
+    deskBack,
   ];
+}
+
+/** Dica de arrastar o 3D: com mouse, a roda dá zoom; no toque só o arrasto de lado gira (a vertical rola, M7). */
+export function stageDragHint(finePointer: boolean): string {
+  return finePointer ? 'Arraste para girar · roda para zoom' : 'Arraste de lado para girar · pinça para zoom';
+}
+
+/** O que o leitor de tela ouve ao virar a página para outra espécie (X2). Desconhecido não revela o nome. */
+export function speciesAnnouncement(input: { dex: number; name: string; discovered: boolean }): string {
+  const number = `Nº ${padDex(input.dex)}`;
+  if (!input.discovered) return `${number} desconhecido`;
+  const name = input.name.trim();
+  return name && name !== number ? `${number} ${name}` : number;
+}
+
+/** Condição da evolução em duas linhas centradas (P4): a primeira palavra em cima ("Nível"), o resto embaixo ("16"). */
+export function conditionLines(condition: string): string[] {
+  const text = condition.trim();
+  const space = text.indexOf(' ');
+  if (space < 0) return [text];
+  return [text.slice(0, space), text.slice(space + 1).trim()];
 }
 
 /** Aquecer o 3D (baixar three e o modelo) só com intenção, e nunca com economia de dados ou rede lenta. */
@@ -118,6 +142,58 @@ export function spriteScale(input: {
   const fit = Math.min(input.boxWidth / input.width, input.boxHeight / input.height);
   if (fit < 1) return Math.max(0.1, Math.floor(fit * 100) / 100);
   return Math.max(1, Math.min(Math.floor(fit), Math.floor(input.max)));
+}
+
+export type Bounds = { left: number; top: number; width: number; height: number };
+
+/** Caixa dos pixels não transparentes (alfa > 0) de uma imagem RGBA; null se a imagem é toda transparente. */
+export function visibleBounds(data: ArrayLike<number>, width: number, height: number): Bounds | null {
+  let left = width;
+  let top = height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if ((data[(y * width + x) * 4 + 3] ?? 0) === 0) continue;
+      if (x < left) left = x;
+      if (x > right) right = x;
+      if (y < top) top = y;
+      if (y > bottom) bottom = y;
+    }
+  }
+  if (right < 0) return null;
+  return { left, top, width: right - left + 1, height: bottom - top + 1 };
+}
+
+/**
+ * Escala inteira do sprite medida pelo recorte visível (sem a sobra transparente do PNG, P1) e o deslocamento
+ * (em px já escalados) que leva o pé do recorte até a âncora e o centro do recorte até o meio. Sem recorte
+ * (imagem sem CORS), o quadro inteiro.
+ */
+export function spriteFit(input: {
+  width: number;
+  height: number;
+  bounds: Bounds | null;
+  boxWidth: number;
+  boxHeight: number;
+  max: number;
+}): { scale: number; offsetX: number; offsetY: number } {
+  const box = input.bounds ?? { left: 0, top: 0, width: input.width, height: input.height };
+  const scale = spriteScale({
+    width: box.width,
+    height: box.height,
+    boxWidth: input.boxWidth,
+    boxHeight: input.boxHeight,
+    max: input.max,
+  });
+  if (!input.bounds) return { scale, offsetX: 0, offsetY: 0 };
+  const below = input.height - (box.top + box.height);
+  const centre = box.left + box.width / 2;
+  return {
+    scale,
+    offsetX: Math.round((input.width / 2 - centre) * scale),
+    offsetY: Math.round(below * scale),
+  };
 }
 
 export type EvolutionNodeView = {

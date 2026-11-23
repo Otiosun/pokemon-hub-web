@@ -4,8 +4,10 @@ import { consoleHints } from '../../console/consoleHints';
 import { screenTransition } from '../../console/consoleTransition';
 import { RotomDialog } from '../../console/RotomDialog';
 import { rememberPokedexScreenCard } from '../../console/screens/pokedex/pokedexScreenScroll';
+import { CardArt, SeatGroup } from '../../console/screens/pokedex/CardArt';
 import { SpeciesStage } from '../../console/screens/pokedex/SpeciesStage';
 import {
+  conditionLines,
   type EvolutionTreeView,
   evolutionTreeView,
   isSpeciesRoute,
@@ -18,7 +20,6 @@ import {
 } from '../../console/screens/pokedex/speciesView';
 import { sfx } from '../../console/sfx';
 import { focusCursor } from '../../console/useConsoleInput';
-import { SpeciesPokemonImage } from '../../visual-assets/PokemonPreviewImage';
 import { getPokemonAssetUrl } from '../../visual-assets/assetBaseUrl';
 import {
   getPokemon3dCapability,
@@ -209,6 +210,17 @@ async function warmSpecies3d(slug: string) {
   }
 }
 
+/** Uma condição em duas linhas centradas: "Nível" em cima, "16" embaixo (P4). */
+function EvolutionCondition({ condition }: { condition: string }) {
+  const [head, rest] = conditionLines(condition);
+  return (
+    <span className="pds-evo-condition">
+      <span>{head} </span>
+      {rest ? <span>{rest}</span> : null}
+    </span>
+  );
+}
+
 /**
  * Um ramo da linha evolutiva, já decidido por `evolutionTreeView` (EV): espécie não descoberta é "?" sem
  * imagem e "???", com o link para a ficha desconhecida. A condição entre os nós continua; sem <section> por
@@ -223,8 +235,9 @@ function EvolutionBranch({ view, root = false }: { view: EvolutionTreeView; root
           <span className="pds-evo-arrow" aria-hidden="true" />
           <span className="pds-evo-conditions">
             <span className="pds-sr">Evolui por: </span>
+            {/* cada condição em duas linhas centradas: "Nível" / "16" (P4) */}
             {(view.conditions.length > 0 ? view.conditions : ['Evolução']).map((condition) => (
-              <span key={condition}>{condition}</span>
+              <EvolutionCondition key={condition} condition={condition} />
             ))}
           </span>
         </div>
@@ -238,16 +251,11 @@ function EvolutionBranch({ view, root = false }: { view: EvolutionTreeView; root
         data-lcd={node.known ? 'Abrir esta ficha.' : 'Ainda não encontrado.'}
         aria-label={node.ariaLabel}
       >
+        {/* a mesma arte dos cartões do índice (X3): sprite de pixel em escala inteira, apoiado embaixo (P5) */}
         {node.showSprite ? (
-          <SpeciesPokemonImage
-            dex={view.dex}
-            assetRole="pixel"
-            alt=""
-            aria-hidden="true"
-            loading="lazy"
-            decoding="async"
-            fallbackLabel="?"
-          />
+          <span className="pds-evo-art" aria-hidden="true">
+            <CardArt dex={view.dex} seat={{ max: 3 }} />
+          </span>
         ) : (
           <span className="pds-evo-glyph" aria-hidden="true">
             ?
@@ -265,6 +273,12 @@ function EvolutionBranch({ view, root = false }: { view: EvolutionTreeView; root
         </div>
       ) : null}
     </div>
+  );
+}
+
+function countKnownNodes(view: EvolutionTreeView): number {
+  return (
+    (view.node.showSprite ? 1 : 0) + view.children.reduce((sum, child) => sum + countKnownNodes(child), 0)
   );
 }
 
@@ -290,7 +304,13 @@ function ResearchRow({
  * Estado da sessão dito pelo Rotom (DA §5 "Estados"): placa curta em Press Start (R6) e a frase inteira na fala,
  * centrados na área creme com a pokébola apagada (R11).
  */
-function PortalStateMessage({ status }: { status: 'loading' | 'unauthenticated' | 'unavailable' }) {
+function PortalStateMessage({
+  dex,
+  status,
+}: {
+  dex: number;
+  status: 'loading' | 'unauthenticated' | 'unavailable';
+}) {
   const plate =
     status === 'loading' ? 'CARREGANDO' : status === 'unauthenticated' ? 'SEM REGISTRO' : 'SEM SINAL';
   const detail =
@@ -303,6 +323,8 @@ function PortalStateMessage({ status }: { status: 'loading' | 'unauthenticated' 
 
   return (
     <section className="pdx-screen is-state" aria-label="Registro da espécie">
+      {/* Título da tela para o leitor (X6): o número da ficha. */}
+      <h1 className="pds-sr">Nº {padDex(dex)}</h1>
       {/* O voltar da tela (B): sobe ao índice, também numa URL direta. */}
       <a className="pds-up" href="/pokedex" data-nav-mode="up" data-console-back="">
         Voltar ao Índice Nacional
@@ -534,6 +556,8 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check);
     observer?.observe(info);
     observer?.observe(screen);
+    // A coluna larga tem altura fixa: o que cresce é o conteúdo (registro, evolução), observado direto.
+    for (const child of Array.from(info.children)) observer?.observe(child);
     return () => {
       info.removeEventListener('scroll', check);
       screen.removeEventListener('scroll', check);
@@ -558,7 +582,7 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
   }, [onSpeciesRoute, authenticated, validDex]);
 
   if (pokedexState.status !== 'authenticated') {
-    return <PortalStateMessage status={pokedexState.status} />;
+    return <PortalStateMessage dex={validDex} status={pokedexState.status} />;
   }
 
   const previousDex = neighbourDex(validDex, -1);
@@ -599,7 +623,7 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
     <section
       ref={screenRef}
       className={`pds-screen is-${playerState.discovery}`}
-      aria-label={`Registro visual de ${displayName}`}
+      aria-label={discovered ? `Registro visual de ${displayName}` : 'Registro não identificado'}
     >
       <div className="pds">
         <SpeciesStage
@@ -641,7 +665,11 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
             href="/pokedex"
             data-nav-mode="up"
             data-console-back=""
-            onClick={() => screenTransition.request({ kind: 'shrink' }, Date.now())}
+            onClick={(event) => {
+              // Só um clique que volta aqui mesmo (o B do console é um clique primário, M8).
+              if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+              screenTransition.request({ kind: 'shrink' }, Date.now());
+            }}
           >
             Voltar ao Índice Nacional
           </a>
@@ -786,7 +814,7 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
                   </strong>
                 </a>
               ) : (
-                <div className="pds-owned-link is-empty" aria-disabled="true">
+                <div className="pds-owned-link is-empty">
                   <span>MEUS POKÉMON DESTA ESPÉCIE</span>
                   <strong>0 registros</strong>
                 </div>
@@ -813,7 +841,10 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
               <h2 className="pds-section-title">LINHA EVOLUTIVA</h2>
               {evolutionView ? (
                 <div className="pds-evo">
-                  <EvolutionBranch view={evolutionView} root />
+                  {/* a linha inteira na mesma escala inteira (P5) */}
+                  <SeatGroup expected={countKnownNodes(evolutionView)}>
+                    <EvolutionBranch view={evolutionView} root />
+                  </SeatGroup>
                 </div>
               ) : (
                 <p className="pds-empty">Sem evolução catalogada.</p>

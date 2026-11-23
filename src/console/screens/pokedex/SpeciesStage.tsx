@@ -16,10 +16,20 @@ import type {
   PokemonFacing,
   PokemonVisualVariant,
 } from '../../../visual-assets/pokemonVisualRegistry';
+import { screenTransition } from '../../consoleTransition';
 import { prefersReducedMotion, subscribeReducedMotion } from '../../reducedMotion';
 import { sfx } from '../../sfx';
 import { focusCursor } from '../../useConsoleInput';
-import { acceptStageKey, padDex, type StageKey, spriteScale, stageKeyAction } from './speciesView';
+import {
+  acceptStageKey,
+  padDex,
+  type StageKey,
+  speciesAnnouncement,
+  spriteFit,
+  stageDragHint,
+  stageKeyAction,
+} from './speciesView';
+import { spriteBounds } from './spriteBounds';
 
 export type StageMode = 'artwork' | 'model';
 
@@ -32,10 +42,15 @@ const STAGE_KEYS: ReadonlySet<string> = new Set([
 const NOTICE_MS = 2400;
 const NO_3D_NOTICE = '3D OFF · modelo indisponível';
 
-/** Dica de arrastar: com mouse, a roda dá zoom; no toque, a pinça (I10). */
+/** Dica de arrastar: com mouse, a roda dá zoom; no toque, só o arrasto de lado gira e a pinça dá zoom (M7). */
 function dragHint(): string {
-  const fine = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: fine)').matches;
-  return fine ? 'Arraste para girar · roda para zoom' : 'Arraste para girar · pinça para zoom';
+  return stageDragHint(typeof window.matchMedia === 'function' && window.matchMedia('(pointer: fine)').matches);
+}
+
+/** ◀ ▶ (teclado ou toque) viram a página (Ruling 4): a casca troca sem cortina, só com a trava curta. */
+function turnPage() {
+  sfx.play('cursor');
+  screenTransition.request({ kind: 'page' }, Date.now());
 }
 
 export function speciesHref(dex: number): string {
@@ -43,7 +58,15 @@ export function speciesHref(dex: number): string {
 }
 
 type SpriteLayer = { key: string; facing: PokemonFacing; variant: PokemonVisualVariant; dex: number };
-type SpriteFit = { key: string; width: number; height: number };
+/** Tamanho e deslocamento do sprite (o pé do recorte visível na sombra); sem recorte, o CSS posiciona. */
+type SpriteFit = {
+  key: string;
+  width: number;
+  height: number;
+  translate: string | null;
+  /** 3D sem modelo: o pé sobe para cima da faixa do chão (px) e o sprite esmaecido aparece inteiro (P3). */
+  lift: number;
+};
 
 /**
  * Palco da ficha (protótipo `visual()`): céu e chão, o sprite de pixel animado (2D) ou o modelo do
@@ -128,6 +151,9 @@ export function SpeciesStage({
   // volta a null quando o registro do jogador chega depois do sprite.
   const spriteReady = fit?.key === spriteKey;
   const [notice, setNotice] = useState<{ text: string; n: number } | null>(null);
+  // Região viva fixa do palco (X2): o texto troca, a região nunca é remontada.
+  const [live, setLive] = useState('');
+  const shownDexRef = useRef(dex);
   const wants3d = discovered && mode === 'model';
   const model3dOff = wants3d && (modelFailed || modelUnavailable);
   const showSprite = discovered && (!wants3d || model3dOff);
@@ -150,31 +176,72 @@ export function SpeciesStage({
 
   useEffect(() => {
     if (!notice) return;
+    setLive(notice.text);
     const timer = window.setTimeout(() => setNotice(null), NOTICE_MS);
     return () => window.clearTimeout(timer);
   }, [notice]);
+
+  // Virou a página (◀ ▶): o leitor ouve "Nº 002 Ivysaur" (ou "Nº 002 desconhecido").
+  useEffect(() => {
+    if (shownDexRef.current === dex) return;
+    shownDexRef.current = dex;
+    setLive(speciesAnnouncement({ dex, name, discovered }));
+  }, [dex, name, discovered]);
+
+  // Estados do 3D pela mesma região (as placas do palco são só visuais).
+  const modelPhrase = waitingFor3d
+    ? 'Preparando o modelo 3D.'
+    : model3dOff
+      ? modelFailed
+        ? 'Não foi possível abrir o modelo 3D.'
+        : 'Modelo 3D indisponível.'
+      : '';
+  useEffect(() => {
+    if (modelPhrase) setLive(modelPhrase);
+  }, [modelPhrase]);
 
   // O modelo acabou de aparecer: a dica de arrastar aparece uma vez.
   useEffect(() => {
     if (modelReady && wants3d) setNotice((current) => ({ text: dragHint(), n: (current?.n ?? 0) + 1 }));
   }, [modelReady, wants3d]);
 
-  // Escala inteira do sprite a partir do tamanho natural; refeita quando o palco muda de tamanho.
+  // Escala inteira do sprite medida pelo recorte visível do PNG (sem a sobra transparente, P1): até 3×, com o
+  // pé do recorte no centro da sombra (24% do chão) e a cabeça dentro do palco; refeita quando o palco muda.
+  const offRef = useRef(model3dOff);
+  offRef.current = model3dOff;
   const measure = useCallback((key: string) => {
     const stage = ownStageRef.current;
     const img = stage?.querySelector<HTMLImageElement>(`img[data-sprite-key="${key}"]`);
     if (!stage || !img?.naturalWidth) return;
-    const boxWidth = stage.clientWidth;
-    const boxHeight = stage.clientHeight;
-    const scale = spriteScale({
-      width: img.naturalWidth,
-      height: img.naturalHeight,
-      boxWidth: boxWidth * 0.86,
-      boxHeight: boxHeight * 0.7,
-      max: boxWidth >= 280 ? 3 : 2,
+    const { naturalWidth: width, naturalHeight: height } = img;
+    const strip = stage.parentElement?.querySelector<HTMLElement>('.pds-model-status.is-strip');
+    const lift = offRef.current && strip ? strip.offsetHeight + 10 : 0;
+    void spriteBounds(img.currentSrc || img.src).then((bounds) => {
+      const placed = spriteFit({
+        width,
+        height,
+        bounds,
+        boxWidth: stage.clientWidth * 0.86,
+        // o pé fica a 24% do chão: sobram 76% para cima, menos 2% de respiro; com a faixa do 3D, o que sobra
+        // acima dela
+        boxHeight: lift ? stage.clientHeight - lift - 8 : stage.clientHeight * 0.74,
+        max: 3,
+      });
+      setFit({
+        key,
+        width: width * placed.scale,
+        height: height * placed.scale,
+        translate: bounds ? `calc(-50% + ${placed.offsetX}px) ${placed.offsetY}px` : null,
+        lift,
+      });
     });
-    setFit({ key, width: img.naturalWidth * scale, height: img.naturalHeight * scale });
   }, []);
+
+  // A faixa do 3D apareceu ou saiu: o sprite é medido de novo (sobe acima dela ou volta à sombra).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a faixa (model3dOff) é o gatilho
+  useEffect(() => {
+    measure(spriteKey);
+  }, [model3dOff, measure]);
 
   useEffect(() => {
     const stage = ownStageRef.current;
@@ -187,7 +254,16 @@ export function SpeciesStage({
   // O sprite pronto passa a ser o "anterior" que fica na tela enquanto o próximo carrega.
   useEffect(() => {
     if (!spriteReady || !fit) return;
-    setShown({ key: spriteKey, facing, variant, dex, width: fit.width, height: fit.height });
+    setShown({
+      key: spriteKey,
+      facing,
+      variant,
+      dex,
+      width: fit.width,
+      height: fit.height,
+      translate: fit.translate,
+      lift: fit.lift,
+    });
   }, [spriteReady, fit, spriteKey, facing, variant, dex]);
 
   const say = (text: string) => setNotice((current) => ({ text, n: (current?.n ?? 0) + 1 }));
@@ -200,7 +276,8 @@ export function SpeciesStage({
     });
   };
 
-  // Teclado (◀ ▶) e toque nas setas: o mesmo caminho; o som sai pelo clique do link.
+  // Teclado (◀ ▶) e toque nas setas: o mesmo caminho; o som e o pedido de "virar a página" saem pelo clique
+  // do link.
   const goNeighbour = (link: HTMLAnchorElement | null) => {
     if (!link) {
       sfx.play('error');
@@ -277,8 +354,14 @@ export function SpeciesStage({
   if (showSprite) layers.push({ key: spriteKey, facing, variant, dex, previous: false });
 
   const spriteStyle = (layer: SpriteLayer & { previous: boolean }): CSSProperties | undefined => {
-    if (layer.previous && shown) return { width: shown.width, height: shown.height };
-    return fit?.key === layer.key ? { width: fit.width, height: fit.height } : undefined;
+    const size = layer.previous ? shown : fit?.key === layer.key ? fit : null;
+    if (!size) return undefined;
+    return {
+      width: size.width,
+      height: size.height,
+      ...(size.translate ? { translate: size.translate } : {}),
+      ...(size.lift ? { bottom: size.lift } : {}),
+    };
   };
 
   return (
@@ -300,7 +383,7 @@ export function SpeciesStage({
             onKeyDown={onKeyDown}
             onClick={onTurn}
           >
-            {showSprite ? <i className="pds-floor" aria-hidden="true" /> : null}
+            {showSprite && !model3dOff ? <i className="pds-floor" aria-hidden="true" /> : null}
             {layers.map((layer) => (
               <SpeciesPokemonImage
                 key={layer.key}
@@ -342,17 +425,22 @@ export function SpeciesStage({
           ) : null}
 
           {waitingFor3d ? (
-            <div className="pds-model-status is-waiting" role="status">
+            <div className="pds-model-status is-waiting" aria-hidden="true">
               <i className="pds-ball" aria-hidden="true" />
               <span className="pds-model-status-text">PREPARANDO MODELO 3D</span>
             </div>
           ) : null}
 
-          {/* 3D sem modelo: o sprite 2D continua no palco (esmaecido) e a placa vira uma faixa no chão (R7). */}
+          {/* 3D sem modelo: o sprite 2D continua no palco (esmaecido, inteiro), a placa "3D OFF" fica no canto do
+              céu e os botões numa faixa só no chão (R7, P3). */}
           {model3dOff ? (
-            <div className="pds-model-status is-strip" role="status">
-              <b className="pds-model-plate">3D OFF</b>
-              <span className="pds-model-status-line">
+            <b className="pds-model-plate" aria-hidden="true">
+              3D OFF
+            </b>
+          ) : null}
+          {model3dOff ? (
+            <div className="pds-model-status is-strip">
+              <span className="pds-model-status-line" aria-hidden="true">
                 {modelFailed ? 'Não foi possível abrir o modelo 3D.' : 'Modelo 3D indisponível.'}
               </span>
               <span className="pds-model-actions">
@@ -377,22 +465,30 @@ export function SpeciesStage({
                   data-cursor=""
                   data-sfx=""
                   data-lcd="Volta ao sprite de pixel."
+                  aria-label="Ver em 2D"
                   onClick={() => {
                     chooseMode('artwork');
                     focusStage();
                   }}
                 >
-                  VER 2D
+                  <span className="pds-chip-long" aria-hidden="true">
+                    VER{' '}
+                  </span>
+                  2D
                 </button>
               </span>
             </div>
           ) : null}
 
           {notice ? (
-            <p className="pds-notice" role="status" key={notice.n}>
+            <p className="pds-notice" aria-hidden="true" key={notice.n}>
               {notice.text}
             </p>
           ) : null}
+          {/* Avisos do palco para o leitor de tela: uma região fixa, só o texto troca (X2). */}
+          <p className="pds-sr" role="status">
+            {live}
+          </p>
         </div>
 
         {discovered ? (
@@ -426,7 +522,7 @@ export function SpeciesStage({
               ref={previousRef}
               className="pds-side is-previous"
               href={speciesHref(previousDex)}
-              onClick={() => sfx.play('cursor')}
+              onClick={turnPage}
             >
               <span aria-hidden="true">◀</span>
               <span className="pds-sr">Abrir espécie anterior, número {padDex(previousDex)}</span>
@@ -441,7 +537,7 @@ export function SpeciesStage({
               ref={nextRef}
               className="pds-side is-next"
               href={speciesHref(nextDex)}
-              onClick={() => sfx.play('cursor')}
+              onClick={turnPage}
             >
               <span aria-hidden="true">▶</span>
               <span className="pds-sr">Abrir próxima espécie, número {padDex(nextDex)}</span>

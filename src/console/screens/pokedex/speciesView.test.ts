@@ -8,9 +8,16 @@ import {
   shouldWarm3d,
   speciesHints,
   speciesLcd,
+  conditionLines,
+  speciesAnnouncement,
+  speciesHints as speciesHintList,
+  spriteFit,
   spriteScale,
+  stageDragHint,
   stageKeyAction,
+  visibleBounds,
 } from './speciesView';
+import { touchVisibleHints } from '../../consoleHints';
 
 describe('vizinhos da ficha (sem volta ao começo, como o Hub de hoje)', () => {
   it('para nas pontas', () => {
@@ -94,6 +101,7 @@ describe('dicas da ficha por modo e estado (I4, I9, R8)', () => {
     const hints = speciesHints({ authenticated: true, discovered: true, view: '2d' });
     expect(keys(hints)).toEqual([
       '✚ espécie·2D/3D·dados',
+      'B voltar',
       '◀ ▶ espécie',
       '▲ 2D/3D',
       '▼ dados',
@@ -101,6 +109,8 @@ describe('dicas da ficha por modo e estado (I4, I9, R8)', () => {
       'B voltar',
     ]);
     expect(hints[0]?.[2]).toBe('touch');
+    expect(hints[1]?.[2]).toBe('touch');
+    expect(hints[6]?.[2]).toBe('desk');
   });
   it('3D (pronto, carregando ou com erro) não promete girar com A', () => {
     for (const view of ['3d-ready', '3d-busy'] as const) {
@@ -112,6 +122,7 @@ describe('dicas da ficha por modo e estado (I4, I9, R8)', () => {
   it('desconhecido e telas de estado', () => {
     expect(keys(speciesHints({ authenticated: true, discovered: false, view: '2d' }))).toEqual([
       '✚ espécie',
+      'B voltar',
       '◀ ▶ espécie',
       'B voltar',
     ]);
@@ -192,5 +203,78 @@ describe('linha evolutiva esconde o que o jogador não descobriu (EV)', () => {
     expect(view.children[0]?.conditions).toEqual(['Nível 16']);
     expect(view.children[0]?.children[0]?.conditions).toEqual(['Nível 32']);
     expect(view.children[0]?.node.showSprite).toBe(false);
+  });
+});
+
+describe('B sempre nas dicas do celular (M5)', () => {
+  it('em todo estado da ficha, o B é uma das duas dicas que o celular mostra', () => {
+    for (const view of ['2d', '3d-ready', '3d-busy'] as const) {
+      for (const discovered of [true, false]) {
+        const visible = touchVisibleHints(speciesHintList({ authenticated: true, discovered, view }));
+        expect(visible.map(([key]) => key)).toContain('B');
+      }
+    }
+  });
+});
+
+describe('recorte visível do sprite (P1, P5)', () => {
+  const sprite = (w: number, h: number, box: { x: number; y: number; w: number; h: number }) => {
+    const data = new Uint8ClampedArray(w * h * 4);
+    for (let y = box.y; y < box.y + box.h; y++)
+      for (let x = box.x; x < box.x + box.w; x++) data[(y * w + x) * 4 + 3] = 255;
+    return data;
+  };
+  it('acha a caixa dos pixels não transparentes', () => {
+    expect(visibleBounds(sprite(96, 96, { x: 20, y: 30, w: 50, h: 40 }), 96, 96)).toEqual({
+      left: 20,
+      top: 30,
+      width: 50,
+      height: 40,
+    });
+  });
+  it('imagem toda transparente: sem recorte', () => {
+    expect(visibleBounds(new Uint8ClampedArray(4 * 4 * 4), 4, 4)).toBeNull();
+  });
+  it('a escala usa o recorte (não a sobra) e o pé do recorte vai para a âncora', () => {
+    const fit = spriteFit({
+      width: 96,
+      height: 96,
+      bounds: { left: 20, top: 30, width: 50, height: 40 },
+      boxWidth: 300,
+      boxHeight: 200,
+      max: 3,
+    });
+    // 96px inteiros só caberiam 2× na altura (192); o recorte de 40px cabe 3× (o máximo)
+    expect(fit.scale).toBe(3);
+    // 26px de folga embaixo × 3; centro do recorte 45 vs 48 do quadro → 3px × 3 para a direita
+    expect(fit.offsetY).toBe(78);
+    expect(fit.offsetX).toBe(9);
+  });
+  it('sem recorte (imagem de outro domínio sem CORS) usa o quadro inteiro', () => {
+    const fit = spriteFit({ width: 96, height: 96, bounds: null, boxWidth: 300, boxHeight: 200, max: 3 });
+    expect(fit).toEqual({ scale: 2, offsetX: 0, offsetY: 0 });
+  });
+});
+
+describe('condição da evolução em duas linhas (P4)', () => {
+  it('primeira palavra em cima, o resto embaixo', () => {
+    expect(conditionLines('Nível 16')).toEqual(['Nível', '16']);
+    expect(conditionLines('Usar Pedra do Fogo')).toEqual(['Usar', 'Pedra do Fogo']);
+    expect(conditionLines('Troca')).toEqual(['Troca']);
+  });
+});
+
+describe('aviso ao virar a página (X2)', () => {
+  it('número e nome; desconhecido não revela', () => {
+    expect(speciesAnnouncement({ dex: 2, name: 'Ivysaur', discovered: true })).toBe('Nº 002 Ivysaur');
+    expect(speciesAnnouncement({ dex: 2, name: 'Ivysaur', discovered: false })).toBe('Nº 002 desconhecido');
+    expect(speciesAnnouncement({ dex: 2, name: 'Nº 002', discovered: true })).toBe('Nº 002');
+  });
+});
+
+describe('dica de arrastar o 3D (M7)', () => {
+  it('toque: de lado gira (a vertical rola a ficha)', () => {
+    expect(stageDragHint(false)).toBe('Arraste de lado para girar · pinça para zoom');
+    expect(stageDragHint(true)).toBe('Arraste para girar · roda para zoom');
   });
 });
