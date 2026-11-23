@@ -25,6 +25,8 @@ export type ConsoleChrome = {
   hints?: ReactNode;
   lcd?: { title: string; text: string };
   green?: string;
+  /** Contadores das duas telinhas abaixo do LCD; sem valor, o padrão da casca. */
+  minis?: { left?: string; right?: string };
 };
 
 type ChromeUpdate = (current: ConsoleChrome | null) => ConsoleChrome | null;
@@ -89,6 +91,7 @@ export function useConsoleLetters(): { on: boolean; setOn(on: boolean): void } {
 /**
  * A tela atual declara barra, dicas, LCD e telinha verde; ao sair, a moldura volta ao padrão da seção.
  *
+ * `minis` é comparado por valor (left/right), então pode ser um objeto inline.
  * `hints` deve ser constante (fora do componente) ou memorizado (`useMemo`): as dicas são comparadas por uma
  * chave estável (as chaves dos itens de `consoleHints`), não pelo ReactNode, então dicas novas com as mesmas
  * chaves não são reenviadas — e um ReactNode montado a cada render não faz a moldura renderizar sem fim.
@@ -98,6 +101,8 @@ export function useConsoleChrome(chrome: ConsoleChrome): void {
   const { title, hints, green } = chrome;
   const lcdTitle = chrome.lcd?.title;
   const lcdText = chrome.lcd?.text;
+  const minisLeft = chrome.minis?.left;
+  const minisRight = chrome.minis?.right;
   const hintsKey = chromeHintsKey(hints);
   const hintsRef = useRef(hints);
   hintsRef.current = hints;
@@ -113,10 +118,18 @@ export function useConsoleChrome(chrome: ConsoleChrome): void {
         ? { lcd: { title: lcdTitle, text: lcdText } }
         : {}),
       ...(green !== undefined ? { green } : {}),
+      ...(minisLeft !== undefined || minisRight !== undefined
+        ? {
+            minis: {
+              ...(minisLeft !== undefined ? { left: minisLeft } : {}),
+              ...(minisRight !== undefined ? { right: minisRight } : {}),
+            },
+          }
+        : {}),
     };
     setChrome(() => entry);
     return () => setChrome((current) => (current === entry ? null : current));
-  }, [setChrome, title, hintsKey, lcdTitle, lcdText, green]);
+  }, [setChrome, title, hintsKey, lcdTitle, lcdText, green, minisLeft, minisRight]);
 }
 
 /** Enquanto `on`, a casca pisca o LED amarelo (classe .is-talking). Fora do console, não faz nada. */

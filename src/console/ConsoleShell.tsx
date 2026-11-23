@@ -29,6 +29,7 @@ import {
   navigationKind,
   planBack,
 } from './consoleRules';
+import { adjustAxisFor } from './cursorGrid';
 import { hubDepth, recordHubNavigation, setHubDepth, subscribeHubDepth } from './hubDepth';
 import { isEditableTarget } from './consoleInput';
 import { prefersReducedMotion } from './reducedMotion';
@@ -264,6 +265,9 @@ const hoverQuery = () => (typeof window.matchMedia === 'function' ? window.match
  * `window.location`: cortina, trava, rolagem ao topo, cursor, `aria-current` das teclas e o título da aba
  * trocam quando a rota realmente troca (o App muda a URL antes e a tela depois, numa transição).
  */
+/** Contadores padrão das telinhas quando a tela não declara `minis`. */
+const MINIS_DEFAULT = { left: '---/386', right: 'Nv--' } as const;
+
 export function ConsoleShell({
   section,
   path,
@@ -569,10 +573,10 @@ export function ConsoleShell({
         }
         const current = currentTarget(screen)?.closest<HTMLElement>('[data-cursor]') ?? null;
         // Linhas de opção (◀ valor ▶): esquerda/direita mudam o valor em vez de mover o cursor.
-        if (current?.hasAttribute('data-cursor-adjust') && (action === 'left' || action === 'right')) {
+        if (current && adjustAxisFor(current, action) === 'synthetic') {
           current.dispatchEvent(
             new KeyboardEvent('keydown', {
-              key: action === 'left' ? 'ArrowLeft' : 'ArrowRight',
+              key: { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }[action],
               bubbles: true,
               cancelable: true,
             }),
@@ -685,6 +689,7 @@ export function ConsoleShell({
       : menuChrome
         ? { title: menuChrome.title, text: menuChrome.lcd }
         : (chrome?.lcd ?? { title: info.title, text: info.text });
+  const minis = chrome?.minis ?? {};
   const skinName = SKINS.find((s) => s.id === prefs.skin)?.name ?? '';
   const isPressed = (action: ConsoleAction) => (pressed === action ? '' : undefined);
   const currentPath = pathOnly(path);
@@ -910,8 +915,8 @@ export function ConsoleShell({
               <span>{lcd.text}</span>
             </div>
             <div className="cs-minis" aria-hidden="true">
-              <i>---/386</i>
-              <i>Nv--</i>
+              <i>{minis.left ?? MINIS_DEFAULT.left}</i>
+              <i>{minis.right ?? MINIS_DEFAULT.right}</i>
             </div>
           </div>
 

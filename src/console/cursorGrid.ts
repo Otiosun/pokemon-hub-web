@@ -38,3 +38,17 @@ export function effectiveColumns(declared: string | undefined, computedTracks: s
     .filter(Boolean).length;
   return tracks >= 1 ? tracks : base;
 }
+
+/**
+ * Itens com `data-cursor-adjust` consomem setas como valor: sem valor ou "x", só ◀▶ (MenuOptions);
+ * "xy", também ▲▼ (o cursor não se move). Devolve 'synthetic' (vira tecla no item) ou 'move' (anda o cursor).
+ */
+export function adjustAxisFor(
+  el: { getAttribute(n: string): string | null },
+  action: 'up' | 'down' | 'left' | 'right',
+): 'synthetic' | 'move' {
+  const value = el.getAttribute('data-cursor-adjust');
+  if (value === null) return 'move';
+  if (action === 'left' || action === 'right') return 'synthetic';
+  return value === 'xy' ? 'synthetic' : 'move';
+}
