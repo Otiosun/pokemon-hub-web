@@ -1,0 +1,831 @@
+/*
+ * Ficha da espécie como tela do console (DA §5 "Fichas"; protótipo SCREENS.species: .sp, .sp-art, .sp-tog).
+ * A ficha ocupa a tela inteira do console (absoluta dentro de #console-screen) e decide o arranjo pela própria
+ * largura: estreita (celular em pé) = palco em cima (62%, centrado) e dados embaixo, tudo rolando junto;
+ * larga (celular deitado e computador) = palco à esquerda (44%) do tamanho da tela e dados à direita rolando.
+ * Dentro da tela: bordas 3px ink, cantos 6px, sombra dura cream-2, zero desfoque; o céu e o chão do palco são
+ * duas cores chapadas (corte seco a 62%, como o protótipo).
+ */
+
+.pds-screen {
+  position: absolute;
+  inset: 0;
+  container: pds / size;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 10px 16px;
+  color: var(--ink);
+  font: 15px/1.4 var(--font-game);
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-2) transparent;
+}
+
+.pds {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ================= palco ================= */
+.pds-visual {
+  position: relative;
+  width: 62%;
+  align-self: center;
+}
+
+.pds-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.pds-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #cdeef0 0 62%, #a9d482 62%);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.pds-art.is-3d {
+  background: linear-gradient(180deg, #d9f3ff 0 62%, #9fd47a 62%);
+}
+
+/* desconhecido: palco creme e só um "?" (nada de silhueta, nome ou tipo) */
+.pds-art.is-unknown {
+  border-color: var(--ink-2);
+  background: linear-gradient(180deg, #f1e8d6 0 62%, #e6d9bd 62%);
+}
+
+/* o palco é o item do cursor: um botão do tamanho do palco, sem cara de botão */
+.pds-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pds-art.is-unknown .pds-stage {
+  cursor: default;
+}
+
+/* a moldura vermelha do cursor vai no palco inteiro (o botão fica dentro do recorte arredondado) */
+#console-screen .pds-art .pds-stage[data-cursor]:focus-visible,
+#console-screen .pds-art .pds-stage[data-cursor][data-cursor-on]:focus {
+  outline: none;
+  animation: none;
+}
+
+.pds-frame:has(.pds-stage:focus-visible) > .pds-art,
+.pds-frame:has(.pds-stage[data-cursor-on]:focus) > .pds-art {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+  animation: cs-cursor 0.6s steps(2, jump-none) infinite;
+}
+
+.pds-floor {
+  position: absolute;
+  bottom: 18%;
+  left: 23%;
+  width: 54%;
+  height: 12%;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.pds-sprite {
+  position: relative;
+  z-index: 1;
+  width: 70%;
+  max-height: 80%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  animation: pds-bob 1.4s steps(2, jump-none) infinite;
+}
+
+@keyframes pds-bob {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.pds-stage .pokemon-asset-placeholder,
+.pds-unknown-mark {
+  color: #c9b48d;
+  font: 40px/1 var(--font-pixel);
+}
+
+/* 3D: o viewer cobre o palco; as falas dele (carregando, status) ficam por conta da ficha */
+.pds-model {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.pds-model .generations-status,
+.pds-model .generations-loading,
+.pds-model .generations-error {
+  display: none;
+}
+
+.pds-model .generations-canvas {
+  cursor: grab;
+}
+
+/* estados do 3D: placa branca no chão do palco, acima das setas anterior/próximo */
+.pds-model-status {
+  position: absolute;
+  right: 8px;
+  bottom: 56px;
+  left: 8px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.pds-model-status.is-waiting {
+  top: 50%;
+  bottom: auto;
+  translate: 0 -50%;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.pds-model-status-text {
+  font: 9px/1.5 var(--font-pixel);
+  text-align: center;
+}
+
+.pds-model-status.is-waiting .pds-model-status-text {
+  padding: 4px 6px;
+  border-radius: 3px;
+  color: var(--white);
+  background: var(--ink);
+}
+
+.pds-model-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pds-chip-button {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 9px/1.2 var(--font-pixel);
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+/* pokébola girando enquanto o modelo chega (nada de imagem parada que pareça um modelo travado) */
+.pds-ball {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  box-sizing: border-box;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--red) 0 44%, var(--ink) 44% 56%, var(--white) 56%);
+  animation: pds-ball-spin 0.8s steps(8) infinite;
+}
+
+.pds-ball::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  translate: -50% -50%;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--white);
+}
+
+@keyframes pds-ball-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* aviso curto do palco (A no 3D, 3D indisponível) */
+.pds-notice {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 4;
+  max-width: calc(100% - 64px);
+  margin: 0;
+  padding: 4px 6px;
+  border-radius: 3px;
+  color: var(--white);
+  font: 9px/1.5 var(--font-pixel);
+  background: var(--ink);
+  pointer-events: none;
+}
+
+/* seletor 2D/3D em pé, encostado no canto do palco (protótipo .sp-tog) */
+.pds-tog {
+  position: absolute;
+  top: 6px;
+  right: -16px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 2px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 2px 2px 0 var(--cream-2);
+}
+
+.pds-tog button {
+  min-width: 32px;
+  min-height: 30px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 3px;
+  color: var(--ink-2);
+  font: 9px/1 var(--font-pixel);
+  background: transparent;
+  cursor: pointer;
+}
+
+.pds-tog button.is-on {
+  color: var(--white);
+  background: var(--teal);
+}
+
+.pds-tog button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* anterior/próximo: setas de pixel nas bordas de baixo do palco (tocar = trocar de espécie) */
+.pokedex-species-side-nav {
+  position: absolute;
+  inset: auto -14px 12px;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.pds-side {
+  display: grid;
+  width: 32px;
+  height: 36px;
+  box-sizing: border-box;
+  place-items: center;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 12px/1 var(--font-pixel);
+  text-decoration: none;
+  background: var(--white);
+  box-shadow: 2px 2px 0 var(--cream-2);
+  pointer-events: auto;
+}
+
+.pds-side.is-placeholder {
+  visibility: hidden;
+}
+
+.pds-side:hover {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+@media (pointer: coarse) {
+  .pds-tog button {
+    min-width: 44px;
+    min-height: 40px;
+  }
+
+  .pds-side {
+    width: 44px;
+    height: 44px;
+  }
+
+  .pds-model-status {
+    bottom: 64px;
+  }
+
+  .pds-model-status.is-waiting {
+    bottom: auto;
+  }
+}
+
+/* celular em pé: o palco tem folga dos lados; o seletor e as setas ficam fora dele (não cobrem o sprite) */
+@container pds (max-width: 439px) {
+  .pds-tog {
+    right: -60px;
+  }
+
+  .pokedex-species-side-nav {
+    inset: auto -52px 6px;
+  }
+}
+
+/* texto só para o leitor de tela */
+.pds-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* o voltar da ficha (B): invisível até receber foco pelo teclado */
+.pds-up {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pds-up:focus-visible {
+  position: static;
+  display: inline-block;
+  width: auto;
+  height: auto;
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  clip-path: none;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 9px/1.2 var(--font-pixel);
+  text-decoration: none;
+  background: var(--white);
+}
+
+/* ================= dados ================= */
+.pds-info {
+  container: pdsinfo / inline-size;
+  min-width: 0;
+}
+
+.pds-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.pds-no,
+.pds-owned {
+  margin: 0;
+  font: 9px/1.4 var(--font-pixel);
+}
+
+.pds-no {
+  color: var(--ink-2);
+}
+
+.pds-owned {
+  color: var(--ink-2);
+  text-align: right;
+}
+
+.pds-owned.is-caught {
+  color: var(--teal);
+}
+
+.pds-name {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  font: 20px/1.25 var(--font-game);
+}
+
+.pds-types {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+/* o selo de tipo vira plaqueta do console: fundo branco e borda ink (o ícone mantém a cor do tipo) */
+.pds-types .pokemon-type-badge {
+  min-height: 28px;
+  gap: 6px;
+  padding: 3px 8px 3px 4px;
+  /* biome-ignore lint/complexity/noImportantStyles: o TypeBadge pinta borda e fundo em estilo inline */
+  border: 2px solid var(--ink) !important;
+  border-radius: 4px;
+  color: var(--ink);
+  font: 9px/1 var(--font-pixel);
+  letter-spacing: 0;
+  /* biome-ignore lint/complexity/noImportantStyles: o TypeBadge pinta borda e fundo em estilo inline */
+  background: var(--white) !important;
+}
+
+.pds-meta,
+.pds-counts {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+  color: var(--ink-2);
+}
+
+.pds-counts {
+  margin-top: 0;
+  color: var(--ink);
+}
+
+.pds-variants {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.pds-variant {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 9px/1.2 var(--font-pixel);
+  white-space: nowrap;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.pds-variant.is-active {
+  color: var(--cream);
+  background: var(--ink);
+}
+
+.pds-variant.is-shiny.is-active {
+  color: var(--white);
+  background: var(--gold);
+}
+
+.pds-variant[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.pds-desc {
+  margin: 12px 0 0;
+}
+
+.pds-section {
+  margin-top: 16px;
+}
+
+.pds-section-title {
+  margin: 0 0 6px;
+  padding-bottom: 6px;
+  border-bottom: 3px solid var(--cream-2);
+  color: var(--ink-2);
+  font: 9px/1.3 var(--font-pixel);
+}
+
+.pds-rows {
+  margin: 0;
+}
+
+.pds-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding: 5px 0;
+  border-bottom: 2px solid var(--cream-2);
+}
+
+.pds-row dt {
+  color: var(--ink-2);
+  font: 9px/1.6 var(--font-pixel);
+}
+
+.pds-row dd {
+  margin: 0 0 0 auto;
+  text-align: right;
+}
+
+.pds-row.is-locked dd {
+  color: var(--ink-2);
+}
+
+.pds-owned-link {
+  display: flex;
+  min-height: 44px;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: 12px;
+  padding: 6px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.pds-owned-link > span {
+  font: 9px/1.4 var(--font-pixel);
+}
+
+.pds-owned-link > strong {
+  color: var(--teal);
+  font: 15px/1.3 var(--font-game);
+}
+
+.pds-owned-link.is-empty {
+  border-color: var(--cream-2);
+  color: var(--ink-2);
+  background: #fbf6ea;
+  box-shadow: none;
+}
+
+.pds-owned-link.is-empty > strong {
+  color: var(--ink-2);
+}
+
+.pds-forms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pds-forms li {
+  padding: 2px 8px;
+  border: 2px solid var(--ink-2);
+  border-radius: 4px;
+  background: var(--white);
+}
+
+.pds-forms li.is-default {
+  border-color: var(--ink);
+}
+
+.pds-empty {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* ================= linha evolutiva: cartões que abrem outra ficha ================= */
+.pds-evo {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0 2px;
+}
+
+.pds-evo-branch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pds-evo-children {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px 12px;
+}
+
+.pds-evo-edge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 0;
+  color: var(--ink-2);
+}
+
+.pds-evo-arrow::before {
+  content: '▼';
+  color: var(--red);
+  font: 9px/1 var(--font-pixel);
+}
+
+.pds-evo-conditions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 132px;
+  text-align: center;
+}
+
+.pds-evo-card {
+  display: flex;
+  width: 96px;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 4px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.pds-evo-card img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.pds-evo-card .pokemon-asset-placeholder {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  color: var(--cream-2);
+  font: 16px/1 var(--font-pixel);
+}
+
+.pds-evo-no {
+  color: var(--ink-2);
+  font: 9px/1.3 var(--font-pixel);
+}
+
+.pds-evo-card strong {
+  max-width: 100%;
+  overflow: hidden;
+  font: 15px/1.3 var(--font-game);
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+/* ================= cursor nos itens de dados (vermelho como os tiles do MENU) ================= */
+#console-screen .pds-variant[data-cursor]:focus-visible,
+#console-screen .pds-variant[data-cursor][data-cursor-on]:focus,
+#console-screen .pds-chip-button[data-cursor]:focus-visible,
+#console-screen .pds-chip-button[data-cursor][data-cursor-on]:focus,
+#console-screen .pds-owned-link[data-cursor]:focus-visible,
+#console-screen .pds-owned-link[data-cursor][data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+#console-screen .pds-owned-link[data-cursor]:focus-visible > strong,
+#console-screen .pds-owned-link[data-cursor][data-cursor-on]:focus > strong {
+  color: var(--white);
+}
+
+#console-screen .pds-evo-card[data-cursor]:focus-visible,
+#console-screen .pds-evo-card[data-cursor][data-cursor-on]:focus {
+  background: #fff1d6;
+}
+
+/* ================= linha evolutiva deitada quando a coluna de dados é larga ================= */
+@container pdsinfo (min-width: 460px) {
+  .pds-evo {
+    justify-content: flex-start;
+  }
+
+  .pds-evo-branch {
+    flex-direction: row;
+  }
+
+  .pds-evo-children {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .pds-evo-edge {
+    padding: 0 6px;
+  }
+
+  .pds-evo-arrow::before {
+    content: '▶';
+  }
+
+  .pds-evo-conditions {
+    max-width: 96px;
+  }
+}
+
+/* ================= tela larga: palco à esquerda do tamanho da tela, dados rolando à direita ================= */
+@container pds (min-width: 440px) {
+  .pds {
+    display: grid;
+    height: 100%;
+    grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .pds-visual {
+    container-type: size;
+    display: grid;
+    width: auto;
+    align-self: stretch;
+    min-height: 0;
+    place-items: center;
+  }
+
+  .pds-frame {
+    width: min(100cqw - 36px, 100cqh - 6px);
+  }
+
+  .pds-info {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 2px 8px 6px 2px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink-2) transparent;
+  }
+}
+
+/* tela grande (computador) */
+@container pds (min-width: 720px) {
+  .pds {
+    gap: 18px;
+  }
+
+  .pds-name {
+    font-size: 24px;
+  }
+}
+
+/* celular (em pé e deitado): o palco é pequeno; a placa do 3D cobre o palco inteiro e fica compacta */
+@container pds (max-width: 719px) {
+  .pds-model-status:not(.is-waiting) {
+    inset: 6px;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .pds-model-actions {
+    gap: 6px;
+  }
+
+  .pds-chip-button {
+    padding: 0 6px;
+  }
+}
+
+/* celular deitado: o seletor 2D/3D fica por cima da borda direita do palco; a placa abre espaço para ele */
+@container pds (min-width: 440px) and (max-width: 719px) {
+  .pds-model-status:not(.is-waiting) {
+    right: 42px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pds-sprite,
+  .pds-ball,
+  .pds-frame:has(.pds-stage:focus-visible) > .pds-art,
+  .pds-frame:has(.pds-stage[data-cursor-on]:focus) > .pds-art {
+    animation: none;
+  }
+}

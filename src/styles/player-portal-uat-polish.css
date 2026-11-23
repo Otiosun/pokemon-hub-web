@@ -75,100 +75,10 @@
   font: 500 0.82rem/1.5 'IBM Plex Sans', system-ui, sans-serif;
 }
 
-/* POKÉDEX --------------------------------------------------------------- */
-.pokedex-index-filter-trigger {
-  border-bottom: 2px solid rgba(195, 77, 80, 0.45);
-  background: linear-gradient(180deg, #182022, #14191a);
-}
-
-.pokedex-index-filter-trigger:not(:disabled):hover {
-  border-color: rgba(190, 226, 228, 0.2);
-  border-bottom-color: rgba(195, 77, 80, 0.72);
-  background: #1b2325;
-}
-
-.pokedex-index-page:has(.pokedex-index-search input:disabled) .pokedex-index-progress-line > * {
-  display: none;
-}
-
-.pokedex-index-page:has(.pokedex-index-search input:disabled) .pokedex-index-progress-line::after {
-  color: #879597;
-  content: 'AGUARDANDO REGISTRO';
-  font: 650 0.64rem/1 'IBM Plex Mono', monospace;
-  letter-spacing: 0.08em;
-}
-
-.pokedex-index-page:has(.pokedex-index-search input:disabled) .pokedex-index-empty,
-.pokedex-species-page .pokedex-index-empty {
-  position: relative;
-  min-height: 176px;
-  overflow: hidden;
-  padding: 34px 24px 24px;
-  border: 1px solid rgba(190, 226, 228, 0.1);
-  border-left: 3px solid rgba(195, 77, 80, 0.5);
-  border-bottom: 1px solid rgba(190, 226, 228, 0.1);
-  background:
-    linear-gradient(rgba(191, 224, 225, 0.022) 1px, transparent 1px) 0 0 / 30px 30px,
-    linear-gradient(90deg, rgba(191, 224, 225, 0.022) 1px, transparent 1px) 0 0 / 30px 30px,
-    radial-gradient(circle at 86% 44%, rgba(120, 169, 173, 0.08), transparent 11rem),
-    #111719;
-  text-align: left;
-  place-items: start;
-  align-content: center;
-}
-
-.pokedex-index-page:has(.pokedex-index-search input:disabled) .pokedex-index-empty::before,
-.pokedex-species-page .pokedex-index-empty::before {
-  position: absolute;
-  top: 14px;
-  left: 20px;
-  color: #78898b;
-  content: 'FIELD DEX / TRAINER LINK';
-  font: 650 0.48rem/1 'IBM Plex Mono', monospace;
-  letter-spacing: 0.11em;
-}
-
-.pokedex-index-page:has(.pokedex-index-search input:disabled) .pokedex-index-empty strong,
-.pokedex-species-page .pokedex-index-empty strong {
-  color: transparent;
-  font-size: 0;
-}
-
-.pokedex-index-page:has(.pokedex-index-search input:disabled) .pokedex-index-empty strong::after,
-.pokedex-species-page .pokedex-index-empty strong::after {
-  display: block;
-  color: #c8d3d4;
-  content: 'REGISTRO DO TREINADOR NÃO CONECTADO';
-  font: 680 clamp(0.82rem, 2.6vw, 1rem)/1.25 'IBM Plex Mono', monospace;
-  letter-spacing: 0.055em;
-}
-
-.pokedex-index-page:has(.pokedex-index-search input:disabled) .pokedex-index-empty span,
-.pokedex-species-page .pokedex-index-empty span {
-  color: transparent;
-  font-size: 0;
-}
-
-.pokedex-index-page:has(.pokedex-index-search input:disabled) .pokedex-index-empty span::after,
-.pokedex-species-page .pokedex-index-empty span::after {
-  display: block;
-  margin-top: 8px;
-  max-width: 520px;
-  color: #78898b;
-  content: 'Abra o Pokémon Beyond pelo acesso enviado pelo Rotom para carregar seus registros.';
-  font: 500 0.8rem/1.5 'IBM Plex Sans', system-ui, sans-serif;
-}
-
 @media (max-width: 700px) {
-  .owned-pokemon-page-v2:not(:has(.owned-pokemon-team-section)) .owned-pokemon-empty,
-  .pokedex-index-page:has(.pokedex-index-search input:disabled) .pokedex-index-empty,
-  .pokedex-species-page .pokedex-index-empty {
+  .owned-pokemon-page-v2:not(:has(.owned-pokemon-team-section)) .owned-pokemon-empty {
     min-height: 152px;
     padding: 34px 18px 20px;
-  }
-
-  .pokedex-index-filter-trigger {
-    min-width: 96px;
   }
 }
 

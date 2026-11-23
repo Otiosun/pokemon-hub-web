@@ -10,6 +10,7 @@ export default defineConfig({
   },
   test: {
     // Deixa `?raw` ler o texto dos CSS que os testes de contrato inspecionam.
-    css: { include: [/src\/styles\/(fonts|tokens)\.css/, /src\/console\/.+\.css/] },
+    // (todos os CSS de src: o contrato da ficha prova que ninguém importa os CSS apagados da Pokédex)
+    css: { include: [/src\/.+\.css/] },
   },
 });
