@@ -29,6 +29,26 @@ describe('tela-título', () => {
     expect(title).not.toMatch(/https?:\/\//);
   });
 
+  it('em volta da arte há um campo de cor (nenhuma cópia da arte é baixada) e o título é o marco principal', () => {
+    expect(title).not.toContain('titulo-fundo');
+    expect(css).toContain('linear-gradient(180deg, #2b2550, #4a3f8a 50%, #2b2550)');
+    expect(title).toContain('<main className="cs-title"');
+  });
+
+  it('PRESS START nunca encosta na borda do vidro e pisca no máximo ~5s', () => {
+    // tela larga: 16px em cima e embaixo; em pé: a placa fica 12px acima do pé do vidro
+    expect(css).toContain('calc(100cqh - 32px)');
+    expect(css).toContain('bottom: calc(100% - 100cqh + 12px');
+    expect(css).toContain('t-blinkp 1.1s steps(2, start) 4');
+    expect(css).toContain('t-pulse 2.2s steps(4) 2');
+    expect(css).toContain('font: max(2.2cqw, 9px)');
+  });
+
+  it('cenário leve: sem mix-blend-mode e com poucos tempos fixos', () => {
+    expect(css).not.toContain('mix-blend-mode');
+    expect(title).not.toMatch(/'--d': sec\(r\(/);
+  });
+
   it('mora dentro da tela do console', () => {
     expect(shell).toContain('<TitleScreen');
   });

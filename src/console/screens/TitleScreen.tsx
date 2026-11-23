@@ -14,12 +14,11 @@ import {
 import './title.css';
 
 // Tela-título portada do protótipo (referencias/prototipo-pokemon-beyond-hub).
-// Arte de abertura (titulo.webp e titulo-fundo.webp) por SILPHWAVE, usada com permissão.
+// Arte de abertura (titulo.webp) por SILPHWAVE, usada com permissão.
 // Os efeitos (estrelas, anéis, janelas, vaga-lumes, varal de luzes, vento) são desenhados por cima da arte.
 
 // A arte principal: 1024px (1x) e a original de 1472px (2x), as duas em /assets/console/titulo*.webp.
 const ART = TITLE_ART;
-const BACKDROP = '/assets/console/titulo-fundo.webp';
 
 type Fx = { cls: 'star' | 'ring' | 'win' | 'fly'; style: CSSProperties };
 
@@ -62,6 +61,9 @@ const BULB_COLORS = ['#ffcf8a', '#ff9d7a', '#ffd9a8', '#ffb38a'];
 
 const pct = (n: number) => `${n.toFixed(2)}%`;
 const sec = (n: number) => `${n.toFixed(2)}s`;
+// Os efeitos ambientes usam só estes tempos (os vaga-lumes, o mais longo); o atraso desencontra.
+const TEMPOS = [2.4, 3.2, 4.8] as const;
+const tempo = (i: number) => sec(TEMPOS[i % TEMPOS.length] ?? 3.2);
 
 function buildFx(): Fx[] {
   const r = seeded(2026);
@@ -73,7 +75,7 @@ function buildFx(): Fx[] {
         left: pct(r(22, 99)),
         top: pct(r(2, 30)),
         '--s': pct(r(0.6, 1.6)),
-        '--d': sec(r(1.4, 3.6)),
+        '--d': tempo(i),
         animationDelay: `-${sec(r(0, 3))}`,
       } as CSSProperties,
     });
@@ -84,24 +86,24 @@ function buildFx(): Fx[] {
       style: { left: `${x}%`, top: `${y}%`, animationDelay: `-${sec(i * 0.45)}` },
     });
   });
-  for (const [x, y] of WINDOWS) {
+  WINDOWS.forEach(([x, y], i) => {
     fx.push({
       cls: 'win',
       style: {
         left: `${x}%`,
         top: `${y}%`,
-        '--d': sec(r(1.5, 4)),
+        '--d': tempo(i + 1),
         animationDelay: `-${sec(r(0, 3))}`,
       } as CSSProperties,
     });
-  }
+  });
   for (let i = 0; i < 16; i++) {
     fx.push({
       cls: 'fly',
       style: {
         left: pct(r(18, 98)),
         top: pct(r(64, 94)),
-        '--d': sec(r(5, 10)),
+        '--d': '8s',
         animationDelay: `-${sec(r(0, 8))}`,
       } as CSSProperties,
     });
@@ -127,7 +129,7 @@ function buildBulbs(): CSSProperties[] {
           left: pct(x),
           top: pct(y),
           '--c': BULB_COLORS[i % BULB_COLORS.length],
-          '--d': sec(r(1.8, 4.2)),
+          '--d': tempo(i + 2),
           animationDelay: `-${sec(r(0, 4))}`,
         }) as CSSProperties,
     );
@@ -208,14 +210,10 @@ export function TitleScreen({ phase, onStart }: { phase: TitlePhase; onStart: ()
     pressRef.current?.focus({ preventScroll: true });
   }, []);
 
+  // Com o título ligado, ele é o marco principal da página (a rota embaixo está escondida e inerte).
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: tocar em qualquer ponto liga; no teclado, o PRESS START (focado), A e START
-    <section className="cs-title" aria-label="Tela inicial" data-phase={phase} onClick={onStart}>
-      <div
-        className="t-backdrop"
-        style={{ backgroundImage: `url(${BACKDROP})` }}
-        aria-hidden="true"
-      />
+    <main className="cs-title" aria-label="Tela inicial" data-phase={phase} onClick={onStart}>
       <div className="t-art">
         <svg className="t-defs" aria-hidden="true">
           <filter id="t-wind" x="0" y="0" width="100%" height="100%">
@@ -315,6 +313,6 @@ export function TitleScreen({ phase, onStart }: { phase: TitlePhase; onStart: ()
           <p className="t-boot-sub">HUB DO TREINADOR</p>
         </div>
       ) : null}
-    </section>
+    </main>
   );
 }

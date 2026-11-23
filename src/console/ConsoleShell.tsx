@@ -382,8 +382,8 @@ export function ConsoleShell({
     const was = screenKeyRef.current;
     if (was === screenKey) return;
     screenKeyRef.current = screenKey;
-    // Da tela-título para a rota quem faz a passagem é o próprio boot (flash e logo).
-    if (was === 'title' || prefersReducedMotion()) return;
+    // A saída da tela-título (depois do flash e do logo) usa a mesma cortina.
+    if (prefersReducedMotion()) return;
     setWipe((n) => n + 1);
   }, [screenKey]);
 
@@ -676,7 +676,7 @@ export function ConsoleShell({
                     className={titleOn ? 'cs-view cs-view-title' : 'cs-view'}
                     ref={screenRef}
                     tabIndex={-1}
-                    role={routeHasMain ? undefined : 'main'}
+                    role={titleOn || routeHasMain ? undefined : 'main'}
                   >
                     {/* A rota já carrega embaixo da tela-título, mas fica inerte até ligar. */}
                     <div className="cs-route" inert={titleOn || undefined}>

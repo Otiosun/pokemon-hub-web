@@ -24,27 +24,21 @@
   cursor: pointer;
   container-type: size;
 }
-/* nas laterais da arte quadrada, um campo de cor noturno (a arte de fundo bem apagada sob um véu da
-   noite), para não se ler como uma cópia esticada; nada de desfoque no CSS */
-.cs-title .t-backdrop {
-  position: absolute;
-  inset: 0;
-  background: center / cover no-repeat;
-  filter: saturate(1.1) brightness(0.5);
+/* em volta da arte, um campo de cor noturno (degradê vertical com pontilhado de estrelinhas), sem cópia da
+   arte nem desfoque; nenhuma imagem extra é baixada */
+.cs-title {
+  background:
+    radial-gradient(circle, rgba(185, 178, 242, 0.55) 0 1px, transparent 1.5px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(255, 213, 154, 0.35) 0 1px, transparent 1.5px) 14px 14px / 28px 28px,
+    linear-gradient(180deg, #2b2550, #4a3f8a 50%, #2b2550);
 }
-.cs-title .t-backdrop::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: #2b2550;
-  opacity: 0.55;
-}
-/* a arte cobre a tela (quadrada, para os pontos animados ficarem no lugar) */
+/* a arte (quadrada, para os pontos animados ficarem no lugar). Tela larga: o quadrado inteiro, com 16px de
+   respiro em cima e embaixo (a placa PRESS START nunca encosta na borda do vidro) */
 .cs-title .t-art {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: min(100cqw, 100cqh);
+  width: min(100cqw, calc(100cqh - 32px));
   aspect-ratio: 1;
   overflow: hidden;
   translate: -50% -50%;
@@ -88,9 +82,8 @@
     rgba(255, 190, 150, 0.18) 45%,
     transparent 70%
   );
-  mix-blend-mode: screen;
   pointer-events: none;
-  animation: t-glow 4.5s steps(6) infinite;
+  animation: t-glow 4.8s steps(6) infinite;
 }
 @keyframes t-glow {
   50% {
@@ -102,6 +95,7 @@
   position: absolute;
   pointer-events: none;
 }
+/* o cenário respira em só 4 tempos fixos (2,4s · 3,2s · 4,8s · 8s), desencontrados pelo atraso */
 /* estrelas piscando */
 .cs-title .t-fx .star {
   width: var(--s);
@@ -125,7 +119,6 @@
   translate: -50% -50%;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 222, 140, 0.75), rgba(255, 222, 140, 0) 65%);
-  mix-blend-mode: screen;
   animation: t-ring 3.2s steps(6) infinite;
 }
 @keyframes t-ring {
@@ -144,7 +137,6 @@
   translate: -50% -50%;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 214, 140, 0.9), transparent 70%);
-  mix-blend-mode: screen;
   animation: t-win var(--d) steps(2) infinite;
 }
 @keyframes t-win {
@@ -245,7 +237,7 @@
     0 0.25cqw 0 #2b2550,
     0 -0.25cqw 0 #2b2550,
     0.3cqw 0.4cqw 0 #2b2550;
-  animation: t-shine 3.5s steps(6) infinite;
+  animation: t-shine 3.2s steps(6) infinite;
 }
 @keyframes t-shine {
   50% {
@@ -284,15 +276,16 @@
   border: 0.3cqw solid #2b2550;
   background: #4a3f8c;
   box-shadow: 0 0 0 0.3cqw #7fd6c8;
-  font: max(2.2cqw, 8px) / 1 var(--font-pixel);
+  font: max(2.2cqw, 9px) / 1 var(--font-pixel);
   color: #ffd59a;
   text-shadow: 0.25cqw 0.25cqw 0 #2b2550;
   cursor: pointer;
-  animation: t-pulse 2.2s steps(4) 3;
+  /* no máximo ~5s de piscar/pulsar no total (WCAG 2.2.2): 2 pulsos e 4 piscadas, depois fica aceso */
+  animation: t-pulse 2.2s steps(4) 2;
 }
 /* pisca devagar por alguns ciclos (menos de 1 por segundo) e para aceso */
 .cs-title .t-press span {
-  animation: t-blinkp 1.1s steps(2, start) 5;
+  animation: t-blinkp 1.1s steps(2, start) 4;
 }
 @keyframes t-blinkp {
   to {
@@ -310,8 +303,8 @@
 .cs-title .t-press:hover,
 .cs-title .t-press:focus,
 .cs-title .t-press:focus-visible {
-  outline: 0.4cqw solid #fff;
-  outline-offset: 0.3cqw;
+  outline: max(2px, 0.4cqw) solid #fff;
+  outline-offset: max(2px, 0.3cqw);
   background: #5b4fa6;
 }
 
@@ -417,12 +410,21 @@
   transition: opacity 0.2s linear;
 }
 
-/* tela mais alta que larga: corta os lados da arte, puxando para a direita (logo, criatura e PRESS START
-   inteiros); tela larga mostra o quadrado inteiro com o fundo esticado nas laterais */
+/* tela mais alta que larga: a arte cobre o vidro, presa no topo. Ela cresce até (1) a faixa do cartucho da
+   esquerda (25% da arte) nunca aparecer cortada e (2) as letras pintadas do pé (5% de baixo) ficarem abaixo do
+   vidro; fica puxada para a direita (logo, criatura e cidade inteiros) e nunca deixa faixa vazia à direita.
+   A placa PRESS START sobe para 12px acima da borda de baixo do vidro. */
 @container (orientation: portrait) {
   .cs-title .t-art {
-    width: max(100cqw, 100cqh);
-    translate: -60% -50%;
+    --s: max(calc(100cqh / 0.94), calc(100cqw / 0.75));
+    top: 0;
+    left: clamp(calc(100cqw - var(--s)), calc(50cqw - 0.6 * var(--s)), calc(-0.25 * var(--s)));
+    width: var(--s);
+    translate: none;
+  }
+  /* cqh aqui é a altura do vidro (a arte só mede a largura): o pé da placa fica 12px acima dele */
+  .cs-title .t-press {
+    bottom: calc(100% - 100cqh + 12px + 0.3cqw);
   }
 }
 
