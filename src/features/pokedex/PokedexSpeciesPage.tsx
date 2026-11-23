@@ -1,12 +1,19 @@
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useConsoleChrome, useConsoleRoute } from '../../console/ConsoleContext';
 import { consoleHints } from '../../console/consoleHints';
+import { screenTransition } from '../../console/consoleTransition';
 import { RotomDialog } from '../../console/RotomDialog';
-import { SpeciesStage, speciesHref } from '../../console/screens/pokedex/SpeciesStage';
+import { rememberPokedexScreenCard } from '../../console/screens/pokedex/pokedexScreenScroll';
+import { SpeciesStage } from '../../console/screens/pokedex/SpeciesStage';
 import {
+  type EvolutionTreeView,
+  evolutionTreeView,
   isSpeciesRoute,
   neighbourDex,
   padDex,
+  type StageView,
+  shouldWarm3d,
+  speciesHints,
   speciesLcd,
 } from '../../console/screens/pokedex/speciesView';
 import { sfx } from '../../console/sfx';
@@ -94,15 +101,12 @@ const DISCOVERY_LABELS: Record<PokedexDiscoveryState, string> = {
   caught: 'CAPTURADO',
 };
 
-// Dicas constantes (o shell compara pela chave): espécie descoberta, desconhecida e telas de estado.
-const SPECIES_HINTS = consoleHints(
-  ['◀ ▶', 'espécie'],
-  ['▲', '2D/3D'],
-  ['A', 'girar'],
-  ['B', 'voltar'],
-);
-const UNKNOWN_HINTS = consoleHints(['◀ ▶', 'espécie'], ['B', 'voltar']);
-const STATE_HINTS = consoleHints(['B', 'voltar']);
+/** Economia de dados e tipo de rede (Network Information API, quando existe). */
+function connectionHints(): { saveData: boolean; effectiveType: string | null } {
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } })
+    .connection;
+  return { saveData: connection?.saveData === true, effectiveType: connection?.effectiveType ?? null };
+}
 
 function regionForDex(dex: number) {
   if (dex <= 151) return 'Kanto';
@@ -205,45 +209,58 @@ async function warmSpecies3d(slug: string) {
   }
 }
 
-function EvolutionBranch({ node, root = false }: { node: EvolutionTreeNode; root?: boolean }) {
+/**
+ * Um ramo da linha evolutiva, já decidido por `evolutionTreeView` (EV): espécie não descoberta é "?" sem
+ * imagem e "???", com o link para a ficha desconhecida. A condição entre os nós continua; sem <section> por
+ * seta (A6): a condição é texto do ramo, com "evolui por" só para o leitor de tela.
+ */
+function EvolutionBranch({ view, root = false }: { view: EvolutionTreeView; root?: boolean }) {
+  const { node } = view;
   return (
     <div className={`pds-evo-branch${root ? ' is-root' : ''}`}>
       {!root ? (
-        <section className="pds-evo-edge" aria-label="Condição de evolução">
+        <div className="pds-evo-edge">
           <span className="pds-evo-arrow" aria-hidden="true" />
           <span className="pds-evo-conditions">
-            {(node.conditions.length > 0 ? node.conditions : ['Evolução']).map((condition) => (
+            <span className="pds-sr">Evolui por: </span>
+            {(view.conditions.length > 0 ? view.conditions : ['Evolução']).map((condition) => (
               <span key={condition}>{condition}</span>
             ))}
           </span>
-        </section>
+        </div>
       ) : null}
 
       <a
-        className="pds-evo-card"
-        href={speciesHref(node.species.dex)}
+        className={`pds-evo-card${node.known ? '' : ' is-unknown'}`}
+        href={node.href}
         data-cursor=""
-        data-lcd-title={`Nº ${padDex(node.species.dex)} ${node.species.name.toUpperCase()}`}
-        data-lcd="Abrir esta ficha."
-        aria-label={`Abrir ${node.species.name}, número ${node.species.dex}`}
+        data-lcd-title={node.lcdTitle}
+        data-lcd={node.known ? 'Abrir esta ficha.' : 'Ainda não encontrado.'}
+        aria-label={node.ariaLabel}
       >
-        <SpeciesPokemonImage
-          dex={node.species.dex}
-          assetRole="pixel"
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          decoding="async"
-          fallbackLabel="?"
-        />
-        <span className="pds-evo-no">#{String(node.species.dex).padStart(3, '0')}</span>
-        <strong>{node.species.name}</strong>
+        {node.showSprite ? (
+          <SpeciesPokemonImage
+            dex={view.dex}
+            assetRole="pixel"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            fallbackLabel="?"
+          />
+        ) : (
+          <span className="pds-evo-glyph" aria-hidden="true">
+            ?
+          </span>
+        )}
+        <span className="pds-evo-no">#{padDex(view.dex)}</span>
+        <strong>{node.name}</strong>
       </a>
 
-      {node.children.length > 0 ? (
+      {view.children.length > 0 ? (
         <div className="pds-evo-children">
-          {node.children.map((child) => (
-            <EvolutionBranch key={`${node.species.dex}-${child.species.dex}`} node={child} />
+          {view.children.map((child) => (
+            <EvolutionBranch key={`${view.dex}-${child.dex}`} view={child} />
           ))}
         </div>
       ) : null}
@@ -269,29 +286,31 @@ function ResearchRow({
 }
 
 /** Estado da sessão dito pelo Rotom (DA §5 "Estados"), com as mesmas frases da ficha. */
+/**
+ * Estado da sessão dito pelo Rotom (DA §5 "Estados"): placa curta em Press Start (R6) e a frase inteira na fala,
+ * centrados na área creme com a pokébola apagada (R11).
+ */
 function PortalStateMessage({ status }: { status: 'loading' | 'unauthenticated' | 'unavailable' }) {
-  const title =
-    status === 'loading'
-      ? 'CARREGANDO SEU REGISTRO'
-      : status === 'unauthenticated'
-        ? 'ABRA SEU HUB PELO WHATSAPP'
-        : 'NÃO FOI POSSÍVEL CARREGAR SEU REGISTRO';
+  const plate =
+    status === 'loading' ? 'CARREGANDO' : status === 'unauthenticated' ? 'SEM REGISTRO' : 'SEM SINAL';
   const detail =
     status === 'unauthenticated'
-      ? 'Use /site para acessar a Pokédex vinculada ao seu treinador.'
+      ? 'Abra seu Hub pelo WhatsApp. Use /site para acessar a Pokédex vinculada ao seu treinador.'
       : status === 'unavailable'
-        ? 'Tente novamente em instantes.'
-        : 'Sincronizando sua Pokédex.';
+        ? 'Não foi possível carregar seu registro. Tente novamente em instantes.'
+        : 'Carregando seu registro. Sincronizando sua Pokédex.';
+  const lines = useMemo(() => [detail], [detail]);
 
   return (
-    <section className="pdx-screen" aria-label="Registro da espécie">
+    <section className="pdx-screen is-state" aria-label="Registro da espécie">
       {/* O voltar da tela (B): sobe ao índice, também numa URL direta. */}
       <a className="pds-up" href="/pokedex" data-nav-mode="up" data-console-back="">
         Voltar ao Índice Nacional
       </a>
       <div className="pdx-state">
-        <h2 className="pdx-state-plate">{title}</h2>
-        <RotomDialog lines={[detail]} />
+        <i className="pdx-state-mark is-ball" aria-hidden="true" />
+        <h2 className="pdx-state-plate">{plate}</h2>
+        <RotomDialog lines={lines} />
       </div>
     </section>
   );
@@ -332,6 +351,9 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
   const [modelCapability, setModelCapability] = useState<Pokemon3dCapabilityStatus>('checking');
   const [modelReady, setModelReady] = useState(false);
   const [modelRetryNonce, setModelRetryNonce] = useState(0);
+  // O 3D só aquece com intenção (A4): preferência salva 3D, foco/toque no 3D ou ▲.
+  const [warmIntent, setWarmIntent] = useState(() => readPokedexVisualPreference('2d') === '3d');
+  const [moreBelow, setMoreBelow] = useState(false);
   const stageRef = useRef<HTMLButtonElement>(null);
   const infoRef = useRef<HTMLDivElement>(null);
   const screenRef = useRef<HTMLElement>(null);
@@ -369,6 +391,7 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
 
   const chooseVisualMode = (mode: VisualMode) => {
     if (mode === 'model') {
+      setWarmIntent(true);
       setModelReady(false);
       if (modelCapability === 'failed') {
         setModelRetryNonce((current) => current + 1);
@@ -405,10 +428,15 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
   }, [activeRecord.slug, discovered, modelRetryNonce, validDex, visualVariant]);
 
   useEffect(() => {
-    if (modelCapability === 'ready' && discovered && activeRecord.slug) {
-      void warmSpecies3d(activeRecord.slug);
-    }
-  }, [activeRecord.slug, discovered, modelCapability]);
+    if (modelCapability !== 'ready' || !discovered || !activeRecord.slug) return;
+    if (!shouldWarm3d({ intent: warmIntent, ...connectionHints() })) return;
+    void warmSpecies3d(activeRecord.slug);
+  }, [activeRecord.slug, discovered, modelCapability, warmIntent]);
+
+  // B volta ao índice com o cursor na espécie que está na tela, também depois de ◀ ▶ (I3).
+  useEffect(() => {
+    rememberPokedexScreenCard(validDex);
+  }, [validDex]);
 
   useEffect(() => {
     if (visualMode !== 'model' || modelCapability !== 'unsupported') return;
@@ -468,12 +496,50 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
         title: `Nº ${padDex(validDex)}`,
         text: portalStateDetail(pokedexState.status),
       };
+  // Dicas por modo e estado (I4, I9, R8): A só promete girar no 2D.
+  const stageView: StageView = !wants3d ? '2d' : modelCanRender && modelReady ? '3d-ready' : '3d-busy';
+  const hints = useMemo(
+    () => consoleHints(...speciesHints({ authenticated, discovered, view: stageView })),
+    [authenticated, discovered, stageView],
+  );
   useConsoleChrome({
     title: `Nº ${padDex(validDex)}`,
-    hints: !authenticated ? STATE_HINTS : discovered ? SPECIES_HINTS : UNKNOWN_HINTS,
+    hints,
     lcd,
     minis: { left: `Nº ${padDex(validDex)}` },
   });
+
+  // Linha evolutiva com o que o jogador descobriu (EV): espécie desconhecida não mostra nome nem imagem.
+  const evolutionView = useMemo(() => {
+    if (!activeRecord.evolutionTree) return null;
+    const isKnown = (dex: number) =>
+      getAuthoritativePokedexSpeciesState(pokedexByDex.get(dex)).discovery !== 'unknown';
+    return evolutionTreeView(activeRecord.evolutionTree, isKnown);
+  }, [activeRecord.evolutionTree, pokedexByDex]);
+
+  // ▼ piscando no pé dos dados enquanto houver o que rolar (R5): o rolável é a coluna (larga) ou a ficha.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: espécie e registro mudam a altura dos dados
+  useEffect(() => {
+    const info = infoRef.current;
+    const screen = screenRef.current;
+    if (!info || !screen) return;
+    const scroller = () => (info.scrollHeight > info.clientHeight + 1 ? info : screen);
+    const check = () => {
+      const el = scroller();
+      setMoreBelow(el.scrollTop + el.clientHeight < el.scrollHeight - 8);
+    };
+    check();
+    info.addEventListener('scroll', check, { passive: true });
+    screen.addEventListener('scroll', check, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check);
+    observer?.observe(info);
+    observer?.observe(screen);
+    return () => {
+      info.removeEventListener('scroll', check);
+      screen.removeEventListener('scroll', check);
+      observer?.disconnect();
+    };
+  }, [validDex, activeRecord.status, authenticated]);
 
   // O cursor começa no palco a cada espécie (e a ficha volta ao topo). Um quadro depois: a casca volta a
   // tela ao topo e limpa o LCD no efeito da troca de rota, que roda depois deste.
@@ -563,22 +629,30 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
           }}
           onChooseMode={chooseVisualMode}
           onRetry={() => setModelRetryNonce((current) => current + 1)}
+          on3dIntent={() => setWarmIntent(true)}
         />
 
         <div className="pds-info" data-cursor-cols="1" ref={infoRef}>
           {/* O voltar da ficha (B clica nele): sobe ao índice; se o índice está logo atrás, o App volta no
               histórico e o índice devolve a rolagem. Fica só para teclado/leitor (aparece com foco). */}
-          <a className="pds-up" href="/pokedex" data-nav-mode="up" data-console-back="">
+          {/* B encolhe a ficha até o cartão no índice (I5). */}
+          <a
+            className="pds-up"
+            href="/pokedex"
+            data-nav-mode="up"
+            data-console-back=""
+            onClick={() => screenTransition.request({ kind: 'shrink' }, Date.now())}
+          >
             Voltar ao Índice Nacional
           </a>
           <header className="pds-head">
-            <p className="pds-no">
-              Nº {String(validDex).padStart(3, '0')}
-              {visualVariant === 'shiny' ? ' · VARIANTE SHINY' : ''}
-            </p>
+            {/* o número já está na barra e no LCD (R13) */}
             <p className={`pds-owned is-${playerState.discovery}`}>
-              <span aria-hidden="true">{playerState.discovery === 'caught' ? '● ' : '○ '}</span>
+              <span className="pds-owned-dot" aria-hidden="true">
+                {playerState.discovery === 'caught' ? '● ' : '○ '}
+              </span>
               {DISCOVERY_LABELS[playerState.discovery]}
+              {visualVariant === 'shiny' ? ' · SHINY' : ''}
             </p>
             <h1 className="pds-name">{displayName}</h1>
             {discovered && activeRecord.types.length > 0 ? (
@@ -637,7 +711,7 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
                 title={shinyRegistered ? undefined : shinyTitle}
                 onClick={onShiny}
               >
-                ✦ SHINY
+                <span aria-hidden="true">✦ </span>SHINY
               </button>
             </fieldset>
           ) : null}
@@ -737,14 +811,19 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
           {discovered ? (
             <section className="pds-section" aria-label="Linha evolutiva">
               <h2 className="pds-section-title">LINHA EVOLUTIVA</h2>
-              {activeRecord.evolutionTree ? (
+              {evolutionView ? (
                 <div className="pds-evo">
-                  <EvolutionBranch node={activeRecord.evolutionTree} root />
+                  <EvolutionBranch view={evolutionView} root />
                 </div>
               ) : (
                 <p className="pds-empty">Sem evolução catalogada.</p>
               )}
             </section>
+          ) : null}
+          {moreBelow ? (
+            <i className="pds-more" aria-hidden="true">
+              ▼
+            </i>
           ) : null}
         </div>
       </div>

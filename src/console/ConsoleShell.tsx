@@ -493,7 +493,7 @@ export function ConsoleShell({
     onShrinkTarget((rect) => {
       const glass = glassRef.current?.getBoundingClientRect();
       setMorph((current) => {
-        if (!current || current.kind !== 'shrink' || current.to) return current;
+        if (current?.kind !== 'shrink' || current.to) return current;
         if (!rect || !glass) return null;
         return { ...current, to: relativeBox(rect, glass) };
       });

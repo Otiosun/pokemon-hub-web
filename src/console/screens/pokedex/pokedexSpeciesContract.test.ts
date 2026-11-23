@@ -104,25 +104,32 @@ describe('ficha da espécie como tela do console', () => {
     expect(page).toContain('minis:');
     // no celular ficam A e B: as setas (◀ ▶ e ▲ ▼) são dicas do direcional e saem primeiro
     expect(hintsSource).toContain("new Set(['✚', '◀ ▶', '▲ ▼', '▲', '▼'])");
-    expect(page).toContain("['▲', '2D/3D']");
+    expect(page).toContain('speciesHints(');
     // estados da sessão também têm o voltar (B numa URL direta)
     expect(page.split('data-console-back=""').length - 1).toBe(2);
     // movimento reduzido: sprite parado em vez do GIF animado; o pronto do sprite inclui o lado (frente/costas)
     expect(stage).toContain('prefersReducedMotion');
-    expect(stage).toContain("'pixel' : 'pixel-animated'");
-    expect(stage).toContain(
-      ['const spriteKey = `', '$', '{artworkKey}:', '$', '{facing}`;'].join(''),
-    );
-    expect(stage).toContain('artworkReadyKey === spriteKey');
+    expect(stage).toContain("reducedMotion ? 'pixel' : 'pixel-animated'");
+    // o movimento reduzido acompanha o sistema (matchMedia change, I10)
+    expect(stage).toContain('subscribeReducedMotion');
+    expect(stage).toContain(['const resolvedKey = `', '$', '{artworkKey}:', '$', '{facing}`;'].join(''));
+    expect(stage).toContain('const spriteReady = fit?.key === spriteKey;');
+    // tecla segurada limitada (I1), escala inteira (R1), 3D só com intenção (A4)
+    expect(stage).toContain('acceptStageKey');
+    expect(stage).toContain('spriteScale');
+    expect(page).toContain('shouldWarm3d');
+    // B grava a espécie na memória do cartão (I3) e pede o encolher (I5)
+    expect(page).toContain('rememberPokedexScreenCard(validDex)');
+    expect(page).toContain("screenTransition.request({ kind: 'shrink' }");
   });
 
   it('mesmas frases de estado, do 3D e do registro', () => {
     for (const line of [
-      'CARREGANDO SEU REGISTRO',
+      'Carregando seu registro.',
       'Sincronizando sua Pokédex.',
-      'ABRA SEU HUB PELO WHATSAPP',
+      'Abra seu Hub pelo WhatsApp.',
       'Use /site para acessar a Pokédex vinculada ao seu treinador.',
-      'NÃO FOI POSSÍVEL CARREGAR SEU REGISTRO',
+      'Não foi possível carregar seu registro.',
       'Tente novamente em instantes.',
       'Registro não identificado',
       'REGISTRO DE JORNADA',
@@ -138,11 +145,15 @@ describe('ficha da espécie como tela do console', () => {
     }
     for (const line of [
       'PREPARANDO MODELO 3D',
-      'MODELO 3D INDISPONÍVEL',
-      'NÃO FOI POSSÍVEL ABRIR O MODELO 3D',
-      'TENTAR NOVAMENTE',
+      '3D OFF',
+      'Modelo 3D indisponível.',
+      'Não foi possível abrir o modelo 3D.',
+      'TENTAR',
+      'Tentar novamente',
       'VER 2D',
-      'ARRASTE PARA GIRAR',
+      'Arraste para girar',
+      'roda para zoom',
+      'pinça para zoom',
     ]) {
       expect(stage).toContain(line);
     }
@@ -151,7 +162,11 @@ describe('ficha da espécie como tela do console', () => {
 
   it('cartões da evolução e vizinhos usam /pokedex/NNN (3 dígitos)', () => {
     expect(page + stage).toContain("padStart(3, '0')");
-    expect(page).toContain('href={speciesHref(');
+    expect(stage).toContain('href={speciesHref(');
+    // a linha evolutiva passa pela decisão pura (EV): desconhecido sem nome nem imagem
+    expect(page).toContain('evolutionTreeView(');
+    expect(page).toContain('href={node.href}');
+    expect(page).not.toMatch(/<section className="pds-evo-edge"/);
   });
 
   it('desconhecido não vaza nome nem tipos para o palco ou o LCD', () => {
@@ -187,7 +202,10 @@ describe('ficha da espécie como tela do console', () => {
   it('CSS da ficha segue a DA: palco céu/chão, pixel, sem desfoque, movimento reduzido', () => {
     expect(css.length).toBeGreaterThan(0);
     expect(css).not.toMatch(/blur\(|backdrop-filter/);
-    expect(css).toContain('image-rendering: pixelated');
+    // pixel só pela classe por papel (.pokemon-asset-pixel), nunca num seletor genérico (C6)
+    expect(css).not.toContain('image-rendering');
+    // R12: as cores soltas viraram tokens
+    expect(css).not.toMatch(/#(fbf6ea|c9b48d|fff1d6|fff7e3)/i);
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
     expect(css).toContain('#cdeef0 0 62%, #a9d482 62%');
     expect(css).toMatch(/steps\(/);
