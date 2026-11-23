@@ -267,6 +267,7 @@ export function ConsoleShell({
       field.blur();
       screenRef.current?.focus({ preventScroll: true });
     },
+    () => screenRef.current,
   );
 
   const title = chrome?.title ?? info.title;

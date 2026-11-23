@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
 import { type ConsoleAction, isEditableTarget, keyToAction } from './consoleInput';
 import { nextCursorIndex } from './cursorGrid';
+import { describeFocus, shouldConsoleHandleKey } from './keyGuard';
 
 type Direction = 'up' | 'down' | 'left' | 'right';
 
@@ -10,16 +11,20 @@ const ONE_SHOT: ReadonlySet<ConsoleAction> = new Set(['a', 'b', 'start', 'select
  * Teclado do console no documento inteiro.
  * - Campo de texto com foco: só Escape chega aqui, e ele apenas tira o foco do campo.
  * - Menu antigo aberto (`blocked`) ou foco dentro de outro diálogo: o console não mexe em nada.
+ * - Foco num controle fora da tela (atalho, A/B da tela, player do FM...): Enter, Espaço e setas ficam com ele.
+ * - Dentro da tela: setas não mexem em range/radio/slider/radiogroup/abas; Espaço é nativo em botão e checkbox.
  * - Shift sozinho é SELECT, mas só ao soltar e se nenhuma outra tecla veio junto (Shift+Tab continua normal).
  */
 export function useConsoleKeyboard(
   press: (action: ConsoleAction) => void,
   blocked: () => boolean,
   onEscapeField: (field: HTMLElement) => void,
+  getScreen: () => HTMLElement | null,
 ): void {
   const onPress = useEffectEvent(press);
   const isBlocked = useEffectEvent(blocked);
   const leaveField = useEffectEvent(onEscapeField);
+  const screenOf = useEffectEvent(getScreen);
 
   useEffect(() => {
     let shiftAlone = false;
@@ -44,6 +49,13 @@ export function useConsoleKeyboard(
         if (event.target instanceof HTMLElement) leaveField(event.target);
         return;
       }
+      const active = document.activeElement;
+      const screen = screenOf();
+      const focus = describeFocus(active, {
+        inScreen: Boolean(screen && active && screen.contains(active)),
+        isScreen: active !== null && active === screen,
+      });
+      if (!shouldConsoleHandleKey(event.key, focus)) return;
       if (action === 'select') {
         shiftAlone = !event.repeat;
         return;
