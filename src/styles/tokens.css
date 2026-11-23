@@ -11,6 +11,14 @@
   --red-dark: #a92f2c;
   --teal: #187c8d;
   --gold: #9a7621;
+  /* fundo de texto branco no dourado (SHINY ativo): 5,9:1 com branco */
+  --gold-ui: #7d5f17;
+  /* papéis do creme: cartão apagado (desconhecido, esqueleto), item com cursor e botão com filtro ativo */
+  --paper: #fbf6ea;
+  --cursor-soft: #fff1d6;
+  --cream-hi: #fff7e3;
+  /* areia: chão do palco desconhecido */
+  --sand: #c9b48d;
   --neon: #b026ff;
   --neon-soft: #e0b1ff;
 

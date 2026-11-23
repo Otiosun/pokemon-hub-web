@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type MouseEvent, type ReactNode, useRef } from 'react';
+import { type KeyboardEvent, type MouseEvent, type ReactNode, useRef, useState } from 'react';
 import type {
   PokedexDiscoveryFilter,
   PokedexRegionFilter,
@@ -87,9 +87,8 @@ function FilterRow({
       >
         ◀
       </button>
-      <span className="hub-menu-row-value pdx-filter-value" aria-live="polite">
-        {value}
-      </span>
+      {/* sem região viva aqui: a troca é anunciada uma vez só, pela região da sub-tela (A6) */}
+      <span className="hub-menu-row-value pdx-filter-value">{value}</span>
       <button
         type="button"
         className="hub-menu-row-arrow"
@@ -141,10 +140,15 @@ export function PokedexFilters({
   const activeType = typeSlug ? (POKEDEX_TYPE_FILTERS.find((item) => item.slug === typeSlug) ?? null) : null;
   const shinyLabel = shiny === 'Shiny' ? 'Registrado' : 'Todos';
 
-  const step = (play: () => void) => {
+  // Uma fala por troca (A6): "REGIÃO: Kanto". O nome do botão com o cursor também tem o valor.
+  const [announce, setAnnounce] = useState('');
+  const step = (label: string, valueText: string, play: () => void) => {
     play();
     sfx.play('cursor');
+    setAnnounce(`${label}: ${valueText}`);
   };
+  const typeLabel = (slug: string | null) =>
+    slug ? (POKEDEX_TYPE_FILTERS.find((item) => item.slug === slug)?.label ?? slug) : 'Todos';
 
   return (
     <section className="pdx-filters" aria-labelledby="pdx-filters-title">
@@ -157,16 +161,22 @@ export function PokedexFilters({
           hint="Kanto 1–151, Johto 152–251, Hoenn 252–386."
           value={region}
           valueText={region}
-          lcd="Região do registro. ◀ ▶ troca."
-          onStep={(dir) => step(() => onRegion(cycle(REGION_FILTERS, region, dir)))}
+          lcd="Região do registro."
+          onStep={(dir) => {
+            const next = cycle(REGION_FILTERS, region, dir);
+            step('REGIÃO', next, () => onRegion(next));
+          }}
         />
         <FilterRow
           label="DESCOBERTA"
           hint="Avistados, capturados ou ainda desconhecidos."
           value={discovery}
           valueText={discovery}
-          lcd="O que você já encontrou. ◀ ▶ troca."
-          onStep={(dir) => step(() => onDiscovery(cycle(DISCOVERY_FILTERS, discovery, dir)))}
+          lcd="O que você já encontrou."
+          onStep={(dir) => {
+            const next = cycle(DISCOVERY_FILTERS, discovery, dir);
+            step('DESCOBERTA', next, () => onDiscovery(next));
+          }}
         />
         <FilterRow
           label="SHINY"
@@ -177,13 +187,14 @@ export function PokedexFilters({
           }
           value={shinyLabel}
           valueText={shinyLabel}
-          lcd={shinyReady ? 'Shiny registrado. ◀ ▶ troca.' : 'Histórico shiny indisponível.'}
+          lcd={shinyReady ? 'Só espécies com shiny registrado.' : 'Histórico shiny indisponível.'}
           onStep={(dir) => {
             if (!shinyReady) {
               sfx.play('error');
               return;
             }
-            step(() => onShiny(cycle(SHINY_FILTERS, shiny, dir)));
+            const next = cycle(SHINY_FILTERS, shiny, dir);
+            step('SHINY', next === 'Shiny' ? 'Registrado' : 'Todos', () => onShiny(next));
           }}
         />
         <FilterRow
@@ -200,18 +211,34 @@ export function PokedexFilters({
             )
           }
           valueText={activeType?.label ?? 'Todos'}
-          lcd="Tipo das espécies descobertas. ◀ ▶ troca."
-          onStep={(dir) => step(() => onType(cycle(TYPE_SLUGS, typeSlug, dir)))}
+          lcd="Tipo das espécies descobertas."
+          onStep={(dir) => {
+            const next = cycle(TYPE_SLUGS, typeSlug, dir);
+            step('TIPO', typeLabel(next), () => onType(next));
+          }}
         />
       </ul>
+      <p className="cs-sr" aria-live="polite">
+        {announce}
+      </p>
       <div className="pdx-filter-actions" data-cursor-cols="2">
+        {/* aria-disabled (não disabled): sem filtro ativo o LIMPAR continua no cursor e recusa no clique (C3) */}
         <button
           type="button"
           className="pdx-button"
           data-cursor=""
-          data-lcd="Volta todos os filtros para Todos."
-          disabled={!activeFilterCount}
-          onClick={onClear}
+          data-sfx=""
+          data-lcd={activeFilterCount ? 'Volta todos os filtros para Todos.' : 'Nenhum filtro ativo.'}
+          aria-disabled={!activeFilterCount}
+          onClick={() => {
+            if (!activeFilterCount) {
+              sfx.play('error');
+              return;
+            }
+            sfx.play('select');
+            onClear();
+            setAnnounce('Filtros limpos');
+          }}
         >
           LIMPAR
         </button>
@@ -220,7 +247,7 @@ export function PokedexFilters({
           className="pdx-button is-primary"
           data-cursor=""
           data-console-back=""
-          data-lcd="Volta para a grade com estes filtros. B também."
+          data-lcd="Volta para a grade com estes filtros."
           onClick={onClose}
         >
           VER REGISTROS

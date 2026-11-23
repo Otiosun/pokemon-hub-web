@@ -44,19 +44,34 @@ describe('índice da Pokédex como tela do console', () => {
     expect(filters).toContain('Não foi possível aplicar este tipo agora.');
   });
 
-  it('diz os estados pelo Rotom com as mesmas frases', () => {
+  it('diz os estados pelo Rotom com as mesmas frases (placa curta em pixel, frase na fala, R6)', () => {
     expect(page).toContain('RotomDialog');
     for (const line of [
-      'ABRA SEU HUB PELO WHATSAPP',
+      'Abra seu Hub pelo WhatsApp.',
       'Use /site no privado para carregar o seu registro de treinador.',
-      'NÃO FOI POSSÍVEL CARREGAR SEU REGISTRO',
-      'NÃO FOI POSSÍVEL ABRIR A POKÉDEX',
+      'Não foi possível carregar seu registro.',
+      'Não foi possível abrir a Pokédex.',
       'Tente novamente em instantes.',
-      'NENHUM REGISTRO ENCONTRADO',
+      'Nenhum registro encontrado.',
       'Ajuste a busca ou os filtros.',
     ]) {
       expect(page).toContain(line);
     }
+    for (const plate of ['plate="SEM REGISTRO"', 'plate="SEM SINAL"', 'plate="NADA ACHADO"']) {
+      expect(page).toContain(plate);
+    }
+  });
+
+  it('título só para leitor, contagem anunciada uma vez e sprite que falha não vira arte oficial', () => {
+    expect(page).toContain('<h1 className="cs-sr">Pokédex — Índice Nacional</h1>');
+    expect(page).not.toContain('className="pdx-status" aria-live');
+    expect(page).toContain('recordsAnnouncement');
+    expect(page).toContain('onErrorCapture');
+    expect(filters).not.toContain('pdx-filter-value" aria-live');
+    // LIMPAR continua no cursor (C3)
+    expect(filters).toContain('aria-disabled={!activeFilterCount}');
+    // FILTROS é uma sub-tela da casca (mesma cortina e trava, I2)
+    expect(page).toContain("subview: 'filters'");
   });
 
   it('deixa o CSS antigo do índice e os remendos de lado', () => {
@@ -71,6 +86,8 @@ describe('índice da Pokédex como tela do console', () => {
   it('SHINY bloqueado continua no cursor (aria-disabled, recusa no clique) e o LCD segue o estado', () => {
     expect(page).toContain('aria-disabled={!controlsReady || !shinyReady}');
     expect(page).not.toMatch(/\sdisabled=\{!controlsReady \|\| !shinyReady\}/);
+    // carregando, o SHINY sai do cursor junto com os vizinhos (C3)
+    expect(page).toMatch(/disabled=\{!controlsReady\}\s+aria-disabled=\{!controlsReady \|\| !shinyReady\}/);
     expect(page).toContain('indexLcdText');
     // sem marcas combinantes literais no código (a regex de acentos fica escapada)
     expect(page).not.toMatch(/[̀-ͯ]/);
@@ -88,10 +105,15 @@ describe('índice da Pokédex como tela do console', () => {
   it('CSS da tela segue a DA: sem desfoque, pixel, colunas reais e movimento reduzido', () => {
     expect(css.length).toBeGreaterThan(0);
     expect(css).not.toMatch(/blur\(|backdrop-filter/);
-    expect(css).toContain('image-rendering: pixelated');
+    // pixel só pela classe por papel (.pokemon-asset-pixel), nunca num seletor de imagem genérico (C6)
+    expect(css).not.toContain('image-rendering');
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
     expect(css).toMatch(/grid-template-columns:\s*repeat\(6/);
-    expect(css).toMatch(/grid-template-columns:\s*repeat\(4/);
+    expect(css).toMatch(/grid-template-columns:\s*repeat\(3/);
+    // busca a 16px (C2) e nenhuma cor solta
+    expect(css).toMatch(/\.pdx-search-field\s*\{[^}]*font:\s*16px/);
+    expect(css).not.toMatch(/\.pdx-search-field\s*\{[^}]*font-size:\s*1[0-5]px/);
+    expect(css).not.toMatch(/#[0-9a-f]{6}/i);
   });
 
   it('chips em grade (as colunas do cursor são as desenhadas)', () => {

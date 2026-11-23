@@ -1,9 +1,24 @@
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { useConsoleChrome, useConsoleRoute } from '../../console/ConsoleContext';
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type SyntheticEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { useConsoleChrome, useConsoleDepth, useConsoleRoute } from '../../console/ConsoleContext';
 import { consoleHints } from '../../console/consoleHints';
+import { screenTransition, shrinkTo } from '../../console/consoleTransition';
 import { RotomDialog } from '../../console/RotomDialog';
 import { PokedexFilters } from '../../console/screens/pokedex/PokedexFilters';
-import { cardAriaLabel, cardLcd, indexLcdText } from '../../console/screens/pokedex/pokedexIndexView';
+import {
+  cardAriaLabel,
+  cardLcd,
+  indexHints,
+  indexLcdText,
+  recordsAnnouncement,
+} from '../../console/screens/pokedex/pokedexIndexView';
 import {
   readPokedexScreenCard,
   readPokedexScreenScroll,
@@ -50,8 +65,10 @@ const SKELETON_KEYS = [
 ] as const;
 const DEX_TOTAL = 386;
 
-const GRID_HINTS = consoleHints(['✚', 'escolher'], ['A', 'abrir'], ['B', 'voltar']);
-const FILTER_HINTS = consoleHints(['◀ ▶', 'mudar'], ['A', 'mudar'], ['B', 'ver registros']);
+/** Passo da linha TIPO: o tipo só carrega depois de ~250ms parado (I10). */
+const TYPE_STEP_MS = 250;
+/** A contagem anunciada espera a busca assentar (A6). */
+const COUNT_ANNOUNCE_MS = 400;
 
 type TypeFilterStatus = 'idle' | 'loading' | 'ready' | 'failed';
 type ScreenView = 'grid' | 'filters';
@@ -94,13 +111,52 @@ function CatalogSkeleton() {
   );
 }
 
-/** Estado da tela dito pelo Rotom (DA §5 "Estados"): a placa diz o quê, o Rotom diz o que fazer. */
-function RotomState({ plate, line }: { plate: string; line: string }) {
+/**
+ * Estado da tela dito pelo Rotom (DA §5 "Estados"): a placa curta em Press Start (R6) diz o quê, a frase
+ * inteira fica na fala do Rotom (DotGothic). Centrado na área creme com uma peça de pixel (R11): a pokébola
+ * apagada (sem registro, sem sinal) ou o "?" (nada achado).
+ */
+function RotomState({ plate, line, mark }: { plate: string; line: string; mark: 'ball' | 'question' }) {
+  const lines = useMemo(() => [line], [line]);
   return (
     <div className="pdx-state">
+      <i className={`pdx-state-mark is-${mark}`} aria-hidden="true">
+        {mark === 'question' ? '?' : null}
+      </i>
       <h2 className="pdx-state-plate">{plate}</h2>
-      <RotomDialog lines={[line]} />
+      <RotomDialog lines={lines} />
     </div>
+  );
+}
+
+/** Título da tela só para o leitor de tela (C8). */
+function IndexHeading() {
+  return <h1 className="cs-sr">Pokédex — Índice Nacional</h1>;
+}
+
+/**
+ * Arte do cartão: só o sprite de pixel. Se ele falha, o cartão mostra o "?" de reserva em vez de cair na arte
+ * oficial pesada (A7): o erro do sprite é pego na captura, antes de a imagem trocar de fonte.
+ */
+function CardArt({ dex, variant }: { dex: number; variant: 'regular' | 'shiny' }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <span className="pokemon-asset-placeholder">?</span>;
+  const onErrorCapture = (event: SyntheticEvent<HTMLElement>) => {
+    const target = event.target;
+    if (target instanceof HTMLImageElement && target.dataset.assetRole === 'pixel') setFailed(true);
+  };
+  return (
+    <span className="pdx-card-sprite" onErrorCapture={onErrorCapture}>
+      <SpeciesPokemonImage
+        dex={dex}
+        assetRole="pixel"
+        variant={variant}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        fallbackLabel="?"
+      />
+    </span>
   );
 }
 
@@ -135,6 +191,12 @@ export function PokedexIndexPage() {
   const [catalogReady, setCatalogReady] = useState(Boolean(cachedCatalog));
   const [catalogFailed, setCatalogFailed] = useState(false);
   const [view, setView] = useState<ScreenView>('grid');
+  // Passo da linha TIPO ainda não aplicado (undefined = nada pendente).
+  const [typeDraft, setTypeDraft] = useState<string | null | undefined>(undefined);
+  const [announced, setAnnounced] = useState('');
+  // Rolagem e filtros de quando a sub-tela abriu: voltar sem mudar nada devolve a rolagem (I10).
+  const beforeFiltersRef = useRef<{ top: number; filters: string } | null>(null);
+  const depth = useConsoleDepth();
   const searchKeyRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const filtersKeyRef = useRef<HTMLButtonElement>(null);
@@ -257,32 +319,54 @@ export function PokedexIndexPage() {
       if (!screen) return;
       screen.scrollTop = pending.top;
       recordingRef.current = true;
-      if (pending.card === null) return;
-      const card = gridRef.current?.querySelector<HTMLElement>(`[data-dex="${pending.card}"]`);
-      if (!card) return;
-      const box = screen.getBoundingClientRect();
-      const rect = card.getBoundingClientRect();
-      if (rect.bottom > box.top && rect.top < box.bottom) focusCursor(screen, card);
+      const card =
+        pending.card === null
+          ? null
+          : gridRef.current?.querySelector<HTMLElement>(`[data-dex="${pending.card}"]`);
+      if (!card) {
+        shrinkTo(null);
+        return;
+      }
+      // O cursor volta ao cartão mesmo fora da rolagem salva (C7); a peça do B encolhe até ele (I5).
+      focusCursor(screen, card);
+      shrinkTo(card.getBoundingClientRect());
     });
     return () => cancelAnimationFrame(frame);
   }, [onIndexRoute, controlsReady, initialScreen]);
 
-  // Troca entre a grade e a sub-tela de filtros: a tela volta ao topo e o cursor vai para o lugar certo.
+  // Troca entre a grade e a sub-tela de filtros: a sub-tela abre no topo; voltar sem mudar nada devolve a
+  // rolagem de antes (I10); o cursor vai para o lugar certo.
+  const filtersSignature = `${region}|${discovery}|${shiny}|${typeSlug ?? ''}`;
   const previousViewRef = useRef<ScreenView>(view);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a troca de sub-tela (view) é o gatilho
   useEffect(() => {
     if (previousViewRef.current === view) return;
     previousViewRef.current = view;
     const screen = consoleScreen();
     if (!screen) return;
-    screen.scrollTop = 0;
     if (view === 'filters') {
+      screen.scrollTop = 0;
       const first = cursorItems(screen)[0];
       if (first) focusCursor(screen, first);
       return;
     }
+    const before = beforeFiltersRef.current;
+    beforeFiltersRef.current = null;
+    screen.scrollTop = before && before.filters === filtersSignature ? before.top : 0;
     const back = filtersKeyRef.current;
     if (back) focusCursor(screen, back);
   }, [view]);
+
+  // A linha TIPO mostra o passo na hora e aplica o tipo só depois de ~250ms parado (I10).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: o passo pendente (typeDraft) é o gatilho
+  useEffect(() => {
+    if (typeDraft === undefined) return;
+    const timer = window.setTimeout(() => {
+      stepType(typeDraft);
+      setTypeDraft(undefined);
+    }, TYPE_STEP_MS);
+    return () => window.clearTimeout(timer);
+  }, [typeDraft]);
 
   const visibleSpecies = useMemo(() => {
     if (!progressReady) return [];
@@ -359,28 +443,79 @@ export function PokedexIndexPage() {
   };
 
   const clearFilters = () => {
+    setTypeDraft(undefined);
     setRegion('Todos');
     setDiscovery('Todos');
     setShiny('Todos');
     setTypeSlug(null);
   };
 
+  const openFilters = () => {
+    const screen = consoleScreen();
+    beforeFiltersRef.current = { top: screen?.scrollTop ?? 0, filters: filtersSignature };
+    setView('filters');
+  };
+
+  // Voltar à grade aplica na hora um passo de TIPO ainda pendente.
+  const closeFilters = () => {
+    if (typeDraft !== undefined) {
+      stepType(typeDraft);
+      setTypeDraft(undefined);
+    }
+    setView('grid');
+  };
+
+  // Tirar um chip: o cursor vai para o chip vizinho ou, sem chips, para FILTROS (C3).
+  const removeChip = (event: MouseEvent<HTMLButtonElement>, remove: () => void) => {
+    const chips = Array.from(
+      event.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[data-cursor]') ?? [],
+    );
+    const at = chips.indexOf(event.currentTarget);
+    remove();
+    requestAnimationFrame(() => {
+      const screen = consoleScreen();
+      if (!screen) return;
+      const left = Array.from(screen.querySelectorAll<HTMLElement>('.pdx-chips [data-cursor]'));
+      const target = left[Math.min(Math.max(at, 0), left.length - 1)] ?? filtersKeyRef.current;
+      if (target) focusCursor(screen, target);
+    });
+  };
+
+  const stateScreen =
+    pokedexState.status === 'unauthenticated' ||
+    pokedexState.status === 'unavailable' ||
+    (catalogFailed && !catalogReady);
+  const loading = !catalogReady || pokedexState.status === 'loading';
+  const filtered = query.trim() !== '' || activeFilterCount > 0;
   const progressText = indexLcdText({
     session: pokedexState.status,
     catalogFailed: catalogFailed && !catalogReady,
     ready: controlsReady,
     seen: dexProgress.seen,
     caught: dexProgress.caught,
+    filtered,
+    results: visibleSpecies.length,
   });
+  const hintView = view === 'filters' ? 'filters' : stateScreen || loading ? 'state' : 'grid';
+  const hints = useMemo(() => consoleHints(...indexHints({ view: hintView, depth })), [hintView, depth]);
   useConsoleChrome({
     title: view === 'filters' ? 'FILTROS' : 'POKÉDEX',
-    hints: view === 'filters' ? FILTER_HINTS : GRID_HINTS,
+    hints,
     lcd:
       view === 'filters'
-        ? { title: 'FILTROS', text: '◀ ▶ trocam o valor. B volta à grade.' }
+        ? { title: 'FILTROS', text: 'Região, descoberta, shiny e tipo da grade.' }
         : { title: 'POKÉDEX', text: progressText },
     minis: controlsReady ? { left: `${dexProgress.seen}/${DEX_TOTAL}` } : {},
+    ...(view === 'filters' ? { subview: 'filters' } : {}),
   });
+
+  // O leitor de tela ouve só "N registros", depois que a busca assenta (A6).
+  const countText = controlsReady && !loading ? recordsAnnouncement(visibleSpecies.length) : '';
+  useEffect(() => {
+    if (!countText) return;
+    const timer = window.setTimeout(() => setAnnounced(countText), COUNT_ANNOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [countText]);
 
   // Campo de busca: as letras são do campo (o console não mexe no cursor). Esc volta à linha BUSCAR;
   // Enter leva o cursor ao primeiro cartão.
@@ -394,33 +529,49 @@ export function PokedexIndexPage() {
     else event.currentTarget.blur();
   };
 
-  const rememberOpenedCard = (dex: number) => {
+  const rememberOpenedCard = (event: MouseEvent<HTMLAnchorElement>, dex: number) => {
     rememberPokedexScreenCard(dex);
     const screen = consoleScreen();
     if (screen && recordingRef.current) rememberPokedexScreenScroll(screen.scrollTop);
+    // O cartão cresce até virar a ficha (I5) — só num clique que abre aqui mesmo.
+    if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      screenTransition.request({ kind: 'grow', from: event.currentTarget.getBoundingClientRect() }, Date.now());
+    }
   };
 
   if (pokedexState.status === 'unauthenticated') {
     return (
-      <section className="pdx-screen" aria-label="Índice Nacional da Pokédex">
+      <section className="pdx-screen is-state" aria-label="Índice Nacional da Pokédex">
+        <IndexHeading />
         <RotomState
-          plate="ABRA SEU HUB PELO WHATSAPP"
-          line="Use /site no privado para carregar o seu registro de treinador."
+          mark="ball"
+          plate="SEM REGISTRO"
+          line="Abra seu Hub pelo WhatsApp. Use /site no privado para carregar o seu registro de treinador."
         />
       </section>
     );
   }
   if (pokedexState.status === 'unavailable') {
     return (
-      <section className="pdx-screen" aria-label="Índice Nacional da Pokédex">
-        <RotomState plate="NÃO FOI POSSÍVEL CARREGAR SEU REGISTRO" line="Tente novamente em instantes." />
+      <section className="pdx-screen is-state" aria-label="Índice Nacional da Pokédex">
+        <IndexHeading />
+        <RotomState
+          mark="ball"
+          plate="SEM SINAL"
+          line="Não foi possível carregar seu registro. Tente novamente em instantes."
+        />
       </section>
     );
   }
   if (catalogFailed && !catalogReady) {
     return (
-      <section className="pdx-screen" aria-label="Índice Nacional da Pokédex">
-        <RotomState plate="NÃO FOI POSSÍVEL ABRIR A POKÉDEX" line="Tente novamente em instantes." />
+      <section className="pdx-screen is-state" aria-label="Índice Nacional da Pokédex">
+        <IndexHeading />
+        <RotomState
+          mark="ball"
+          plate="SEM SINAL"
+          line="Não foi possível abrir a Pokédex. Tente novamente em instantes."
+        />
       </section>
     );
   }
@@ -428,29 +579,29 @@ export function PokedexIndexPage() {
   if (view === 'filters') {
     return (
       <section className="pdx-screen" aria-label="Índice Nacional da Pokédex">
+        <IndexHeading />
         <PokedexFilters
           region={region}
           discovery={discovery}
           shiny={shiny}
           shinyReady={shinyReady}
-          typeSlug={typeSlug}
-          typeFailed={typeStatus === 'failed'}
+          typeSlug={typeDraft !== undefined ? typeDraft : typeSlug}
+          typeFailed={typeDraft === undefined && typeStatus === 'failed'}
           activeFilterCount={activeFilterCount}
           onRegion={setRegion}
           onDiscovery={chooseDiscovery}
           onShiny={setShiny}
-          onType={stepType}
+          onType={(next) => setTypeDraft(next)}
           onClear={clearFilters}
-          onClose={() => setView('grid')}
+          onClose={closeFilters}
         />
       </section>
     );
   }
 
-  const loading = !catalogReady || pokedexState.status === 'loading';
-
   return (
     <section className="pdx-screen" aria-label="Índice Nacional da Pokédex">
+      <IndexHeading />
       <div className="pdx-tools" data-cursor-cols="4">
         <button
           ref={filtersKeyRef}
@@ -459,7 +610,7 @@ export function PokedexIndexPage() {
           data-cursor=""
           data-lcd="Região, descoberta, shiny e tipo."
           disabled={!controlsReady}
-          onClick={() => setView('filters')}
+          onClick={openFilters}
         >
           FILTROS ({activeFilterCount})
         </button>
@@ -475,7 +626,8 @@ export function PokedexIndexPage() {
           >
             NORMAL
           </button>
-          {/* aria-disabled (não disabled): o SHINY continua no cursor e a ordem da linha não muda */}
+          {/* Pronto e sem histórico shiny: aria-disabled (o SHINY continua no cursor e a ordem da linha não
+              muda). Carregando: disabled como os vizinhos, para o cursor não ficar preso nele (C3). */}
           <button
             type="button"
             className={`pdx-mode is-shiny${visualVariant === 'shiny' ? ' is-active' : ''}`}
@@ -483,6 +635,7 @@ export function PokedexIndexPage() {
             data-sfx=""
             data-lcd={shinyReady ? 'Mostrar variantes shiny registradas.' : 'Histórico shiny indisponível.'}
             aria-pressed={visualVariant === 'shiny'}
+            disabled={!controlsReady}
             aria-disabled={!controlsReady || !shinyReady}
             onClick={() => {
               if (!controlsReady || !shinyReady) {
@@ -493,7 +646,7 @@ export function PokedexIndexPage() {
               setVisualVariant('shiny');
             }}
           >
-            SHINY
+            <span aria-hidden="true">✦ </span>SHINY
           </button>
         </fieldset>
         <div className="pdx-search">
@@ -502,7 +655,7 @@ export function PokedexIndexPage() {
             type="button"
             className="pdx-search-key"
             data-cursor=""
-            data-lcd="Nome ou número. A escreve; Enter vai aos cartões."
+            data-lcd="Buscar por nome ou número."
             disabled={!controlsReady}
             onClick={() => searchRef.current?.focus()}
           >
@@ -529,44 +682,57 @@ export function PokedexIndexPage() {
       {activeFilterCount ? (
         <div className="pdx-chips" data-cursor-cols={String(activeFilterCount)}>
           {region !== 'Todos' ? (
-            <button type="button" className="pdx-chip" data-cursor="" onClick={() => setRegion('Todos')} aria-label={`Remover filtro de região ${region}`}>
+            <button type="button" className="pdx-chip" data-cursor="" onClick={(event) => removeChip(event, () => setRegion('Todos'))} aria-label={`Remover filtro de região ${region}`}>
               {region}<span aria-hidden="true">×</span>
             </button>
           ) : null}
           {discovery !== 'Todos' ? (
-            <button type="button" className="pdx-chip" data-cursor="" onClick={() => setDiscovery('Todos')} aria-label={`Remover filtro ${discovery}`}>
+            <button type="button" className="pdx-chip" data-cursor="" onClick={(event) => removeChip(event, () => setDiscovery('Todos'))} aria-label={`Remover filtro ${discovery}`}>
               {discovery}<span aria-hidden="true">×</span>
             </button>
           ) : null}
           {shiny !== 'Todos' ? (
-            <button type="button" className="pdx-chip" data-cursor="" onClick={() => setShiny('Todos')} aria-label="Remover filtro shiny">
+            <button type="button" className="pdx-chip" data-cursor="" onClick={(event) => removeChip(event, () => setShiny('Todos'))} aria-label="Remover filtro shiny">
               Shiny registrado<span aria-hidden="true">×</span>
             </button>
           ) : null}
           {activeType ? (
-            <button type="button" className="pdx-chip" data-cursor="" onClick={() => setTypeSlug(null)} aria-label={`Remover filtro de tipo ${activeType.label}`}>
+            <button type="button" className="pdx-chip" data-cursor="" onClick={(event) => removeChip(event, () => setTypeSlug(null))} aria-label={`Remover filtro de tipo ${activeType.label}`}>
               {activeType.label}<span aria-hidden="true">×</span>
             </button>
           ) : null}
         </div>
       ) : null}
 
-      <p className="pdx-status" aria-live="polite">
+      {/* A contagem visível não é região viva; o leitor ouve só "N registros" (A6). */}
+      <p className="pdx-status">
         <span>{controlsReady && !loading ? `${visibleSpecies.length} REGISTROS` : 'REGISTROS'}</span>
         <span>
-          <b>{controlsReady ? dexProgress.seen : '—'}</b> AVISTADOS · <b>{controlsReady ? dexProgress.caught : '—'}</b> CAPTURADOS
+          <b>{controlsReady ? dexProgress.seen : '—'}</b>
+          <span className="pdx-long"> AVISTADOS · </span>
+          <span className="pdx-short" aria-hidden="true"> VIS · </span>
+          <b>{controlsReady ? dexProgress.caught : '—'}</b>
+          <span className="pdx-long"> CAPTURADOS</span>
+          <span className="pdx-short" aria-hidden="true"> CAP</span>
         </span>
+      </p>
+      <p className="cs-sr" aria-live="polite">
+        {announced}
       </p>
 
       {loading ? (
         <CatalogSkeleton />
       ) : visibleSpecies.length === 0 ? (
-        <RotomState plate="NENHUM REGISTRO ENCONTRADO" line="Ajuste a busca ou os filtros." />
+        <RotomState
+          mark="question"
+          plate="NADA ACHADO"
+          line="Nenhum registro encontrado. Ajuste a busca ou os filtros."
+        />
       ) : (
         <div
           ref={gridRef}
           className={`pdx-grid${typeLoading ? ' is-filtering' : ''}`}
-          data-cursor-cols="6"
+          data-cursor-cols="3"
           aria-busy={typeLoading}
         >
           {visibleSpecies.map((item) => {
@@ -596,7 +762,7 @@ export function PokedexIndexPage() {
                 data-lcd={lcd.text}
                 data-lcd-title={lcd.title}
                 aria-label={cardAriaLabel(labelInput)}
-                onClick={() => rememberOpenedCard(item.dex)}
+                onClick={(event) => rememberOpenedCard(event, item.dex)}
               >
                 <span className="pdx-card-top" aria-hidden="true">
                   <span className="pdx-card-no">{paddedDex}</span>
@@ -607,15 +773,7 @@ export function PokedexIndexPage() {
                     shinyVisualLocked ? (
                       <span className="pdx-card-glyph is-locked">✦?</span>
                     ) : (
-                      <SpeciesPokemonImage
-                        dex={item.dex}
-                        assetRole="pixel"
-                        variant={cardVisual.variant}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        fallbackLabel="?"
-                      />
+                      <CardArt dex={item.dex} variant={cardVisual.variant} />
                     )
                   ) : (
                     <span className="pdx-card-glyph">?</span>

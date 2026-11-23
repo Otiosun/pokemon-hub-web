@@ -41,6 +41,9 @@ export type IndexLcdInput = {
   ready: boolean;
   seen: number;
   caught: number;
+  /** Busca ou filtro ativo: o LCD diz quantos resultados (R8). */
+  filtered?: boolean;
+  results?: number;
 };
 
 /** Texto do LCD do índice: segue o estado da tela (nunca "abrindo" numa tela de erro). */
@@ -48,6 +51,33 @@ export function indexLcdText(input: IndexLcdInput): string {
   if (input.session === 'unauthenticated') return 'Abra o seu Hub pelo WhatsApp.';
   if (input.session === 'unavailable') return 'Não foi possível carregar seu registro.';
   if (input.catalogFailed) return 'Não foi possível abrir a Pokédex.';
+  if (input.ready && input.filtered && input.results !== undefined) {
+    if (input.results === 0) return 'Nenhum resultado.';
+    return `${input.results} resultado${input.results === 1 ? '' : 's'}.`;
+  }
   if (input.ready) return `${input.seen} avistados · ${input.caught} capturados.`;
   return 'Abrindo o seu registro.';
+}
+
+export type IndexHintTuple = readonly [key: string, action: string, only?: 'touch'];
+
+/** Dica do B: na raiz do Hub ele não promete voltar (mesma regra da casca, `backHint`). */
+function back(depth: number): IndexHintTuple {
+  return depth > 0 ? ['B', 'voltar'] : ['START', 'menu'];
+}
+
+/**
+ * Dicas do índice por estado (C5, R8): grade com cursor; sub-tela de filtros (◀ ▶ mudam; o A só no celular,
+ * onde o direcional some); telas de estado (sem sessão, erro) sem "✚ escolher".
+ */
+export function indexHints(input: { view: 'grid' | 'filters' | 'state'; depth: number }): IndexHintTuple[] {
+  if (input.view === 'filters') return [['◀ ▶', 'mudar'], ['B', 'ver registros'], ['A', 'mudar', 'touch']];
+  if (input.view === 'state') return [back(input.depth)];
+  return [['✚', 'escolher'], ['A', 'abrir'], back(input.depth)];
+}
+
+/** O que o leitor de tela ouve quando a contagem muda (A6): só "N registros". */
+export function recordsAnnouncement(count: number): string {
+  if (count === 0) return 'Nenhum registro';
+  return `${count} registro${count === 1 ? '' : 's'}`;
 }

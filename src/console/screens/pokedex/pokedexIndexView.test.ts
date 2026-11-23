@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardAriaLabel, cardLcd, indexLcdText } from './pokedexIndexView';
+import { cardAriaLabel, cardLcd, indexHints, indexLcdText, recordsAnnouncement } from './pokedexIndexView';
 
 describe('texto do LCD do índice segue o estado da tela', () => {
   const base = { session: 'authenticated', catalogFailed: false, ready: true, seen: 12, caught: 5 } as const;
@@ -74,5 +74,40 @@ describe('rótulos do índice da Pokédex', () => {
       'Abrir registro de Pikachu, número 25, shiny registrado',
     );
     expect(cardAriaLabel({ ...unknown, name: '', discovery: 'seen' })).toBe('Abrir registro de #025, número 25');
+  });
+});
+
+describe('LCD do índice com busca ou filtro (R8)', () => {
+  const base = { session: 'authenticated', catalogFailed: false, ready: true, seen: 12, caught: 5 } as const;
+  it('busca ou filtro ativo: diz quantos resultados', () => {
+    expect(indexLcdText({ ...base, filtered: true, results: 3 })).toBe('3 resultados.');
+    expect(indexLcdText({ ...base, filtered: true, results: 1 })).toBe('1 resultado.');
+    expect(indexLcdText({ ...base, filtered: true, results: 0 })).toBe('Nenhum resultado.');
+    expect(indexLcdText({ ...base, filtered: false, results: 3 })).toBe('12 avistados · 5 capturados.');
+  });
+});
+
+describe('dicas do índice por estado (C5, R8)', () => {
+  const keys = (list: ReturnType<typeof indexHints>) => list.map(([key, action]) => `${key} ${action}`);
+  it('grade: B segue a profundidade (raiz = START menu)', () => {
+    expect(keys(indexHints({ view: 'grid', depth: 1 }))).toEqual(['✚ escolher', 'A abrir', 'B voltar']);
+    expect(keys(indexHints({ view: 'grid', depth: 0 }))).toEqual(['✚ escolher', 'A abrir', 'START menu']);
+  });
+  it('filtros: ◀ ▶ mudar e B ver registros (A mudar só no celular)', () => {
+    const hints = indexHints({ view: 'filters', depth: 1 });
+    expect(keys(hints)).toEqual(['◀ ▶ mudar', 'B ver registros', 'A mudar']);
+    expect(hints[2]?.[2]).toBe('touch');
+  });
+  it('sem sessão e erros: sem "✚ escolher"', () => {
+    expect(keys(indexHints({ view: 'state', depth: 0 }))).toEqual(['START menu']);
+    expect(keys(indexHints({ view: 'state', depth: 2 }))).toEqual(['B voltar']);
+  });
+});
+
+describe('contagem anunciada (A6)', () => {
+  it('só "N registros"', () => {
+    expect(recordsAnnouncement(386)).toBe('386 registros');
+    expect(recordsAnnouncement(1)).toBe('1 registro');
+    expect(recordsAnnouncement(0)).toBe('Nenhum registro');
   });
 });
