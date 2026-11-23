@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isEditableTarget, isSingleKeyShortcut, keyToAction, shiftSelect } from './consoleInput';
+import {
+  isEditableTarget,
+  isSingleKeyShortcut,
+  keyToAction,
+  lockHoldsKey,
+  shiftSelect,
+} from './consoleInput';
 
 const n = { editable: false, modifier: false };
 
@@ -100,5 +106,17 @@ describe('isEditableTarget', () => {
     expect(isEditableTarget(alvo({ tagName: 'INPUT', type: 'button' }))).toBe(false);
     expect(isEditableTarget(alvo({ tagName: 'BUTTON' }))).toBe(false);
     expect(isEditableTarget(null)).toBe(false);
+  });
+});
+
+describe('trava da troca de tela também segura o teclado (Q8)', () => {
+  it('com trava ou peça, A, B e setas ficam parados', () => {
+    for (const action of ['a', 'b', 'up', 'down', 'left', 'right'] as const) {
+      expect(lockHoldsKey(action, true)).toBe(true);
+      expect(lockHoldsKey(action, false)).toBe(false);
+    }
+  });
+  it('START, SELECT e a skin não são da tela: passam', () => {
+    for (const action of ['start', 'select', 'skin'] as const) expect(lockHoldsKey(action, true)).toBe(false);
   });
 });

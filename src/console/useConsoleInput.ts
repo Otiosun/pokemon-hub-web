@@ -1,5 +1,11 @@
 import { useEffect, useEffectEvent } from 'react';
-import { type ConsoleAction, isEditableTarget, keyToAction, shiftSelect } from './consoleInput';
+import {
+  type ConsoleAction,
+  isEditableTarget,
+  keyToAction,
+  lockHoldsKey,
+  shiftSelect,
+} from './consoleInput';
 import { effectiveColumns, isCursorDisabled, nextCursorIndex } from './cursorGrid';
 import {
   describeFocus,
@@ -24,14 +30,18 @@ const ONE_SHOT: ReadonlySet<ConsoleAction> = new Set(['a', 'b', 'start', 'select
  * - Shift sozinho é SELECT, mas só ao soltar e se nenhuma tecla, clique ou toque veio no meio (Shift+Tab normal).
  * - Atalhos de uma tecla (letras e Shift sozinho) só com foco no body ou na tela, e só se estiverem ligados em
  *   Opções (WCAG 2.1.4).
+ * - Enquanto a casca segura a tela (`held`: trava da cortina/página ou peça andando, Q8), A, B e setas que a tela
+ *   receberia ficam parados — na captura, antes até do palco da ficha (que trata as setas dele).
  */
 export function useConsoleKeyboard(
   press: (action: ConsoleAction, opts?: { repeat?: boolean }) => void,
   onEscapeField: (field: HTMLElement) => void,
   getScreen: () => HTMLElement | null,
   lettersOn: () => boolean = () => true,
+  held: () => boolean = () => false,
 ): void {
   const onPress = useEffectEvent(press);
+  const isHeld = useEffectEvent(held);
   const leaveField = useEffectEvent(onEscapeField);
   const screenOf = useEffectEvent(getScreen);
   const letters = useEffectEvent(lettersOn);
@@ -78,6 +88,26 @@ export function useConsoleKeyboard(
       onPress(action, { repeat: event.repeat });
     };
 
+    // Captura: com a tela segura, a tecla nem chega ao item com foco (nada de Enter clicar no meio da troca).
+    const onKeyDownHeld = (event: KeyboardEvent) => {
+      if (ignored(event) || isEditableTarget(event.target)) return;
+      const action = keyToAction(event.key, {
+        editable: false,
+        modifier: event.ctrlKey || event.metaKey || event.altKey,
+        letters: letters(),
+      });
+      if (!action || !lockHoldsKey(action, isHeld())) return;
+      const active = document.activeElement;
+      const screen = screenOf();
+      const focus = describeFocus(active, {
+        inScreen: Boolean(screen && active && screen.contains(active)),
+        isScreen: active !== null && active === screen,
+      });
+      if (!shouldConsoleHandleKey(event.key, focus)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+
     const onKeyUp = (event: KeyboardEvent) => {
       if (event.key !== 'Shift') return;
       const result = shiftSelect(shiftAlone, 'shift-up');
@@ -94,11 +124,13 @@ export function useConsoleKeyboard(
       shiftAlone = shiftSelect(shiftAlone, 'pointer').armed;
     };
 
+    document.addEventListener('keydown', onKeyDownHeld, true);
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('keyup', onKeyUp);
     document.addEventListener('pointerdown', onPointer, true);
     window.addEventListener('blur', onBlur);
     return () => {
+      document.removeEventListener('keydown', onKeyDownHeld, true);
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('keyup', onKeyUp);
       document.removeEventListener('pointerdown', onPointer, true);

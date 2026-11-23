@@ -775,6 +775,9 @@ export function ConsoleShell({
     }
   };
 
+  // A trava da troca (ou a peça andando) também segura o teclado (Q8).
+  const heldRef = useRef(false);
+  heldRef.current = Boolean(lock || morph);
   useConsoleKeyboard(
     press,
     (field) => {
@@ -783,6 +786,7 @@ export function ConsoleShell({
     },
     () => screenRef.current,
     () => prefs.lettersOn,
+    () => heldRef.current,
   );
 
   const menuChrome = menu?.open ? MENU_CHROME[menu.view] : null;

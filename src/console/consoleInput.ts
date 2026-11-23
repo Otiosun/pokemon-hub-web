@@ -76,3 +76,10 @@ export function isEditableTarget(target: EventTarget | null): boolean {
   }
   return el.isContentEditable === true;
 }
+
+/** Teclas da tela que a trava da troca (cortina, página ou peça) segura (Q8); START, SELECT e skin passam. */
+const HELD_BY_LOCK: ReadonlySet<ConsoleAction> = new Set(['a', 'b', 'up', 'down', 'left', 'right']);
+
+export function lockHoldsKey(action: ConsoleAction, held: boolean): boolean {
+  return held && HELD_BY_LOCK.has(action);
+}

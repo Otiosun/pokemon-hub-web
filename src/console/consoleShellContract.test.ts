@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import appSource from '../App.tsx?raw';
 import shellSource from './ConsoleShell.tsx?raw';
+import inputSource from './useConsoleInput.ts?raw';
 import rotomSource from './RotomDialog.tsx?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
@@ -48,5 +49,20 @@ describe('casca do console', () => {
     expect(appSource).toMatch(/<ConsoleShell section=\{active\} path=\{path\}>/);
     expect(shellSource).not.toMatch(/window\.location\.pathname/);
     expect(shellSource).toContain('path={path}');
+  });
+});
+
+describe('rodada 3 do portão: casca', () => {
+  it('Q8: a trava (ou a peça) também segura A, B e setas do teclado', () => {
+    expect(inputSource).toContain('lockHoldsKey(');
+    expect(shellSource).toMatch(/heldRef\.current = Boolean\(lock \|\| morph\)/);
+    expect(shellSource).toContain('() => heldRef.current');
+  });
+
+  it('Q1: com o console montado, o botão da Beyond FM fica no alto, ao lado da lente (nunca no d-pad)', () => {
+    expect(cssSource).toMatch(
+      /html\.cs-mounted \.beyond-music-player\[data-expanded='false'\]\s*\{[^}]*top:[^}]*bottom: auto/,
+    );
+    expect(cssSource).toMatch(/html\.cs-mounted \.beyond-music-launcher\s*\{[^}]*width: 44px;[^}]*height: 44px/);
   });
 });
