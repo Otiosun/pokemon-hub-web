@@ -5,17 +5,18 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
+import { chromeHintsKey } from './consoleHints';
 import {
   readLettersOn,
   readSkin,
-  readSoundOn,
   type SkinId,
   safeStorage,
+  soundSetting,
   writeLettersOn,
   writeSkin,
-  writeSoundOn,
 } from './consolePrefs';
 
 /** O que a tela atual declara para a moldura: barra, dicas, LCD preto e telinha verde. */
@@ -85,14 +86,25 @@ export function useConsoleLetters(): { on: boolean; setOn(on: boolean): void } {
   return { on: prefs.lettersOn, setOn: prefs.setLettersOn };
 }
 
-/** A tela atual declara barra, dicas, LCD e telinha verde; ao sair, a moldura volta ao padrão da seção. */
+/**
+ * A tela atual declara barra, dicas, LCD e telinha verde; ao sair, a moldura volta ao padrão da seção.
+ *
+ * `hints` deve ser constante (fora do componente) ou memorizado (`useMemo`): as dicas são comparadas por uma
+ * chave estável (as chaves dos itens de `consoleHints`), não pelo ReactNode, então dicas novas com as mesmas
+ * chaves não são reenviadas — e um ReactNode montado a cada render não faz a moldura renderizar sem fim.
+ */
 export function useConsoleChrome(chrome: ConsoleChrome): void {
   const setChrome = useContext(ChromeSetterContext);
   const { title, hints, green } = chrome;
   const lcdTitle = chrome.lcd?.title;
   const lcdText = chrome.lcd?.text;
+  const hintsKey = chromeHintsKey(hints);
+  const hintsRef = useRef(hints);
+  hintsRef.current = hints;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: as dicas entram pela chave estável (hintsKey)
   useEffect(() => {
+    const hints = hintsRef.current;
     if (!setChrome) return;
     const entry: ConsoleChrome = {
       title,
@@ -104,7 +116,7 @@ export function useConsoleChrome(chrome: ConsoleChrome): void {
     };
     setChrome(() => entry);
     return () => setChrome((current) => (current === entry ? null : current));
-  }, [setChrome, title, hints, lcdTitle, lcdText, green]);
+  }, [setChrome, title, hintsKey, lcdTitle, lcdText, green]);
 }
 
 /** Enquanto `on`, a casca pisca o LED amarelo (classe .is-talking). Fora do console, não faz nada. */
@@ -131,7 +143,7 @@ export function useConsoleSound(): { on: boolean; setOn(on: boolean): void } {
 export function useConsoleShellState() {
   const [chrome, setChromeState] = useState<ConsoleChrome | null>(null);
   const [skin, setSkinState] = useState<SkinId>(() => readSkin(safeStorage('local')));
-  const [soundOn, setSoundState] = useState<boolean>(() => readSoundOn(safeStorage('local')));
+  const [soundOn, setSoundState] = useState<boolean>(() => soundSetting.get());
   const [lettersOn, setLettersState] = useState<boolean>(() => readLettersOn(safeStorage('local')));
   const [hint, setHint] = useState<ConsoleHintKey | null>(null);
   // Contador: duas falas ao mesmo tempo não apagam o LED uma da outra.
@@ -147,7 +159,7 @@ export function useConsoleShellState() {
     setSkinState(id);
   }, []);
   const setSoundOn = useCallback((on: boolean) => {
-    writeSoundOn(safeStorage('local'), on);
+    soundSetting.set(on);
     setSoundState(on);
   }, []);
 

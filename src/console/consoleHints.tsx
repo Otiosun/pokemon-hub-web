@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { isValidElement, type ReactNode } from 'react';
 
 /**
  * Rodapé de dicas do console: pares [tecla, ação] em ordem de importância.
@@ -19,4 +19,16 @@ export function consoleHints(
       <b>{key}</b> {action}
     </span>
   ));
+}
+
+/**
+ * Chave estável de um conjunto de dicas: as chaves dos itens (`consoleHints` dá `tecla-ação`), ou o próprio
+ * texto. Duas montagens das mesmas dicas dão a mesma chave; sem dicas, undefined.
+ */
+export function chromeHintsKey(hints: ReactNode): string | undefined {
+  if (hints === undefined || hints === null || typeof hints === 'boolean') return undefined;
+  if (typeof hints === 'string' || typeof hints === 'number' || typeof hints === 'bigint') return String(hints);
+  if (Array.isArray(hints)) return hints.map((item) => chromeHintsKey(item) ?? '').join('|');
+  if (isValidElement(hints)) return hints.key ?? String(hints.type);
+  return undefined;
 }

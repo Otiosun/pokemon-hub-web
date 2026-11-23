@@ -1514,3 +1514,25 @@ html.cs-mounted body {
     background: radial-gradient(circle at 35% 30%, #ffffff, #ffe14d 60%);
   }
 }
+
+/* Navegador sem dvh (variáveis não têm fallback por repetição): as mesmas contas com vh. */
+@supports not (height: 1dvh) {
+  .cs-dex {
+    --u: min(1vw, 0.6vh);
+    height: 100vh;
+  }
+
+  @media (orientation: landscape) and (max-height: 519px) {
+    .cs-dex {
+      --dpad: clamp(132px, 34vh, 140px);
+      --abkey-h: clamp(76px, 24vh, 96px);
+    }
+  }
+
+  @media (min-width: 900px) and (min-height: 520px) {
+    .cs-dex {
+      --W: min(1320px, calc(100vw - 48px), calc((100vh - 28px) * 1.5));
+      height: auto;
+    }
+  }
+}

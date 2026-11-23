@@ -250,7 +250,7 @@ function HubMenuDialog({ inConsole }: { inConsole: boolean }) {
     if (event.key !== 'Tab') return;
     const focusable = Array.from(
       panelRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex="0"]') ?? [],
-    ).filter((element) => !element.hasAttribute('hidden'));
+    ).filter((element) => !element.hasAttribute('hidden') && element.tabIndex >= 0);
     if (focusable.length < 2) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
@@ -282,13 +282,15 @@ function HubMenuDialog({ inConsole }: { inConsole: boolean }) {
       ref={panelRef}
       open
       className={`hub-menu-screen is-${view}`}
-      aria-modal="true"
+      // Sem aria-modal: com ele o leitor de tela esconderia os controles do console (A, B, START, atalhos),
+      // que continuam valendo com o MENU aberto. O que fica atrás na tela está inerte.
       aria-label={VIEW_LABELS[view]}
       data-console-dialog=""
       onKeyDown={onMenuKeyDown}
     >
-      {/* B do console e Escape: das sub-telas volta ao MENU; no MENU, fecha. */}
-      <button type="button" hidden data-console-back="" onClick={goBack}>
+      {/* B do console e Escape: das sub-telas volta ao MENU; no MENU, fecha. Só para leitor de tela (fora do Tab:
+          o teclado tem o B e o Escape). */}
+      <button type="button" className="hub-menu-back" tabIndex={-1} data-console-back="" onClick={goBack}>
         Voltar
       </button>
 
@@ -506,7 +508,9 @@ export function HubNavigation({ active, destinations, children }: HubNavigationP
       const preferred =
         panel.querySelector<HTMLElement>('[data-cursor-start]') ??
         panel.querySelector<HTMLElement>('[aria-current="page"][data-cursor]');
-      const fallback = panel.querySelector<HTMLElement>('[data-cursor], a[href], button:not([hidden])');
+      const fallback = panel.querySelector<HTMLElement>(
+        '[data-cursor], a[href], button:not([hidden]):not([data-console-back])',
+      );
       focusMenuItem(back ?? preferred ?? fallback);
     });
     return () => window.cancelAnimationFrame(focusFrame);

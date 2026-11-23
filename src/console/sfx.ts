@@ -1,4 +1,4 @@
-import { readSoundOn, safeStorage } from './consolePrefs';
+import { soundSetting } from './consolePrefs';
 
 // Sons do console: blips sintetizados com Web Audio (sem arquivos de áudio).
 // Portados do protótipo (sem as músicas do Beyond FM). O contexto só nasce
@@ -41,6 +41,17 @@ const SOUNDS: Record<SfxName, readonly Note[]> = {
     [95, 0.12, 0.5, { type: 'square', vol: 0.3 }],
   ],
 };
+
+/**
+ * O áudio só destrava com uma ativação de verdade do usuário. Com a API `navigator.userActivation`, vale o
+ * `isActive` (Escape e teclas de sistema não ativam); sem ela, só click, pointerup e keyup (menos Escape) —
+ * nunca o pointerdown/keydown sozinhos.
+ */
+export function isAudioActivation(input: { type: string; key: string; userActivation: boolean | undefined }): boolean {
+  if (input.userActivation !== undefined) return input.userActivation;
+  if (input.type === 'keyup') return input.key !== 'Escape';
+  return input.type === 'click' || input.type === 'pointerup';
+}
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
@@ -111,5 +122,5 @@ export const sfx = createSfx({
   get AudioContextCtor() {
     return resolveAudioContext();
   },
-  soundOn: () => readSoundOn(safeStorage('local')),
+  soundOn: () => soundSetting.get(),
 });

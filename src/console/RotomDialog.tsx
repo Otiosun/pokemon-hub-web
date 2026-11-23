@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useConsoleTalking } from './ConsoleContext';
 import { prefersReducedMotion } from './reducedMotion';
-import { dialogPress, dialogStart, dialogTick, LETTER_MS, lineDone } from './rotomLines';
+import { dialogPress, dialogStart, dialogTick, LETTER_MS, lineDone, splitShown } from './rotomLines';
 import { sfx } from './sfx';
 import { focusCursor } from './useConsoleInput';
 import './screens/states.css';
@@ -50,6 +50,7 @@ export function RotomDialog({
   }
 
   const text = lines[state.line] ?? '';
+  const [written, rest] = splitShown(text, state.shown);
   const done = lineDone(state, lines);
   useConsoleTalking(!done);
 
@@ -125,9 +126,9 @@ export function RotomDialog({
         {speaker}
       </b>
       <span className="cs-rotom-text" aria-hidden="true">
-        {text.slice(0, state.shown)}
+        {written}
         {/* O resto da frase guarda o lugar: a caixa não pula de altura enquanto escreve. */}
-        <span className="cs-rotom-rest">{text.slice(state.shown)}</span>
+        <span className="cs-rotom-rest">{rest}</span>
       </span>
       {many ? (
         <small className="cs-rotom-count" aria-hidden="true">

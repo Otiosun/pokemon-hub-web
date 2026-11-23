@@ -34,7 +34,7 @@ import { isEditableTarget } from './consoleInput';
 import { prefersReducedMotion } from './reducedMotion';
 import { swallowBackAfterMenuClose } from './screens/menuView';
 import { TitleScreen, useTitleBoot } from './screens/TitleScreen';
-import { sfx } from './sfx';
+import { isAudioActivation, sfx } from './sfx';
 import { titlePress } from './titleBoot';
 import { cursorItems, focusCursor, stepCursor, useConsoleKeyboard } from './useConsoleInput';
 import './console.css';
@@ -313,19 +313,25 @@ export function ConsoleShell({
     return () => root.classList.remove('cs-mounted');
   }, []);
 
-  // Sons só depois do primeiro gesto.
+  // Sons só depois de uma ativação de verdade (navigator.userActivation; sem a API: click, pointerup, keyup).
   useEffect(() => {
-    const unlock = () => {
+    const types = ['keydown', 'pointerdown', 'pointerup', 'keyup', 'click'] as const;
+    const remove = () => {
+      for (const type of types) document.removeEventListener(type, unlock, true);
+    };
+    function unlock(event: Event) {
+      const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+      const ok = isAudioActivation({
+        type: event.type,
+        key: event instanceof KeyboardEvent ? event.key : '',
+        userActivation: activation?.isActive,
+      });
+      if (!ok) return;
       sfx.unlock();
-      document.removeEventListener('pointerdown', unlock, true);
-      document.removeEventListener('keydown', unlock, true);
-    };
-    document.addEventListener('pointerdown', unlock, true);
-    document.addEventListener('keydown', unlock, true);
-    return () => {
-      document.removeEventListener('pointerdown', unlock, true);
-      document.removeEventListener('keydown', unlock, true);
-    };
+      remove();
+    }
+    for (const type of types) document.addEventListener(type, unlock, true);
+    return remove;
   }, []);
 
   // Quantas telas do Hub há atrás desta (B na tela raiz não sai do Hub): o App avisa cada navegação com o
@@ -1030,8 +1036,9 @@ export function ConsoleShell({
             {announce}
           </p>
 
+          {/* O aviso visual da skin; o leitor de tela ouve uma vez só, pela região viva (say). */}
           {toast > 0 ? (
-            <p key={toast} className="cs-skin-name" role="status">
+            <p key={toast} className="cs-skin-name" aria-hidden="true">
               {skinName}
             </p>
           ) : null}

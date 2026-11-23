@@ -5,8 +5,16 @@ export type DialogState = { line: number; shown: number };
 
 export type DialogPress = { kind: 'complete' | 'next' | 'end'; state: DialogState };
 
+/** Letras de verdade (pontos de código): um emoji conta uma vez e nunca é cortado no meio. */
 function lengthOf(lines: readonly string[], line: number): number {
-  return lines[line]?.length ?? 0;
+  const text = lines[line];
+  return text ? Array.from(text).length : 0;
+}
+
+/** A parte já escrita e o resto da fala, fatiados por ponto de código. */
+export function splitShown(text: string, shown: number): [string, string] {
+  const chars = Array.from(text);
+  return [chars.slice(0, shown).join(''), chars.slice(shown).join('')];
 }
 
 /** Movimento reduzido: a frase aparece inteira de uma vez. */
