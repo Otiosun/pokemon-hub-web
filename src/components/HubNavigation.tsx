@@ -69,40 +69,38 @@ type HubMenuContextValue = {
 
 const HubMenuContext = createContext<HubMenuContextValue | null>(null);
 
-const POKESPRITE_ITEMS = 'https://raw.githubusercontent.com/msikma/pokesprite/master/items';
-
 const NAV_ITEMS: NavItem[] = [
   {
     id: 'journey',
     label: 'JORNADA',
     description: 'Seu Trainer Card, insígnias e benefícios.',
-    asset: `${POKESPRITE_ITEMS}/key-item/town-map.png`,
+    asset: '/assets/console/icons/key-item-town-map.png',
   },
   {
     id: 'pokedex',
     label: 'POKÉDEX',
     description: 'Espécies, descoberta e pesquisa.',
-    asset: `${POKESPRITE_ITEMS}/evo-item/thunder-stone.png`,
+    asset: '/assets/console/icons/evo-item-thunder-stone.png',
   },
   {
     id: 'box',
     label: 'BOX',
     description: 'Seu time, sua coleção e a organização da Box.',
-    asset: `${POKESPRITE_ITEMS}/storage/pokemon-box.png`,
+    asset: '/assets/console/icons/storage-pokemon-box.png',
   },
   {
     id: 'store',
     prefix: 'CHAMPION',
     label: 'STORE',
     description: 'Gamepasses e benefícios especiais.',
-    asset: `${POKESPRITE_ITEMS}/ball/master.png`,
+    asset: '/assets/console/icons/ball-master.png',
   },
 ];
 
 const SYSTEMS_ITEM = {
   label: 'SISTEMAS',
   description: 'Profissões, progressão e treinamentos.',
-  asset: `${POKESPRITE_ITEMS}/key-item/rotom-catalog.png`,
+  asset: '/assets/console/icons/key-item-rotom-catalog.png',
 };
 
 const VIEW_ITEMS: { view: Exclude<MenuView, 'main'>; label: string; description: string; asset: string }[] = [
@@ -110,20 +108,20 @@ const VIEW_ITEMS: { view: Exclude<MenuView, 'main'>; label: string; description:
     view: 'options',
     label: 'OPÇÕES',
     description: 'Skin do console, sons e Pokémon em 2D ou 3D.',
-    asset: `${POKESPRITE_ITEMS}/key-item/bicycle.png`,
+    asset: '/assets/console/icons/key-item-bicycle.png',
   },
   {
     view: 'help',
     label: 'AJUDA',
     description: 'O Rotom explica os botões do console.',
-    asset: `${POKESPRITE_ITEMS}/other-item/escape-rope.png`,
+    asset: '/assets/console/icons/other-item-escape-rope.png',
   },
 ];
 
 const ADMIN_ITEM = {
   label: 'ADMIN',
   description: 'Central ADM: operações, jogadores, conteúdo e auditoria.',
-  asset: `${POKESPRITE_ITEMS}/key-item/devon-scope.png`,
+  asset: '/assets/console/icons/key-item-devon-scope.png',
 };
 
 const VIEW_LABELS: Record<MenuView, string> = {

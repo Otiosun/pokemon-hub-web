@@ -37,7 +37,7 @@ import { titlePress } from './titleBoot';
 import { cursorItems, focusCursor, stepCursor, useConsoleKeyboard } from './useConsoleInput';
 import './console.css';
 
-const ITEM_ICONS = 'https://raw.githubusercontent.com/msikma/pokesprite/master/items';
+const ITEM_ICONS = '/assets/console/icons';
 
 type SectionInfo = { title: string; green: string; text: string };
 
@@ -771,7 +771,7 @@ export function ConsoleShell({
               {SHORTCUTS.map((shortcut) => {
                 const content = (
                   <>
-                    <img src={`${ITEM_ICONS}/${shortcut.icon}.png`} alt="" loading="lazy" decoding="async" />
+                    <img src={`${ITEM_ICONS}/${shortcut.icon.replaceAll('/', '-')}.png`} alt="" loading="lazy" decoding="async" />
                     <span>{shortcut.label}</span>
                   </>
                 );
