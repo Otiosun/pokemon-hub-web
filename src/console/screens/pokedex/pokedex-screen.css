@@ -560,6 +560,10 @@
     margin-inline: 4px;
   }
 
+  .pdx-screen > .pdx-state {
+    margin-inline: auto;
+  }
+
   .pdx-button,
   .pdx-mode {
     padding: 0 12px;

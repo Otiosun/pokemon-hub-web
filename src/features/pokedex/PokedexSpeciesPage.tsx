@@ -820,13 +820,13 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
               )}
             </section>
           ) : null}
-          {moreBelow ? (
-            <i className="pds-more" aria-hidden="true">
-              ▼
-            </i>
-          ) : null}
         </div>
       </div>
+      {moreBelow ? (
+        <i className="pds-more" aria-hidden="true">
+          ▼
+        </i>
+      ) : null}
     </section>
   );
 }
