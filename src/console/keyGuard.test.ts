@@ -41,10 +41,14 @@ describe('quando o console pode agir numa tecla', () => {
     }
   });
 
-  it('fora da tela, letras e Escape continuam agindo', () => {
-    for (const key of ['w', 'z', 'x', 'c', 'Escape']) {
-      expect(shouldConsoleHandleKey(key, outsideLink)).toBe(true);
+  it('fora da tela, letras não agem (só com foco no body ou na tela); Escape e Shift continuam', () => {
+    for (const key of ['w', 'z', 'x', 'c', 'W']) {
+      expect(shouldConsoleHandleKey(key, outsideLink)).toBe(false);
     }
+    expect(shouldConsoleHandleKey('Escape', outsideLink)).toBe(true);
+    expect(shouldConsoleHandleKey('Shift', outsideLink)).toBe(true);
+    expect(shouldConsoleHandleKey('w', none)).toBe(true);
+    expect(shouldConsoleHandleKey('w', screenButton)).toBe(true);
   });
 
   it('dentro da tela, setas não mexem em controles nativos (range, radio, abas, slider)', () => {

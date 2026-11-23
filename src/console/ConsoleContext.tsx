@@ -8,10 +8,12 @@ import {
   useState,
 } from 'react';
 import {
+  readLettersOn,
   readSkin,
   readSoundOn,
   type SkinId,
   safeStorage,
+  writeLettersOn,
   writeSkin,
   writeSoundOn,
 } from './consolePrefs';
@@ -32,7 +34,13 @@ type PrefsValue = {
   setSkin: (id: SkinId) => void;
   soundOn: boolean;
   setSoundOn: (on: boolean) => void;
+  lettersOn: boolean;
+  setLettersOn: (on: boolean) => void;
 };
+
+/** Botão físico de que a tela está falando (a Ajuda acende a tecla enquanto o Rotom fala dela). */
+export type ConsoleHintKey = 'dpad' | 'a' | 'b' | 'start';
+type HintSetter = (key: ConsoleHintKey | null) => void;
 
 /** O Rotom avisa a casca que está falando (LED amarelo piscando); true soma, false tira. */
 type TalkingSetter = (on: boolean) => void;
@@ -40,13 +48,31 @@ type TalkingSetter = (on: boolean) => void;
 const ChromeSetterContext = createContext<ChromeSetter | null>(null);
 const PrefsContext = createContext<PrefsValue | null>(null);
 const TalkingContext = createContext<TalkingSetter | null>(null);
+const HintContext = createContext<HintSetter | null>(null);
 
 const FALLBACK_PREFS: PrefsValue = {
   skin: 'kanto',
   setSkin: () => undefined,
   soundOn: false,
   setSoundOn: () => undefined,
+  lettersOn: true,
+  setLettersOn: () => undefined,
 };
+
+/** Enquanto montado, a casca acende o botão físico `key`. Fora do console, não faz nada. */
+export function useConsoleHint(key: ConsoleHintKey | null): void {
+  const setHint = useContext(HintContext);
+  useEffect(() => {
+    if (!setHint) return;
+    setHint(key);
+    return () => setHint(null);
+  }, [key, setHint]);
+}
+
+export function useConsoleLetters(): { on: boolean; setOn(on: boolean): void } {
+  const prefs = useContext(PrefsContext) ?? FALLBACK_PREFS;
+  return { on: prefs.lettersOn, setOn: prefs.setLettersOn };
+}
 
 /** A tela atual declara barra, dicas, LCD e telinha verde; ao sair, a moldura volta ao padrão da seção. */
 export function useConsoleChrome(chrome: ConsoleChrome): void {
@@ -95,6 +121,8 @@ export function useConsoleShellState() {
   const [chrome, setChromeState] = useState<ConsoleChrome | null>(null);
   const [skin, setSkinState] = useState<SkinId>(() => readSkin(safeStorage('local')));
   const [soundOn, setSoundState] = useState<boolean>(() => readSoundOn(safeStorage('local')));
+  const [lettersOn, setLettersState] = useState<boolean>(() => readLettersOn(safeStorage('local')));
+  const [hint, setHint] = useState<ConsoleHintKey | null>(null);
   // Contador: duas falas ao mesmo tempo não apagam o LED uma da outra.
   const [talkers, setTalkers] = useState(0);
   const setTalking = useCallback<TalkingSetter>(
@@ -112,29 +140,38 @@ export function useConsoleShellState() {
     setSoundState(on);
   }, []);
 
+  const setLettersOn = useCallback((on: boolean) => {
+    writeLettersOn(safeStorage('local'), on);
+    setLettersState(on);
+  }, []);
+
   const prefs = useMemo<PrefsValue>(
-    () => ({ skin, setSkin, soundOn, setSoundOn }),
-    [skin, setSkin, soundOn, setSoundOn],
+    () => ({ skin, setSkin, soundOn, setSoundOn, lettersOn, setLettersOn }),
+    [skin, setSkin, soundOn, setSoundOn, lettersOn, setLettersOn],
   );
 
-  return { chrome, setChrome, prefs, talking: talkers > 0, setTalking };
+  return { chrome, setChrome, prefs, talking: talkers > 0, setTalking, hint, setHint };
 }
 
 export function ConsoleProviders({
   setChrome,
   prefs,
   setTalking,
+  setHint,
   children,
 }: {
   setChrome: ChromeSetter;
   prefs: PrefsValue;
   setTalking: TalkingSetter;
+  setHint: HintSetter;
   children: ReactNode;
 }) {
   return (
     <ChromeSetterContext.Provider value={setChrome}>
       <PrefsContext.Provider value={prefs}>
-        <TalkingContext.Provider value={setTalking}>{children}</TalkingContext.Provider>
+        <TalkingContext.Provider value={setTalking}>
+          <HintContext.Provider value={setHint}>{children}</HintContext.Provider>
+        </TalkingContext.Provider>
       </PrefsContext.Provider>
     </ChromeSetterContext.Provider>
   );

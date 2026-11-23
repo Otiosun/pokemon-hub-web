@@ -19,7 +19,7 @@ import { ConsoleProviders, useConsoleShellState } from './ConsoleContext';
 import { consoleHints } from './consoleHints';
 import type { ConsoleAction } from './consoleInput';
 import { cycleSkin, SKINS } from './consolePrefs';
-import { backAction, itemSound, resolveHubDepth } from './consoleRules';
+import { backAction, documentTitle, itemSound, resolveHubDepth } from './consoleRules';
 import { prefersReducedMotion } from './reducedMotion';
 import { swallowBackAfterMenuClose } from './screens/menuView';
 import { TitleScreen, useTitleBoot } from './screens/TitleScreen';
@@ -56,26 +56,103 @@ type Shortcut = {
   view?: MenuView;
   /** Tecla que ainda não tem tela (a FM vira tela do console na etapa 6): o LCD explica. */
   soon?: string;
+  /** O que o LCD diz com a tecla sob o mouse ou com foco. */
+  lcdTitle: string;
+  lcdText: string;
 };
 
 // As 10 teclas da DA §5, em duas fileiras regulares de 5 (como o protótipo).
 const SHORTCUTS: readonly Shortcut[] = [
-  { key: 'journey', label: 'JORN', name: 'Jornada', icon: 'key-item/town-map', href: (d) => d.journey },
-  { key: 'dex', label: 'DEX', name: 'Pokédex', icon: 'evo-item/thunder-stone', href: (d) => d.pokedex },
-  { key: 'team', label: 'TIME', name: 'Time', icon: 'ball/poke', href: () => '/team' },
-  { key: 'bag', label: 'BOLSA', name: 'Bolsa', icon: 'medicine/potion', href: () => '/jornada/inventario' },
-  { key: 'store', label: 'STORE', name: 'Champion Store', icon: 'ball/master', href: (d) => d.store },
+  {
+    key: 'journey',
+    label: 'JORN',
+    name: 'Jornada',
+    icon: 'key-item/town-map',
+    href: (d) => d.journey,
+    lcdTitle: 'JORNADA',
+    lcdText: 'Seu Trainer Card, insígnias e benefícios.',
+  },
+  {
+    key: 'dex',
+    label: 'DEX',
+    name: 'Pokédex',
+    icon: 'evo-item/thunder-stone',
+    href: (d) => d.pokedex,
+    lcdTitle: 'POKÉDEX',
+    lcdText: 'Espécies, descoberta e pesquisa.',
+  },
+  {
+    key: 'team',
+    label: 'TIME',
+    name: 'Time',
+    icon: 'ball/poke',
+    href: () => '/team',
+    lcdTitle: 'TIME',
+    lcdText: 'Seu time ativo e a organização da Box.',
+  },
+  {
+    key: 'bag',
+    label: 'BOLSA',
+    name: 'Bolsa',
+    icon: 'medicine/potion',
+    href: () => '/jornada/inventario',
+    lcdTitle: 'BOLSA',
+    lcdText: 'Itens e o que você guardou na mochila.',
+  },
+  {
+    key: 'store',
+    label: 'STORE',
+    name: 'Champion Store',
+    icon: 'ball/master',
+    href: (d) => d.store,
+    lcdTitle: 'CHAMPION STORE',
+    lcdText: 'Gamepasses e benefícios especiais.',
+  },
   {
     key: 'fm',
     label: 'FM',
     name: 'Beyond FM (em breve no console)',
     icon: 'key-item/poke-flute',
     soon: 'A Beyond FM vira uma tela do console em breve. Por enquanto, use o botão da rádio.',
+    lcdTitle: 'BEYOND FM',
+    lcdText: 'Em breve como tela do console.',
   },
-  { key: 'benefits', label: 'BENEF', name: 'Benefícios', icon: 'hold-item/lucky-egg', href: () => '/jornada/beneficios' },
-  { key: 'options', label: 'OPÇ', name: 'Opções', icon: 'key-item/bicycle', view: 'options' },
-  { key: 'help', label: 'AJUDA', name: 'Ajuda', icon: 'other-item/escape-rope', view: 'help' },
-  { key: 'menu', label: 'MENU', name: 'Menu principal', icon: 'ball/great', view: 'main' },
+  {
+    key: 'benefits',
+    label: 'BENEF',
+    name: 'Benefícios',
+    icon: 'hold-item/lucky-egg',
+    href: () => '/jornada/beneficios',
+    lcdTitle: 'BENEFÍCIOS',
+    lcdText: 'Os benefícios ativos da sua conta.',
+  },
+  {
+    key: 'options',
+    label: 'OPÇ',
+    name: 'Opções',
+    icon: 'key-item/bicycle',
+    view: 'options',
+    lcdTitle: 'OPÇÕES',
+    lcdText: 'Skin do console, sons, atalhos de letra e 2D/3D.',
+  },
+  {
+    key: 'help',
+    label: 'AJUDA',
+    name: 'Ajuda',
+    icon: 'other-item/escape-rope',
+    view: 'help',
+    lcdTitle: 'AJUDA',
+    lcdText: 'O Rotom explica os botões do console.',
+  },
+  {
+    key: 'menu',
+    label: 'MENU',
+    name: 'Menu principal',
+    icon: 'ball/great',
+    view: 'main',
+    lcdTitle: 'MENU',
+    lcdText: 'Todos os destinos do Hub.',
+  },
 ];
 
 function sectionInfo(section: HubSection | null): SectionInfo {
@@ -196,7 +273,10 @@ export function ConsoleShell({
   children: ReactNode;
 }) {
   const menu = useHubMenu();
-  const { chrome, setChrome, prefs, talking, setTalking } = useConsoleShellState();
+  const { chrome, setChrome, prefs, talking, setTalking, hint, setHint } = useConsoleShellState();
+  // O LCD comenta também a tecla de atalho sob o mouse ou com foco (nome completo e o que abre).
+  const [keyInfo, setKeyInfo] = useState<{ title: string; text: string } | null>(null);
+  const [routeHasMain, setRouteHasMain] = useState(true);
   const clock = useClock();
   const screenRef = useRef<HTMLDivElement>(null);
   const lastCursorRef = useRef<HTMLElement | null>(null);
@@ -489,6 +569,7 @@ export function ConsoleShell({
       screenRef.current?.focus({ preventScroll: true });
     },
     () => screenRef.current,
+    () => prefs.lettersOn,
   );
 
   const menuChrome = menu?.open ? MENU_CHROME[menu.view] : null;
@@ -496,7 +577,9 @@ export function ConsoleShell({
   const hints = menuChrome?.hints ?? chrome?.hints ?? DEFAULT_HINTS;
   const green = titleOn ? TITLE_CHROME.green : menuChrome ? menuChrome.title : (chrome?.green ?? info.green);
   // O LCD e o teclado de atalhos seguem a tela VISÍVEL: título, MENU (e sub-telas) ou a rota.
-  const lcd = titleOn
+  const lcd = keyInfo
+    ? keyInfo
+    : titleOn
     ? TITLE_CHROME.lcd
     : focusText
       ? { title, text: focusText }
@@ -508,13 +591,50 @@ export function ConsoleShell({
   const currentPath = pathOnly(path);
   const hereKey = titleOn ? null : (menuChrome?.key ?? null);
   const blinkClass = blink > 0 ? ' is-blink' : '';
+  const docTitle = documentTitle(titleOn ? null : title);
+
+  // A aba do navegador diz em que tela o console está.
+  useEffect(() => {
+    document.title = docTitle;
+  }, [docTitle]);
+  useEffect(
+    () => () => {
+      document.title = 'Pokémon Beyond';
+    },
+    [],
+  );
+
+  // Marco principal: a tela do console é o <main> quando a página de dentro não traz o seu
+  // (as telas antigas ainda trazem; dois <main> aninhados não podem).
+  useEffect(() => {
+    const screen = screenRef.current;
+    if (!screen) return;
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      setRouteHasMain(Boolean(screen.querySelector('main')));
+    };
+    check();
+    const observer = new MutationObserver(() => {
+      if (!frame) frame = window.requestAnimationFrame(check);
+    });
+    observer.observe(screen, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  const keyEnter = (shortcut: Shortcut) => () => setKeyInfo({ title: shortcut.lcdTitle, text: shortcut.lcdText });
+  const keyLeave = () => setKeyInfo(null);
 
   return (
-    <ConsoleProviders setChrome={setChrome} prefs={prefs} setTalking={setTalking}>
+    <ConsoleProviders setChrome={setChrome} prefs={prefs} setTalking={setTalking} setHint={setHint}>
       <div className="cs-stage">
         <div
           className={talking ? 'cs-dex is-talking' : 'cs-dex'}
           data-skin={prefs.skin}
+          data-hint={hint ?? undefined}
           data-lid={lidOpening ? 'opening' : undefined}
           onAnimationEnd={(event) => {
             if (event.animationName === 'cs-lid-open') setLidOpening(false);
@@ -545,7 +665,9 @@ export function ConsoleShell({
                   <div className="cs-bar">
                     <span className="cs-bar-title">{title}</span>
                     <span className="cs-bar-right">
-                      <time className="cs-clock">{clock}</time>
+                      <time className="cs-clock" dateTime={clock}>
+                        {clock}
+                      </time>
                       <span className="cs-bat" aria-hidden="true" />
                     </span>
                   </div>
@@ -554,6 +676,7 @@ export function ConsoleShell({
                     className={titleOn ? 'cs-view cs-view-title' : 'cs-view'}
                     ref={screenRef}
                     tabIndex={-1}
+                    role={routeHasMain ? undefined : 'main'}
                   >
                     {/* A rota já carrega embaixo da tela-título, mas fica inerte até ligar. */}
                     <div className="cs-route" inert={titleOn || undefined}>
@@ -582,7 +705,7 @@ export function ConsoleShell({
               {SHORTCUTS.map((shortcut) => {
                 const content = (
                   <>
-                    <img src={`${ITEM_ICONS}/${shortcut.icon}.png`} alt="" decoding="async" />
+                    <img src={`${ITEM_ICONS}/${shortcut.icon}.png`} alt="" loading="lazy" decoding="async" />
                     <span>{shortcut.label}</span>
                   </>
                 );
@@ -597,8 +720,12 @@ export function ConsoleShell({
                       aria-disabled="true"
                       onClick={() => {
                         sfx.play('error');
-                        setFocusText(soon);
+                        setKeyInfo({ title: shortcut.lcdTitle, text: soon });
                       }}
+                      onFocus={keyEnter(shortcut)}
+                      onBlur={keyLeave}
+                      onPointerEnter={keyEnter(shortcut)}
+                      onPointerLeave={keyLeave}
                     >
                       {content}
                     </button>
@@ -625,9 +752,17 @@ export function ConsoleShell({
                         }
                         sfx.play('select');
                       }}
-                      onFocus={warm}
+                      onFocus={() => {
+                        warm();
+                        keyEnter(shortcut)();
+                      }}
+                      onBlur={keyLeave}
                       onPointerDown={warm}
-                      onPointerEnter={warm}
+                      onPointerEnter={() => {
+                        warm();
+                        keyEnter(shortcut)();
+                      }}
+                      onPointerLeave={keyLeave}
                     >
                       {content}
                     </a>
@@ -641,6 +776,10 @@ export function ConsoleShell({
                     className="cs-key"
                     aria-label={shortcut.name}
                     aria-current={here ? 'true' : undefined}
+                    onFocus={keyEnter(shortcut)}
+                    onBlur={keyLeave}
+                    onPointerEnter={keyEnter(shortcut)}
+                    onPointerLeave={keyLeave}
                     onClick={() => {
                       if (here) {
                         sfx.play('error');

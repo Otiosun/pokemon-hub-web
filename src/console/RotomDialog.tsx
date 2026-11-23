@@ -104,6 +104,11 @@ export function RotomDialog({
   const next = onDone || many;
 
   return (
+    <>
+    {/* Cada fala nova é anunciada inteira uma vez (o botão escrevendo letra a letra não é lido). */}
+    <span className="cs-sr" aria-live="polite">
+      {text}
+    </span>
     <button
       ref={boxRef}
       type="button"
@@ -134,5 +139,6 @@ export function RotomDialog({
         </i>
       ) : null}
     </button>
+    </>
   );
 }

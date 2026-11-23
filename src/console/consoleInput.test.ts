@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isEditableTarget, keyToAction } from './consoleInput';
+import { isEditableTarget, keyToAction, shiftSelect } from './consoleInput';
 
 const n = { editable: false, modifier: false };
 
@@ -20,7 +20,6 @@ describe('keyToAction', () => {
     expect(keyToAction('z', n)).toBe('a');
     expect(keyToAction('j', n)).toBe('a');
     expect(keyToAction('Escape', n)).toBe('b');
-    expect(keyToAction('Backspace', n)).toBe('b');
     expect(keyToAction('x', n)).toBe('b');
     expect(keyToAction('k', n)).toBe('b');
     expect(keyToAction(' ', n)).toBe('start');
@@ -36,9 +35,47 @@ describe('keyToAction', () => {
     expect(keyToAction('Escape', { editable: true, modifier: false })).toBe('b');
   });
 
+  it('Backspace não é B (atalho de uma tecla que apaga, WCAG 2.1.4)', () => {
+    expect(keyToAction('Backspace', n)).toBeNull();
+  });
+
+  it('atalhos de letra desligados: letras não agem; setas, Enter, Escape, Espaço e Shift continuam', () => {
+    const off = { editable: false, modifier: false, letters: false };
+    for (const k of ['w', 'a', 's', 'd', 'z', 'x', 'j', 'k', 'c', 'W']) {
+      expect(keyToAction(k, off)).toBeNull();
+    }
+    expect(keyToAction('ArrowUp', off)).toBe('up');
+    expect(keyToAction('Enter', off)).toBe('a');
+    expect(keyToAction('Escape', off)).toBe('b');
+    expect(keyToAction(' ', off)).toBe('start');
+    expect(keyToAction('Shift', off)).toBe('select');
+    expect(keyToAction('w', { ...off, letters: true })).toBe('up');
+  });
+
   it('ignora Ctrl/Cmd/Alt', () => {
     expect(keyToAction('z', { editable: false, modifier: true })).toBeNull();
     expect(keyToAction('Escape', { editable: false, modifier: true })).toBeNull();
+  });
+});
+
+describe('Shift sozinho é SELECT', () => {
+  it('Shift solto sem nada no meio dispara', () => {
+    const armed = shiftSelect(false, 'shift-down');
+    expect(armed).toEqual({ armed: true, fire: false });
+    expect(shiftSelect(armed.armed, 'shift-up')).toEqual({ armed: false, fire: true });
+  });
+
+  it('outra tecla, clique ou perda de foco entre o keydown e o keyup cancelam', () => {
+    for (const ev of ['other-key', 'pointer', 'blur'] as const) {
+      const after = shiftSelect(true, ev);
+      expect(after).toEqual({ armed: false, fire: false });
+      expect(shiftSelect(after.armed, 'shift-up').fire).toBe(false);
+    }
+  });
+
+  it('Shift repetido (segurado) não arma', () => {
+    expect(shiftSelect(false, 'shift-repeat')).toEqual({ armed: false, fire: false });
+    expect(shiftSelect(true, 'shift-repeat')).toEqual({ armed: false, fire: false });
   });
 });
 

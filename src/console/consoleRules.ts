@@ -36,3 +36,22 @@ export function backAction(input: {
 export function itemSound(item: { ownSound: boolean }): SfxName | null {
   return item.ownSound ? null : 'select';
 }
+
+const APP_NAME = 'Pokémon Beyond';
+// Títulos curtos da barra que pedem outra frase na aba do navegador.
+const TAB_NAMES: Readonly<Record<string, string>> = {
+  'ERRO 404': 'Endereço indisponível',
+  'POKÉMON BEYOND': '',
+};
+
+/** Título da aba a partir do título da barra: "JORNADA" vira "Jornada · Pokémon Beyond". */
+export function documentTitle(barTitle: string | null): string {
+  const raw = barTitle?.trim() ?? '';
+  const mapped = Object.hasOwn(TAB_NAMES, raw) ? TAB_NAMES[raw] : undefined;
+  const name =
+    mapped ??
+    raw
+      .toLocaleLowerCase('pt-BR')
+      .replace(/(^|\s)(\p{L})/gu, (_, space: string, letter: string) => space + letter.toLocaleUpperCase('pt-BR'));
+  return name ? `${name} · ${APP_NAME}` : APP_NAME;
+}

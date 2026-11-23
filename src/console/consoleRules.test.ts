@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backAction, itemSound, resolveHubDepth } from './consoleRules';
+import { backAction, documentTitle, itemSound, resolveHubDepth } from './consoleRules';
 
 describe('profundidade dentro do Hub (B nunca sai do Hub)', () => {
   it('primeira tela aberta (link do WhatsApp, entrada nova): profundidade 0 e grava na entrada', () => {
@@ -58,5 +58,22 @@ describe('um som por ação', () => {
 
   it('item com som próprio (data-sfx) não recebe o select', () => {
     expect(itemSound({ ownSound: true })).toBeNull();
+  });
+});
+
+describe('título da aba', () => {
+  it('vem do título da barra, em caixa de frase', () => {
+    expect(documentTitle('JORNADA')).toBe('Jornada · Pokémon Beyond');
+    expect(documentTitle('POKÉDEX')).toBe('Pokédex · Pokémon Beyond');
+    expect(documentTitle('MENU')).toBe('Menu · Pokémon Beyond');
+    expect(documentTitle('CHAMPION STORE')).toBe('Champion Store · Pokémon Beyond');
+    expect(documentTitle('OPÇÕES')).toBe('Opções · Pokémon Beyond');
+  });
+
+  it('404 diz o que aconteceu; título e barra vazia ficam só com o nome', () => {
+    expect(documentTitle('ERRO 404')).toBe('Endereço indisponível · Pokémon Beyond');
+    expect(documentTitle(null)).toBe('Pokémon Beyond');
+    expect(documentTitle('  ')).toBe('Pokémon Beyond');
+    expect(documentTitle('POKÉMON BEYOND')).toBe('Pokémon Beyond');
   });
 });

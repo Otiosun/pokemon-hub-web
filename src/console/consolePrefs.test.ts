@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { SKINS, cycleSkin, readSkin, readSoundOn, safeStorage, writeSkin, writeSoundOn } from './consolePrefs';
+import {
+  SKINS,
+  cycleSkin,
+  LETTERS_KEY,
+  readLettersOn,
+  readSkin,
+  readSoundOn,
+  safeStorage,
+  writeLettersOn,
+  writeSkin,
+  writeSoundOn,
+} from './consolePrefs';
 
 function memoria(inicial: Record<string, string> = {}): Storage {
   const m = new Map(Object.entries(inicial));
@@ -60,5 +71,24 @@ describe('consolePrefs', () => {
   });
   it('safeStorage não lança fora do navegador', () => {
     expect(() => safeStorage('local')).not.toThrow();
+  });
+});
+
+describe('atalhos de letra', () => {
+  it('começam ligados e guardam a escolha em pokemon-beyond:console-letters', () => {
+    const s = memoria();
+    expect(LETTERS_KEY).toBe('pokemon-beyond:console-letters');
+    expect(readLettersOn(s)).toBe(true);
+    writeLettersOn(s, false);
+    expect(s.getItem(LETTERS_KEY)).toBe('off');
+    expect(readLettersOn(s)).toBe(false);
+    writeLettersOn(s, true);
+    expect(readLettersOn(s)).toBe(true);
+  });
+
+  it('sem armazenamento (modo privado) ficam ligados e não quebram', () => {
+    expect(readLettersOn(null)).toBe(true);
+    expect(readLettersOn(quebrado)).toBe(true);
+    expect(() => writeLettersOn(quebrado, false)).not.toThrow();
   });
 });

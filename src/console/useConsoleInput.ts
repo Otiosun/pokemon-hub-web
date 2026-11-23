@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from 'react';
-import { type ConsoleAction, isEditableTarget, keyToAction } from './consoleInput';
+import { type ConsoleAction, isEditableTarget, keyToAction, shiftSelect } from './consoleInput';
 import { nextCursorIndex } from './cursorGrid';
 import { describeFocus, modalBlocksConsole, shouldConsoleHandleKey } from './keyGuard';
 
@@ -13,16 +13,19 @@ const ONE_SHOT: ReadonlySet<ConsoleAction> = new Set(['a', 'b', 'start', 'select
  * - Foco dentro de um diálogo: o console não mexe em nada, menos no MENU desenhado na tela (`data-console-dialog`).
  * - Foco num controle fora da tela (atalho, A/B da tela, player do FM...): Enter, Espaço e setas ficam com ele.
  * - Dentro da tela: setas não mexem em range/radio/slider/radiogroup/abas; Espaço é START (nativo só em checkbox/radio).
- * - Shift sozinho é SELECT, mas só ao soltar e se nenhuma outra tecla veio junto (Shift+Tab continua normal).
+ * - Shift sozinho é SELECT, mas só ao soltar e se nenhuma tecla, clique ou toque veio no meio (Shift+Tab normal).
+ * - Atalhos de letra só com foco no body ou na tela, e só se estiverem ligados em Opções (WCAG 2.1.4).
  */
 export function useConsoleKeyboard(
   press: (action: ConsoleAction) => void,
   onEscapeField: (field: HTMLElement) => void,
   getScreen: () => HTMLElement | null,
+  lettersOn: () => boolean = () => true,
 ): void {
   const onPress = useEffectEvent(press);
   const leaveField = useEffectEvent(onEscapeField);
   const screenOf = useEffectEvent(getScreen);
+  const letters = useEffectEvent(lettersOn);
 
   useEffect(() => {
     let shiftAlone = false;
@@ -35,12 +38,13 @@ export function useConsoleKeyboard(
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Shift') shiftAlone = false;
+      if (event.key !== 'Shift') shiftAlone = shiftSelect(shiftAlone, 'other-key').armed;
       if (ignored(event)) return;
       const editable = isEditableTarget(event.target);
       const action = keyToAction(event.key, {
         editable,
         modifier: event.ctrlKey || event.metaKey || event.altKey,
+        letters: letters(),
       });
       if (!action) return;
       if (editable) {
@@ -56,7 +60,7 @@ export function useConsoleKeyboard(
       });
       if (!shouldConsoleHandleKey(event.key, focus)) return;
       if (action === 'select') {
-        shiftAlone = !event.repeat;
+        shiftAlone = shiftSelect(shiftAlone, event.repeat ? 'shift-repeat' : 'shift-down').armed;
         return;
       }
       event.preventDefault();
@@ -66,22 +70,28 @@ export function useConsoleKeyboard(
 
     const onKeyUp = (event: KeyboardEvent) => {
       if (event.key !== 'Shift') return;
-      const alone = shiftAlone;
-      shiftAlone = false;
-      if (!alone || ignored(event) || isEditableTarget(event.target)) return;
+      const result = shiftSelect(shiftAlone, 'shift-up');
+      shiftAlone = result.armed;
+      if (!result.fire || ignored(event) || isEditableTarget(event.target)) return;
       onPress('select');
     };
 
     const onBlur = () => {
-      shiftAlone = false;
+      shiftAlone = shiftSelect(shiftAlone, 'blur').armed;
+    };
+    // Shift+clique (selecionar texto, abrir em nova janela) não vira SELECT.
+    const onPointer = () => {
+      shiftAlone = shiftSelect(shiftAlone, 'pointer').armed;
     };
 
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('keyup', onKeyUp);
+    document.addEventListener('pointerdown', onPointer, true);
     window.addEventListener('blur', onBlur);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('keyup', onKeyUp);
+      document.removeEventListener('pointerdown', onPointer, true);
       window.removeEventListener('blur', onBlur);
     };
   }, []);

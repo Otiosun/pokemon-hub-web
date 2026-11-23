@@ -5,7 +5,7 @@ import {
   rememberOwnedPokemonVisualPreference,
   rememberPokedexVisualPreference,
 } from '../../features/pokemon-detail/pokemonVisualPreference';
-import { useConsoleSkin, useConsoleSound } from '../ConsoleContext';
+import { useConsoleLetters, useConsoleSkin, useConsoleSound } from '../ConsoleContext';
 import { cycleSkin, SKINS } from '../consolePrefs';
 import { sfx } from '../sfx';
 import { focusCursor } from '../useConsoleInput';
@@ -71,7 +71,10 @@ function OptionRow({
       >
         ◀
       </button>
-      <span className="hub-menu-row-value">{value}</span>
+      {/* o leitor de tela ouve o valor novo a cada mudança */}
+      <span className="hub-menu-row-value" aria-live="polite">
+        {value}
+      </span>
       <button
         type="button"
         className="hub-menu-row-arrow"
@@ -90,6 +93,7 @@ function OptionRow({
 export function MenuOptions() {
   const { skin, setSkin } = useConsoleSkin();
   const sound = useConsoleSound();
+  const letters = useConsoleLetters();
   const [visual, setVisual] = useState<PokemonVisualPreference>(() => readPokedexVisualPreference('2d'));
   const skinName = SKINS.find((s) => s.id === skin)?.name ?? '';
 
@@ -101,6 +105,10 @@ export function MenuOptions() {
     const next = !sound.on;
     sound.setOn(next);
     if (next) sfx.play('select');
+  };
+  const toggleLetters = () => {
+    letters.setOn(!letters.on);
+    sfx.play('cursor');
   };
   const toggleVisual = () => {
     const next: PokemonVisualPreference = visual === '2d' ? '3d' : '2d';
@@ -126,6 +134,13 @@ export function MenuOptions() {
           value={sound.on ? 'LIGADO' : 'DESLIGADO'}
           lcd="Bipes dos botões. A liga ou desliga."
           onStep={toggleSound}
+        />
+        <OptionRow
+          label="ATALHOS DE LETRA"
+          hint="WASD, Z/J, X/K e C no teclado."
+          value={letters.on ? 'LIGADO' : 'DESLIGADO'}
+          lcd="Teclas de uma letra do console. Setas, Enter, Esc, Espaço e Shift sempre funcionam."
+          onStep={toggleLetters}
         />
         <OptionRow
           label="POKÉMON 2D/3D"

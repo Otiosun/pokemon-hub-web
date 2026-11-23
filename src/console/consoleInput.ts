@@ -13,7 +13,6 @@ const KEYS: Readonly<Record<string, ConsoleAction>> = {
   z: 'a',
   j: 'a',
   Escape: 'b',
-  Backspace: 'b',
   x: 'b',
   k: 'b',
   ' ': 'start',
@@ -21,13 +20,39 @@ const KEYS: Readonly<Record<string, ConsoleAction>> = {
   c: 'skin',
 };
 
-export function keyToAction(key: string, opts: { editable: boolean; modifier: boolean }): ConsoleAction | null {
+/** Teclas de uma letra (WCAG 2.1.4: podem ser desligadas em Opções). */
+export function isLetterKey(key: string): boolean {
+  return /^[a-z]$/i.test(key);
+}
+
+export function keyToAction(
+  key: string,
+  opts: { editable: boolean; modifier: boolean; letters?: boolean },
+): ConsoleAction | null {
   if (opts.modifier) return null;
   const normalized = key.length === 1 ? key.toLowerCase() : key;
   const action = Object.hasOwn(KEYS, normalized) ? KEYS[normalized] : undefined;
   if (!action) return null;
   if (opts.editable) return normalized === 'Escape' ? action : null;
+  if (opts.letters === false && isLetterKey(normalized)) return null;
   return action;
+}
+
+export type ShiftEvent = 'shift-down' | 'shift-repeat' | 'shift-up' | 'other-key' | 'pointer' | 'blur';
+
+/**
+ * Shift sozinho = SELECT: arma no keydown, dispara no keyup se nada aconteceu no meio
+ * (outra tecla, clique ou toque, a janela perdendo o foco). Shift segurado (repetição) não arma.
+ */
+export function shiftSelect(armed: boolean, event: ShiftEvent): { armed: boolean; fire: boolean } {
+  switch (event) {
+    case 'shift-down':
+      return { armed: true, fire: false };
+    case 'shift-up':
+      return { armed: false, fire: armed };
+    default:
+      return { armed: false, fire: false };
+  }
 }
 
 const NON_TEXT_INPUT_TYPES = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'image', 'file', 'range', 'color']);

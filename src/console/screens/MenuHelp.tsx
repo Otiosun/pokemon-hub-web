@@ -1,13 +1,14 @@
 import { type MouseEvent, useState } from 'react';
+import { type ConsoleHintKey, useConsoleHint } from '../ConsoleContext';
 import { RotomDialog } from '../RotomDialog';
 
 // Uma fala por botão: o cartão do botão de que o Rotom está falando fica vermelho (1/4 … 4/4).
-const KEYS = [
-  { key: '✚', label: 'escolher' },
-  { key: 'A', label: 'abrir' },
-  { key: 'B', label: 'voltar' },
-  { key: 'START', label: 'menu' },
-] as const;
+const KEYS: readonly { key: string; label: string; hint: ConsoleHintKey }[] = [
+  { key: '✚', label: 'escolher', hint: 'dpad' },
+  { key: 'A', label: 'abrir', hint: 'a' },
+  { key: 'B', label: 'voltar', hint: 'b' },
+  { key: 'START', label: 'menu', hint: 'start' },
+];
 
 const LINES = [
   'Bzzt! Sou o Rotom, seu guia. O ✚ leva o cursor até o que você quer. ♪',
@@ -19,6 +20,8 @@ const LINES = [
 /** AJUDA: quatro cartões com os botões e o Rotom ancorado embaixo, explicando um botão por fala. */
 export function MenuHelp({ onSystems }: { onSystems: (event: MouseEvent<HTMLAnchorElement>) => void }) {
   const [line, setLine] = useState(0);
+  // A tecla física de que o Rotom fala acende no corpo do console.
+  useConsoleHint(KEYS[line]?.hint ?? null);
   return (
     <section className="hub-menu-sub hub-menu-help" aria-label="Ajuda">
       <ul className="hub-help-keys" aria-label="Botões do console">

@@ -11,6 +11,7 @@ export const SKINS: readonly { id: SkinId; name: string }[] = [
 
 const SKIN_KEY = 'pokemon-beyond:console-skin';
 const SOUND_KEY = 'pokemon-beyond:console-sound';
+export const LETTERS_KEY = 'pokemon-beyond:console-letters';
 
 export function readSkin(storage: Storage | null): SkinId {
   try {
@@ -46,6 +47,23 @@ export function readSoundOn(storage: Storage | null): boolean {
 export function writeSoundOn(storage: Storage | null, on: boolean): void {
   try {
     storage?.setItem(SOUND_KEY, on ? 'on' : 'off');
+  } catch {
+    // armazenamento indisponível (modo privado): segue sem salvar
+  }
+}
+
+/** Atalhos de letra (WASD, Z/J, X/K, C): ligados por padrão; Opções desliga (WCAG 2.1.4). */
+export function readLettersOn(storage: Storage | null): boolean {
+  try {
+    return storage?.getItem(LETTERS_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function writeLettersOn(storage: Storage | null, on: boolean): void {
+  try {
+    storage?.setItem(LETTERS_KEY, on ? 'on' : 'off');
   } catch {
     // armazenamento indisponível (modo privado): segue sem salvar
   }
