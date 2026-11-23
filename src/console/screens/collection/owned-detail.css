@@ -1,0 +1,523 @@
+/*
+ * Ficha do Pokémon do jogador como tela do console (DA §5 "Fichas"; protótipo SCREENS.mon: .sp, .sp-info, .moves).
+ * O palco e o arranjo (palco + coluna de dados, por largura) são os da ficha da Pokédex (pokedex-species.css,
+ * classes .pds-*); aqui ficam só as peças do Pokémon do jogador: as setas ◀ ▶ da coleção, o cabeçalho com lugar,
+ * HP e MENU, a barra de abas RESUMO / GOLPES / DADOS, a grade de golpes (.moves do protótipo), a faixa do golpe
+ * novo, os IVs em barras e o estado dito pelo Rotom.
+ * Dentro da tela: bordas 3px ink, cantos 6px, sombra dura cream-2, zero desfoque, zero degradê.
+ */
+
+/* ================= setas ◀ ▶ da coleção (o mesmo lugar das setas da Pokédex) ================= */
+.owned-pokemon-side-nav {
+  position: absolute;
+  top: 50%;
+  right: calc(-1 * (var(--side-w) + 10px));
+  left: calc(-1 * (var(--side-w) + 10px));
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+/* ================= cabeçalho: lugar, nome, identidade, tipos, HP ================= */
+.odt-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px 10px;
+  /* lugar do MENU no canto de cima à direita */
+  padding-right: 96px;
+  min-height: 44px;
+}
+
+.odt-place {
+  margin: 0;
+  color: var(--ink);
+  font: 9px/1.6 var(--font-pixel);
+}
+
+.odt-place-dot {
+  color: var(--teal);
+}
+
+.odt-shiny {
+  color: var(--gold-ui, var(--gold));
+}
+
+.odt-name {
+  margin-top: 2px;
+}
+
+.odt-meta {
+  margin-top: 2px;
+}
+
+/* tipos, HP e estado usam a largura inteira (o MENU fica só ao lado do nome) */
+.odt-head > .pds-types,
+.odt-hp-row,
+.odt-state-chips {
+  margin-right: -96px;
+}
+
+.odt-hp-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.odt-hp-key {
+  color: var(--ink-2);
+  font: 9px/1 var(--font-pixel);
+}
+
+/* barra de HP do protótipo (.hp): moldura ink, enchimento chapado verde / amarelo / vermelho */
+.odt-hp {
+  height: 10px;
+  border: 2px solid var(--ink);
+  background: var(--white);
+}
+
+.odt-hp i {
+  display: block;
+  width: calc(var(--k, 1) * 100%);
+  height: 100%;
+  background: #4fc45a;
+}
+
+.odt-hp.is-mid i {
+  background: #f2c230;
+}
+
+.odt-hp.is-low i {
+  background: #e2473f;
+}
+
+.odt-hp-num {
+  font: 9px/1 var(--font-pixel);
+  white-space: nowrap;
+}
+
+.odt-state-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  margin-bottom: 0;
+}
+
+.odt-state-chips strong {
+  padding: 4px 6px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  color: var(--white);
+  font: 9px/1.2 var(--font-pixel);
+  font-weight: 400;
+  background: var(--red-ui);
+}
+
+/* ================= abas RESUMO / GOLPES / DADOS ================= */
+.odt-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 14px 0 0;
+}
+
+.odt-tab {
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 9px/1.2 var(--font-pixel);
+  white-space: nowrap;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.odt-tab.is-active {
+  color: var(--cream);
+  background: var(--ink);
+}
+
+.odt-tab-count {
+  color: var(--gold-ui, var(--gold));
+}
+
+.odt-tab.is-active .odt-tab-count {
+  color: var(--cream-hi, var(--cream));
+}
+
+.odt-tab:hover:not(.is-active) {
+  background: var(--cursor-soft);
+}
+
+.odt-tab:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+.odt-panel {
+  margin-top: 14px;
+}
+
+.odt-panel > .pds-rows:first-child {
+  margin-top: 0;
+}
+
+.odt-row-note {
+  display: block;
+  color: var(--ink-2);
+  font: 15px/1.3 var(--font-game);
+}
+
+.odt-sex {
+  color: var(--teal);
+}
+
+/* ================= golpes: grade de 2 colunas (.moves do protótipo) ================= */
+.odt-learn-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.odt-learn-title small {
+  font: 9px/1.3 var(--font-pixel);
+}
+
+.odt-learn-title small.is-blocked {
+  color: var(--red-ui);
+}
+
+.odt-moves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.odt-move {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  box-shadow: 2px 2px 0 var(--cream-2);
+}
+
+.odt-move-name {
+  overflow-wrap: anywhere;
+  font: 17px/1.2 var(--font-game);
+  font-weight: 400;
+}
+
+.odt-move-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+/* o selo de tipo vira plaqueta do console (o TypeBadge pinta borda e fundo em estilo inline) */
+.odt-move-tags .pokemon-type-badge {
+  min-height: 22px;
+  gap: 4px;
+  padding: 2px 6px 2px 2px;
+  /* biome-ignore lint/complexity/noImportantStyles: o TypeBadge pinta borda e fundo em estilo inline */
+  border: 2px solid var(--ink) !important;
+  border-radius: 4px;
+  color: var(--ink);
+  font: 9px/1 var(--font-pixel);
+  /* biome-ignore lint/complexity/noImportantStyles: o TypeBadge pinta borda e fundo em estilo inline */
+  background: var(--white) !important;
+}
+
+.odt-move-cat {
+  color: var(--ink-2);
+  font: 9px/1.3 var(--font-pixel);
+}
+
+.odt-move-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font: 15px/1.3 var(--font-game);
+}
+
+.odt-move-key {
+  color: var(--ink-2);
+  font: 9px/1 var(--font-pixel);
+}
+
+/* ================= golpe novo: a faixa (A abre o menu de escolha) ================= */
+.odt-learn {
+  margin-bottom: 16px;
+}
+
+.odt-learn-choice + .odt-learn-choice {
+  margin-top: 12px;
+}
+
+.odt-new-move {
+  display: grid;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  text-align: left;
+  background: #ffe3a3;
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.odt-new-move small {
+  color: var(--ink-2);
+  font: 9px/1.3 var(--font-pixel);
+}
+
+.odt-new-move strong {
+  font: 10px/1.5 var(--font-pixel);
+  font-weight: 400;
+}
+
+.odt-new-move strong span {
+  font: 20px/1.2 var(--font-game);
+}
+
+.odt-new-move .odt-new-move-action {
+  justify-self: end;
+  color: var(--red-ui);
+  animation: odt-blink 1s steps(2, jump-none) infinite;
+}
+
+.odt-new-move:active:not([aria-disabled='true']) {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+.odt-new-move[aria-disabled='true'] {
+  border-style: dashed;
+  background: var(--paper);
+  cursor: not-allowed;
+}
+
+.odt-new-move[aria-disabled='true'] .odt-new-move-action {
+  color: var(--ink-2);
+  animation: none;
+}
+
+@keyframes odt-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.odt-learn-copy {
+  margin: 8px 0 0;
+  color: var(--ink-2);
+}
+
+/* o menu de escolha e a confirmação aparecem logo abaixo da faixa, encostados à direita */
+.odt-learn-choice > .cs-choose {
+  max-width: min(100%, 340px);
+}
+
+.odt-learn-choice .cs-choose-option {
+  white-space: normal;
+}
+
+.odt-note {
+  margin: 12px 0 0;
+  color: var(--ink-2);
+}
+
+.odt-note.is-status {
+  padding: 8px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  color: var(--ink);
+  background: var(--white);
+}
+
+/* ================= dados: IVs em barras (.stat do protótipo) ================= */
+.odt-stats {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.odt-stat {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.odt-stat dt {
+  color: var(--ink-2);
+  font: 9px/1.3 var(--font-pixel);
+}
+
+.odt-stat dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.odt-stat-bar {
+  height: 10px;
+  border: 2px solid var(--ink);
+  background: var(--white);
+}
+
+.odt-stat-bar i {
+  display: block;
+  width: calc(var(--v, 0) * 100%);
+  height: 100%;
+  background: var(--teal);
+  animation: odt-grow 0.5s steps(8);
+}
+
+@keyframes odt-grow {
+  from {
+    width: 0;
+  }
+}
+
+.odt-stat-num {
+  font: 10px/1 var(--font-pixel);
+  text-align: right;
+}
+
+.odt-dex-link {
+  margin-top: 16px;
+}
+
+/* ================= registro indisponível: estado do Rotom ================= */
+.odt-screen.is-state {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 12px 14px 16px;
+  color: var(--ink);
+  font: 15px/1.4 var(--font-game);
+}
+
+.odt-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 520px);
+  margin: 18px auto 6px;
+}
+
+.odt-state > .cs-rotom {
+  align-self: stretch;
+}
+
+.odt-state-plate {
+  margin: 0;
+  padding: 10px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  font: 12px/1.4 var(--font-pixel);
+  text-align: center;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+/* pokébola apagada desenhada com bordas (sem degradê): metade de cima cream-2, faixa ink-2 */
+.odt-state-mark {
+  position: relative;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+  place-items: center;
+  overflow: hidden;
+  border: 3px solid var(--ink-2);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 21px 0 var(--cream-2);
+}
+
+.odt-state-mark::before {
+  content: '';
+  position: absolute;
+  inset: 18px 0 auto;
+  height: 3px;
+  background: var(--ink-2);
+}
+
+.odt-state-mark::after {
+  content: '';
+  position: relative;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 3px solid var(--ink-2);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+/* ================= arranjos (os mesmos da ficha da Pokédex) ================= */
+@container pds (min-width: 440px) and (max-width: 719px) {
+  .owned-pokemon-side-nav {
+    right: calc(-1 * (var(--side-w) + 6px));
+    left: calc(-1 * (var(--side-w) + 6px));
+  }
+}
+
+@container pds (min-width: 720px) {
+  .odt-tab {
+    font-size: 10px;
+  }
+}
+
+/* coluna estreita: o MENU fica só com os quadradinhos e os golpes em uma coluna abaixo de 300px */
+@container pdsinfo (max-width: 359px) {
+  .odt-head {
+    padding-right: 52px;
+  }
+
+  .odt-head > .pds-types,
+  .odt-hp-row,
+  .odt-state-chips {
+    margin-right: -52px;
+  }
+}
+
+@container pdsinfo (max-width: 299px) {
+  .odt-moves {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .odt-new-move .odt-new-move-action,
+  .odt-stat-bar i {
+    animation: none;
+  }
+}

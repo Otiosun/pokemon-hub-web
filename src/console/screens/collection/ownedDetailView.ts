@@ -1,0 +1,96 @@
+/**
+ * Textos e regras de view da ficha do Pokémon do jogador como tela do console (sem React, testáveis em node).
+ * As regras do motor (coleção, golpes, revisão esperada) ficam em src/features/collection; aqui só o que a tela diz.
+ */
+
+const RECORD_ROUTE = /^[/]pokemon[/][^/?#]+/;
+const SKIP_OPTION = 'skip';
+const SLOT_OPTION = /^slot-([1-4])$/;
+
+/** Pokémon anterior/próximo na ordem da coleção, sem volta ao começo; fora da lista, nenhum. */
+export function neighbourInstance(ids: readonly string[], current: string, step: -1 | 1): string | null {
+  const at = ids.indexOf(current);
+  if (at < 0) return null;
+  return ids[at + step] ?? null;
+}
+
+/** Opções do menu do golpe novo: os golpes atuais ("SUBSTITUIR Golpe X") e, no fim, "NÃO APRENDER". */
+export function moveChoiceOptions(choice: {
+  moveDisplayName: string;
+  currentMoves: readonly { slotNo: number; displayName: string }[];
+}): { id: string; label: string }[] {
+  return [
+    ...choice.currentMoves.map((move) => ({ id: `slot-${move.slotNo}`, label: `SUBSTITUIR ${move.displayName}` })),
+    { id: SKIP_OPTION, label: 'NÃO APRENDER' },
+  ];
+}
+
+/** A opção escolhida vira o `replaceSlotNo` do resolve: o slot, null (não aprender) ou undefined (desconhecida). */
+export function replaceSlotOfOption(id: string): number | null | undefined {
+  if (id === SKIP_OPTION) return null;
+  const match = SLOT_OPTION.exec(id);
+  return match ? Number(match[1]) : undefined;
+}
+
+export function forgetMoveQuestion(oldMove: string, newMove: string): string {
+  return `Esquecer ${oldMove} e aprender ${newMove}?`;
+}
+
+export function skipMoveQuestion(newMove: string): string {
+  return `Manter moveset e não aprender ${newMove}?`;
+}
+
+export function detailTabs(): readonly ['RESUMO', 'GOLPES', 'DADOS'] {
+  return ['RESUMO', 'GOLPES', 'DADOS'] as const;
+}
+
+/** A rota é uma ficha: /pokemon/<id> (a Box /pokemon não conta). */
+export function isOwnedRecordRoute(route: string | null): boolean {
+  return route !== null && RECORD_ROUTE.test(route);
+}
+
+export type ReturnContext = 'team' | 'journey' | 'box';
+
+/** Para onde o B volta (as mesmas regras de antes: /team…, /jornada…, senão a Box). */
+export function returnContext(href: string): ReturnContext {
+  if (href === '/team' || href.startsWith('/team?')) return 'team';
+  if (href === '/jornada' || href.startsWith('/jornada?')) return 'journey';
+  return 'box';
+}
+
+/** Só quem devolve o retângulo do cartão (a Box, via shrinkTo) recebe a ficha encolhendo. */
+export function shrinksOnReturn(context: ReturnContext): boolean {
+  return context === 'box';
+}
+
+/**
+ * O que a ficha deixa na memória da Box ao voltar para ela: o cursor no Pokémon da ficha (também depois de ◀ ▶)
+ * e a aba onde ele mora — a lista TODOS continua em TODOS.
+ */
+export function boxReturnMemory(
+  currentTab: string | null,
+  record: { instanceId: string; teamSlot: number | null; boxNo: number | null },
+): { item: string; tab: string } {
+  if (currentTab === 'TODOS') return { item: record.instanceId, tab: 'TODOS' };
+  return { item: record.instanceId, tab: record.teamSlot !== null ? 'TIME' : `BOX ${record.boxNo ?? 1}` };
+}
+
+export type OwnedDetailHint = readonly [key: string, action: string, only?: 'touch' | 'desk'];
+
+/**
+ * Dicas da ficha (protótipo SCREENS.mon: "◀ ▶ outro Pokémon ▲ ▼ 2D/3D A girar B voltar"): A só promete girar no
+ * 2D; com o menu de escolha aberto, A escolhe e B cancela. No celular, o ✚ resume as setas e o B fica sempre.
+ */
+export function ownedDetailHints(input: { view: '2d' | '3d-ready' | '3d-busy' | 'choose' | 'state' }): OwnedDetailHint[] {
+  if (input.view === 'state') return [['B', 'voltar']];
+  if (input.view === 'choose') return [['✚', 'escolher'], ['A', 'escolher'], ['B', 'cancelar']];
+  return [
+    ['✚', 'Pokémon·2D/3D·dados', 'touch'],
+    ['B', 'voltar', 'touch'],
+    ['◀ ▶', 'Pokémon'],
+    ['▲', '2D/3D'],
+    ['▼', 'dados'],
+    ...(input.view === '2d' ? [['A', 'girar'] as OwnedDetailHint] : []),
+    ['B', 'voltar', 'desk'],
+  ];
+}

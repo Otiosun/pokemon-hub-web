@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import {
+  boxReturnMemory,
+  detailTabs,
+  forgetMoveQuestion,
+  isOwnedRecordRoute,
+  moveChoiceOptions,
+  ownedDetailHints,
+  replaceSlotOfOption,
+  returnContext,
+  shrinksOnReturn,
+  skipMoveQuestion,
+  neighbourInstance,
+} from './ownedDetailView';
+
+const ids = ['a', 'b', 'c'];
+
+describe('vizinhos na ordem da coleção (sem volta ao começo)', () => {
+  it('anda para trás e para frente no meio', () => {
+    expect(neighbourInstance(ids, 'b', -1)).toBe('a');
+    expect(neighbourInstance(ids, 'b', 1)).toBe('c');
+  });
+  it('nas pontas não dá a volta', () => {
+    expect(neighbourInstance(ids, 'a', -1)).toBeNull();
+    expect(neighbourInstance(ids, 'c', 1)).toBeNull();
+  });
+  it('Pokémon fora da lista (ou lista vazia) não tem vizinhos', () => {
+    expect(neighbourInstance(ids, 'z', 1)).toBeNull();
+    expect(neighbourInstance([], 'a', -1)).toBeNull();
+  });
+});
+
+const choice = {
+  moveDisplayName: 'Dragon Claw',
+  currentMoves: [
+    { slotNo: 1, displayName: 'Golpe Principal' },
+    { slotNo: 2, displayName: 'Cobertura' },
+    { slotNo: 3, displayName: 'Controle' },
+    { slotNo: 4, displayName: 'Finalizador' },
+  ],
+};
+
+describe('menu de escolha do golpe novo', () => {
+  it('tem os 4 golpes ("SUBSTITUIR Golpe X") e NÃO APRENDER no fim', () => {
+    const options = moveChoiceOptions(choice);
+    expect(options).toHaveLength(5);
+    expect(options.map((option) => option.label)).toEqual([
+      'SUBSTITUIR Golpe Principal',
+      'SUBSTITUIR Cobertura',
+      'SUBSTITUIR Controle',
+      'SUBSTITUIR Finalizador',
+      'NÃO APRENDER',
+    ]);
+    expect(new Set(options.map((option) => option.id)).size).toBe(5);
+  });
+  it('a opção vira o slot do resolve (NÃO APRENDER = null; desconhecida = undefined)', () => {
+    const options = moveChoiceOptions(choice);
+    expect(options.slice(0, 4).map((option) => replaceSlotOfOption(option.id))).toEqual([1, 2, 3, 4]);
+    expect(replaceSlotOfOption(options[4]?.id ?? '')).toBeNull();
+    expect(replaceSlotOfOption('outra')).toBeUndefined();
+  });
+  it('perguntas da caixa de confirmação', () => {
+    expect(forgetMoveQuestion('Cobertura', 'Dragon Claw')).toBe('Esquecer Cobertura e aprender Dragon Claw?');
+    expect(skipMoveQuestion('Thunder Wave')).toBe('Manter moveset e não aprender Thunder Wave?');
+  });
+});
+
+describe('abas, rota e dicas', () => {
+  it('três abas na ordem do jogo', () => {
+    expect(detailTabs()).toEqual(['RESUMO', 'GOLPES', 'DADOS']);
+  });
+  it('a rota da ficha é /pokemon/<id> (a Box /pokemon não conta)', () => {
+    expect(isOwnedRecordRoute('/pokemon/00000000-0000-4000-8000-000000001006')).toBe(true);
+    expect(isOwnedRecordRoute('/pokemon/abc?focus=moves')).toBe(true);
+    expect(isOwnedRecordRoute('/pokemon')).toBe(false);
+    expect(isOwnedRecordRoute('/pokemon/')).toBe(false);
+    expect(isOwnedRecordRoute(null)).toBe(false);
+  });
+  it('A só promete girar no 2D; escolhendo, A e B são do menu', () => {
+    const twoD = ownedDetailHints({ view: '2d' });
+    expect(twoD).toContainEqual(['A', 'girar']);
+    expect(twoD).toContainEqual(['◀ ▶', 'Pokémon']);
+    expect(ownedDetailHints({ view: '3d-busy' })).not.toContainEqual(['A', 'girar']);
+    expect(ownedDetailHints({ view: 'choose' })).toEqual([['✚', 'escolher'], ['A', 'escolher'], ['B', 'cancelar']]);
+    expect(ownedDetailHints({ view: 'state' })).toEqual([['B', 'voltar']]);
+  });
+});
+
+describe('voltar ao contexto', () => {
+  it('Time, Jornada ou Box, pelas mesmas regras de antes', () => {
+    expect(returnContext('/team')).toBe('team');
+    expect(returnContext('/team?x=1')).toBe('team');
+    expect(returnContext('/jornada?pokemonContext=lead')).toBe('journey');
+    expect(returnContext('/jornada')).toBe('journey');
+    expect(returnContext('/pokemon')).toBe('box');
+    expect(returnContext('/pokemon?species=25')).toBe('box');
+  });
+  it('só a Box recebe o cartão encolhendo (ela devolve o retângulo)', () => {
+    expect(shrinksOnReturn('box')).toBe(true);
+    expect(shrinksOnReturn('team')).toBe(false);
+    expect(shrinksOnReturn('journey')).toBe(false);
+  });
+  it('a Box volta na aba do Pokémon da ficha (TODOS fica em TODOS)', () => {
+    expect(boxReturnMemory('TIME', { instanceId: 'x', teamSlot: null, boxNo: 2 })).toEqual({
+      item: 'x',
+      tab: 'BOX 2',
+    });
+    expect(boxReturnMemory('BOX 3', { instanceId: 'y', teamSlot: 4, boxNo: null })).toEqual({
+      item: 'y',
+      tab: 'TIME',
+    });
+    expect(boxReturnMemory('TODOS', { instanceId: 'z', teamSlot: 1, boxNo: null })).toEqual({
+      item: 'z',
+      tab: 'TODOS',
+    });
+    expect(boxReturnMemory(null, { instanceId: 'w', teamSlot: null, boxNo: null })).toEqual({
+      item: 'w',
+      tab: 'BOX 1',
+    });
+  });
+});

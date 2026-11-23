@@ -1,13 +1,35 @@
-import { useEffect, useMemo, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { ChooseMenu } from '../../console/ChooseMenu';
+import { ConfirmBox } from '../../console/ConfirmBox';
+import { useConsoleChrome, useConsoleRoute } from '../../console/ConsoleContext';
+import { consoleHints } from '../../console/consoleHints';
+import { screenTransition } from '../../console/consoleTransition';
+import { RotomDialog } from '../../console/RotomDialog';
+import { readScreenItem, rememberScreenItem } from '../../console/screenMemory';
+import { boxCardLcd, hpGauge } from '../../console/screens/collection/boxView';
+import {
+  boxReturnMemory,
+  detailTabs,
+  forgetMoveQuestion,
+  isOwnedRecordRoute,
+  moveChoiceOptions,
+  neighbourInstance,
+  ownedDetailHints,
+  replaceSlotOfOption,
+  returnContext,
+  shrinksOnReturn,
+  skipMoveQuestion,
+} from '../../console/screens/collection/ownedDetailView';
+import { SpeciesStage, type StageMode, type StageSpriteProps } from '../../console/screens/pokedex/SpeciesStage';
+import { sfx } from '../../console/sfx';
+import { cursorItems, focusCursor, stepCursor } from '../../console/useConsoleInput';
 import { HubMenuTrigger } from '../../components/HubNavigation';
-import { HubModuleHeader } from '../../components/HubModuleHeader';
 import { OwnedPokemonImage } from '../../visual-assets/PokemonPreviewImage';
 import {
   getPokemon3dCapability,
   type Pokemon3dCapabilityStatus,
 } from '../../visual-assets/pokemon3dCapability';
 import { TypeBadge } from '../../visual-assets/TypeBadge';
-import { GenerationsPokemonViewer } from '../asset-lab/GenerationsPokemonViewer';
 import { typeAccent } from '../pokemon-detail/fieldDexSpecies';
 import {
   readOwnedPokemonVisualPreference,
@@ -15,14 +37,33 @@ import {
 } from '../pokemon-detail/pokemonVisualPreference';
 import { applyCollectionFilters } from './collectionFilters';
 import { readCollectionSession } from './collectionSession';
-import { createOwnedPokemonView, findOwnedPokemonView, type OwnedPokemonSex } from './ownedPokemonView';
+import {
+  createOwnedPokemonView,
+  findOwnedPokemonView,
+  type OwnedPokemonSex,
+  type OwnedPokemonView,
+} from './ownedPokemonView';
 import { useOwnedPokemonCollection } from './useOwnedPokemonCollection';
 import { usePlayerPortalMoveChoices } from './usePlayerPortalMoveChoices';
-import './owned-pokemon-detail.css';
+import '../../console/screens/pokedex/pokedex-species.css';
+import '../../console/screens/collection/owned-detail.css';
 import './owned-pokemon-detail-menu.css';
 
 type OwnedVisualMode = '2d' | '3d';
 type OwnedDetailTab = 'summary' | 'moves' | 'data';
+
+/** A aba aberta atravessa ◀ ▶ (a ficha é remontada a cada Pokémon): guardada no clique da seta, lida uma vez. */
+const TAB_MEMORY = 'owned-detail-tab';
+/** Memória da Box (Task 2): o Pokémon que o cursor reencontra e a aba onde ele mora. */
+const BOX_MEMORY = 'box';
+const BOX_TAB_MEMORY = 'box-tab';
+
+const TAB_IDS: readonly OwnedDetailTab[] = ['summary', 'moves', 'data'];
+const TAB_LCD: Record<OwnedDetailTab, string> = {
+  summary: 'Tipo, natureza, habilidade e estado.',
+  moves: 'Os quatro golpes e o aprendizado pendente.',
+  data: 'Valores individuais, experiência e local.',
+};
 
 const MOVE_CATEGORY_LABELS = {
   PHYSICAL: 'FÍSICO',
@@ -30,20 +71,21 @@ const MOVE_CATEGORY_LABELS = {
   STATUS: 'STATUS',
 } as const;
 
-function SideArrow({ direction }: { direction: 'left' | 'right' }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d={direction === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
+const IV_ROWS = [
+  ['HP', 'hp'],
+  ['ATTACK', 'attack'],
+  ['DEFENSE', 'defense'],
+  ['SP. ATK', 'spAttack'],
+  ['SP. DEF', 'spDefense'],
+  ['SPEED', 'speed'],
+] as const;
+const IV_MAX = 31;
+const TAB_KEYS: Record<string, 'up' | 'down' | 'left' | 'right'> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+};
 
 function sexLabel(sex: OwnedPokemonSex) {
   if (sex === 'M') return 'Macho';
@@ -69,10 +111,7 @@ function conditionLabel(condition: string) {
   return labels[condition] ?? condition.replaceAll('_', ' ');
 }
 
-function ownedStatusLabel(record: {
-  fainted: boolean;
-  conditions: readonly string[];
-}) {
+function ownedStatusLabel(record: { fainted: boolean; conditions: readonly string[] }) {
   if (record.fainted) return 'CAÍDO';
   if (record.conditions.length > 0) return record.conditions.map(conditionLabel).join(' · ');
   return 'OK';
@@ -97,19 +136,68 @@ function resolveOwnedReturnHref(returnHref: string) {
   return params.get('origin') === 'journey-lead' ? '/jornada?pokemonContext=lead' : returnHref;
 }
 
-function RecordUnavailable({ returnHref, message }: { returnHref: string; message: string }) {
+function readInitialTab(): OwnedDetailTab {
+  if (new URLSearchParams(window.location.search).get('focus') === 'moves') return 'moves';
+  const remembered = readScreenItem(TAB_MEMORY);
+  return TAB_IDS.find((tab) => tab === remembered) ?? 'summary';
+}
+
+/** As frases de antes para o registro indisponível (carregando, sem sessão, Pokémon que não é seu). */
+function stateMessage(status: string): string {
+  if (status === 'loading') return 'Sincronizando registro oficial…';
+  if (status !== 'authenticated') return 'Sessão do treinador indisponível.';
+  return 'Pokémon não encontrado na sua coleção.';
+}
+
+function consoleScreen(): HTMLElement | null {
+  return document.getElementById('console-screen');
+}
+
+/** Clique que volta aqui mesmo (o B do console é um clique primário): só esse pede o cartão encolhendo. */
+function isPlainClick(event: MouseEvent) {
+  return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+}
+
+/** Linha de dado da ficha (o mesmo material das linhas da Pokédex). */
+function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <main className="owned-detail-page">
-      <HubModuleHeader module="pokemon" metaLabel="REGISTRO" metaValue="INDISPONÍVEL" />
-      <section className="owned-detail-not-found">
-        <span>REGISTRO INDISPONÍVEL</span>
-        <h1>{message}</h1>
-        <a href={returnHref} data-nav-mode="up">VOLTAR AO CONTEXTO</a>
-      </section>
-    </main>
+    <div className="pds-row">
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
   );
 }
 
+/**
+ * Registro indisponível dito pelo Rotom (DA §5 "Estados"): placa curta em Press Start e a frase de antes na fala.
+ * B (o link escondido) volta ao contexto.
+ */
+function RecordUnavailable({
+  returnHref,
+  plate,
+  message,
+}: {
+  returnHref: string;
+  plate: string;
+  message: string;
+}) {
+  const lines = useMemo(() => [message], [message]);
+  return (
+    <section className="odt-screen is-state" aria-label="Registro do Pokémon">
+      <h1 className="pds-sr">REGISTRO INDISPONÍVEL</h1>
+      <a className="pds-up" href={returnHref} data-nav-mode="up" data-console-back="">
+        VOLTAR AO CONTEXTO
+      </a>
+      <div className="odt-state">
+        <i className="odt-state-mark" aria-hidden="true" />
+        <h2 className="odt-state-plate">{plate}</h2>
+        <RotomDialog lines={lines} />
+      </div>
+    </section>
+  );
+}
+
+/** Ficha do Pokémon do jogador como tela do console (DA §5 "Fichas"; protótipo SCREENS.mon). */
 export function OwnedPokemonDetailPage({
   instanceId,
   returnHref = '/pokemon',
@@ -124,14 +212,26 @@ export function OwnedPokemonDetailPage({
   const [modelCapability, setModelCapability] =
     useState<Pokemon3dCapabilityStatus>('checking');
   const [modelRetryNonce, setModelRetryNonce] = useState(0);
-  const [activeTab, setActiveTab] = useState<OwnedDetailTab>(() =>
-    new URLSearchParams(window.location.search).get('focus') === 'moves' ? 'moves' : 'summary',
+  const [activeTab, setActiveTab] = useState<OwnedDetailTab>(readInitialTab);
+  const [focusMoves] = useState(
+    () => new URLSearchParams(window.location.search).get('focus') === 'moves',
   );
+  const [artworkReadyKey, setArtworkReadyKey] = useState<string | null>(null);
   const [pendingMoveDecision, setPendingMoveDecision] = useState<{
     choiceId: string;
     replaceSlotNo: number | null;
     expectedPokemonRevision: string;
   } | null>(null);
+  // Menu de escolha do golpe novo aberto para esta decisão; `n` remonta o menu (uma resposta por menu).
+  const [choosing, setChoosing] = useState<{ choiceId: string; n: number } | null>(null);
+  // Remonta a caixa de confirmação: depois de um erro, a mesma decisão pode ser enviada de novo.
+  const [confirmKey, setConfirmKey] = useState(0);
+  // Trava contra envio duplo (A + clique + Enter chegam juntos; o hook também recusa com 'busy').
+  const submittingRef = useRef(false);
+  const stageRef = useRef<HTMLButtonElement>(null);
+  const tabRefs = useRef(new Map<OwnedDetailTab, HTMLButtonElement>());
+  const bannerRefs = useRef(new Map<string, HTMLButtonElement>());
+  const route = useConsoleRoute();
   const collection = useOwnedPokemonCollection();
   const moveChoices = usePlayerPortalMoveChoices();
   const pokemon = useMemo(
@@ -143,6 +243,7 @@ export function OwnedPokemonDetailPage({
   );
   const record = findOwnedPokemonView(pokemon, instanceId);
   const resolvedReturnHref = resolveOwnedReturnHref(returnHref);
+  const context = returnContext(resolvedReturnHref);
   const capabilitySpeciesSlug =
     record?.catalogResolved ? record.speciesSlug : null;
   const capabilityFormSlug = record?.catalogResolved ? record.formSlug : null;
@@ -200,38 +301,124 @@ export function OwnedPokemonDetailPage({
     setVisualMode('2d');
   }, [modelCapability, visualMode]);
 
-  if (collection.status === 'loading') {
-    return <RecordUnavailable returnHref={resolvedReturnHref} message="Sincronizando registro oficial…" />;
-  }
-  if (collection.status !== 'authenticated') {
-    return <RecordUnavailable returnHref={resolvedReturnHref} message="Sessão do treinador indisponível." />;
-  }
-  if (!record) {
-    return <RecordUnavailable returnHref={resolvedReturnHref} message="Pokémon não encontrado na sua coleção." />;
+  // A aba guardada pela seta vale uma vez (a próxima ficha aberta pela Box começa no RESUMO).
+  useEffect(() => {
+    rememberScreenItem(TAB_MEMORY, null);
+  }, []);
+
+  // B volta à Box com o cursor no Pokémon que está na tela, também depois de ◀ ▶ (como a Pokédex).
+  const recordInstanceId = record?.instanceId ?? null;
+  const recordTeamSlot = record?.teamSlot ?? null;
+  const recordBoxNo = record?.boxNo ?? null;
+  useEffect(() => {
+    if (context !== 'box' || recordInstanceId === null) return;
+    const memory = boxReturnMemory(readScreenItem(BOX_TAB_MEMORY), {
+      instanceId: recordInstanceId,
+      teamSlot: recordTeamSlot,
+      boxNo: recordBoxNo,
+    });
+    rememberScreenItem(BOX_MEMORY, memory.item);
+    rememberScreenItem(BOX_TAB_MEMORY, memory.tab);
+  }, [context, recordInstanceId, recordTeamSlot, recordBoxNo]);
+
+  const pendingMoveChoices =
+    moveChoices.state.status === 'authenticated'
+      ? moveChoices.state.choices.filter((choice) => choice.pokemonInstanceId === instanceId)
+      : [];
+  const moveLearningBlocked =
+    moveChoices.state.status === 'authenticated' && moveChoices.state.blockedByBattle;
+  const firstChoiceId = pendingMoveChoices[0]?.choiceId ?? null;
+
+  // O cursor começa no palco; vindo do aviso de golpe (?focus=moves), na faixa do golpe novo (ou na aba GOLPES
+  // enquanto as decisões chegam). Um quadro depois: a casca volta a tela ao topo no efeito da troca de rota.
+  const onRecordRoute = isOwnedRecordRoute(route);
+  const ready = collection.status === 'authenticated' && record !== null;
+  const focusedBannerRef = useRef(false);
+  useEffect(() => {
+    if (!onRecordRoute || !ready) return;
+    const frame = requestAnimationFrame(() => {
+      const screen = consoleScreen();
+      const target = focusMoves ? tabRefs.current.get('moves') : stageRef.current;
+      if (screen && target) focusCursor(screen, target, { scroll: false });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [onRecordRoute, ready, focusMoves]);
+  useEffect(() => {
+    if (!focusMoves || !onRecordRoute || !ready || !firstChoiceId || focusedBannerRef.current) return;
+    const frame = requestAnimationFrame(() => {
+      const screen = consoleScreen();
+      const banner = bannerRefs.current.get(firstChoiceId);
+      if (!screen || !banner) return;
+      focusedBannerRef.current = true;
+      focusCursor(screen, banner);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusMoves, onRecordRoute, ready, firstChoiceId]);
+
+  const wants3d = visualMode === '3d';
+  const stageView =
+    record?.dex === null || !wants3d ? '2d' : modelCapability === 'ready' && viewerReady ? '3d-ready' : '3d-busy';
+  const hintView = !record ? 'state' : choosing || pendingMoveDecision ? 'choose' : stageView;
+  const hints = useMemo(() => consoleHints(...ownedDetailHints({ view: hintView })), [hintView]);
+  const tabLabels = detailTabs();
+  const tabIndex = TAB_IDS.indexOf(activeTab);
+  useConsoleChrome({
+    title: record ? (tabLabels[tabIndex] ?? 'RESUMO') : 'REGISTRO',
+    hints,
+    lcd: record
+      ? boxCardLcd({
+          nickname: record.nickname,
+          species: record.species,
+          level: record.level,
+          box: record.box,
+          teamSlot: record.teamSlot,
+          shiny: record.shiny,
+          catalogResolved: record.catalogResolved,
+        })
+      : { title: 'REGISTRO INDISPONÍVEL', text: stateMessage(collection.status) },
+    minis: record
+      ? {
+          left: record.dex === null ? 'Nº ---' : `Nº ${String(record.dex).padStart(3, '0')}`,
+          right: `Nv${record.level}`,
+        }
+      : {},
+  });
+
+  if (collection.status !== 'authenticated' || !record) {
+    return (
+      <RecordUnavailable
+        returnHref={resolvedReturnHref}
+        plate={
+          collection.status === 'loading'
+            ? 'SINCRONIZANDO'
+            : collection.status === 'authenticated'
+              ? 'NADA ACHADO'
+              : 'SEM SESSÃO'
+        }
+        message={stateMessage(collection.status)}
+      />
+    );
   }
 
   const dex = record.dex === null ? null : String(record.dex).padStart(3, '0');
-  const returningToTeam = resolvedReturnHref === '/team' || resolvedReturnHref.startsWith('/team?');
-  const returningToJourney =
-    resolvedReturnHref === '/jornada' || resolvedReturnHref.startsWith('/jornada?');
-  const returnLabel = returningToTeam ? 'TIME' : returningToJourney ? 'JORNADA' : 'BOX';
+  const returnLabel = context === 'team' ? 'TIME' : context === 'journey' ? 'JORNADA' : 'BOX';
 
   const contextualPokemon = (() => {
-    if (returningToJourney) return [record];
+    if (context === 'journey') return [record];
 
-    if (returningToTeam) {
+    if (context === 'team') {
       return pokemon
         .filter((item) => item.teamSlot !== null)
         .sort((left, right) => (left.teamSlot ?? 99) - (right.teamSlot ?? 99));
     }
 
     const session = readCollectionSession();
-    const context = new URL(resolvedReturnHref, window.location.origin);
-    const speciesRaw = context.searchParams.get('species');
+    const contextUrl = new URL(resolvedReturnHref, window.location.origin);
+    const speciesRaw = contextUrl.searchParams.get('species');
     const speciesDex = speciesRaw ? Number.parseInt(speciesRaw, 10) : null;
     const needle = session.query
       .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[̀-ͯ]/g, '')
       .toLowerCase()
       .trim();
 
@@ -240,11 +427,11 @@ export function OwnedPokemonDetailPage({
       if (!needle) return true;
       const nickname = item.nickname
         .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[̀-ͯ]/g, '')
         .toLowerCase();
       const species = item.species
         .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[̀-ͯ]/g, '')
         .toLowerCase();
       return nickname.includes(needle) || species.includes(needle);
     });
@@ -252,24 +439,21 @@ export function OwnedPokemonDetailPage({
     return applyCollectionFilters(base, session.filters);
   })();
 
-  const contextIndex = contextualPokemon.findIndex((item) => item.instanceId === instanceId);
-  const previous = contextIndex > 0 ? contextualPokemon[contextIndex - 1] : null;
-  const next =
-    contextIndex >= 0 && contextIndex < contextualPokemon.length - 1
-      ? contextualPokemon[contextIndex + 1]
-      : null;
+  const contextIds = contextualPokemon.map((item) => item.instanceId);
+  const byId = (id: string | null): OwnedPokemonView | null =>
+    id === null ? null : (contextualPokemon.find((item) => item.instanceId === id) ?? null);
+  const previous = byId(neighbourInstance(contextIds, instanceId, -1));
+  const next = byId(neighbourInstance(contextIds, instanceId, 1));
   const locationLabel = record.teamSlot ? `TIME · SLOT ${record.teamSlot}` : record.box;
   const speciesSlug = capabilitySpeciesSlug;
   const identityLine = record.catalogResolved
     ? `${record.nickname === record.species ? '' : `${record.species} · `}#${dex} · NV. ${record.level} · ${sexLabel(record.sex)}`
     : `CATÁLOGO INDISPONÍVEL · NV. ${record.level} · ${sexLabel(record.sex)}`;
-
-  const pendingMoveChoices =
-    moveChoices.state.status === 'authenticated'
-      ? moveChoices.state.choices.filter((choice) => choice.pokemonInstanceId === instanceId)
-      : [];
-  const moveLearningBlocked =
-    moveChoices.state.status === 'authenticated' && moveChoices.state.blockedByBattle;
+  const known = record.dex !== null;
+  const variant = record.shiny ? 'shiny' : 'regular';
+  const stageMode: StageMode = wants3d ? 'model' : 'artwork';
+  const modelCanRender = known && wants3d && Boolean(speciesSlug) && modelCapability === 'ready';
+  const gauge = hpGauge(record.currentHp, record.maxHp);
 
   const resolvePendingMove = async (choiceId: string, replaceSlotNo: number | null, expectedPokemonRevision: string) => {
     const result = await moveChoices.resolve({ choiceId, replaceSlotNo, expectedPokemonRevision });
@@ -277,461 +461,516 @@ export function OwnedPokemonDetailPage({
       setPendingMoveDecision(null);
       await collection.refresh();
     }
+    return result;
   };
 
-  return (
-    <main className="owned-detail-page">
-      <section className="owned-detail-shell">
-        <div className="owned-detail-stage">
-          <div className="owned-detail-stage-grid" aria-hidden="true" />
-          <div className="owned-detail-ruler" aria-hidden="true"><strong>HEIGHT</strong></div>
+  const focusLater = (target: () => HTMLElement | null | undefined) => {
+    requestAnimationFrame(() => {
+      const screen = consoleScreen();
+      const el = target();
+      if (screen && el) focusCursor(screen, el);
+    });
+  };
+  const focusBanner = (choiceId: string) =>
+    focusLater(() => bannerRefs.current.get(choiceId) ?? tabRefs.current.get('moves'));
 
-          <a href={resolvedReturnHref} data-nav-mode="up" className="owned-detail-stage-back">
-            <SideArrow direction="left" />
-            <span>{returnLabel}</span>
+  const chooseTab = (tab: OwnedDetailTab) => {
+    setActiveTab(tab);
+    setChoosing(null);
+    setPendingMoveDecision(null);
+  };
+
+  // As abas são um tablist (o console deixa as setas com ele): as setas andam o cursor como em qualquer grade —
+  // ◀ ▶ entre as abas, ▲ ▼ para fora delas.
+  const onTabsKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const direction = TAB_KEYS[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    const screen = consoleScreen();
+    const current = event.target instanceof HTMLElement ? event.target : null;
+    if (!screen || !current) return;
+    const next = stepCursor(screen, cursorItems(screen), current, direction);
+    if (next === current) return;
+    sfx.play('cursor');
+    focusCursor(screen, next);
+  };
+
+  // ◀ ▶ (seta ou teclado, que clica a seta): a aba aberta vai junto para o próximo Pokémon.
+  const rememberTabOnTurn = (event: MouseEvent<HTMLDivElement>) => {
+    const target = event.target;
+    if (target instanceof Element && target.closest('.owned-pokemon-side-nav a')) {
+      rememberScreenItem(TAB_MEMORY, activeTab);
+    }
+  };
+
+  const renderSprite = (props: StageSpriteProps) => {
+    const { variant: spriteVariant, ...rest } = props;
+    return (
+      <OwnedPokemonImage
+        {...rest}
+        shiny={spriteVariant === 'shiny'}
+        formSlug={record.formSlug}
+        speciesSlug={record.speciesSlug}
+      />
+    );
+  };
+
+  const stageLabel = known
+    ? `Palco de ${record.nickname}. Setas esquerda e direita trocam o Pokémon, cima alterna 2D e 3D, baixo vai aos dados${wants3d ? '' : ', A gira'}.`
+    : `Palco de ${record.nickname}, sem catálogo. Setas esquerda e direita trocam o Pokémon.`;
+
+  const movesPanel = (
+    <>
+      {pendingMoveChoices.length > 0 ? (
+        <section className="odt-learn" aria-label="Aprendizado pendente">
+          <h2 className="pds-section-title odt-learn-title">
+            <span>APRENDIZADO PENDENTE</span>
+            <small className={moveLearningBlocked ? 'is-blocked' : undefined}>
+              {moveLearningBlocked ? 'BLOQUEADO EM BATALHA' : 'DECISÃO NECESSÁRIA'}
+            </small>
+          </h2>
+
+          {pendingMoveChoices.map((choice) => {
+            const saving = moveChoices.savingChoiceId === choice.choiceId;
+            const locked = moveLearningBlocked || moveChoices.savingChoiceId !== null || !choice.revision;
+            const decision =
+              pendingMoveDecision?.choiceId === choice.choiceId &&
+              pendingMoveDecision.expectedPokemonRevision === choice.revision
+                ? pendingMoveDecision
+                : null;
+            const replacedMove =
+              decision?.replaceSlotNo === null || decision === null
+                ? null
+                : (choice.currentMoves.find((move) => move.slotNo === decision.replaceSlotNo) ?? null);
+            const lockedHint = moveLearningBlocked
+              ? 'Finalize a batalha ativa antes de alterar os movimentos.'
+              : saving || moveChoices.savingChoiceId !== null
+                ? 'SALVANDO…'
+                : 'O painel mudou. Atualize para escolher de novo.';
+
+            return (
+              <div className="odt-learn-choice" key={choice.choiceId}>
+                <button
+                  ref={(el) => {
+                    if (el) bannerRefs.current.set(choice.choiceId, el);
+                    else bannerRefs.current.delete(choice.choiceId);
+                  }}
+                  type="button"
+                  className={`odt-new-move${saving ? ' is-saving' : ''}`}
+                  data-cursor=""
+                  data-sfx={locked ? '' : undefined}
+                  data-lcd-title={`NOVO GOLPE: ${choice.moveDisplayName.toUpperCase()}`}
+                  data-lcd={
+                    locked ? lockedHint : 'Selecione o golpe que será substituído. A alteração só é salva após confirmar.'
+                  }
+                  aria-disabled={locked || undefined}
+                  onClick={() => {
+                    if (locked) {
+                      sfx.play('error');
+                      return;
+                    }
+                    setPendingMoveDecision(null);
+                    setChoosing((current) => ({ choiceId: choice.choiceId, n: (current?.n ?? 0) + 1 }));
+                  }}
+                >
+                  <small>NV. {choice.learnLevel} · NOVO GOLPE</small>
+                  <strong>
+                    NOVO GOLPE: <span>{choice.moveDisplayName}</span>
+                  </strong>
+                  <small className="odt-new-move-action">
+                    {saving ? 'SALVANDO…' : locked ? (moveLearningBlocked ? 'BLOQUEADO' : '—') : 'A ESCOLHER'}
+                  </small>
+                </button>
+                <p className="odt-learn-copy">
+                  Selecione o golpe que será substituído. A alteração só é salva após confirmar.
+                </p>
+
+                {choosing?.choiceId === choice.choiceId && !locked ? (
+                  <ChooseMenu
+                    key={choosing.n}
+                    title="ESQUECER QUAL GOLPE?"
+                    options={moveChoiceOptions(choice).map((option) => ({
+                      ...option,
+                      hint:
+                        replaceSlotOfOption(option.id) === null
+                          ? `Não aprender ${choice.moveDisplayName}`
+                          : `Trocar por ${choice.moveDisplayName}.`,
+                    }))}
+                    onPick={(id) => {
+                      const replaceSlotNo = replaceSlotOfOption(id);
+                      setChoosing(null);
+                      if (replaceSlotNo === undefined) {
+                        focusBanner(choice.choiceId);
+                        return;
+                      }
+                      setPendingMoveDecision({
+                        choiceId: choice.choiceId,
+                        replaceSlotNo,
+                        expectedPokemonRevision: choice.revision ?? '',
+                      });
+                      setConfirmKey((current) => current + 1);
+                    }}
+                    onCancel={() => {
+                      setChoosing(null);
+                      focusBanner(choice.choiceId);
+                    }}
+                  />
+                ) : null}
+
+                {decision && !moveLearningBlocked ? (
+                  <ConfirmBox
+                    key={confirmKey}
+                    question={
+                      decision.replaceSlotNo === null
+                        ? skipMoveQuestion(choice.moveDisplayName)
+                        : forgetMoveQuestion(
+                            replacedMove?.displayName ?? `slot ${decision.replaceSlotNo}`,
+                            choice.moveDisplayName,
+                          )
+                    }
+                    yes={saving ? 'SALVANDO…' : 'SIM'}
+                    onAnswer={(yes) => {
+                      if (!yes) {
+                        setPendingMoveDecision(null);
+                        focusBanner(choice.choiceId);
+                        return;
+                      }
+                      if (submittingRef.current || locked) return;
+                      submittingRef.current = true;
+                      void resolvePendingMove(
+                        decision.choiceId,
+                        decision.replaceSlotNo,
+                        decision.expectedPokemonRevision,
+                      )
+                        .then((result) => {
+                          if (result.status === 'authenticated' || result.status === 'stale') {
+                            focusBanner(choice.choiceId);
+                          } else {
+                            // Erro: a mesma decisão pode ser enviada de novo (a caixa pergunta outra vez).
+                            setConfirmKey((current) => current + 1);
+                          }
+                        })
+                        .finally(() => {
+                          submittingRef.current = false;
+                        });
+                    }}
+                  />
+                ) : null}
+              </div>
+            );
+          })}
+
+          {moveLearningBlocked ? (
+            <p className="odt-note">Finalize a batalha ativa antes de alterar os movimentos.</p>
+          ) : moveChoices.message ? (
+            <p className="odt-note is-status" role="status">
+              {moveChoices.message}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
+      <section className="pds-section odt-moves-section" aria-label="Movimentos atuais">
+        <h2 className="pds-section-title odt-learn-title">
+          <span>MOVESET ATUAL</span>
+          <small>{record.moves.length} / 4 SLOTS</small>
+        </h2>
+        {record.moves.length > 0 ? (
+          <ul className="odt-moves">
+            {record.moves.map((move) => (
+              <li key={move.slotNo} className="odt-move">
+                <strong className="odt-move-name">{move.displayName ?? 'MOVIMENTO INDISPONÍVEL'}</strong>
+                <span className="odt-move-tags">
+                  {move.typeName ? (
+                    <TypeBadge type={move.typeName} accent={typeAccent(move.typeName)} compact />
+                  ) : null}
+                  <span className="odt-move-cat">
+                    {move.category ? MOVE_CATEGORY_LABELS[move.category] : 'CATEGORIA —'}
+                  </span>
+                </span>
+                <span className="odt-move-nums">
+                  <span>
+                    <span className="odt-move-key">PODER</span> {move.power ?? '—'}
+                  </span>
+                  <span>
+                    <span className="odt-move-key">PREC.</span> {move.accuracy ?? '—'}
+                  </span>
+                  <span>
+                    <span className="odt-move-key">PP</span>{' '}
+                    {move.ppCurrent === null || move.maxPp === null ? '—' : `${move.ppCurrent}/${move.maxPp}`}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="pds-empty">Nenhum movimento registrado.</p>
+        )}
+      </section>
+
+      {pendingMoveChoices.length === 0 && moveChoices.message ? (
+        <p className="odt-note is-status" role="status">
+          {moveChoices.message}
+        </p>
+      ) : null}
+      {pendingMoveChoices.length > 0 ? null : moveChoices.state.status === 'loading' ? (
+        <p className="odt-note">Sincronizando decisões de aprendizado…</p>
+      ) : moveChoices.state.status === 'unauthenticated' ? (
+        <p className="odt-note">Abra o Hub novamente pelo WhatsApp para consultar decisões de aprendizado.</p>
+      ) : moveChoices.state.status === 'unavailable' ? (
+        <p className="odt-note">Não foi possível verificar decisões de aprendizado agora.</p>
+      ) : (
+        <p className="odt-note">Nenhuma decisão de aprendizado está pendente para este Pokémon.</p>
+      )}
+    </>
+  );
+
+  return (
+    <section className="pds-screen odt-screen" aria-label={`Registro de ${record.nickname}`}>
+      {/* só observa o clique das setas ◀ ▶ (a aba vai junto); o teclado chega pelo clique das próprias setas */}
+      <div className="pds" onClickCapture={rememberTabOnTurn}>
+        <SpeciesStage
+          stageRef={stageRef}
+          dex={record.dex ?? 0}
+          name={known ? record.species : ''}
+          discovered={known}
+          slug={speciesSlug ?? ''}
+          variant={variant}
+          mode={stageMode}
+          capability={modelCapability}
+          modelCanRender={modelCanRender}
+          modelReady={viewerReady}
+          waitingFor3d={
+            known && wants3d && (modelCapability === 'checking' || (modelCapability === 'ready' && !viewerReady))
+          }
+          modelUnavailable={known && wants3d && modelCapability === 'unsupported'}
+          modelFailed={known && wants3d && modelCapability === 'failed'}
+          artworkKey={`${record.instanceId}:${variant}`}
+          artworkReadyKey={artworkReadyKey}
+          previousDex={previous ? (previous.dex ?? 1) : null}
+          nextDex={next ? (next.dex ?? 1) : null}
+          {...(previous ? { prevHref: `/pokemon/${previous.instanceId}` } : {})}
+          {...(next ? { nextHref: `/pokemon/${next.instanceId}` } : {})}
+          navClass="owned-pokemon-side-nav"
+          renderSprite={renderSprite}
+          labels={{
+            stage: stageLabel,
+            modes: 'Visual do Pokémon',
+            nav: 'Pokémon anterior e próximo na coleção',
+            ...(previous ? { previous: `Abrir ${previous.nickname}` } : {}),
+            ...(next ? { next: `Abrir ${next.nickname}` } : {}),
+          }}
+          lcd={boxCardLcd({
+            nickname: record.nickname,
+            species: record.species,
+            level: record.level,
+            box: record.box,
+            teamSlot: record.teamSlot,
+            shiny: record.shiny,
+            catalogResolved: record.catalogResolved,
+          })}
+          onArtworkResolved={setArtworkReadyKey}
+          onModelReadyChange={setViewerReady}
+          onModelFailed={() => {
+            setViewerReady(false);
+            setModelCapability('failed');
+            setVisualMode('2d');
+          }}
+          onChooseMode={(mode) => chooseVisualMode(mode === 'model' ? '3d' : '2d')}
+          onRetry={() => setModelRetryNonce((current) => current + 1)}
+          on3dIntent={() => undefined}
+        />
+
+        <div className="pds-info odt-info" data-cursor-cols="1">
+          {/* O voltar da ficha (B clica nele): sobe ao contexto de onde a ficha abriu; na Box, encolhe até o
+              cartão. Fica só para teclado/leitor (aparece com foco). */}
+          <a
+            className="pds-up"
+            href={resolvedReturnHref}
+            data-nav-mode="up"
+            data-console-back=""
+            onClick={(event) => {
+              if (!isPlainClick(event) || !shrinksOnReturn(context)) return;
+              screenTransition.request({ kind: 'shrink' }, Date.now());
+            }}
+          >
+            Voltar para {returnLabel}
           </a>
 
-          <div className="owned-detail-stage-actions">
-            <fieldset className="owned-detail-view-switch" aria-label="Visual do Pokémon">
-              <button type="button" aria-pressed={visualMode === '2d'} onClick={() => chooseVisualMode('2d')}>
-                2D
-              </button>
-              <button
-                type="button"
-                disabled={
-                  !speciesSlug ||
-                  modelCapability === 'checking' ||
-                  modelCapability === 'unsupported'
-                }
-                aria-pressed={visualMode === '3d'}
-                title={
-                  record.shiny && modelCapability === 'unsupported'
-                    ? '3D shiny ainda não está disponível neste pipeline'
-                    : undefined
-                }
-                onClick={() => chooseVisualMode('3d')}
-              >
-                3D
-              </button>
-            </fieldset>
-            <HubMenuTrigger />
-          </div>
-
-          <div className={`owned-detail-visual${visualMode === '3d' ? ' is-3d' : ''}`}>
-            <div
-              className={`owned-detail-artwork${visualMode === '3d' ? ' is-hidden' : ''}`}
-            >
-              {record.dex !== null ? (
-                <OwnedPokemonImage
-                  dex={record.dex}
-                  assetRole="official-artwork"
-                  shiny={record.shiny}
-                  formSlug={record.formSlug}
-                  speciesSlug={record.speciesSlug}
-                  alt={`Ilustração de ${record.species}`}
-                  fallbackLabel={record.species.slice(0, 1)}
-                  decoding="async"
-                />
-              ) : (
-                <strong aria-hidden="true">?</strong>
-              )}
+          <header className="odt-head">
+            <p className="odt-place">
+              <span className="odt-place-dot" aria-hidden="true">
+                ●{' '}
+              </span>
+              {locationLabel}
+              {record.shiny ? <span className="odt-shiny"> · ✦ SHINY</span> : null}
+            </p>
+            <div className="owned-detail-stage-actions">
+              <HubMenuTrigger />
             </div>
-
-            {visualMode === '3d' && speciesSlug && modelCapability === 'ready' ? (
-              <div
-                className={`owned-detail-viewer${viewerReady ? ' is-ready' : ''}`}
-                aria-busy={!viewerReady}
-              >
-                <GenerationsPokemonViewer
-                  species={speciesSlug}
-                  name={record.species}
-                  onReadyChange={setViewerReady}
-                  onFailedSpeciesChange={() => {
-                    setViewerReady(false);
-                    setModelCapability('failed');
-                    setVisualMode('2d');
-                  }}
-                />
+            <h1 className="pds-name odt-name">{record.nickname}</h1>
+            <p className="pds-meta odt-meta">{identityLine}</p>
+            {record.types.length > 0 ? (
+              <div className="pds-types">
+                {record.types.map((type) => (
+                  <TypeBadge key={type} type={type} accent={typeAccent(type)} />
+                ))}
               </div>
             ) : null}
-
-            {visualMode === '3d' && modelCapability === 'failed' ? (
-              <div className="owned-detail-model-status" role="status">
-                <strong>3D indisponível agora</strong>
-                <span>O artwork 2D continua disponível enquanto o modelo não carrega.</span>
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => setModelRetryNonce((current) => current + 1)}
-                  >
-                    TENTAR NOVAMENTE
-                  </button>
-                  <button type="button" onClick={() => chooseVisualMode('2d')}>
-                    FICAR NO 2D
-                  </button>
-                </div>
-              </div>
-            ) : null}
-          </div>
-
-          <nav className="owned-pokemon-side-nav" aria-label="Pokémon anterior e próximo na coleção">
-            {previous ? (
-              <a href={`/pokemon/${previous.instanceId}`} className="is-previous" aria-label={`Abrir ${previous.nickname}`}>
-                <SideArrow direction="left" />
-                {previous.dex !== null ? (
-                  <OwnedPokemonImage dex={previous.dex} assetRole="icon" shiny={previous.shiny} formSlug={previous.formSlug} speciesSlug={previous.speciesSlug} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-                ) : <strong aria-hidden="true">?</strong>}
-                <span><small>ANTERIOR</small><strong>{previous.nickname}</strong></span>
-              </a>
-            ) : <span />}
-            {next ? (
-              <a href={`/pokemon/${next.instanceId}`} className="is-next" aria-label={`Abrir ${next.nickname}`}>
-                <span><small>PRÓXIMO</small><strong>{next.nickname}</strong></span>
-                {next.dex !== null ? (
-                  <OwnedPokemonImage dex={next.dex} assetRole="icon" shiny={next.shiny} formSlug={next.formSlug} speciesSlug={next.speciesSlug} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-                ) : <strong aria-hidden="true">?</strong>}
-                <SideArrow direction="right" />
-              </a>
-            ) : <span />}
-          </nav>
-
-          <div className="owned-detail-location-chip"><span>{locationLabel}</span></div>
-        </div>
-
-        <div className="owned-detail-data">
-          <header className="owned-detail-record-head">
-            <div>
-              <span>REGISTRO DO POKÉMON</span>
-              <h1>{record.nickname}</h1>
-              <p>{identityLine}</p>
+            <div className="odt-hp-row">
+              <span className="odt-hp-key" aria-hidden="true">
+                HP
+              </span>
+              <span className={`odt-hp is-${gauge.tone}`} aria-hidden="true">
+                <i style={{ '--k': gauge.ratio } as CSSProperties} />
+              </span>
+              <span className="odt-hp-num">
+                <span className="pds-sr">HP </span>
+                {record.maxHp === null ? record.currentHp : `${record.currentHp} / ${record.maxHp}`}
+              </span>
             </div>
-            <fieldset
-              className="owned-detail-record-state"
-              aria-label="Estado do Pokémon"
-              style={{ minWidth: 0, margin: 0, padding: 0, border: 0 }}
-            >
-              {record.shiny ? <strong>SHINY</strong> : null}
-              {record.fainted ? <strong>CAÍDO</strong> : null}
-              {!record.fainted && record.conditions.length > 0 ? (
-                <strong>{record.conditions.map(conditionLabel).join(' · ')}</strong>
-              ) : null}
-            </fieldset>
+            {record.fainted || record.conditions.length > 0 ? (
+              <p className="odt-state-chips">
+                <span className="pds-sr">Estado do Pokémon: </span>
+                {record.fainted ? <strong>CAÍDO</strong> : null}
+                {!record.fainted && record.conditions.length > 0 ? (
+                  <strong>{record.conditions.map(conditionLabel).join(' · ')}</strong>
+                ) : null}
+              </p>
+            ) : null}
           </header>
 
-          <div className="owned-detail-tabs" role="tablist" aria-label="Seções do Pokémon">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'summary'}
-              onClick={() => setActiveTab('summary')}
-            >
-              RESUMO
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'moves'}
-              onClick={() => setActiveTab('moves')}
-            >
-              GOLPES{pendingMoveChoices.length > 0 ? ` · ${pendingMoveChoices.length}` : ''}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'data'}
-              onClick={() => setActiveTab('data')}
-            >
-              DADOS
-            </button>
+          <div
+            className="odt-tabs"
+            role="tablist"
+            aria-label="Seções do Pokémon"
+            data-cursor-cols="3"
+            onKeyDown={onTabsKeyDown}
+          >
+            {TAB_IDS.map((tab, index) => (
+              <button
+                key={tab}
+                ref={(el) => {
+                  if (el) tabRefs.current.set(tab, el);
+                  else tabRefs.current.delete(tab);
+                }}
+                type="button"
+                role="tab"
+                id={`odt-tab-${tab}`}
+                aria-controls={`odt-panel-${tab}`}
+                aria-selected={activeTab === tab}
+                className={`odt-tab${activeTab === tab ? ' is-active' : ''}`}
+                data-cursor=""
+                data-lcd-title={tabLabels[index]}
+                data-lcd={TAB_LCD[tab]}
+                onClick={() => chooseTab(tab)}
+              >
+                {tabLabels[index]}
+                {tab === 'moves' && pendingMoveChoices.length > 0 ? (
+                  <span className="odt-tab-count"> · {pendingMoveChoices.length}</span>
+                ) : null}
+              </button>
+            ))}
           </div>
 
           {activeTab === 'summary' ? (
             <section
-              className="owned-detail-tab-panel"
+              className="odt-panel"
+              id="odt-panel-summary"
               role="tabpanel"
+              aria-labelledby="odt-tab-summary"
               aria-label="Resumo autoritativo do Pokémon"
             >
-              <dl className="owned-detail-facts">
-                <div className="is-wide">
-                  <dt>TIPO</dt>
-                  <dd className="owned-detail-types">
-                    {record.types.length > 0
-                      ? record.types.map((type) => (
-                          <TypeBadge key={type} type={type} accent={typeAccent(type)} />
-                        ))
-                      : 'Indisponível'}
-                  </dd>
-                </div>
-                <div><dt>NÍVEL</dt><dd>{record.level}</dd></div>
-                <div>
-                  <dt>XP</dt>
-                  <dd>
-                    {record.xpToNextLevel > 0
-                      ? `${record.xp} / ${record.xpToNextLevel}`
-                      : 'NÍVEL MÁXIMO'}
-                  </dd>
-                </div>
-                <div>
-                  <dt>HP</dt>
-                  <dd>
-                    {record.maxHp === null
-                      ? record.currentHp
-                      : `${record.currentHp} / ${record.maxHp}`}
-                  </dd>
-                </div>
-                <div><dt>ESTADO</dt><dd>{ownedStatusLabel(record)}</dd></div>
-                <div><dt>NATURE</dt><dd>{record.nature ?? '—'}</dd></div>
-                <div><dt>ABILITY</dt><dd>{record.ability ?? '—'}</dd></div>
-                <div>
-                  <dt>SEXO</dt>
-                  <dd><span className="owned-detail-sex">{sexGlyph(record.sex)}</span> {sexLabel(record.sex)}</dd>
-                </div>
-                <div><dt>SHINY</dt><dd>{record.shiny ? 'Sim' : 'Não'}</dd></div>
-                <div><dt>FORMA</dt><dd>{formLabel(record.formSlug, record.speciesSlug)}</dd></div>
-                <div className="is-wide"><dt>LOCAL ATUAL</dt><dd>{locationLabel}</dd></div>
+              <dl className="pds-rows">
+                <Row label="TIPO">{record.types.length > 0 ? record.types.join(' · ') : 'Indisponível'}</Row>
+                <Row label="SEXO">
+                  <span className="odt-sex" aria-hidden="true">
+                    {sexGlyph(record.sex)}
+                  </span>{' '}
+                  {sexLabel(record.sex)}
+                </Row>
+                <Row label="NATURE">{record.nature ?? '—'}</Row>
+                <Row label="ABILITY">{record.ability ?? '—'}</Row>
+                <Row label="ESTADO">{ownedStatusLabel(record)}</Row>
+                <Row label="SHINY">
+                  {record.shiny ? 'Sim' : 'Não'}
+                  {record.shiny && modelCapability === 'unsupported' ? (
+                    <small className="odt-row-note">3D shiny ainda não está disponível neste pipeline</small>
+                  ) : null}
+                </Row>
+                <Row label="FORMA">{formLabel(record.formSlug, record.speciesSlug)}</Row>
               </dl>
             </section>
           ) : null}
 
           {activeTab === 'moves' ? (
             <section
-              className="owned-detail-tab-panel"
+              className="odt-panel"
+              id="odt-panel-moves"
               role="tabpanel"
+              aria-labelledby="odt-tab-moves"
               aria-label="Golpes e aprendizado do Pokémon"
             >
-              <section className="owned-detail-moves is-detailed" aria-label="Movimentos atuais">
-                <header>
-                  <span>MOVESET ATUAL</span>
-                  <small>{record.moves.length} / 4 SLOTS</small>
-                </header>
-                {record.moves.length > 0 ? (
-                  <div className="owned-detail-move-grid">
-                    {record.moves.map((move) => (
-                      <article key={move.slotNo}>
-                        <header>
-                          <span>SLOT {String(move.slotNo).padStart(2, '0')}</span>
-                          <strong>{move.displayName ?? 'MOVIMENTO INDISPONÍVEL'}</strong>
-                        </header>
-                        <div className="owned-detail-move-tags">
-                          {move.typeName ? (
-                            <TypeBadge
-                              type={move.typeName}
-                              accent={typeAccent(move.typeName)}
-                              compact
-                            />
-                          ) : null}
-                          <span>
-                            {move.category ? MOVE_CATEGORY_LABELS[move.category] : 'CATEGORIA —'}
-                          </span>
-                        </div>
-                        <dl>
-                          <div><dt>PODER</dt><dd>{move.power ?? '—'}</dd></div>
-                          <div><dt>PREC.</dt><dd>{move.accuracy ?? '—'}</dd></div>
-                          <div>
-                            <dt>PP</dt>
-                            <dd>
-                              {move.ppCurrent === null || move.maxPp === null
-                                ? '—'
-                                : `${move.ppCurrent}/${move.maxPp}`}
-                            </dd>
-                          </div>
-                        </dl>
-                      </article>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="owned-detail-empty-block">Nenhum movimento registrado.</div>
-                )}
-              </section>
-
-              {pendingMoveChoices.length === 0 && moveChoices.message ? (
-                <p role="status">{moveChoices.message}</p>
-              ) : null}
-              {pendingMoveChoices.length > 0 ? (
-                <section className="owned-detail-move-learning" aria-label="Aprendizado pendente">
-                  <header>
-                    <span>APRENDIZADO PENDENTE</span>
-                    <small>{moveLearningBlocked ? 'BLOQUEADO EM BATALHA' : 'DECISÃO NECESSÁRIA'}</small>
-                  </header>
-
-                  {pendingMoveChoices.map((choice) => {
-                    const saving = moveChoices.savingChoiceId === choice.choiceId;
-                    const decision =
-                      pendingMoveDecision?.choiceId === choice.choiceId &&
-                      pendingMoveDecision.expectedPokemonRevision === choice.revision
-                        ? pendingMoveDecision
-                        : null;
-                    const replacedMove =
-                      decision?.replaceSlotNo === null || decision === null
-                        ? null
-                        : choice.currentMoves.find(
-                            (move) => move.slotNo === decision.replaceSlotNo,
-                          ) ?? null;
-
-                    return (
-                      <article key={choice.choiceId}>
-                        <div className="owned-detail-move-learning-copy">
-                          <span>NV. {choice.learnLevel} · NOVO GOLPE</span>
-                          <strong>{choice.moveDisplayName}</strong>
-                          <small>
-                            Selecione o golpe que será substituído. A alteração só é salva após confirmar.
-                          </small>
-                        </div>
-
-                        <div className="owned-detail-move-learning-options">
-                          {choice.currentMoves.map((move) => {
-                            const richMove = record.moves.find(
-                              (candidate) => candidate.slotNo === move.slotNo,
-                            );
-                            const selected = decision?.replaceSlotNo === move.slotNo;
-                            return (
-                              <button
-                                key={move.slotNo}
-                                type="button"
-                                disabled={moveLearningBlocked || moveChoices.savingChoiceId !== null || !choice.revision}
-                                aria-pressed={selected}
-                                className={selected ? 'is-selected' : undefined}
-                                onClick={() =>
-                                  setPendingMoveDecision({
-                                    choiceId: choice.choiceId,
-                                    replaceSlotNo: move.slotNo,
-                                    expectedPokemonRevision: choice.revision ?? '',
-                                  })
-                                }
-                              >
-                                <span>SLOT {String(move.slotNo).padStart(2, '0')}</span>
-                                <strong>{move.displayName}</strong>
-                                <small>
-                                  {richMove?.ppCurrent === null ||
-                                  richMove?.ppCurrent === undefined ||
-                                  richMove.maxPp === null
-                                    ? 'PP —'
-                                    : `PP ${richMove.ppCurrent}/${richMove.maxPp}`}
-                                </small>
-                              </button>
-                            );
-                          })}
-
-                          <button
-                            type="button"
-                            className={`is-skip${decision?.replaceSlotNo === null ? ' is-selected' : ''}`}
-                            disabled={moveLearningBlocked || moveChoices.savingChoiceId !== null || !choice.revision}
-                            aria-pressed={decision?.replaceSlotNo === null}
-                            onClick={() =>
-                              setPendingMoveDecision({
-                                choiceId: choice.choiceId,
-                                replaceSlotNo: null,
-                                expectedPokemonRevision: choice.revision ?? '',
-                              })
-                            }
-                          >
-                            <span>PULAR</span>
-                            <strong>MANTER MOVESET</strong>
-                            <small>Não aprender {choice.moveDisplayName}</small>
-                          </button>
-                        </div>
-
-                        {decision ? (
-                          <section
-                            className="owned-detail-move-confirm"
-                            aria-label="Confirmar decisão"
-                          >
-                            <div>
-                              <span>CONFIRMAR</span>
-                              <strong>
-                                {decision.replaceSlotNo === null
-                                  ? `Manter moveset e não aprender ${choice.moveDisplayName}`
-                                  : `Trocar ${replacedMove?.displayName ?? `slot ${decision.replaceSlotNo}`} por ${choice.moveDisplayName}`}
-                              </strong>
-                            </div>
-                            <div>
-                              <button
-                                type="button"
-                                disabled={saving}
-                                onClick={() => setPendingMoveDecision(null)}
-                              >
-                                CANCELAR
-                              </button>
-                              <button
-                                type="button"
-                                className="is-confirm"
-                                disabled={moveLearningBlocked || moveChoices.savingChoiceId !== null || !choice.revision}
-                                onClick={() =>
-                                  void resolvePendingMove(
-                                    choice.choiceId,
-                                    decision.replaceSlotNo,
-                                    decision.expectedPokemonRevision,
-                                  )
-                                }
-                              >
-                                {saving ? 'SALVANDO…' : 'CONFIRMAR'}
-                              </button>
-                            </div>
-                          </section>
-                        ) : null}
-                      </article>
-                    );
-                  })}
-
-                  {moveLearningBlocked ? (
-                    <p>Finalize a batalha ativa antes de alterar os movimentos.</p>
-                  ) : moveChoices.message ? (
-                    <p role="status">{moveChoices.message}</p>
-                  ) : null}
-                </section>
-              ) : moveChoices.state.status === 'loading' ? (
-                <div className="owned-detail-history-empty">
-                  Sincronizando decisões de aprendizado…
-                </div>
-              ) : moveChoices.state.status === 'unauthenticated' ? (
-                <div className="owned-detail-history-empty">
-                  Abra o Hub novamente pelo WhatsApp para consultar decisões de aprendizado.
-                </div>
-              ) : moveChoices.state.status === 'unavailable' ? (
-                <div className="owned-detail-history-empty">
-                  Não foi possível verificar decisões de aprendizado agora.
-                </div>
-              ) : (
-                <div className="owned-detail-history-empty">
-                  Nenhuma decisão de aprendizado está pendente para este Pokémon.
-                </div>
-              )}
+              {movesPanel}
             </section>
           ) : null}
 
           {activeTab === 'data' ? (
             <section
-              className="owned-detail-tab-panel"
+              className="odt-panel"
+              id="odt-panel-data"
               role="tabpanel"
+              aria-labelledby="odt-tab-data"
               aria-label="Dados individuais do Pokémon"
             >
-              <dl className="owned-detail-combat-core" aria-label="Valores individuais">
-                <div className="is-wide"><dt>IVs</dt><dd>VALORES INDIVIDUAIS</dd></div>
-                <div><dt>HP</dt><dd>{ivLabel(record.ivs.hp)}</dd></div>
-                <div><dt>ATTACK</dt><dd>{ivLabel(record.ivs.attack)}</dd></div>
-                <div><dt>DEFENSE</dt><dd>{ivLabel(record.ivs.defense)}</dd></div>
-                <div><dt>SP. ATK</dt><dd>{ivLabel(record.ivs.spAttack)}</dd></div>
-                <div><dt>SP. DEF</dt><dd>{ivLabel(record.ivs.spDefense)}</dd></div>
-                <div><dt>SPEED</dt><dd>{ivLabel(record.ivs.speed)}</dd></div>
-              </dl>
+              <section className="odt-ivs" aria-label="Valores individuais">
+                <h2 className="pds-section-title">IVs · VALORES INDIVIDUAIS</h2>
+                <dl className="odt-stats">
+                  {IV_ROWS.map(([label, key]) => {
+                    const value = record.ivs[key];
+                    return (
+                      <div className="odt-stat" key={key}>
+                        <dt>{label}</dt>
+                        <dd>
+                          <span className="odt-stat-bar" aria-hidden="true">
+                            <i style={{ '--v': (value ?? 0) / IV_MAX } as CSSProperties} />
+                          </span>
+                          <span className="odt-stat-num">{ivLabel(value)}</span>
+                        </dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+              </section>
+
+              <section className="pds-section" aria-label="Experiência e local">
+                <h2 className="pds-section-title">REGISTRO</h2>
+                <dl className="pds-rows">
+                  <Row label="NÍVEL">{record.level}</Row>
+                  <Row label="XP">
+                    {record.xpToNextLevel > 0 ? `${record.xp} / ${record.xpToNextLevel}` : 'NÍVEL MÁXIMO'}
+                  </Row>
+                  <Row label="LOCAL ATUAL">{locationLabel}</Row>
+                </dl>
+              </section>
 
               {dex !== null ? (
-                <a className="owned-detail-species-link" href={`/pokedex/${dex}`}>
-                  <span>
-                    <small>ESPÉCIE</small>
-                    <strong>VER {record.species.toUpperCase()} NA POKÉDEX</strong>
-                  </span>
-                  <span aria-hidden="true">→</span>
+                <a
+                  className="pds-owned-link odt-dex-link"
+                  href={`/pokedex/${dex}`}
+                  data-cursor=""
+                  data-lcd="Abrir a ficha da espécie na Pokédex."
+                >
+                  <span>ESPÉCIE</span>
+                  <strong>VER {record.species.toUpperCase()} NA POKÉDEX →</strong>
                 </a>
               ) : (
-                <div className="owned-detail-history-empty">
-                  Apresentação da espécie indisponível na release atual.
-                </div>
+                <p className="odt-note">Apresentação da espécie indisponível na release atual.</p>
               )}
             </section>
           ) : null}
         </div>
-      </section>
-    </main>
+      </div>
+    </section>
   );
 }

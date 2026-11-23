@@ -13,7 +13,6 @@ import './styles.css';
 import './form-control-reset.css';
 import './pokedex-qa-fixes.css';
 import './features/asset-lab/generations-viewer.css';
-import './features/collection/owned-pokemon-detail-review-polish.css';
 import './features/store/champion-store-cart-layer.css';
 
 // Tela-título: decidida antes do React montar, porque o hook de sessão limpa o #hub_ticket

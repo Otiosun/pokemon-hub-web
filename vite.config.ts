@@ -16,6 +16,7 @@ export default defineConfig({
         /src\/console\/.+\.css/,
         /src\/pokedex-qa-fixes\.css/,
         /src\/styles\/player-portal-uat-polish\.css/,
+        /src\/features\/collection\/owned-pokemon-detail-menu\.css/,
       ],
     },
   },
