@@ -52,3 +52,11 @@ export function shouldConsoleHandleKey(key: string, focus: FocusContext): boolea
   }
   return true;
 }
+
+/**
+ * Um diálogo aberto bloqueia o teclado do console, menos o que é desenhado como tela do próprio
+ * console (marcado com `data-console-dialog`, como o MENU).
+ */
+export function modalBlocksConsole(modal: { hasAttribute(name: string): boolean } | null): boolean {
+  return modal !== null && !modal.hasAttribute('data-console-dialog');
+}

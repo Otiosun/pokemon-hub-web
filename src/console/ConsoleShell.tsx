@@ -6,7 +6,13 @@ import {
   useRef,
   useState,
 } from 'react';
-import { type HubSection, useHubMenu } from '../components/HubNavigation';
+import {
+  type HubSection,
+  HubMenuScreen,
+  type MenuView,
+  useHubMenu,
+  warmProductPath,
+} from '../components/HubNavigation';
 import type { HubDestinations } from '../navigation/hubNavigationSession';
 import { ConsoleProviders, useConsoleShellState } from './ConsoleContext';
 import type { ConsoleAction } from './consoleInput';
@@ -39,6 +45,8 @@ type Shortcut = {
   name: string;
   icon: string;
   href?: (destinations: HubDestinations) => string;
+  /** Atalhos sem rota abrem o MENU direto na sub-tela. */
+  view?: MenuView;
 };
 
 // FM entra na etapa 6 (Beyond FM vira tela do console); MENU ocupa as duas últimas casas.
@@ -49,9 +57,9 @@ const SHORTCUTS: readonly Shortcut[] = [
   { key: 'bag', label: 'BOLSA', name: 'Bolsa', icon: 'medicine/potion', href: () => '/jornada/inventario' },
   { key: 'store', label: 'STORE', name: 'Champion Store', icon: 'ball/master', href: (d) => d.store },
   { key: 'benefits', label: 'BENEF', name: 'Benefícios', icon: 'hold-item/lucky-egg', href: () => '/jornada/beneficios' },
-  { key: 'options', label: 'OPÇ', name: 'Opções', icon: 'key-item/bicycle' },
-  { key: 'help', label: 'AJUDA', name: 'Ajuda', icon: 'other-item/escape-rope' },
-  { key: 'menu', label: 'MENU', name: 'Menu principal', icon: 'ball/great' },
+  { key: 'options', label: 'OPÇ', name: 'Opções', icon: 'key-item/bicycle', view: 'options' },
+  { key: 'help', label: 'AJUDA', name: 'Ajuda', icon: 'other-item/escape-rope', view: 'help' },
+  { key: 'menu', label: 'MENU', name: 'Menu principal', icon: 'ball/great', view: 'main' },
 ];
 
 function sectionInfo(section: HubSection | null): SectionInfo {
@@ -105,6 +113,34 @@ const DEFAULT_HINTS = (
   </>
 );
 
+// Enquanto o MENU está aberto, a moldura fala dele (sem mexer no que a página declarou).
+const MENU_CHROME: Record<MenuView, { title: string; hints: ReactNode }> = {
+  main: {
+    title: 'MENU',
+    hints: (
+      <>
+        <b>✚</b> escolher <b>A</b> abrir <b>SELECT</b> ajuda
+      </>
+    ),
+  },
+  options: {
+    title: 'OPÇÕES',
+    hints: (
+      <>
+        <b>◀ ▶</b> mudar <b>A</b> trocar <b>B</b> voltar
+      </>
+    ),
+  },
+  help: {
+    title: 'AJUDA',
+    hints: (
+      <>
+        <b>A</b> próxima fala <b>B</b> voltar
+      </>
+    ),
+  },
+};
+
 export function ConsoleShell({
   section,
   children,
@@ -153,6 +189,14 @@ export function ConsoleShell({
     setFocusText(null);
   }, [path]);
 
+  // Ao abrir ou fechar o MENU, o cursor e o LCD recomeçam.
+  const menuOpen = menu?.open === true;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: abrir/fechar o menu é o gatilho
+  useEffect(() => {
+    lastCursorRef.current = null;
+    setFocusText(null);
+  }, [menuOpen]);
+
   // O LCD preto comenta o item sob o cursor.
   useEffect(() => {
     const screen = screenRef.current;
@@ -182,17 +226,24 @@ export function ConsoleShell({
     return () => window.clearTimeout(timer);
   }, [pressed]);
 
-  const currentTarget = useCallback((screen: HTMLElement): HTMLElement | null => {
+  const currentTarget = useCallback((scope: HTMLElement): HTMLElement | null => {
     const active = document.activeElement;
-    if (active instanceof HTMLElement && active !== screen && screen.contains(active)) return active;
+    if (active instanceof HTMLElement && active !== scope && scope.contains(active)) return active;
     const last = lastCursorRef.current;
-    return last?.isConnected && screen.contains(last) ? last : null;
+    return last?.isConnected && scope.contains(last) ? last : null;
   }, []);
+
+  const openMenuAt = (view: MenuView) => {
+    sfx.play('start');
+    menu?.openMenuAt(view);
+  };
 
   const press = (action: ConsoleAction) => {
     setPressed(action);
-    const screen = screenRef.current;
-    if (!screen) return;
+    const view = screenRef.current;
+    if (!view) return;
+    // Com o MENU aberto, cursor, A e B andam só dentro dele.
+    const screen = view.querySelector<HTMLElement>('[data-console-dialog]') ?? view;
 
     switch (action) {
       case 'up':
@@ -208,6 +259,17 @@ export function ConsoleShell({
           return;
         }
         const current = currentTarget(screen)?.closest<HTMLElement>('[data-cursor]') ?? null;
+        // Linhas de opção (◀ valor ▶): esquerda/direita mudam o valor em vez de mover o cursor.
+        if (current?.hasAttribute('data-cursor-adjust') && (action === 'left' || action === 'right')) {
+          current.dispatchEvent(
+            new KeyboardEvent('keydown', {
+              key: action === 'left' ? 'ArrowLeft' : 'ArrowRight',
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
+          return;
+        }
         const next =
           current && items.includes(current) ? stepCursor(screen, items, current, action) : items[0];
         if (!next || next === current) return;
@@ -245,10 +307,10 @@ export function ConsoleShell({
         return;
       }
       case 'start':
+        openMenuAt('main');
+        return;
       case 'select':
-        // Regra provisória: START, SELECT e os atalhos de menu abrem o menu principal.
-        sfx.play('start');
-        menu?.openMenu();
+        openMenuAt('help');
         return;
       case 'skin': {
         const next = cycleSkin(prefs.skin, 1);
@@ -262,7 +324,6 @@ export function ConsoleShell({
 
   useConsoleKeyboard(
     press,
-    () => menu?.open === true,
     (field) => {
       field.blur();
       screenRef.current?.focus({ preventScroll: true });
@@ -270,9 +331,10 @@ export function ConsoleShell({
     () => screenRef.current,
   );
 
-  const title = chrome?.title ?? info.title;
-  const hints = chrome?.hints ?? DEFAULT_HINTS;
-  const green = chrome?.green ?? info.green;
+  const menuChrome = menu?.open ? MENU_CHROME[menu.view] : null;
+  const title = menuChrome?.title ?? chrome?.title ?? info.title;
+  const hints = menuChrome?.hints ?? chrome?.hints ?? DEFAULT_HINTS;
+  const green = menuChrome ? 'MENU' : (chrome?.green ?? info.green);
   const lcd = focusText
     ? { title, text: focusText }
     : (chrome?.lcd ?? { title: info.title, text: info.text });
@@ -341,6 +403,7 @@ export function ConsoleShell({
                 if (shortcut.href && menu) {
                   const href = shortcut.href(menu.destinations);
                   const here = pathOnly(href) === currentPath;
+                  const warm = () => warmProductPath(pathOnly(href));
                   return (
                     <a
                       key={shortcut.key}
@@ -348,7 +411,19 @@ export function ConsoleShell({
                       href={href}
                       aria-label={shortcut.name}
                       aria-current={here ? 'page' : undefined}
-                      onClick={() => sfx.play(here ? 'error' : 'select')}
+                      onClick={(event) => {
+                        warm();
+                        if (here) {
+                          // Já está nesta tela: nada de recarregar.
+                          event.preventDefault();
+                          sfx.play('error');
+                          return;
+                        }
+                        sfx.play('select');
+                      }}
+                      onFocus={warm}
+                      onPointerDown={warm}
+                      onPointerEnter={warm}
                     >
                       {content}
                     </a>
@@ -360,7 +435,7 @@ export function ConsoleShell({
                     type="button"
                     className={`cs-key${shortcut.key === 'menu' ? ' cs-key-wide' : ''}`}
                     aria-label={shortcut.name}
-                    onClick={() => press('start')}
+                    onClick={() => openMenuAt(shortcut.view ?? 'main')}
                   >
                     {content}
                   </button>
@@ -480,6 +555,8 @@ export function ConsoleShell({
               </button>
             </div>
           </div>
+
+          <HubMenuScreen />
 
           {toast > 0 ? (
             <p key={toast} className="cs-skin-name" role="status">

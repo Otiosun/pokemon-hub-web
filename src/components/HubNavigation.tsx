@@ -1,20 +1,26 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
+import { createPortal } from 'react-dom';
+import { MenuHelp } from '../console/screens/MenuHelp';
+import { MenuOptions } from '../console/screens/MenuOptions';
+import { menuBack, planMenuOpen, type MenuView } from '../console/screens/menuView';
 import type { HubDestinations, HubSection } from '../navigation/hubNavigationSession';
 import { preloadProductRoute } from '../navigation/productRoutePreload';
 import { usePlayerPortalAdmin } from '../player-api/usePlayerPortalAdmin';
-import './hub-navigation.css';
-import './hub-navigation-pokedex-compact.css';
+import '../console/screens/menu.css';
 
 export type { HubSection } from '../navigation/hubNavigationSession';
+export type { MenuView } from '../console/screens/menuView';
 
 type HubNavigationProps = {
   active: HubSection | null;
@@ -35,44 +41,87 @@ type MenuHistoryState = Record<string, unknown> & {
 
 type HubMenuContextValue = {
   open: boolean;
+  view: MenuView;
   openMenu: () => void;
+  openMenuAt: (view: MenuView) => void;
   triggerRef: RefObject<HTMLButtonElement | null>;
   destinations: HubDestinations;
+  registerOutlet: () => () => void;
+  active: HubSection | null;
+  adminVisible: boolean;
+  closeMenu: () => void;
+  dismiss: () => void;
+  goBack: () => void;
+  setView: (view: MenuView) => void;
+  panelRef: RefObject<HTMLDialogElement | null>;
 };
 
 const HubMenuContext = createContext<HubMenuContextValue | null>(null);
 
-const POKESPRITE_ITEMS = 'https://raw.githubusercontent.com/msikma/pokesprite/master/items-outline';
-const HUB_BRAND_ASSET = `${POKESPRITE_ITEMS}/ball/poke.png`;
+const POKESPRITE_ITEMS = 'https://raw.githubusercontent.com/msikma/pokesprite/master/items';
 
 const NAV_ITEMS: NavItem[] = [
   {
     id: 'journey',
     label: 'JORNADA',
-    description: 'Perfil e registro do treinador',
-    asset: `${POKESPRITE_ITEMS}/key-item/adventure-guide.png`,
+    description: 'Seu Trainer Card, insígnias e benefícios.',
+    asset: `${POKESPRITE_ITEMS}/key-item/town-map.png`,
   },
   {
     id: 'pokedex',
     label: 'POKÉDEX',
-    description: 'Espécies, descoberta e pesquisa',
-    asset: `${POKESPRITE_ITEMS}/key-item/poke-radar.png`,
+    description: 'Espécies, descoberta e pesquisa.',
+    asset: `${POKESPRITE_ITEMS}/evo-item/thunder-stone.png`,
   },
   {
     id: 'box',
     label: 'BOX',
-    description: 'Time, coleção e organização',
+    description: 'Seu time, sua coleção e a organização da Box.',
     asset: `${POKESPRITE_ITEMS}/storage/pokemon-box.png`,
   },
   {
     id: 'store',
     label: 'CHAMPION STORE',
-    description: 'Gamepasses e benefícios especiais',
-    asset: `${POKESPRITE_ITEMS}/key-item/coin-case.png`,
+    description: 'Gamepasses e benefícios especiais.',
+    asset: `${POKESPRITE_ITEMS}/ball/master.png`,
   },
 ];
 
-function warmProductPath(path: string) {
+const SYSTEMS_ITEM = {
+  label: 'SISTEMAS',
+  description: 'Profissões, progressão e treinamentos.',
+  asset: `${POKESPRITE_ITEMS}/key-item/rotom-catalog.png`,
+};
+
+const VIEW_ITEMS: { view: Exclude<MenuView, 'main'>; label: string; description: string; asset: string }[] = [
+  {
+    view: 'options',
+    label: 'OPÇÕES',
+    description: 'Skin do console, sons e Pokémon em 2D ou 3D.',
+    asset: `${POKESPRITE_ITEMS}/key-item/bicycle.png`,
+  },
+  {
+    view: 'help',
+    label: 'AJUDA',
+    description: 'O Rotom explica os botões do console.',
+    asset: `${POKESPRITE_ITEMS}/other-item/escape-rope.png`,
+  },
+];
+
+const ADMIN_ITEM = {
+  label: 'ADMIN',
+  description: 'Central ADM: operações, jogadores, conteúdo e auditoria.',
+  asset: `${POKESPRITE_ITEMS}/key-item/devon-scope.png`,
+};
+
+const VIEW_LABELS: Record<MenuView, string> = {
+  main: 'Menu principal do Pokémon Beyond',
+  options: 'Opções do console',
+  help: 'Ajuda do Rotom',
+};
+
+/** Aquece a rota de um destino do Hub (o mesmo aquecimento dos itens do menu e dos atalhos). */
+export function warmProductPath(path: string) {
   const pending = preloadProductRoute(path);
   if (pending) void pending.catch(() => undefined);
 }
@@ -82,11 +131,34 @@ function currentHistoryState(): MenuHistoryState {
   return state && typeof state === 'object' ? (state as MenuHistoryState) : {};
 }
 
+function pathIs(prefix: string): boolean {
+  return window.location.pathname.replace(/\/+$/, '').startsWith(prefix);
+}
+
+/** Leva o foco (o cursor do console) até um item do menu. */
+function focusMenuItem(el: HTMLElement | null | undefined) {
+  if (!el) return;
+  el.setAttribute('data-cursor-on', '');
+  el.focus({ preventScroll: true });
+}
+
 /** Estado do menu principal para a casca do console (START, SELECT e atalhos). */
-export function useHubMenu(): { open: boolean; openMenu: () => void; destinations: HubDestinations } | null {
+export function useHubMenu(): {
+  open: boolean;
+  view: MenuView;
+  openMenu: () => void;
+  openMenuAt: (view: MenuView) => void;
+  destinations: HubDestinations;
+} | null {
   const menu = useContext(HubMenuContext);
   if (!menu) return null;
-  return { open: menu.open, openMenu: menu.openMenu, destinations: menu.destinations };
+  return {
+    open: menu.open,
+    view: menu.view,
+    openMenu: menu.openMenu,
+    openMenuAt: menu.openMenuAt,
+    destinations: menu.destinations,
+  };
 }
 
 export function HubMenuTrigger() {
@@ -115,14 +187,231 @@ export function HubMenuTrigger() {
   );
 }
 
+/**
+ * Onde o MENU é desenhado dentro do console: um portal para `#console-screen`.
+ * Enquanto ele está aberto, o conteúdo da página atrás fica inerte (o cursor só anda nos tiles).
+ */
+export function HubMenuScreen() {
+  const menu = useContext(HubMenuContext);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const register = menu?.registerOutlet;
+  const open = menu?.open === true;
+  const panelRef = menu?.panelRef;
+
+  useLayoutEffect(() => {
+    setHost(document.getElementById('console-screen'));
+    return register?.();
+  }, [register]);
+
+  useLayoutEffect(() => {
+    if (!open || !host) return;
+    const panel = panelRef?.current;
+    if (panel) panel.style.top = `${host.scrollTop}px`;
+    host.classList.add('cs-view-menu');
+    const behind = Array.from(host.children).filter(
+      (child) => child !== panel && !child.hasAttribute('inert'),
+    );
+    for (const child of behind) child.setAttribute('inert', '');
+    return () => {
+      host.classList.remove('cs-view-menu');
+      for (const child of behind) child.removeAttribute('inert');
+    };
+  }, [open, host, panelRef]);
+
+  if (!open || !host) return null;
+  return createPortal(<HubMenuDialog inConsole />, host);
+}
+
+function HubMenuDialog({ inConsole }: { inConsole: boolean }) {
+  const menu = useContext(HubMenuContext);
+  const [description, setDescription] = useState('');
+  if (!menu) return null;
+  const { view, active, adminVisible, destinations, dismiss, closeMenu, goBack, setView, panelRef } = menu;
+  const adminSelected = pathIs('/admin');
+  const systemsSelected = pathIs('/sistemas');
+
+  const onMenuKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      goBack();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = Array.from(
+      panelRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex="0"]') ?? [],
+    ).filter((element) => !element.hasAttribute('hidden'));
+    if (focusable.length < 2) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (!first || !last) return;
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
+  const describe = (text: string) => () => setDescription(text);
+
+  const dialog = (
+    <dialog
+      id="hub-global-menu"
+      ref={panelRef}
+      open
+      className={`hub-menu-screen is-${view}`}
+      aria-modal="true"
+      aria-label={VIEW_LABELS[view]}
+      data-console-dialog=""
+      onKeyDown={onMenuKeyDown}
+    >
+      {/* B do console e Escape: das sub-telas volta ao MENU; no MENU, fecha. */}
+      <button type="button" hidden data-console-back="" onClick={goBack}>
+        Voltar
+      </button>
+
+      {view === 'main' ? (
+        <>
+          <nav className="hub-menu-grid" aria-label="Destinos principais" data-cursor-cols="2">
+            {NAV_ITEMS.map((item) => {
+              const selected = active === item.id;
+              const warmRoute = () => warmProductPath(destinations[item.id]);
+              return (
+                <a
+                  key={item.id}
+                  className={`hub-menu-tile is-${item.id}${selected ? ' is-active' : ''}`}
+                  href={destinations[item.id]}
+                  aria-current={selected ? 'page' : undefined}
+                  data-hub-primary={item.id}
+                  data-cursor=""
+                  data-lcd={item.description}
+                  onClick={(event) => {
+                    if (selected) {
+                      event.preventDefault();
+                      closeMenu();
+                      return;
+                    }
+                    dismiss();
+                  }}
+                  onFocus={() => {
+                    warmRoute();
+                    setDescription(item.description);
+                  }}
+                  onPointerDown={warmRoute}
+                  onPointerEnter={() => {
+                    warmRoute();
+                    setDescription(item.description);
+                  }}
+                >
+                  <img src={item.asset} alt="" loading="eager" decoding="async" />
+                  <span>{item.label}</span>
+                </a>
+              );
+            })}
+            <a
+              className={`hub-menu-tile is-systems${systemsSelected ? ' is-active' : ''}`}
+              href="/sistemas"
+              aria-current={systemsSelected ? 'page' : undefined}
+              data-hub-primary="systems"
+              data-cursor=""
+              data-lcd={SYSTEMS_ITEM.description}
+              onClick={(event) => {
+                if (systemsSelected) {
+                  event.preventDefault();
+                  closeMenu();
+                  return;
+                }
+                dismiss();
+              }}
+              onFocus={() => {
+                warmProductPath('/sistemas');
+                setDescription(SYSTEMS_ITEM.description);
+              }}
+              onPointerDown={() => warmProductPath('/sistemas')}
+              onPointerEnter={() => {
+                warmProductPath('/sistemas');
+                setDescription(SYSTEMS_ITEM.description);
+              }}
+            >
+              <img src={SYSTEMS_ITEM.asset} alt="" loading="eager" decoding="async" />
+              <span>{SYSTEMS_ITEM.label}</span>
+            </a>
+            {inConsole
+              ? VIEW_ITEMS.map((item) => (
+                  <button
+                    key={item.view}
+                    type="button"
+                    className={`hub-menu-tile is-${item.view}`}
+                    data-menu-view={item.view}
+                    data-cursor=""
+                    data-lcd={item.description}
+                    onClick={() => setView(item.view)}
+                    onFocus={describe(item.description)}
+                    onPointerEnter={describe(item.description)}
+                  >
+                    <img src={item.asset} alt="" loading="eager" decoding="async" />
+                    <span>{item.label}</span>
+                  </button>
+                ))
+              : null}
+            {adminVisible ? (
+              <a
+                className={`hub-menu-tile is-admin${adminSelected ? ' is-active' : ''}`}
+                href="/admin"
+                aria-current={adminSelected ? 'page' : undefined}
+                data-hub-primary="admin"
+                data-cursor=""
+                data-lcd={ADMIN_ITEM.description}
+                onClick={() => dismiss()}
+                onFocus={() => {
+                  warmProductPath('/admin');
+                  setDescription(ADMIN_ITEM.description);
+                }}
+                onPointerDown={() => warmProductPath('/admin')}
+                onPointerEnter={() => {
+                  warmProductPath('/admin');
+                  setDescription(ADMIN_ITEM.description);
+                }}
+              >
+                <img src={ADMIN_ITEM.asset} alt="" loading="eager" decoding="async" />
+                <span>{ADMIN_ITEM.label}</span>
+              </a>
+            ) : null}
+          </nav>
+          <p className="hub-menu-desc" aria-live="polite">
+            {description || 'Escolha um destino com o ✚ e abra com A.'}
+          </p>
+        </>
+      ) : null}
+
+      {view === 'options' ? <MenuOptions /> : null}
+      {view === 'help' ? <MenuHelp onSystems={dismiss} /> : null}
+    </dialog>
+  );
+
+  if (inConsole) return dialog;
+  return (
+    <div
+      className="hub-menu-standalone"
+      onPointerDown={(event) => {
+        if (event.target === event.currentTarget) closeMenu();
+      }}
+    >
+      {dialog}
+    </div>
+  );
+}
+
 export function HubNavigation({ active, destinations, children }: HubNavigationProps) {
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState<MenuView>('main');
+  const [outlets, setOutlets] = useState(0);
   const adminState = usePlayerPortalAdmin();
   const adminVisible = adminState.status === 'admin';
-  const adminSelected = window.location.pathname.replace(/\/+$/, '').startsWith('/admin');
-  const systemsSelected = window.location.pathname.replace(/\/+$/, '').startsWith('/sistemas');
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDialogElement>(null);
+  const previousViewRef = useRef<MenuView>('main');
 
   useEffect(() => {
     const prioritySection = active ?? 'journey';
@@ -152,25 +441,50 @@ export function HubNavigation({ active, destinations, children }: HubNavigationP
     if (!open) return;
     const previousOverflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
-    const focusFrame = window.requestAnimationFrame(() => {
-      const preferred = panelRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
-      const fallback = panelRef.current?.querySelector<HTMLElement>('a[href], button');
-      (preferred ?? fallback)?.focus();
-    });
     return () => {
-      window.cancelAnimationFrame(focusFrame);
       document.documentElement.style.overflow = previousOverflow;
     };
   }, [open]);
 
-  const openMenu = () => {
-    if (open) return;
-    for (const item of NAV_ITEMS) warmProductPath(destinations[item.id]);
-    warmProductPath('/sistemas');
-    if (adminVisible) warmProductPath('/admin');
-    window.history.pushState({ ...currentHistoryState(), hubMenu: true }, '', window.location.href);
-    setOpen(true);
+  // Ao abrir ou trocar de sub-tela, o cursor vai para o item certo (o atual, ou o tile de onde se veio).
+  useEffect(() => {
+    if (!open) {
+      previousViewRef.current = 'main';
+      return;
+    }
+    const cameFrom = previousViewRef.current;
+    previousViewRef.current = view;
+    const focusFrame = window.requestAnimationFrame(() => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      const back = view === 'main' && cameFrom !== 'main'
+        ? panel.querySelector<HTMLElement>(`[data-menu-view="${cameFrom}"]`)
+        : null;
+      const preferred = panel.querySelector<HTMLElement>('[aria-current="page"][data-cursor]');
+      const fallback = panel.querySelector<HTMLElement>('[data-cursor], a[href], button:not([hidden])');
+      focusMenuItem(back ?? preferred ?? fallback);
+    });
+    return () => window.cancelAnimationFrame(focusFrame);
+  }, [open, view]);
+
+  const registerOutlet = useCallback(() => {
+    setOutlets((count) => count + 1);
+    return () => setOutlets((count) => count - 1);
+  }, []);
+
+  const openMenuAt = (nextView: MenuView) => {
+    const plan = planMenuOpen(open, nextView);
+    if (plan.pushHistory) {
+      for (const item of NAV_ITEMS) warmProductPath(destinations[item.id]);
+      warmProductPath('/sistemas');
+      if (adminVisible) warmProductPath('/admin');
+      window.history.pushState({ ...currentHistoryState(), hubMenu: true }, '', window.location.href);
+      setOpen(true);
+    }
+    setView(plan.view);
   };
+
+  const openMenu = () => openMenuAt('main');
 
   const closeMenu = () => {
     if (!open) return;
@@ -182,178 +496,34 @@ export function HubNavigation({ active, destinations, children }: HubNavigationP
     requestAnimationFrame(() => triggerRef.current?.focus());
   };
 
-  const onMenuKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      closeMenu();
-      return;
-    }
-    if (event.key !== 'Tab') return;
-    const focusable = Array.from(
-      panelRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex="0"]') ?? [],
-    ).filter((element) => !element.hasAttribute('hidden'));
-    if (focusable.length < 2) return;
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (!first || !last) return;
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
+  const goBack = () => {
+    const next = menuBack(view);
+    if (next.close) closeMenu();
+    else setView(next.view);
+  };
+
+  const value: HubMenuContextValue = {
+    open,
+    view,
+    openMenu,
+    openMenuAt,
+    triggerRef,
+    destinations,
+    registerOutlet,
+    active,
+    adminVisible,
+    closeMenu,
+    dismiss: () => setOpen(false),
+    goBack,
+    setView,
+    panelRef,
   };
 
   return (
-    <HubMenuContext.Provider value={{ open, openMenu, triggerRef, destinations }}>
+    <HubMenuContext.Provider value={value}>
       <div className="hub-with-navigation">
         <div className="hub-navigation-content">{children}</div>
-
-        {active === 'pokedex' ? (
-          <button
-            ref={triggerRef}
-            type="button"
-            className="hub-menu-trigger hub-pokedex-menu-trigger"
-            aria-haspopup="dialog"
-            aria-expanded={open}
-            aria-controls="hub-global-menu"
-            aria-label="Abrir menu principal"
-            onClick={openMenu}
-          >
-            <span className="hub-menu-trigger-grid" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-            <span>MENU</span>
-          </button>
-        ) : null}
-
-        {open ? (
-          <div
-            className="hub-menu-backdrop"
-            onPointerDown={(event) => {
-              if (event.target === event.currentTarget) closeMenu();
-            }}
-          >
-            <dialog
-              id="hub-global-menu"
-              ref={panelRef}
-              open
-              className="hub-menu-panel"
-              aria-modal="true"
-              aria-label="Navegação principal do Pokémon Beyond"
-              onKeyDown={onMenuKeyDown}
-            >
-              <header className="hub-menu-header">
-                <div className="hub-menu-brand">
-                  <span className="hub-menu-brand-asset" aria-hidden="true">
-                    <img src={HUB_BRAND_ASSET} alt="" decoding="async" />
-                  </span>
-                  <div>
-                    <strong>POKÉMON BEYOND</strong>
-                    <span>{adminVisible ? 'JORNADA · POKÉDEX · BOX · STORE · SISTEMAS · ADM' : 'JORNADA · POKÉDEX · BOX · STORE · SISTEMAS'}</span>
-                  </div>
-                </div>
-                <button type="button" className="hub-menu-close" onClick={closeMenu} aria-label="Fechar menu">
-                  ×
-                </button>
-              </header>
-
-              <nav className="hub-menu-grid" aria-label="Destinos principais">
-                {NAV_ITEMS.map((item) => {
-                  const selected = active === item.id;
-                  const warmRoute = () => warmProductPath(destinations[item.id]);
-                  return (
-                    <a
-                      key={item.id}
-                      className={`hub-menu-tile is-${item.id}${selected ? ' is-active' : ''}`}
-                      href={destinations[item.id]}
-                      aria-current={selected ? 'page' : undefined}
-                      data-hub-primary={item.id}
-                      onClick={(event) => {
-                        if (selected) {
-                          event.preventDefault();
-                          closeMenu();
-                          return;
-                        }
-                        setOpen(false);
-                      }}
-                      onFocus={warmRoute}
-                      onPointerDown={warmRoute}
-                      onPointerEnter={warmRoute}
-                    >
-                      <span className="hub-menu-tile-icon" aria-hidden="true">
-                        <img src={item.asset} alt="" loading="eager" decoding="async" />
-                      </span>
-                      <span className="hub-menu-tile-copy">
-                        <strong>{item.label}</strong>
-                        <small>{item.description}</small>
-                      </span>
-                      <span className="hub-menu-tile-end">
-                        {selected ? <small>ATUAL</small> : null}
-                        <span aria-hidden="true">›</span>
-                      </span>
-                    </a>
-                  );
-                })}
-                <a
-                  className={`hub-menu-tile is-systems${systemsSelected ? ' is-active' : ''}`}
-                  href="/sistemas"
-                  aria-current={systemsSelected ? 'page' : undefined}
-                  data-hub-primary="systems"
-                  onClick={() => setOpen(false)}
-                  onFocus={() => warmProductPath('/sistemas')}
-                  onPointerDown={() => warmProductPath('/sistemas')}
-                  onPointerEnter={() => warmProductPath('/sistemas')}
-                >
-                  <span className="hub-menu-tile-icon hub-menu-admin-icon" aria-hidden="true">
-                    SYS
-                  </span>
-                  <span className="hub-menu-tile-copy">
-                    <strong>SISTEMAS</strong>
-                    <small>Profissões, progressão e treinamentos</small>
-                  </span>
-                  <span className="hub-menu-tile-end">
-                    {systemsSelected ? <small>ATUAL</small> : null}
-                    <span aria-hidden="true">›</span>
-                  </span>
-                </a>
-                {adminVisible ? (
-                  <a
-                    className={`hub-menu-tile is-admin${adminSelected ? ' is-active' : ''}`}
-                    href="/admin"
-                    aria-current={adminSelected ? 'page' : undefined}
-                    data-hub-primary="admin"
-                    onClick={() => setOpen(false)}
-                    onFocus={() => warmProductPath('/admin')}
-                    onPointerDown={() => warmProductPath('/admin')}
-                    onPointerEnter={() => warmProductPath('/admin')}
-                  >
-                    <span className="hub-menu-tile-icon hub-menu-admin-icon" aria-hidden="true">
-                      ADM
-                    </span>
-                    <span className="hub-menu-tile-copy">
-                      <strong>CENTRAL ADM</strong>
-                      <small>Operações, jogadores, conteúdo e auditoria</small>
-                    </span>
-                    <span className="hub-menu-tile-end">
-                      {adminSelected ? <small>ATUAL</small> : null}
-                      <span aria-hidden="true">›</span>
-                    </span>
-                  </a>
-                ) : null}
-              </nav>
-
-              <footer className="hub-menu-foot">
-                <span>TIME</span>
-                <strong>DENTRO DA BOX</strong>
-              </footer>
-            </dialog>
-          </div>
-        ) : null}
+        {open && outlets === 0 ? <HubMenuDialog inConsole={false} /> : null}
       </div>
     </HubMenuContext.Provider>
   );

@@ -1,0 +1,399 @@
+/*
+ * MENU do console (DA §4–§7; protótipo: .menu-grid, .tile, .menu-desc, .list/.row, .dialog).
+ * O <dialog id="hub-global-menu"> é desenhado DENTRO de #console-screen (portal) e cobre a área
+ * visível da tela; o conteúdo da página atrás fica escondido e inerte enquanto ele está aberto.
+ * Fora do console (ADM, até a etapa 7) o mesmo menu aparece num painel creme sobre a página.
+ */
+
+/* ================= moldura da página e gatilho antigo (HubModuleHeader, ficha do Pokémon, ADM) ================= */
+.hub-with-navigation {
+  min-height: 100svh;
+  background: #0d1112;
+}
+
+.hub-navigation-content {
+  min-width: 0;
+}
+
+.hub-menu-trigger {
+  min-width: 92px;
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 16px;
+  border: 1px solid rgba(216, 237, 238, 0.18);
+  border-bottom: 3px solid rgba(117, 201, 211, 0.62);
+  border-radius: 999px;
+  background: rgba(11, 16, 18, 0.96);
+  color: #f1f7f7;
+  cursor: pointer;
+}
+
+.hub-menu-trigger > span:last-child {
+  font: 9px/1 var(--font-pixel);
+}
+
+.hub-menu-trigger-grid {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, 6px);
+  grid-template-rows: repeat(2, 6px);
+  place-content: center;
+  gap: 3px;
+}
+
+.hub-menu-trigger-grid i {
+  display: block;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+}
+
+.hub-menu-trigger:hover {
+  border-color: rgba(216, 237, 238, 0.34);
+  border-bottom-color: rgba(117, 201, 211, 0.88);
+}
+
+.hub-menu-trigger:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 3px;
+}
+
+/* ================= a tela MENU dentro do console ================= */
+#console-screen.cs-view-menu {
+  overflow: hidden;
+}
+
+#console-screen.cs-view-menu > :not(.hub-menu-screen) {
+  visibility: hidden;
+}
+
+.hub-menu-screen {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 20;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 14px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  color: var(--ink);
+  font: 15px/1.4 var(--font-game);
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px) 0 0 / 100% 3px,
+    var(--cream);
+  animation: hub-menu-in 0.38s steps(6, jump-end);
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-2) transparent;
+}
+
+/* troca de tela: cortina em 6 degraus (DA §7.2) */
+@keyframes hub-menu-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* ---------- grade de tiles: 2 colunas ---------- */
+.hub-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.hub-menu-tile {
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 9px/1.2 var(--font-pixel);
+  text-align: left;
+  text-decoration: none;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.hub-menu-tile img {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
+.hub-menu-tile span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* item atual: marca discreta; item sob o cursor: fica vermelho (protótipo .tile.on) */
+.hub-menu-tile[aria-current='page'] {
+  background: #fff7e3;
+}
+
+.hub-menu-tile[aria-current='page']::after {
+  content: 'AQUI';
+  margin-left: auto;
+  padding: 2px 4px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  font: 6px/1 var(--font-pixel);
+  background: var(--cream);
+}
+
+.hub-menu-tile:hover,
+.hub-menu-tile:focus-visible,
+.hub-menu-tile[data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red);
+}
+
+.hub-menu-tile:hover::after,
+.hub-menu-tile:focus-visible::after,
+.hub-menu-tile[data-cursor-on]:focus::after {
+  color: var(--ink);
+}
+
+/* caixa de descrição do item com o cursor */
+.hub-menu-desc {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border: 3px double var(--ink);
+  border-radius: 6px;
+  font: 15px/1.4 var(--font-game);
+  background: var(--white);
+}
+
+/* ---------- OPÇÕES: linhas com ◀ valor ▶ ---------- */
+.hub-menu-list {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.hub-menu-row {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.hub-menu-row:hover,
+.hub-menu-row:focus-visible,
+.hub-menu-row[data-cursor-on]:focus {
+  background: #fff7e3;
+}
+
+.hub-menu-row-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hub-menu-row-main b {
+  font: 9px/1.2 var(--font-pixel);
+}
+
+.hub-menu-row-main small {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.hub-menu-row-value {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  font: 9px/1.2 var(--font-pixel);
+}
+
+.hub-menu-row-value i {
+  font-style: normal;
+  color: var(--red);
+}
+
+/* ---------- AJUDA: caixa de diálogo do Rotom (DA §7.5; a Task 8 traz a versão compartilhada) ---------- */
+.hub-menu-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hub-menu-rotom {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  box-sizing: border-box;
+  margin-top: 10px;
+  padding: 20px 14px 22px;
+  border: 4px double var(--ink);
+  border-radius: 8px;
+  color: var(--ink);
+  font: 16px/1.4 var(--font-game);
+  text-align: left;
+  background: var(--white);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+.hub-menu-rotom-who {
+  position: absolute;
+  top: -12px;
+  left: 12px;
+  padding: 3px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  color: var(--white);
+  font: 7px/1.2 var(--font-pixel);
+  background: var(--red);
+}
+
+.hub-menu-rotom-count {
+  position: absolute;
+  bottom: 6px;
+  left: 14px;
+  font: 7px/1 var(--font-pixel);
+  color: var(--ink-2);
+}
+
+.hub-menu-rotom-next {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  font-size: 11px;
+  font-style: normal;
+  color: var(--red);
+  opacity: 0;
+}
+
+.hub-menu-rotom.is-done .hub-menu-rotom-next {
+  opacity: 1;
+  animation: hub-menu-next 0.6s steps(2, jump-none) infinite;
+}
+
+@keyframes hub-menu-next {
+  to {
+    transform: translateY(3px);
+  }
+}
+
+.hub-menu-help-link {
+  justify-content: space-between;
+  align-self: flex-start;
+  min-width: 50%;
+}
+
+/* ================= fora do console (ADM): painel creme sobre a página ================= */
+.hub-menu-standalone {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgba(13, 17, 18, 0.72);
+}
+
+.hub-menu-standalone .hub-menu-screen {
+  position: relative;
+  width: min(560px, 100%);
+  height: auto;
+  max-height: 100%;
+  border: 4px solid var(--ink);
+  border-radius: 8px;
+}
+
+/* ================= celular estreito ================= */
+@media (max-width: 380px) {
+  .hub-menu-screen {
+    padding: 10px;
+  }
+  .hub-menu-grid {
+    gap: 8px;
+  }
+  .hub-menu-tile {
+    gap: 5px;
+    padding: 7px 6px;
+    font-size: 8px;
+  }
+  .hub-menu-tile img {
+    width: 24px;
+    height: 24px;
+  }
+  .hub-menu-tile[aria-current='page']::after {
+    display: none;
+  }
+}
+
+/* ================= computador: a tela é maior, as letras acompanham ================= */
+@media (min-width: 900px) and (min-height: 520px) {
+  .hub-menu-screen {
+    padding: 18px 20px;
+  }
+  .hub-menu-grid {
+    gap: 12px 18px;
+  }
+  .hub-menu-tile {
+    min-height: 58px;
+    font-size: 12px;
+  }
+  .hub-menu-tile img {
+    width: 36px;
+    height: 36px;
+  }
+  .hub-menu-desc,
+  .hub-menu-rotom {
+    font-size: 20px;
+  }
+  .hub-menu-row-main b,
+  .hub-menu-row-value {
+    font-size: 12px;
+  }
+  .hub-menu-row-main small {
+    font-size: 15px;
+  }
+}
+
+/* ================= movimento reduzido (DA §7): troca instantânea, seta ▼ parada ================= */
+@media (prefers-reduced-motion: reduce) {
+  .hub-menu-screen {
+    animation: none;
+  }
+  .hub-menu-rotom.is-done .hub-menu-rotom-next {
+    animation: none;
+  }
+}

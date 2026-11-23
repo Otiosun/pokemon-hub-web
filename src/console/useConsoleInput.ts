@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
 import { type ConsoleAction, isEditableTarget, keyToAction } from './consoleInput';
 import { nextCursorIndex } from './cursorGrid';
-import { describeFocus, shouldConsoleHandleKey } from './keyGuard';
+import { describeFocus, modalBlocksConsole, shouldConsoleHandleKey } from './keyGuard';
 
 type Direction = 'up' | 'down' | 'left' | 'right';
 
@@ -10,19 +10,17 @@ const ONE_SHOT: ReadonlySet<ConsoleAction> = new Set(['a', 'b', 'start', 'select
 /**
  * Teclado do console no documento inteiro.
  * - Campo de texto com foco: só Escape chega aqui, e ele apenas tira o foco do campo.
- * - Menu antigo aberto (`blocked`) ou foco dentro de outro diálogo: o console não mexe em nada.
+ * - Foco dentro de um diálogo: o console não mexe em nada, menos no MENU desenhado na tela (`data-console-dialog`).
  * - Foco num controle fora da tela (atalho, A/B da tela, player do FM...): Enter, Espaço e setas ficam com ele.
  * - Dentro da tela: setas não mexem em range/radio/slider/radiogroup/abas; Espaço é nativo em botão e checkbox.
  * - Shift sozinho é SELECT, mas só ao soltar e se nenhuma outra tecla veio junto (Shift+Tab continua normal).
  */
 export function useConsoleKeyboard(
   press: (action: ConsoleAction) => void,
-  blocked: () => boolean,
   onEscapeField: (field: HTMLElement) => void,
   getScreen: () => HTMLElement | null,
 ): void {
   const onPress = useEffectEvent(press);
-  const isBlocked = useEffectEvent(blocked);
   const leaveField = useEffectEvent(onEscapeField);
   const screenOf = useEffectEvent(getScreen);
 
@@ -30,9 +28,10 @@ export function useConsoleKeyboard(
     let shiftAlone = false;
 
     const ignored = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || isBlocked()) return true;
+      if (event.defaultPrevented || event.isComposing) return true;
       const target = event.target;
-      return target instanceof Element && target.closest('dialog[open], [aria-modal="true"]') !== null;
+      if (!(target instanceof Element)) return false;
+      return modalBlocksConsole(target.closest('dialog[open], [aria-modal="true"]'));
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
