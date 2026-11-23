@@ -1,7 +1,10 @@
 import {
+  type ComponentProps,
   type CSSProperties,
+  Fragment,
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
   type Ref,
   useCallback,
   useEffect,
@@ -51,7 +54,9 @@ const ANNOUNCE_JOIN_MS = 1500;
 
 /** Dica de arrastar: com mouse, a roda dá zoom; no toque, só o arrasto de lado gira e a pinça dá zoom (M7). */
 function dragHint(): string {
-  return stageDragHint(typeof window.matchMedia === 'function' && window.matchMedia('(pointer: fine)').matches);
+  return stageDragHint(
+    typeof window.matchMedia === 'function' && window.matchMedia('(pointer: fine)').matches,
+  );
 }
 
 /** ◀ ▶ (teclado ou toque) viram a página (Ruling 4): a casca troca sem cortina, só com a trava curta. */
@@ -64,7 +69,38 @@ export function speciesHref(dex: number): string {
   return `/pokedex/${padDex(dex)}`;
 }
 
-type SpriteLayer = { key: string; facing: PokemonFacing; variant: PokemonVisualVariant; dex: number };
+/** Props do sprite do palco (as do `SpeciesPokemonImage`): outra tela pode desenhar o seu (ex.: forma do owned). */
+export type StageSpriteProps = ComponentProps<typeof SpeciesPokemonImage>;
+
+function defaultSprite(props: StageSpriteProps): ReactNode {
+  return <SpeciesPokemonImage {...props} />;
+}
+
+/** Textos de acessibilidade do palco; o que faltar fica com a frase da Pokédex. */
+export type StageLabels = {
+  /** aria-label do palco (padrão: "Palco de {nome}…" com as teclas). */
+  stage?: string;
+  /** aria-label do grupo 2D/3D. */
+  modes?: string;
+  /** aria-label da nav anterior/próximo. */
+  nav?: string;
+  /** Texto (só leitor de tela) do link anterior. */
+  previous?: string;
+  /** Texto (só leitor de tela) do link próximo. */
+  next?: string;
+};
+
+/** O href do vizinho troca só quando a tela pede outro destino (padrão: /pokedex/NNN). */
+function hrefOverride(href: string | undefined): { href?: string } {
+  return href === undefined ? {} : { href };
+}
+
+type SpriteLayer = {
+  key: string;
+  facing: PokemonFacing;
+  variant: PokemonVisualVariant;
+  dex: number;
+};
 /** Tamanho e deslocamento do sprite (o pé do recorte visível na sombra); sem recorte, o CSS posiciona. */
 type SpriteFit = {
   key: string;
@@ -88,6 +124,10 @@ type SpriteFit = {
  *
  * O sprite fica em escala inteira a partir do tamanho natural (até 3× no computador, 2× no celular) e com os pés
  * no centro da sombra (R1); ao virar, o sprite anterior fica até o novo carregar (I10).
+ *
+ * Outras fichas (o Pokémon do jogador) reusam o palco com props opcionais; sem elas, é a Pokédex de sempre:
+ * `navClass` (a classe da nav, que faz o App trocar o histórico), `prevHref`/`nextHref` (destino dos vizinhos,
+ * que existem quando `previousDex`/`nextDex` existem), `renderSprite` e `labels`.
  */
 export function SpeciesStage({
   stageRef,
@@ -113,6 +153,11 @@ export function SpeciesStage({
   onChooseMode,
   onRetry,
   on3dIntent,
+  navClass = 'pokedex-species-side-nav',
+  prevHref,
+  nextHref,
+  renderSprite = defaultSprite,
+  labels,
 }: {
   stageRef: Ref<HTMLButtonElement>;
   dex: number;
@@ -141,6 +186,15 @@ export function SpeciesStage({
   onRetry: () => void;
   /** O jogador mostrou que quer o 3D (foco/toque no 3D, ▲): a página pode aquecer o modelo (A4). */
   on3dIntent: () => void;
+  /** Classe da nav anterior/próximo (padrão `pokedex-species-side-nav`). */
+  navClass?: string;
+  /** Destino do vizinho anterior (padrão `/pokedex/NNN` de `previousDex`). */
+  prevHref?: string;
+  /** Destino do vizinho próximo (padrão `/pokedex/NNN` de `nextDex`). */
+  nextHref?: string;
+  /** Desenha o sprite do palco (padrão `SpeciesPokemonImage`). */
+  renderSprite?: (props: StageSpriteProps) => ReactNode;
+  labels?: StageLabels;
 }) {
   const previousRef = useRef<HTMLAnchorElement>(null);
   const nextRef = useRef<HTMLAnchorElement>(null);
@@ -148,7 +202,11 @@ export function SpeciesStage({
   const lastNavAtRef = useRef<number | null>(null);
   const [facing, setFacing] = useState<PokemonFacing>('front');
   // Movimento reduzido acompanha o sistema (I10): o sprite parado no lugar do GIF (o GIF não obedece a CSS).
-  const reducedMotion = useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion, () => false);
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    prefersReducedMotion,
+    () => false,
+  );
   const spriteRole = reducedMotion ? 'pixel' : 'pixel-animated';
   const spriteKey = `${artworkKey}:${facing}:${spriteRole}`;
   const resolvedKey = `${artworkKey}:${facing}`;
@@ -209,7 +267,8 @@ export function SpeciesStage({
     phraseRef.current = modelPhrase;
     if (!speciesChanged && !(phraseChanged && modelPhrase)) return;
     const now = Date.now();
-    if (speciesChanged) lastSpeciesRef.current = { text: speciesAnnouncement({ dex, name, discovered }), at: now };
+    if (speciesChanged)
+      lastSpeciesRef.current = { text: speciesAnnouncement({ dex, name, discovered }), at: now };
     const recent = lastSpeciesRef.current;
     const speciesPart = recent && now - recent.at < ANNOUNCE_JOIN_MS ? recent.text : '';
     setLive(joinAnnouncements([speciesPart, modelPhrase]));
@@ -217,12 +276,14 @@ export function SpeciesStage({
 
   // Entrou no 3D OFF: aviso de 2,4s no palco (Q4); a frase já foi para a região viva (acima), o aviso é quieto.
   useEffect(() => {
-    if (model3dOff) setNotice((current) => ({ text: OFF_NOTICE, n: (current?.n ?? 0) + 1, quiet: true }));
+    if (model3dOff)
+      setNotice((current) => ({ text: OFF_NOTICE, n: (current?.n ?? 0) + 1, quiet: true }));
   }, [model3dOff]);
 
   // O modelo acabou de aparecer: a dica de arrastar aparece uma vez.
   useEffect(() => {
-    if (modelReady && wants3d) setNotice((current) => ({ text: dragHint(), n: (current?.n ?? 0) + 1 }));
+    if (modelReady && wants3d)
+      setNotice((current) => ({ text: dragHint(), n: (current?.n ?? 0) + 1 }));
   }, [modelReady, wants3d]);
 
   // Escala inteira do sprite medida pelo recorte visível do PNG (sem a sobra transparente, P1): até 3×, com o
@@ -342,7 +403,8 @@ export function SpeciesStage({
     event.preventDefault();
     event.stopPropagation();
     const now = performance.now();
-    if (!acceptStageKey({ action, repeat: event.repeat, now, lastAt: lastNavAtRef.current })) return;
+    if (!acceptStageKey({ action, repeat: event.repeat, now, lastAt: lastNavAtRef.current }))
+      return;
     if (action === 'toggle-view') {
       chooseMode(mode === 'model' ? 'artwork' : 'model');
       return;
@@ -395,9 +457,11 @@ export function SpeciesStage({
     setFacing((current) => (current === 'front' ? 'back' : 'front'));
   };
 
-  const stageLabel = discovered
-    ? `Palco de ${name}${facing === 'back' ? ', de costas' : ''}. Setas esquerda e direita trocam a espécie, cima alterna 2D e 3D, baixo vai aos dados${wants3d ? '' : ', A gira'}.`
-    : `Palco do registro não identificado número ${padDex(dex)}. Setas esquerda e direita trocam a espécie.`;
+  const stageLabel =
+    labels?.stage ??
+    (discovered
+      ? `Palco de ${name}${facing === 'back' ? ', de costas' : ''}. Setas esquerda e direita trocam a espécie, cima alterna 2D e 3D, baixo vai aos dados${wants3d ? '' : ', A gira'}.`
+      : `Palco do registro não identificado número ${padDex(dex)}. Setas esquerda e direita trocam a espécie.`);
 
   // Camadas do sprite: o anterior (enquanto o novo carrega) e o atual, com chaves estáveis.
   const layers: (SpriteLayer & { previous: boolean })[] = [];
@@ -416,6 +480,48 @@ export function SpeciesStage({
       ...(size.lift ? { bottom: size.lift } : {}),
     };
   };
+
+  const navLabel = labels?.nav ?? 'Espécies anterior e próxima';
+  const sideLinks = (
+    <>
+      {previousDex ? (
+        <a
+          ref={previousRef}
+          className="pds-side is-previous"
+          href={speciesHref(previousDex)}
+          {...hrefOverride(prevHref)}
+          onClick={onSideClick}
+        >
+          <span aria-hidden="true">◀</span>
+          <span className="pds-sr">
+            {labels?.previous ?? `Abrir espécie anterior, número ${padDex(previousDex)}`}
+          </span>
+        </a>
+      ) : (
+        <span className="pds-side is-previous is-placeholder" aria-hidden="true">
+          ◀
+        </span>
+      )}
+      {nextDex ? (
+        <a
+          ref={nextRef}
+          className="pds-side is-next"
+          href={speciesHref(nextDex)}
+          {...hrefOverride(nextHref)}
+          onClick={onSideClick}
+        >
+          <span aria-hidden="true">▶</span>
+          <span className="pds-sr">
+            {labels?.next ?? `Abrir próxima espécie, número ${padDex(nextDex)}`}
+          </span>
+        </a>
+      ) : (
+        <span className="pds-side is-next is-placeholder" aria-hidden="true">
+          ▶
+        </span>
+      )}
+    </>
+  );
 
   return (
     <div className={`pds-visual${discovered ? '' : ' is-unknown'}`}>
@@ -438,25 +544,26 @@ export function SpeciesStage({
           >
             {showSprite && !model3dOff ? <i className="pds-floor" aria-hidden="true" /> : null}
             {layers.map((layer) => (
-              <SpeciesPokemonImage
-                key={layer.key}
-                dex={layer.dex}
-                assetRole={spriteRole}
-                facing={layer.facing}
-                variant={layer.variant}
-                className={`pds-sprite${layer.previous || spriteReady ? ' is-ready' : ''}${layer.previous ? ' is-previous' : ''}${model3dOff ? ' is-faded' : ''}`}
-                style={spriteStyle(layer)}
-                data-sprite-key={layer.key}
-                alt={layer.previous ? '' : `Ilustração de ${name}`}
-                decoding="async"
-                fetchPriority="high"
-                fallbackLabel="?"
-                onResolved={() => {
-                  if (layer.previous) return;
-                  onArtworkResolved(resolvedKey);
-                  measure(layer.key);
-                }}
-              />
+              <Fragment key={layer.key}>
+                {renderSprite({
+                  dex: layer.dex,
+                  assetRole: spriteRole,
+                  facing: layer.facing,
+                  variant: layer.variant,
+                  className: `pds-sprite${layer.previous || spriteReady ? ' is-ready' : ''}${layer.previous ? ' is-previous' : ''}${model3dOff ? ' is-faded' : ''}`,
+                  style: spriteStyle(layer),
+                  'data-sprite-key': layer.key,
+                  alt: layer.previous ? '' : `Ilustração de ${name}`,
+                  decoding: 'async',
+                  fetchPriority: 'high',
+                  fallbackLabel: '?',
+                  onResolved: () => {
+                    if (layer.previous) return;
+                    onArtworkResolved(resolvedKey);
+                    measure(layer.key);
+                  },
+                } as StageSpriteProps)}
+              </Fragment>
             ))}
             {!discovered ? (
               <span className="pds-unknown-mark" aria-hidden="true">
@@ -534,7 +641,11 @@ export function SpeciesStage({
           ) : null}
 
           {notice ? (
-            <p className={`pds-notice${notice.quiet ? ' is-off' : ''}`} aria-hidden="true" key={notice.n}>
+            <p
+              className={`pds-notice${notice.quiet ? ' is-off' : ''}`}
+              aria-hidden="true"
+              key={notice.n}
+            >
               {notice.text}
             </p>
           ) : null}
@@ -545,7 +656,10 @@ export function SpeciesStage({
         </div>
 
         {discovered ? (
-          <fieldset className="pds-tog" aria-label="Modo de visualização da espécie">
+          <fieldset
+            className="pds-tog"
+            aria-label={labels?.modes ?? 'Modo de visualização da espécie'}
+          >
             <button
               type="button"
               className={mode === 'artwork' ? 'is-on' : undefined}
@@ -569,38 +683,17 @@ export function SpeciesStage({
           </fieldset>
         ) : null}
 
-        <nav className="pokedex-species-side-nav" aria-label="Espécies anterior e próxima">
-          {previousDex ? (
-            <a
-              ref={previousRef}
-              className="pds-side is-previous"
-              href={speciesHref(previousDex)}
-              onClick={onSideClick}
-            >
-              <span aria-hidden="true">◀</span>
-              <span className="pds-sr">Abrir espécie anterior, número {padDex(previousDex)}</span>
-            </a>
-          ) : (
-            <span className="pds-side is-previous is-placeholder" aria-hidden="true">
-              ◀
-            </span>
-          )}
-          {nextDex ? (
-            <a
-              ref={nextRef}
-              className="pds-side is-next"
-              href={speciesHref(nextDex)}
-              onClick={onSideClick}
-            >
-              <span aria-hidden="true">▶</span>
-              <span className="pds-sr">Abrir próxima espécie, número {padDex(nextDex)}</span>
-            </a>
-          ) : (
-            <span className="pds-side is-next is-placeholder" aria-hidden="true">
-              ▶
-            </span>
-          )}
-        </nav>
+        {/* a classe da Pokédex fica escrita por extenso (o App troca o histórico por causa dela); outra ficha
+            passa a sua */}
+        {navClass === 'pokedex-species-side-nav' ? (
+          <nav className="pokedex-species-side-nav" aria-label={navLabel}>
+            {sideLinks}
+          </nav>
+        ) : (
+          <nav className={navClass} aria-label={navLabel}>
+            {sideLinks}
+          </nav>
+        )}
       </div>
     </div>
   );
