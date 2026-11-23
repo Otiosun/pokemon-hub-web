@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useState } from 'react';
+import { type KeyboardEvent, type MouseEvent, useRef, useState } from 'react';
 import {
   type PokemonVisualPreference,
   readPokedexVisualPreference,
@@ -8,12 +8,15 @@ import {
 import { useConsoleSkin, useConsoleSound } from '../ConsoleContext';
 import { cycleSkin, SKINS } from '../consolePrefs';
 import { sfx } from '../sfx';
+import { focusCursor } from '../useConsoleInput';
 
 type Step = 1 | -1;
 
 /**
  * Uma linha de opção: A troca para o próximo valor; ◀ ▶ (setas ou o direcional do console,
  * que chega aqui como ArrowLeft/ArrowRight por causa de `data-cursor-adjust`) andam nos dois sentidos.
+ * No toque, ◀ e ▶ são alvos próprios de 44px (◀ = -1, ▶ = +1); o cursor vai junto para a linha.
+ * Cada mudança toca o próprio som (`data-sfx`): o A não soma o select da casca.
  */
 function OptionRow({
   label,
@@ -24,36 +27,60 @@ function OptionRow({
 }: {
   label: string;
   hint: string;
-  value: ReactNode;
+  value: string;
   lcd: string;
   onStep: (step: Step) => void;
 }) {
+  const mainRef = useRef<HTMLButtonElement>(null);
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
     event.stopPropagation();
     onStep(event.key === 'ArrowRight' ? 1 : -1);
   };
+  const arrow = (step: Step) => (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    const main = mainRef.current;
+    if (main) focusCursor(main.closest<HTMLElement>('[data-console-dialog]') ?? main, main, { scroll: false });
+    onStep(step);
+  };
   return (
-    <li>
+    <li className="hub-menu-row">
       <button
+        ref={mainRef}
         type="button"
-        className="hub-menu-row"
+        className="hub-menu-row-main"
         data-cursor=""
         data-cursor-adjust=""
+        data-sfx=""
         data-lcd={lcd}
+        aria-label={`${label}: ${value}. ${hint}`}
         onClick={() => onStep(1)}
         onKeyDown={onKeyDown}
       >
-        <span className="hub-menu-row-main">
-          <b>{label}</b>
-          <small>{hint}</small>
-        </span>
-        <span className="hub-menu-row-value">
-          <i aria-hidden="true">◀</i>
-          {value}
-          <i aria-hidden="true">▶</i>
-        </span>
+        <b>{label}</b>
+        <small>{hint}</small>
+      </button>
+      <button
+        type="button"
+        className="hub-menu-row-arrow"
+        tabIndex={-1}
+        aria-label={`${label}: anterior`}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={arrow(-1)}
+      >
+        ◀
+      </button>
+      <span className="hub-menu-row-value">{value}</span>
+      <button
+        type="button"
+        className="hub-menu-row-arrow"
+        tabIndex={-1}
+        aria-label={`${label}: próximo`}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={arrow(1)}
+      >
+        ▶
       </button>
     </li>
   );
@@ -89,21 +116,21 @@ export function MenuOptions() {
         <OptionRow
           label="SKIN"
           hint="A cor do corpo da Pokédex."
-          value={<span>{skinName}</span>}
+          value={skinName}
           lcd="A cor do console. ◀ ▶ troca."
           onStep={changeSkin}
         />
         <OptionRow
           label="SONS"
           hint="Bipes curtos dos botões."
-          value={<span>{sound.on ? 'LIGADO' : 'DESLIGADO'}</span>}
+          value={sound.on ? 'LIGADO' : 'DESLIGADO'}
           lcd="Bipes dos botões. A liga ou desliga."
           onStep={toggleSound}
         />
         <OptionRow
           label="POKÉMON 2D/3D"
           hint={visual === '3d' ? 'Modelos 3D nas fichas.' : 'Sprites de pixel nas fichas.'}
-          value={<span>{visual === '3d' ? '3D' : '2D'}</span>}
+          value={visual === '3d' ? '3D' : '2D'}
           lcd="Como os Pokémon aparecem nas fichas. A troca."
           onStep={toggleVisual}
         />

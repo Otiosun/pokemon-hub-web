@@ -38,6 +38,8 @@ type HubNavigationProps = {
 type NavItem = {
   id: HubSection;
   label: string;
+  /** Parte do nome que some no celular (o tile nunca quebra no meio da palavra). */
+  prefix?: string;
   description: string;
   asset: string;
 };
@@ -90,7 +92,8 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     id: 'store',
-    label: 'CHAMPION STORE',
+    prefix: 'CHAMPION',
+    label: 'STORE',
     description: 'Gamepasses e benefícios especiais.',
     asset: `${POKESPRITE_ITEMS}/ball/master.png`,
   },
@@ -324,7 +327,10 @@ function HubMenuDialog({ inConsole }: { inConsole: boolean }) {
                   }}
                 >
                   <img src={item.asset} alt="" loading="eager" decoding="async" />
-                  <span>{item.label}</span>
+                  <span>
+                    {item.prefix ? <span className="hub-menu-tile-prefix">{item.prefix} </span> : null}
+                    {item.label}
+                  </span>
                 </a>
               );
             })}
@@ -487,7 +493,9 @@ export function HubNavigation({ active, destinations, children }: HubNavigationP
       const back = view === 'main' && cameFrom !== 'main'
         ? panel.querySelector<HTMLElement>(`[data-menu-view="${cameFrom}"]`)
         : null;
-      const preferred = panel.querySelector<HTMLElement>('[aria-current="page"][data-cursor]');
+      const preferred =
+        panel.querySelector<HTMLElement>('[data-cursor-start]') ??
+        panel.querySelector<HTMLElement>('[aria-current="page"][data-cursor]');
       const fallback = panel.querySelector<HTMLElement>('[data-cursor], a[href], button:not([hidden])');
       focusMenuItem(back ?? preferred ?? fallback);
     });

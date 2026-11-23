@@ -16,15 +16,24 @@ function screenIsIdle(screen: HTMLElement | null): boolean {
  * Caixa de diálogo do Rotom (DA §7.5), a mesma em todas as telas.
  * Letra a letra (~30/s); A (ou clique) completa a fala, A de novo passa para a próxima;
  * depois da última, chama `onDone` (sem `onDone`, volta à primeira quando há mais de uma fala).
+ * `onLine` avisa a fala atual; `onSpoken`, quando a última fala terminou de ser escrita.
  * Movimento reduzido: a fala inteira de uma vez. Enquanto escreve, o LED amarelo da casca pisca.
+ * Tem som próprio (`data-sfx`): o A não soma o select da casca.
  */
 export function RotomDialog({
   lines,
   onDone,
+  onLine,
+  onSpoken,
+  cursorStart = false,
   speaker = 'ROTOM',
 }: {
   lines: readonly string[];
   onDone?: () => void;
+  onLine?: (line: number) => void;
+  onSpoken?: () => void;
+  /** O cursor do MENU começa aqui (e não no primeiro item da tela). */
+  cursorStart?: boolean;
   speaker?: string;
 }) {
   const boxRef = useRef<HTMLButtonElement>(null);
@@ -43,6 +52,18 @@ export function RotomDialog({
   const text = lines[state.line] ?? '';
   const done = lineDone(state, lines);
   useConsoleTalking(!done);
+
+  const lineRef = useRef(onLine);
+  lineRef.current = onLine;
+  const spokenRef = useRef(onSpoken);
+  spokenRef.current = onSpoken;
+  useEffect(() => {
+    lineRef.current?.(state.line);
+  }, [state.line]);
+  const lastSpoken = done && state.line === lines.length - 1;
+  useEffect(() => {
+    if (lastSpoken) spokenRef.current?.();
+  }, [lastSpoken]);
 
   useEffect(() => {
     if (done) return;
@@ -65,7 +86,7 @@ export function RotomDialog({
     const reduced = prefersReducedMotion();
     const result = dialogPress(state, lines, reduced);
     if (result.kind !== 'end') {
-      if (result.kind === 'next') sfx.play('page');
+      sfx.play('page');
       setState(result.state);
       return;
     }
@@ -88,6 +109,8 @@ export function RotomDialog({
       type="button"
       className={done ? 'cs-rotom is-done' : 'cs-rotom'}
       data-cursor=""
+      data-sfx=""
+      data-cursor-start={cursorStart ? '' : undefined}
       data-lcd={next ? 'A completa a fala e passa para a próxima.' : 'A completa a fala.'}
       aria-label={many ? `${speaker}, fala ${state.line + 1} de ${lines.length}: ${text}` : `${speaker}: ${text}`}
       onClick={advance}

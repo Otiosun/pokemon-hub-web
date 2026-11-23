@@ -1,33 +1,42 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useConsoleChrome } from '../ConsoleContext';
+import { consoleHints } from '../consoleHints';
 import { RotomDialog } from '../RotomDialog';
 import { focusCursor } from '../useConsoleInput';
 import './states.css';
 
 const LINES = ['Bzzt! Este endereço não faz parte da versão atual do Hub.'] as const;
 
-const HINTS = (
-  <>
-    <b>A</b> falar <b>B</b> voltar à Jornada
-  </>
-);
+// Título curto: cabe na barra e no LCD sem reticências.
+const TITLE = 'ERRO 404';
+const HINTS_TALKING = consoleHints(['A', 'completar'], ['B', 'voltar à Jornada']);
+const HINTS_DONE = consoleHints(['A', 'voltar à Jornada']);
 
 /** 404 (DA §5 "Estados"): o Rotom avisa e o cursor leva de volta à Jornada (B também). */
 export function NotFoundScreen() {
   const backRef = useRef<HTMLAnchorElement>(null);
+  const [spoken, setSpoken] = useState(false);
   useConsoleChrome({
-    title: 'ENDEREÇO INDISPONÍVEL',
+    title: TITLE,
     green: '???',
-    hints: HINTS,
-    lcd: { title: 'ENDEREÇO INDISPONÍVEL', text: 'Volte à Jornada pelo link ou com o B.' },
+    hints: spoken ? HINTS_DONE : HINTS_TALKING,
+    lcd: { title: TITLE, text: 'Endereço indisponível. Volte à Jornada pelo link ou com o B.' },
   });
 
-  // Depois da fala, o A leva o cursor ao link de volta.
-  const toLink = () => {
+  const screenOf = (el: HTMLElement) => el.closest<HTMLElement>('#console-screen') ?? el;
+
+  // Fala terminada: o cursor vai para o link de volta (se ainda estava na fala), e o A volta à Jornada.
+  const onSpoken = () => {
+    setSpoken(true);
     const link = backRef.current;
     if (!link) return;
-    focusCursor(link.closest<HTMLElement>('#console-screen') ?? link, link);
+    const active = document.activeElement;
+    if (active && active !== document.body && !active.classList.contains('cs-rotom') && active.id !== 'console-screen') return;
+    focusCursor(screenOf(link), link);
   };
+
+  // A na fala já terminada: volta à Jornada.
+  const onDone = () => backRef.current?.click();
 
   return (
     <section className="cs-state cs-404" data-hub-fallback="journey" aria-labelledby="cs-404-title">
@@ -48,7 +57,7 @@ export function NotFoundScreen() {
         </a>
       </div>
       <div className="cs-404-talk">
-        <RotomDialog lines={LINES} onDone={toLink} />
+        <RotomDialog lines={LINES} onDone={onDone} onSpoken={onSpoken} />
       </div>
     </section>
   );
