@@ -117,7 +117,8 @@ export function RotomDialog({
       data-sfx=""
       data-cursor-start={cursorStart ? '' : undefined}
       data-lcd={next ? 'A completa a fala e passa para a próxima.' : 'A completa a fala.'}
-      aria-label={many ? `${speaker}, fala ${state.line + 1} de ${lines.length}: ${text}` : `${speaker}: ${text}`}
+      // nome fixo do botão; o texto da fala só na região viva (sem leitura dupla)
+      aria-label={many ? `${speaker}, fala ${state.line + 1} de ${lines.length}. A continua` : `${speaker}. A continua`}
       onClick={advance}
     >
       <b className="cs-rotom-who" aria-hidden="true">

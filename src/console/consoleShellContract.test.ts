@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import appSource from '../App.tsx?raw';
 import shellSource from './ConsoleShell.tsx?raw';
+import rotomSource from './RotomDialog.tsx?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
 const cssFiles = import.meta.glob('./console.css', {
@@ -29,5 +30,17 @@ describe('casca do console', () => {
     }
     expect(cssSource).toContain('@media (prefers-reduced-motion: reduce)');
     expect(cssSource).not.toMatch(/blur\(|backdrop-filter/);
+  });
+
+  it('tecla A/B acesa pela Ajuda não escurece a letra (sem filter nas pílulas) e o Rotom não é lido em dobro', () => {
+    const lit = cssSource.slice(cssSource.indexOf("[data-hint='a'] .cs-key-a,"));
+    expect(lit.slice(0, lit.indexOf('}'))).not.toContain('filter');
+    expect(rotomSource).toContain('A continua');
+    // a fala só vai para a região viva, nunca para o nome do botão
+    expect(rotomSource).not.toContain(': ${text}`');
+  });
+
+  it('a skin trocada é anunciada na região viva', () => {
+    expect(shellSource).toMatch(/say\(`Skin: /);
   });
 });
