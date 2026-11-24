@@ -28,11 +28,17 @@ const SUMMARY_HEADER = 'POKÉMON BEYOND — CHAMPION STORE';
 const SUMMARY_FOOTER =
   'Este resumo não cria nem confirma um pedido. Pagamento e entrega seguem pelo atendimento.';
 
+/** O preço em partes: o valor (o menor, com variantes) e se ele é "a partir de". */
+export function storePriceParts(product: ChampionStoreProduct): { value: string; from: boolean } {
+  if (!product.variants?.length) return { value: formatBrl(product.unitPriceCents), from: false };
+  const lowestPrice = Math.min(...product.variants.map((variant) => variant.unitPriceCents));
+  return { value: formatBrl(lowestPrice), from: true };
+}
+
 /** Preço da vitrine: o do catálogo, ou "A partir de {menor}" quando há variantes. */
 export function storeDisplayPrice(product: ChampionStoreProduct): string {
-  if (!product.variants?.length) return formatBrl(product.unitPriceCents);
-  const lowestPrice = Math.min(...product.variants.map((variant) => variant.unitPriceCents));
-  return `A partir de ${formatBrl(lowestPrice)}`;
+  const { value, from } = storePriceParts(product);
+  return from ? `A partir de ${value}` : value;
 }
 
 /** Nome do catálogo; com variante, "{produto} · {variante}". */
@@ -61,6 +67,8 @@ export type StoreCard = {
   name: string;
   category: string;
   price: string;
+  /** O preço em partes, para o desenho: o valor e se ele é "a partir de". */
+  priceParts: { value: string; from: boolean };
   art: StoreArt | null;
   inCart: number;
   lcd: { title: string; text: string };
@@ -78,6 +86,7 @@ export function storeCards(cart: ChampionStoreCart): StoreCard[] {
         name: product.title,
         category: offer.category,
         price,
+        priceParts: storePriceParts(product),
         art: offer.art,
         inCart: unitsOf(cart, product.code),
         lcd: { title: product.title, text: `${price} · ${sentenceCase(offer.category)}` },

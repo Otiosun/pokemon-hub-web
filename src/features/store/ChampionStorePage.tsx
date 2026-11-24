@@ -9,7 +9,6 @@ import { GoIcon, StatusStrip, StripCount } from '../../console/screens/collectio
 import { indexHints } from '../../console/screens/pokedex/pokedexIndexView';
 import { ScreenState } from '../../console/screens/ScreenState';
 import { StoreOfferDetail, StorePixelBall } from '../../console/screens/store/StoreOfferDetail';
-import { aboutFit } from '../../console/screens/store/storeFit';
 import { STORE_INTRO, STORE_OFFERS } from '../../console/screens/store/storeOffers';
 import {
   addButtonState,
@@ -87,12 +86,10 @@ function isStoreRoute(route: string | null): boolean {
 }
 
 /** O preço do cartão: o valor em placa; "A partir de" (com minúscula) fica em DotGothic, numa linha própria. */
-function CardPrice({ price }: { price: string }) {
-  const from = 'A partir de ';
-  if (!price.startsWith(from)) return <span className="pass-price">{price}</span>;
+function CardPrice({ parts }: { parts: StoreCard['priceParts'] }) {
   return (
     <span className="pass-price">
-      <small className="pass-from">A partir de</small> {price.slice(from.length)}
+      {parts.from ? <small className="pass-from">A partir de</small> : null} {parts.value}
     </span>
   );
 }
@@ -130,7 +127,6 @@ export function ChampionStorePage() {
   // o TOTAL na faixa só na tela larga (≥ WIDE_SCREEN_PX): no celular em pé ele fica no mini do LCD
   const wide = useWideScreen();
   const sectionRef = useRef<HTMLElement>(null);
-  const gridRef = useRef<HTMLUListElement>(null);
   const cardsRef = useRef(new Map<string, HTMLElement>());
   // A rolagem da lista quando uma sub-tela abriu: volta junto com o cursor (a sub-tela abre no topo).
   const listTopRef = useRef(0);
@@ -175,56 +171,6 @@ export function ChampionStorePage() {
     });
     return () => cancelAnimationFrame(frame);
   }, [onStoreRoute]);
-
-  // A vitrine em repouso termina numa fileira inteira: o cartão de abertura cresce o que falta (storeFit.ts). Medido
-  // antes da pintura em coordenadas do conteúdo (vale com a tela rolada) e de novo quando a tela ou a grade mudam de
-  // tamanho (girar o celular, as fontes chegando). Antes do efeito da troca de sub-tela: a rolagem volta já medida.
-  const onList = view.kind === 'list';
-  useLayoutEffect(() => {
-    const grid = gridRef.current;
-    const screen = consoleScreen();
-    if (!onList || !grid || !screen) return;
-    const refit = () => {
-      const base = screen.getBoundingClientRect().top - screen.scrollTop;
-      const [about, ...cells] = Array.from(grid.children);
-      const button = about?.firstElementChild;
-      const text = button?.querySelector('.store-about-text');
-      const art = button?.querySelector('.store-about-art');
-      if (!about || !button || !text || !art) return;
-      // a altura natural do cartão de abertura, sem tirar a medida aplicada (tirar e medir no mesmo quadro devolve a
-      // grade antiga no Chrome): o texto ou a arte mínima, mais o respiro e a borda do botão
-      const box = getComputedStyle(button);
-      const frame = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'] as const;
-      const aboutMin = Math.ceil(
-        Math.max(
-          text.getBoundingClientRect().height,
-          Number.parseFloat(getComputedStyle(art).minHeight) || 0,
-        ) + frame.reduce((sum, key) => sum + (Number.parseFloat(box[key]) || 0), 0),
-      );
-      // as fileiras de baixo medidas como se a abertura estivesse na altura natural
-      const shift = about.getBoundingClientRect().height - aboutMin;
-      const bottoms = new Set<number>();
-      for (const cell of cells) {
-        bottoms.add(Math.round(cell.getBoundingClientRect().bottom - base - shift));
-      }
-      const height = aboutFit({
-        fold: screen.clientHeight,
-        top: grid.getBoundingClientRect().top - base,
-        aboutMin,
-        rows: [...bottoms].sort((a, b) => a - b),
-        gap: Number.parseFloat(getComputedStyle(grid).rowGap) || 0,
-      });
-      const next = height === null ? '' : `${height}px`;
-      if (grid.style.getPropertyValue('--store-about-h') === next) return;
-      if (next) grid.style.setProperty('--store-about-h', next);
-      else grid.style.removeProperty('--store-about-h');
-    };
-    refit();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(refit);
-    observer?.observe(screen);
-    observer?.observe(grid);
-    return () => observer?.disconnect();
-  }, [onList]);
 
   // Troca de sub-tela, antes da pintura: a sub-tela abre no topo com o cursor no primeiro item dela; a volta devolve a
   // rolagem da lista, o cursor ao cartão e diz à casca até onde a peça encolhe (um quadro depois).
@@ -302,7 +248,12 @@ export function ChampionStorePage() {
   };
 
   const onAdd = () => {
-    if (!product || !addState || addState.disabled) return;
+    if (!product || !addState) return;
+    // NO CARRINHO / INDISPONÍVEL: o toque é recusado com o som de erro (o botão tem som próprio, a casca não toca)
+    if (addState.disabled) {
+      sfx.play('error');
+      return;
+    }
     const latch = addLatchRef.current;
     if (!latch.enter()) return;
     // solta no próximo quadro: um toque, uma unidade; o toque seguinte (de verdade) soma de novo
@@ -393,7 +344,7 @@ export function ChampionStorePage() {
                 data-cursor=""
                 data-lcd-title="CARRINHO"
                 data-lcd={`${count} ${count === 1 ? 'item' : 'itens'} · ${total}`}
-                aria-label={`Abrir carrinho com ${count} itens`}
+                aria-label={`Abrir carrinho com ${count} ${count === 1 ? 'item' : 'itens'}`}
                 onClick={(event) => openCartFromList(event.currentTarget)}
               >
                 <span className="strip-link-text">VER CARRINHO</span>
@@ -401,7 +352,7 @@ export function ChampionStorePage() {
               </button>
             }
           />
-          <ul ref={gridRef} className="store-grid" data-cursor-cols="2" aria-label="Gamepasses">
+          <ul className="store-grid" data-cursor-cols="2" aria-label="Gamepasses">
             {/* o cartão de abertura ocupa a 1ª fileira inteira, num grupo próprio do cursor: as setas da grade
                 contam só as Gamepasses */}
             <li className="store-about-cell" data-cursor-cols="1">
@@ -456,7 +407,7 @@ export function ChampionStorePage() {
                     {card.inCart > 0 ? <span className="pass-count">×{card.inCart}</span> : null}
                   </span>
                   <b className="pass-name">{card.name}</b>
-                  <CardPrice price={card.price} />
+                  <CardPrice parts={card.priceParts} />
                 </button>
               </li>
             ))}
@@ -476,9 +427,10 @@ export function ChampionStorePage() {
                 <PlateText text={STORE_INTRO.title} />
               </h2>
               <IntroArt index={0} />
-              {STORE_INTRO.about.map((text) => (
+              {STORE_INTRO.about.map((text, index) => (
                 <p
-                  key={text}
+                  // biome-ignore lint/suspicious/noArrayIndexKey: texto fixo, a ordem não muda
+                  key={`about-${index}`}
                   className="store-read"
                   tabIndex={-1}
                   data-cursor=""
@@ -499,9 +451,10 @@ export function ChampionStorePage() {
                 {STORE_INTRO.howTitle}
               </h2>
               <IntroArt index={2} />
-              {STORE_INTRO.how.map((text) => (
+              {STORE_INTRO.how.map((text, index) => (
                 <p
-                  key={text}
+                  // biome-ignore lint/suspicious/noArrayIndexKey: texto fixo, a ordem não muda
+                  key={`how-${index}`}
                   className="store-read"
                   tabIndex={-1}
                   data-cursor=""

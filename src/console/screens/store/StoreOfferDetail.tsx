@@ -111,9 +111,10 @@ export function StoreOfferDetail({
       lines={[STORE_COPY.checkoutNote]}
     >
       <div className="store-detail-text">
-        {offer.paragraphs.map((paragraph) => (
+        {offer.paragraphs.map((paragraph, index) => (
           <p
-            key={paragraph}
+            // biome-ignore lint/suspicious/noArrayIndexKey: o texto fixo da oferta, a ordem não muda
+            key={`${offer.code}-p${index}`}
             className="store-read"
             tabIndex={-1}
             data-cursor=""
@@ -126,7 +127,9 @@ export function StoreOfferDetail({
       </div>
       {lines.length > 0 ? (
         <section className="store-detail-block" aria-label="Inclui">
-          <h3 className="store-plate">INCLUI</h3>
+          <h3 className="store-plate">
+            <PlateText text="INCLUI" />
+          </h3>
           <ul
             className="store-includes store-read"
             tabIndex={-1}
@@ -134,8 +137,9 @@ export function StoreOfferDetail({
             data-lcd-title="INCLUI"
             data-lcd={`O que vem com ${product.title}.`}
           >
-            {lines.map((line) => (
-              <li key={line}>{line}</li>
+            {lines.map((line, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: o texto fixo da oferta, a ordem não muda
+              <li key={`${offer.code}-i${index}`}>{line}</li>
             ))}
           </ul>
         </section>

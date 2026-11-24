@@ -66,6 +66,10 @@ describe('cartões da grade', () => {
     expect(first?.name).toBe('Terastalização');
     expect(first?.category).toBe('MECÂNICA');
     expect(plain(first?.price ?? '')).toBe('R$ 50,00');
+    expect(first?.priceParts.from).toBe(false);
+    const egg = cards.find((card) => card.code === 'EGG');
+    expect(egg?.priceParts.from).toBe(true);
+    expect(plain(egg?.priceParts.value ?? '')).toBe('R$ 20,00');
     expect(plain(first?.lcd.text ?? '')).toBe('R$ 50,00 · Mecânica');
     expect(first?.lcd.title).toBe('Terastalização');
     // O código (SKU) não aparece como palavra solta em nenhum texto, em qualquer caixa. O nome do catálogo

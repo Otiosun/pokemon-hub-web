@@ -133,6 +133,15 @@ describe('CHAMPION STORE: contrato da página', () => {
 });
 
 describe('CHAMPION STORE: CSS (DA §3, §6, §9)', () => {
+  it('o cartão de abertura tem a altura de um cartão: nada medido por script para fugir da dobra (lição da etapa 4)', () => {
+    expect(page).not.toContain('storeFit');
+    expect(page).not.toContain('--store-about-h');
+    expect(page).not.toContain('ResizeObserver');
+    expect(css).not.toContain('--store-about-h');
+    expect(css).toMatch(/\.store-grid\s*\{[^}]*grid-auto-rows:\s*1fr/);
+    expect(css).not.toMatch(/\[data-short\][^{]*\.store-about-lead\s*\{/);
+  });
+
   it('tokens novos só os dois da loja', () => {
     expect(tokens).toMatch(/--store-night:\s*#12021f;/);
     expect(tokens).toMatch(/--store-deep:\s*#51107a;/);

@@ -106,15 +106,6 @@
   }
 }
 
-/* tela baixa: o cartão de abertura sem a linha de apoio, para uma fileira de Gamepasses caber na primeira tela */
-#console-screen[data-short] .store-about-lead {
-  display: none;
-}
-
-#console-screen[data-short] .store-about-art {
-  min-height: 40px;
-}
-
 #console-screen[data-short] .store-cart-link {
   width: 44px;
   padding: 0;
@@ -153,9 +144,9 @@
 .store-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  /* a 1ª fileira (o cartão de abertura) cresce o que falta para a primeira tela terminar numa fileira inteira
-     (storeFit.ts); as outras têm a altura dos cartões */
-  grid-template-rows: var(--store-about-h, auto);
+  /* fileiras iguais, a do cartão de abertura também: ele tem a altura de um cartão (só medidas de desenho, nada
+     medido por script) */
+  grid-auto-rows: 1fr;
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -251,8 +242,10 @@
   image-rendering: pixelated;
 }
 
+/* o nome logo abaixo da miniatura; o preço no pé do cartão (as fileiras têm a mesma altura: o respiro fica entre os
+   dois, e os preços de uma fileira se alinham) */
 .pass-name {
-  align-self: center;
+  align-self: start;
   max-width: 100%;
   font: 15px / 1.3 var(--font-game);
   overflow-wrap: anywhere;
@@ -319,18 +312,19 @@
 .store-about {
   display: grid;
   width: 100%;
-  grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
+  /* celular em pé: a arte numa faixa paisagem em cima, o texto embaixo */
+  grid-template-rows: minmax(56px, 1fr) auto;
+  gap: 8px;
   padding: 8px;
   scroll-margin: 10px;
 }
 
-/* a arte cobre a coluna da esquerda na altura que o cartão tiver (não dita a altura: a imagem fica por cima) */
+/* a arte preenche a faixa que o cartão tiver (não dita a altura: a imagem fica por cima); o recorte é sempre uma
+   faixa paisagem da arte paisagem, no alto onde está o Rayquaza */
 .store-about-art {
   position: relative;
   align-self: stretch;
-  min-height: 64px;
+  min-height: 56px;
   box-sizing: border-box;
   overflow: hidden;
   border: 3px solid var(--ink);
@@ -345,6 +339,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 32%;
 }
 
 .store-about-text {
@@ -364,7 +359,7 @@
   overflow-wrap: anywhere;
 }
 
-/* a linha de apoio só onde sobra largura (tela larga) */
+/* a linha de apoio só onde cabe numa linha (tela de 560px para cima) */
 .store-about-lead {
   display: none;
   color: var(--neon-soft);
@@ -473,6 +468,13 @@
 
 .dt.is-store .dt-fact dd {
   color: var(--white);
+}
+
+/* o preço (o 1º fato) com a regra de todo preço da loja: placa Press Start 10 neon clara, como no cartão e nas
+   variantes */
+#console-screen .cs-detail .dt.is-store .dt-fact:first-child dd {
+  color: var(--neon-soft);
+  font: 10px / 1.9 var(--font-pixel);
 }
 
 /* o palco da arte: o roxo fundo, a arte inteira numa moldura de cartão */
@@ -766,11 +768,9 @@
 
   .store-about {
     grid-template-columns: minmax(0, 45%) minmax(0, 1fr);
+    grid-template-rows: none;
+    align-items: center;
     gap: 16px;
-  }
-
-  .store-about-lead {
-    display: block;
   }
 
   .pass-from {
@@ -782,6 +782,12 @@
     flex-wrap: wrap;
     align-items: baseline;
     column-gap: 6px;
+  }
+}
+
+@container store (min-width: 560px) {
+  .store-about-lead {
+    display: block;
   }
 }
 
@@ -882,9 +888,20 @@
     font-size: 10px;
   }
 
+  /* as duas ações lado a lado: uma fileira só no fim do texto */
+  #console-screen:not([data-short]) .dt.is-store .store-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  #console-screen:not([data-short]) .dt.is-store .store-add-note {
+    grid-column: 1 / -1;
+  }
+
+  /* a fala do Rotom é a nota do fim, separada das ações por um respiro maior */
   #console-screen:not([data-short]) .dt.is-store > .dt-talk {
     align-self: end;
-    margin-top: 0;
+    margin-top: 30px;
   }
 }
 
