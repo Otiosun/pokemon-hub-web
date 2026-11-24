@@ -422,6 +422,13 @@
     width: 112px;
     height: 16px;
   }
+
+  /* r5 E6: o cartão do item genérico tem a altura do conteúdo, centrado na altura da tela (esticado até a barra de
+     dicas ele deixava ~90px de branco em cima e embaixo do palco de 150px) */
+  #console-screen:not([data-short]) .bag-screen > .cs-detail:has(.dt-art.is-generic) {
+    flex: 0 0 auto;
+    margin-block: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

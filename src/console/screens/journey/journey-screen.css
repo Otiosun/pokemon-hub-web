@@ -32,6 +32,23 @@
   padding: 4px 10px;
 }
 
+/* r5 E6: o recado preso (Perfil salvo.) leva embaixo uma tira de papel pautado — a sombra dura dele desenhada nela e
+   7px de papel: o que rola por baixo some numa borda limpa, nunca uma lasca da primeira linha. Parada, a tira mora no
+   vão de 10–12px até o conteúdo (não cobre nada) */
+.cs-strip.journey-strip.has-message::after {
+  position: absolute;
+  top: calc(100% + 3px);
+  right: -6px;
+  left: -8px;
+  height: 7px;
+  background:
+    linear-gradient(var(--cream-2), var(--cream-2)) 3px 0 / calc(100% - 3px) 3px no-repeat,
+    linear-gradient(var(--paper-rule) 1px, transparent 1px) 0 0 / 100% 3px,
+    var(--cream);
+  pointer-events: none;
+  content: "";
+}
+
 .journey-strip .journey-status {
   display: flex;
   flex-wrap: wrap;

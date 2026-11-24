@@ -123,3 +123,11 @@ describe('ficha do item — rodada 2 do portão (R7)', () => {
     );
   });
 });
+
+describe('ficha do item — rodada 5 do portão (E6)', () => {
+  it('no computador o cartão do item genérico tem a altura do conteúdo e fica centrado na tela (sem branco sobrando)', () => {
+    expect(css).toMatch(
+      /#console-screen:not\(\[data-short\]\) \.bag-screen > \.cs-detail:has\(\.dt-art\.is-generic\) \{\s*flex: 0 0 auto;\s*margin-block: auto;/,
+    );
+  });
+});

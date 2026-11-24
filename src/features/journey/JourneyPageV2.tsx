@@ -147,6 +147,8 @@ const AGE_ERROR = 'Use uma idade inteira entre 1 e 150, ou deixe o campo vazio.'
 /** A batalha acabou com a sub-tela aberta (G13): o recado da volta, por uns segundos. */
 const BATTLE_OVER = 'A batalha terminou.';
 const NOTICE_MS = 4000;
+/** r5 E10: a rolagem que tira da faixa o recado preso (px). */
+const NOTICE_SCROLL_PX = 24;
 
 function consoleScreen(): HTMLElement | null {
   return document.getElementById('console-screen');
@@ -380,6 +382,26 @@ export function JourneyPageV2({
     const timer = window.setTimeout(() => setNoticeFresh(false), NOTICE_MS);
     return () => window.clearTimeout(timer);
   }, [notice]);
+  // r5 E10: o recado preso no alto também sai quando a tela rola (o status do leitor de tela continua até a próxima
+  // ação). A rolagem do próprio retorno à licença (o cursor voltando ao PERFIL) não conta: arma depois de 400 ms.
+  useEffect(() => {
+    if (!noticeFresh) return;
+    const screen = document.getElementById('console-screen');
+    if (!screen) return;
+    let start: number | null = null;
+    const arm = window.setTimeout(() => {
+      start = screen.scrollTop;
+    }, 400);
+    const onScroll = () => {
+      if (start !== null && Math.abs(screen.scrollTop - start) > NOTICE_SCROLL_PX)
+        setNoticeFresh(false);
+    };
+    screen.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.clearTimeout(arm);
+      screen.removeEventListener('scroll', onScroll);
+    };
+  }, [noticeFresh]);
   const [showShareCard, setShowShareCard] = useState(false);
   // O perfil do cartão é fixado ao abrir: a Jornada redesenha (dicas, cursor) e monta um perfil novo a cada vez, e o
   // cartão Zhoulia emitiria de novo a cada perfil novo.

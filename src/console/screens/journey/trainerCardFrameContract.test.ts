@@ -16,10 +16,7 @@ const cssFiles = import.meta.glob(
 ) as Record<string, string>;
 const frameCss = cssFiles['./trainer-card-frame.css'] ?? '';
 /** O CSS da moldura com as condições `@container` numa linha só (o formatador quebra as longas). */
-const flatCss = frameCss
-  .replace(/\(\s+/g, '(')
-  .replace(/\s+\)/g, ')')
-  .replace(/\s+/g, ' ');
+const flatCss = frameCss.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/\s+/g, ' ');
 const v2Css = cssFiles['../../../features/journey/journey-trainer-card-v2.css'];
 const fixesCss =
   cssFiles['../../../features/journey/journey-trainer-card-v2-reference-fixes.css'] ?? '';
@@ -288,6 +285,16 @@ describe('Trainer Card — rodada 5 do portão (E1: sem empurrão)', () => {
     expect(frame).toContain('anchoredScrollTop({');
     expect(frame).toContain('frameAnchor(');
     expect(frameCss).toMatch(/\.cs-card-frame \{[^}]*overflow-anchor: none;/);
+  });
+});
+
+describe('Trainer Card — rodada 5 do portão (E6: deitado)', () => {
+  it('a legenda TRAINER CARD ao lado do cartão numa linha só (a coluna do Kanto tem a largura dela)', () => {
+    expect(frameCss).toContain('--frame-legend: 116px;');
+    expect(frameCss).not.toContain('width: min-content;');
+    expect(frameCss).toMatch(
+      /\.cs-card-frame dialog > \.cs-card-frame-plate \{\s*align-self: start;\s*justify-self: start;\s*font-size: 9px;\s*white-space: nowrap;/,
+    );
   });
 });
 

@@ -467,3 +467,16 @@ describe('Jornada — rodada 5 do portão (E4: primeira tela em item inteiro ou 
     );
   });
 });
+
+describe('Jornada — rodada 5 do portão (E6, E10: o recado preso)', () => {
+  it('E10: "Perfil salvo." sai da faixa ao rolar a tela (ou depois de 4 s); o status do leitor continua', () => {
+    expect(page).toContain('const NOTICE_MS = 4000;');
+    expect(page).toMatch(
+      /Math\.abs\(screen\.scrollTop - start\) > NOTICE_SCROLL_PX\)\s*setNoticeFresh\(false\)/,
+    );
+  });
+
+  it('E6: embaixo do recado preso, uma tira de papel pautado (a 1ª linha do que rola por baixo não aparece fatiada)', () => {
+    expect(css).toMatch(/\.cs-strip\.journey-strip\.has-message::after \{[^}]*height: 7px;/);
+  });
+});

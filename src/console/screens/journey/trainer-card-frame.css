@@ -147,11 +147,12 @@
 }
 
 /* moldura larga e baixa (celular deitado): o fechar ao lado do cartão (a 12px dele e da sombra) e a legenda logo
-   abaixo do fechar, em duas linhas — a mesma posição nos dois cartões (R5) */
+   abaixo do fechar, numa linha só — a mesma posição nos dois cartões (R5) */
 @container card-frame (min-aspect-ratio: 8 / 5) {
   .cs-card-frame .journey-card-v2-dialog {
     --card-w: min(calc(100cqw - var(--frame-legend) - var(--frame-gap-card)), calc(100cqh * 1.68));
-    --frame-legend: 64px;
+    /* a legenda numa linha: 12 letras de 9px + folga (r5 E6) */
+    --frame-legend: 116px;
     grid-template-columns: var(--card-w) var(--frame-legend);
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas:
@@ -239,15 +240,13 @@
   }
 }
 
-/* a legenda ao lado do cartão, nos dois: logo abaixo do fechar, em duas linhas (TRAINER / CARD) */
+/* a legenda ao lado do cartão, nos dois: logo abaixo do fechar, numa linha só (r5 E6) */
 @container card-frame (min-aspect-ratio: 3 / 2) {
   .cs-card-frame dialog > .cs-card-frame-plate {
     align-self: start;
     justify-self: start;
-    width: min-content;
     font-size: 9px;
-    line-height: 1.6;
-    white-space: normal;
+    white-space: nowrap;
   }
 }
 
