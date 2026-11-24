@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type MouseEvent, useRef } from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
 import type {
   JourneyBadgePreview,
   JourneyProfilePreview,
@@ -8,12 +8,8 @@ import { plateFont } from '../../plateFont';
 import { sfx } from '../../sfx';
 import { cursorItems, focusCursor, stepCursor } from '../../useConsoleInput';
 import { OwnedSprite } from '../collection/OwnedSprite';
-import { useFoldClip } from './foldClip';
 import { displayValue, type JourneyTab } from './journeyView';
 import { type BadgeInk, badgeLayerPath, badgePixels } from './kantoBadges';
-
-/** As linhas da licença que a dobra pode cortar (fatos, ficha do verso, rotas): só linhas inteiras à vista (r3). */
-const LICENSE_FOLD_ITEMS = '.journey-panel dl > div, .journey-sheet-title, .journey-routes li';
 
 /** O que o LCD diz de cada aba da licença (o cursor numa aba). */
 const TAB_LCD: Record<JourneyTab, string> = {
@@ -178,12 +174,9 @@ export function JourneyLicense({
     ['Time', profile.teamSize],
   ].filter((entry): entry is [string, number] => entry[1] !== null);
   const personal = profile.personal;
-  const licenseRef = useRef<HTMLElement>(null);
-  useFoldClip(licenseRef, LICENSE_FOLD_ITEMS);
 
   return (
     <section
-      ref={licenseRef}
       className="journey-license"
       data-profile-accent={profile.accent}
       aria-labelledby="journey-trainer-name"

@@ -127,3 +127,47 @@ describe('etapa 4 — rodada 3: tela de estado inteira na tela baixa', () => {
     );
   });
 });
+
+/** Tira os blocos `@keyframes` (chaves aninhadas): um quadro de animação pode partir de opacidade 0. */
+function withoutKeyframes(css: string): string {
+  let out = '';
+  let i = 0;
+  while (i < css.length) {
+    const at = css.indexOf('@keyframes', i);
+    if (at < 0) return out + css.slice(i);
+    out += css.slice(i, at);
+    let j = css.indexOf('{', at);
+    let depth = 0;
+    for (; j < css.length; j++) {
+      if (css[j] === '{') depth++;
+      else if (css[j] === '}' && --depth === 0) break;
+    }
+    i = j + 1;
+  }
+  return out;
+}
+
+describe('etapa 4 — rodada 4: sem dobra por opacidade (D1)', () => {
+  it('nenhuma regra da etapa 4 esconde um item por opacidade 0 (texto some, foco some)', () => {
+    expect(stageCss.length).toBeGreaterThan(3);
+    for (const [path, css] of stageCss) {
+      const rules = withoutKeyframes(css.replace(/\/\*[\s\S]*?\*\//g, ''));
+      expect(rules, path).not.toMatch(/(^|[;{\s])opacity:\s*0(\.0+)?\s*(;|\}|!)/);
+      expect(css, path).not.toContain('data-fold');
+    }
+  });
+
+  it('o mecanismo da dobra saiu (foldClip, useFoldClip, data-fold-*)', () => {
+    const fold = import.meta.glob(['./journey/foldClip.ts', './journey/foldClip.test.ts']);
+    expect(Object.keys(fold)).toEqual([]);
+    const tsx = import.meta.glob(['./journey/*.tsx', '../../features/journey/*.tsx'], {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    }) as Record<string, string>;
+    expect(Object.keys(tsx).length).toBeGreaterThan(3);
+    for (const [path, source] of Object.entries(tsx)) {
+      expect(source, path).not.toMatch(/useFoldClip|data-fold|foldClip/);
+    }
+  });
+});

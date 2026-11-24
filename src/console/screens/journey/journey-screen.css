@@ -1479,15 +1479,6 @@
   padding-inline: var(--foot-bleed);
 }
 
-/* o que a dobra cortaria (o topo do pé preso, ou o fim da tela baixa) sai da vista até a rolagem mostrá-lo
-   inteiro: nenhum cartão sem base sobre a máscara, nenhuma lasca sob a barra de dicas (useFoldClip, r3 arte 3) */
-.journey-edit [data-fold-cut],
-.journey-battle [data-fold-cut],
-.journey-license [data-fold-cut] {
-  opacity: 0;
-  pointer-events: none;
-}
-
 /* o cursor (e a rolagem do navegador) que desce até uma linha não a deixa embaixo do pé preso: a folga é a altura
    do pé com a máscara (vence a folga de 8px do cursor da casca) */
 #console-screen:not([data-short]):has(.journey-edit-foot) {

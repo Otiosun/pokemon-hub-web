@@ -15,7 +15,6 @@ import { RotomDialog } from '../../RotomDialog';
 import { sfx } from '../../sfx';
 import { TextEntry } from '../../TextEntry';
 import { focusCursor } from '../../useConsoleInput';
-import { useFoldClip } from './foldClip';
 import { BallMark } from './JourneyLicense';
 import {
   accentLabel,
@@ -27,9 +26,6 @@ import {
   profileRowValue,
   sanitizeAge,
 } from './profileDraft';
-
-/** O que a dobra pode cortar no PERFIL: as linhas, a fala do Rotom e, na tela baixa (pé solto), os botões do pé. */
-const FOLD_ITEMS = '.journey-edit-row, .journey-edit-talk, .journey-edit-foot > button';
 
 type TextRow = 'title' | 'age' | 'height' | 'appearance' | 'bio';
 
@@ -214,8 +210,6 @@ export function JourneyEdit({
   const footRef = useRef<HTMLDivElement>(null);
   const accentRowRef = useRef<HTMLButtonElement>(null);
   const ageRowRef = useRef<HTMLButtonElement>(null);
-  // nenhuma linha cortada pela dobra (o topo do pé preso, ou o fim da tela baixa): só linhas inteiras (r3, arte 3)
-  useFoldClip(editRef, FOLD_ITEMS);
 
   // A idade recusada (A10): o cursor vai ao cartão IDADE, que pisca com o erro escrito nele.
   const [ageBlink, setAgeBlink] = useState(0);
@@ -543,7 +537,7 @@ export function JourneyEdit({
       </div>
 
       {canSave ? (
-        <div ref={footRef} className="journey-edit-foot" data-cursor-cols="2" data-fold-foot="">
+        <div ref={footRef} className="journey-edit-foot" data-cursor-cols="2">
           <button
             type="button"
             className="journey-edit-save"
