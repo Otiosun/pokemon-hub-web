@@ -110,3 +110,14 @@ describe('etapa 4 — rodada 3 do portão (arte 5): arte genérica numa escala s
     expect(benefitsCss).not.toMatch(/benefit-art[^{]*:not\(\.is-banner\)[^{]*\{\s*width: 256px;/);
   });
 });
+
+describe('etapa 4 — rodada 3: tela de estado inteira na tela baixa', () => {
+  it('no deitado o Rotom da tela de estado não passa sob a barra de dicas (vãos e fala compactos)', () => {
+    expect(shared).toMatch(
+      /#console-screen\[data-short\] \.cs-screen-state \{\s*gap: 10px;\s*padding-block: 8px;/,
+    );
+    expect(shared).toMatch(
+      /#console-screen\[data-short\] \.cs-screen-state-talk \.cs-rotom \{\s*min-height: 0;/,
+    );
+  });
+});

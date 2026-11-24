@@ -348,7 +348,7 @@ describe('Jornada — rodada 3 do portão (arte)', () => {
     expect(edit).toContain('useFoldClip(editRef, FOLD_ITEMS);');
     expect(license).toContain('useFoldClip(licenseRef, LICENSE_FOLD_ITEMS);');
     expect(edit).toContain('data-fold-foot=""');
-    expect(battle).toContain("useFoldClip(battleRef, '.journey-vs');");
+    expect(battle).toContain("useFoldClip(battleRef, '.journey-vs, .journey-moves li');");
     expect(battle).toMatch(/<i className="journey-vs" aria-hidden="true">\s*VS\s*<\/i>/);
     expect(css).not.toContain('content: "VS"');
   });

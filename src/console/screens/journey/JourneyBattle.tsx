@@ -68,7 +68,7 @@ export function JourneyBattle({ battle }: { battle: PlayerPortalBattle }) {
   const moves = mine?.moves ?? [];
   const head = `TURNO ${battle.turnNumber} · ${battleTypeLabel(battle.battleType)}`;
   const battleRef = useRef<HTMLElement>(null);
-  useFoldClip(battleRef, '.journey-vs');
+  useFoldClip(battleRef, '.journey-vs, .journey-moves li');
   return (
     <article ref={battleRef} className="journey-battle" aria-label={`Batalha ativa, ${head}`}>
       <header className="journey-battle-head">

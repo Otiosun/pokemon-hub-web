@@ -106,6 +106,21 @@
   margin: 0;
 }
 
+/* tela baixa (deitado): marca, placa, ação e a fala do Rotom cabem inteiras acima da barra de dicas — a caixa do
+   Rotom não passa por baixo dela (r3) */
+#console-screen[data-short] .cs-screen-state {
+  gap: 10px;
+  padding-block: 8px;
+}
+
+#console-screen[data-short] .cs-screen-state-main {
+  gap: 6px;
+}
+
+#console-screen[data-short] .cs-screen-state-talk .cs-rotom {
+  min-height: 0;
+}
+
 /* rótulo com minúscula: DotGothic 15px (plateFont) */
 .cs-screen-state-action.is-game {
   font: 15px / 1.2 var(--font-game);
