@@ -102,10 +102,18 @@
     display: none;
   }
 
+  /* "3D falhou" numa linha inteira, o TENTAR embaixo */
+  .odt-screen .pds-model-status.is-strip:has(.pds-chip-button[aria-label='Tentar novamente']) {
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px;
+  }
+
   .odt-screen .pds-model-status.is-strip:has(.pds-chip-button[aria-label='Tentar novamente'])::before {
     content: '3D falhou';
     color: var(--ink);
     font: 15px/1.2 var(--font-game);
+    white-space: nowrap;
   }
 }
 

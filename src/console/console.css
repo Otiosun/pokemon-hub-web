@@ -391,7 +391,7 @@ html.cs-mounted body {
 /* ▼ "tem mais embaixo" (E1): pixel vermelho na ponta direita da barra, pisca 3 vezes e fica */
 .cs-hints.has-more {
   position: relative;
-  padding-right: 34px;
+  padding-right: 40px;
 }
 .cs-hints-more {
   position: absolute;

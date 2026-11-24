@@ -65,13 +65,30 @@ export function ChooseMenu({
     // 8px de folga: arredondamento e a borda da última opção não acendem um ▼ falso
     if (list) setMore(list.scrollTop + list.clientHeight < list.scrollHeight - 8);
   };
+  const fitRows = () => {
+    const list = listRef.current;
+    if (!list) return;
+    // A lista que rola mostra só opções inteiras: a altura dela vira um número inteiro de opções (nenhuma opção
+    // cortada ao meio embaixo do ▼).
+    const option = list.querySelector<HTMLElement>('.cs-choose-option');
+    if (option) {
+      list.style.maxHeight = '';
+      if (list.scrollHeight > list.clientHeight + 8) {
+        const step = option.offsetHeight + 2;
+        const rows = Math.max(1, Math.floor((list.clientHeight + 2) / step));
+        list.style.maxHeight = `${rows * step - 2}px`;
+      }
+    }
+    checkMore();
+  };
   // Medido ao abrir e de novo quando a lista muda de tamanho (girar o celular, E10).
   // biome-ignore lint/correctness/useExhaustiveDependencies: o observador é ligado uma vez por menu
   useEffect(() => {
-    const frame = requestAnimationFrame(checkMore);
-    const list = listRef.current;
-    const observer = list && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(checkMore) : null;
-    if (list) observer?.observe(list);
+    const frame = requestAnimationFrame(fitRows);
+    // a tela do console mudou de tamanho (girar o celular): mede de novo
+    const screen = document.getElementById('console-screen');
+    const observer = screen && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fitRows) : null;
+    if (screen) observer?.observe(screen);
     return () => {
       cancelAnimationFrame(frame);
       observer?.disconnect();

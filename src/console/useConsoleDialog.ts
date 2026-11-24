@@ -4,7 +4,7 @@ import { stickyHeadsHeight } from './useStickyHeads';
 import { focusCursor } from './useConsoleInput';
 
 /** Respiro entre o diálogo e a borda da tela do console (a moldura do cursor e a sombra cabem). */
-const ROOM_GAP_PX = 28;
+const ROOM_GAP_PX = 20;
 /** Docas presas no pé da tela: o diálogo já nasce à vista, a tela não rola. */
 const DOCKS = '.box-choose-dock, .team-choose-dock';
 
@@ -45,8 +45,10 @@ export function useConsoleDialog(
     const screen = dialog.closest<HTMLElement>('#console-screen');
     // A área que rola em volta do diálogo (a coluna de dados da ficha deitada, ou a própria tela): ele cabe nela.
     const scroller = scrollArea(dialog, screen);
-    // os cabeçalhos presos (abas, faixa com recado) tomam o topo da área: o diálogo cabe no que sobra (E4)
-    const heads = scroller ? stickyHeadsHeight(scroller) : 0;
+    // os cabeçalhos presos (abas, faixa com recado) tomam o topo da área: o diálogo do fluxo cabe no que sobra (E4);
+    // o das docas do pé fica por cima deles (z-index), e usa a altura inteira
+    const docked = Boolean(dialog.closest(DOCKS));
+    const heads = scroller && !docked ? stickyHeadsHeight(scroller) : 0;
     if (scroller) {
       dialog.style.setProperty('--dialog-room', `${Math.max(140, scroller.clientHeight - heads - ROOM_GAP_PX)}px`);
     }
@@ -57,7 +59,7 @@ export function useConsoleDialog(
     // Só rola se o diálogo não estiver inteiro à vista (nunca nas docas do pé da tela).
     // ancorado (posição absoluta: as docas do pé, o menu de golpe ao lado do cartão no computador): já nasce no
     // lugar certo, a área não rola
-    const anchored = Boolean(dialog.closest(DOCKS)) || getComputedStyle(dialog).position === 'absolute';
+    const anchored = docked || getComputedStyle(dialog).position === 'absolute';
     if (scroller && !anchored && !insideView(dialog, scroller)) {
       dialog.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
