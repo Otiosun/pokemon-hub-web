@@ -1,0 +1,91 @@
+import { type RefObject, useEffect } from 'react';
+
+type Span = { top: number; bottom: number };
+
+/** Folga do cursor (a moldura vermelha inteira), a mesma da casca. */
+const GAP_PX = 8;
+
+/**
+ * Para onde rolar depois que o cursor rolou a tela, para a faixa de contadores não ficar fatiada sob a barra de título
+ * (r4 D2): ela fica inteira à vista ou toda fora. Subindo, prefere mostrá-la; descendo, prefere tirá-la; nas duas,
+ * o item com cursor continua inteiro (8px de folga, acima do pé preso). Sem opção boa, a rolagem fica como está.
+ * Retângulos em coordenadas da janela; devolve o novo `scrollTop`.
+ */
+export function stripSnap({
+  viewTop,
+  viewBottom,
+  bottomLimit = viewBottom,
+  scrollTop,
+  strip,
+  item,
+  dir,
+}: {
+  viewTop: number;
+  viewBottom: number;
+  bottomLimit?: number;
+  scrollTop: number;
+  strip: Span;
+  item: Span;
+  dir: number;
+}): number {
+  if (strip.bottom <= viewTop + 0.5 || strip.top >= viewTop - 0.5) return scrollTop;
+  // onde a faixa começa no conteúdo: mostrá-la deixa 8px de papel em cima (ou volta ao alto, se for logo ali)
+  const stripStart = scrollTop + strip.top - viewTop;
+  const reveal = Math.max(0, stripStart - GAP_PX) < GAP_PX ? 0 : stripStart - GAP_PX;
+  const hide = scrollTop + strip.bottom - viewTop;
+  const fits = (next: number) => {
+    const shift = next - scrollTop;
+    return (
+      item.top - shift >= viewTop + GAP_PX - 0.5 &&
+      item.bottom - shift <= bottomLimit - GAP_PX + 0.5
+    );
+  };
+  const order = dir < 0 ? [reveal, hide] : [hide, reveal];
+  return order.find(fits) ?? scrollTop;
+}
+
+/**
+ * Liga o `stripSnap` à tela: depois de cada rolagem feita pelo cursor (o foco muda e a tela rola), acerta a faixa.
+ * A rolagem livre (roda, dedo) não é tocada. A faixa presa (`position: sticky`) já fica inteira e fica de fora.
+ */
+export function useStripWhole(rootRef: RefObject<HTMLElement | null>, key: string): void {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a chave (a sub-tela) é o gatilho
+  useEffect(() => {
+    const root = rootRef.current;
+    const screen = root?.closest<HTMLElement>('#console-screen');
+    if (!root || !screen) return;
+    let frame = 0;
+    const onFocus = (event: FocusEvent) => {
+      const item = event.target as HTMLElement | null;
+      if (!item || !root.contains(item)) return;
+      const before = screen.scrollTop;
+      if (frame) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const after = screen.scrollTop;
+        const strip = root.querySelector<HTMLElement>('.cs-strip');
+        if (after === before || !strip || !item.isConnected) return;
+        if (getComputedStyle(strip).position === 'sticky') return;
+        const view = screen.getBoundingClientRect();
+        const viewTop = view.top + screen.clientTop;
+        const foot = root.querySelector<HTMLElement>('.journey-edit-foot');
+        const footSticky = foot && getComputedStyle(foot).position === 'sticky';
+        const next = stripSnap({
+          viewTop,
+          viewBottom: viewTop + screen.clientHeight,
+          ...(footSticky ? { bottomLimit: foot.getBoundingClientRect().top } : {}),
+          scrollTop: after,
+          strip: strip.getBoundingClientRect(),
+          item: item.getBoundingClientRect(),
+          dir: Math.sign(after - before),
+        });
+        if (next !== after) screen.scrollTop = next;
+      });
+    };
+    screen.addEventListener('focusin', onFocus);
+    return () => {
+      screen.removeEventListener('focusin', onFocus);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [rootRef, key]);
+}

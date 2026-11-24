@@ -112,8 +112,8 @@ function placeAccentRow(screen: HTMLElement, edit: HTMLElement, row: HTMLElement
   const viewTop = view.top + screen.clientTop;
   const viewBottom = viewTop + screen.clientHeight;
   const strip = edit.querySelector<HTMLElement>(':scope > .cs-strip');
-  // abaixo da faixa (presa no alto enquanto o menu existe)
-  const top = viewTop + (strip ? strip.getBoundingClientRect().height : 0);
+  // abaixo da faixa (presa 8px abaixo do alto enquanto o menu existe)
+  const top = viewTop + (strip ? strip.getBoundingClientRect().height + 8 : 0);
   const menu = row.parentElement?.querySelector<HTMLElement>('.journey-edit-dock.is-accent');
   const menuH = menu ? menu.getBoundingClientRect().height : 0;
   const box = row.getBoundingClientRect();

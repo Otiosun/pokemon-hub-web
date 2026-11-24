@@ -46,6 +46,7 @@ import {
   type ProfileCustomizationDraft,
   profileRows,
 } from '../../console/screens/journey/profileDraft';
+import { useStripWhole } from '../../console/screens/journey/stripWhole';
 import { SPECIES_TOTAL } from '../../console/screens/pokedex/speciesView';
 import { sfx } from '../../console/sfx';
 import { focusCursor } from '../../console/useConsoleInput';
@@ -845,6 +846,8 @@ export function JourneyPageV2({
     `${view}|${tab}|${actions.length}|${stripMessage}|${editDialog}`,
   );
   useStickyHeads(sectionRef, `${view}|${stripMessage}`);
+  // a faixa de contadores nunca fica fatiada sob a barra depois de uma rolagem do cursor (r4 D2)
+  useStripWhole(sectionRef, view);
   useConsoleChrome({
     title: view === 'battle' ? 'BATALHA' : view === 'edit' ? 'PERFIL' : 'JORNADA',
     green: 'JORNADA',

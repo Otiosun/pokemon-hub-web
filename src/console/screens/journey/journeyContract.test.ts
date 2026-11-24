@@ -298,7 +298,14 @@ describe('Jornada — rodada 2 do portão', () => {
     expect(edit).toMatch(/if \(inView && \(fitsBelow \|\| fitsAbove\)\) return;/);
     expect(edit).toMatch(/\(textOpen \|\| accentOpen\) &&\s*main &&\s*preview/);
     expect(css).toMatch(
-      /\.journey-edit\.is-accent > \.cs-strip \{\s*position: sticky;\s*top: 0;\s*z-index: 7;/,
+      /\.journey-edit\.is-accent > \.cs-strip \{\s*position: sticky;\s*top: 8px;\s*z-index: 7;/,
+    );
+    // r4 D2: presa 8px abaixo da barra (nunca encostada, fatiada), com papel pautado tapando o que rola por cima dela
+    expect(css).toMatch(
+      /\.journey-edit\.is-accent > \.cs-strip::before \{\s*content: "";\s*position: absolute;\s*right: -13px;\s*bottom: calc\(100% \+ 3px\);\s*left: -18px;\s*height: 8px;/,
+    );
+    expect(edit).toContain(
+      'const top = viewTop + (strip ? strip.getBoundingClientRect().height + 8 : 0);',
     );
     // a tela baixa repete a amostra no cabeçalho; o destaque a 6px da borda
     expect(edit).toContain('data-accent={draft.accent}');
@@ -367,5 +374,14 @@ describe('Jornada — rodada 3 do portão (arte)', () => {
     expect(license).toMatch(/event\.key === 'ArrowUp' \|\| event\.key === 'ArrowDown'/);
     expect(license).toMatch(/stepCursor\(\s*screen,\s*cursorItems\(screen\),\s*current,/);
     expect(license).toContain('focusCursor(screen, next);');
+  });
+});
+
+describe('Jornada — rodada 4 do portão (D2)', () => {
+  it('a rolagem do cursor acerta a faixa de contadores (inteira ou toda fora) na Jornada e no PERFIL', () => {
+    expect(page).toContain(
+      "import { useStripWhole } from '../../console/screens/journey/stripWhole';",
+    );
+    expect(page).toContain('useStripWhole(sectionRef, view);');
   });
 });
