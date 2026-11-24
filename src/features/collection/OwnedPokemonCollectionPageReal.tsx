@@ -62,7 +62,7 @@ type PendingFocus = HTMLElement | readonly string[] | null;
 function normalize(value: string) {
   return value
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .trim();
 }

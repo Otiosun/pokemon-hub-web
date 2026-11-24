@@ -22,7 +22,8 @@ export function chooseInitialIndex(options: readonly { disabled?: boolean }[]): 
  * É um diálogo do próprio console (`data-console-dialog`): enquanto aberto, cursor, A e B andam só nele.
  * O cursor entra na primeira opção habilitada; B (ou Escape) chama `onCancel`. A, clique e Enter podem chegar
  * juntos: só a primeira escolha (ou o cancelar) vale — para outra pergunta, monte um menu novo (`key`).
- * Opção desabilitada fica no cursor (aria-disabled): A toca o som de erro e o LCD mostra a dica dela.
+ * Opção desabilitada fica no cursor (aria-disabled): A toca o som de erro e o LCD mostra a dica dela; sem LCD
+ * (celular), a dica aparece escrita embaixo da opção.
  */
 export function ChooseMenu({
   title,
@@ -90,6 +91,8 @@ export function ChooseMenu({
             onClick={() => choose(option)}
           >
             {option.label}
+            {/* Sem LCD (celular), o motivo da opção desabilitada fica escrito nela (no computador o LCD diz). */}
+            {option.disabled && option.hint ? <small className="cs-choose-why">{option.hint}</small> : null}
           </button>
         ))}
       </div>

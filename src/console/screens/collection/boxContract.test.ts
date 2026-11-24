@@ -64,6 +64,11 @@ describe('Box como tela do console', () => {
     expect(page).toContain('collection.replacePokemon(result.pokemon)');
   });
 
+  it('a busca tira acentos com o escape visível (não com marcas invisíveis no código)', () => {
+    expect(page).toContain(".replace(/[\\u0300-\\u036f]/g, '')");
+    expect(page).not.toMatch(/[\u0300-\u036f]/);
+  });
+
   it('links e contexto da Pokédex como hoje', () => {
     expect(page).toContain('href={`/pokemon/${');
     expect(page).toContain('href="/team"');

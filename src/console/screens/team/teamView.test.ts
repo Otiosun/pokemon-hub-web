@@ -9,6 +9,7 @@ import {
   teamMoveMessage,
   teamSendMessage,
   teamSlotLcd,
+  teamSwapMessage,
 } from './teamView';
 
 const inBox = (boxNo: number, storageSlot: number) => ({ boxNo, storageSlot });
@@ -92,17 +93,26 @@ describe('menus do Time', () => {
     const options = teamMemberOptions({
       saving: false,
       lastMember: false,
+      storageCount: 36,
       target: { placementKind: 'BOX', boxNo: 1, slotNo: 13 },
     });
-    expect(options.map((option) => option.label)).toEqual(['RESUMO', 'MOVER', 'ENVIAR À BOX', 'CANCELAR']);
+    expect(options.map((option) => option.label)).toEqual([
+      'RESUMO',
+      'MOVER',
+      'TROCAR COM DA BOX',
+      'ENVIAR À BOX',
+      'CANCELAR',
+    ]);
     expect(options.every((option) => !option.disabled)).toBe(true);
-    expect(options[2]?.hint).toBe('Vai para Box 1 · slot 13.');
+    expect(options.find((option) => option.id === 'ENVIAR')?.hint).toBe('Vai para Box 1 · slot 13.');
+    expect(options.find((option) => option.id === 'TROCAR')?.hint).toBe('Escolha da Box quem entra no lugar dele.');
   });
 
   it('o último membro não vai para a Box (desabilitado, motivo no LCD)', () => {
     const send = teamMemberOptions({
       saving: false,
       lastMember: true,
+      storageCount: 36,
       target: { placementKind: 'BOX', boxNo: 1, slotNo: 1 },
     }).find((option) => option.id === 'ENVIAR');
     expect(send?.disabled).toBe(true);
@@ -113,9 +123,27 @@ describe('menus do Time', () => {
     const options = teamMemberOptions({
       saving: true,
       lastMember: false,
+      storageCount: 36,
       target: { placementKind: 'BOX', boxNo: 1, slotNo: 1 },
     });
-    expect(options.filter((option) => option.disabled).map((option) => option.id)).toEqual(['MOVER', 'ENVIAR']);
+    expect(options.filter((option) => option.disabled).map((option) => option.id)).toEqual([
+      'MOVER',
+      'TROCAR',
+      'ENVIAR',
+    ]);
+  });
+
+  it('TROCAR COM DA BOX: a Box vazia não tem com quem trocar (o último membro pode trocar)', () => {
+    const swap = (storageCount: number, lastMember = false) =>
+      teamMemberOptions({
+        saving: false,
+        lastMember,
+        storageCount,
+        target: { placementKind: 'BOX', boxNo: 1, slotNo: 1 },
+      }).find((option) => option.id === 'TROCAR');
+    expect(swap(0)?.disabled).toBe(true);
+    expect(swap(0)?.hint).toBe('A Box está vazia.');
+    expect(swap(3, true)?.disabled).toBeFalsy();
   });
 
   it('slot vazio: TRAZER DA BOX / CANCELAR; sem ninguém na Box, desabilitado', () => {
@@ -136,6 +164,7 @@ describe('textos do Time (os mesmos de antes)', () => {
       'Charizard e Blastoise trocaram de posição.',
     );
     expect(teamMoveMessage({ nick: 'Volt', occupant: null, slotNo: 4 })).toBe('Volt entrou no slot 4.');
+    expect(teamSwapMessage('Volt', 'Charizard')).toBe('Volt entrou no Time no lugar de Charizard.');
     expect(teamSendMessage('Venusaur', { placementKind: 'BOX', boxNo: 1, slotNo: 13 })).toBe(
       'Venusaur foi enviado para Box 1 · slot 13.',
     );

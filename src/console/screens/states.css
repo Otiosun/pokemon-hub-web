@@ -231,6 +231,16 @@
   cursor: not-allowed;
 }
 
+/* o motivo da desabilitada, escrito na opção: o celular não tem LCD (no computador, sai) */
+.cs-choose-why {
+  display: block;
+  max-width: 22ch;
+  margin-top: 4px;
+  color: var(--ink-2);
+  font: 13px/1.25 var(--font-game);
+  white-space: normal;
+}
+
 .cs-choose-option:focus-visible::before,
 .cs-choose-option[data-cursor-on]:focus::before {
   content: '▶';
@@ -427,6 +437,9 @@
   .cs-404-back,
   .cs-loading-label {
     font-size: 12px;
+  }
+  .cs-choose-why {
+    display: none;
   }
   .cs-404 {
     padding: 18px 20px;

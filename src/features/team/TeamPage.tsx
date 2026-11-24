@@ -24,6 +24,7 @@ import {
   teamMoveMessage,
   teamSendMessage,
   teamSlotLcd,
+  teamSwapMessage,
 } from '../../console/screens/team/teamView';
 import { sfx } from '../../console/sfx';
 import { focusCursor } from '../../console/useConsoleInput';
@@ -467,15 +468,14 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
       return;
     }
     sfx.play('select');
+    // Slot ocupado = TROCAR COM DA BOX (o mesmo mover de antes: quem vem da Box entra no slot do membro).
     const occupant = teamBySlot.get(slot) ?? null;
     const done = await persistMove({
       pokemonInstanceId: candidate.instanceId,
       target: { placementKind: 'TEAM', boxNo: null, slotNo: slot },
-      successMessage: teamMoveMessage({
-        nick: candidate.nickname,
-        occupant: occupant ? occupant.nickname : null,
-        slotNo: slot,
-      }),
+      successMessage: occupant
+        ? teamSwapMessage(candidate.nickname, occupant.nickname)
+        : teamMoveMessage({ nick: candidate.nickname, occupant: null, slotNo: slot }),
       focus: [`[data-slot="team-${slot}"]`],
     });
     if (done) {
@@ -507,17 +507,21 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
         ? 'Sincronizando a formação oficial do treinador.'
         : 'O time oficial não está disponível nesta sessão.';
 
+  // Na sub-tela da Box: o membro que sai (TROCAR COM DA BOX) ou nenhum (TRAZER DA BOX para um vazio).
+  const replaced = view === 'bring' && bringSlot !== null ? (teamBySlot.get(bringSlot) ?? null) : null;
   const hintView = !ready ? 'state' : view === 'bring' ? 'bring' : movingPokemon ? 'move' : 'list';
   const hints = useMemo(() => consoleHints(...teamHints({ view: hintView, depth })), [hintView, depth]);
   const lcd =
     view === 'bring' && bringSlot !== null
-      ? { title: 'TRAZER DA BOX', text: `Escolha quem entra no slot ${bringSlot}.` }
+      ? replaced
+        ? { title: 'TROCAR COM DA BOX', text: `Escolha quem entra no lugar de ${replaced.nickname}.` }
+        : { title: 'TRAZER DA BOX', text: `Escolha quem entra no slot ${bringSlot}.` }
       : movingPokemon
         ? { title: 'MOVER', text: `Escolha o novo slot de ${movingPokemon.nickname}.` }
         : { title: 'TIME', text: sessionCopy };
   useConsoleChrome({
-    // 'TRAZER' cabe na barra da tela de 320px (o LCD diz o resto).
-    title: view === 'bring' ? 'TRAZER' : movingPokemon ? 'MOVER PARA ONDE?' : 'TIME',
+    // 'TRAZER' / 'TROCAR' cabem na barra da tela de 320px (o LCD diz o resto).
+    title: view === 'bring' ? (replaced ? 'TROCAR' : 'TRAZER') : movingPokemon ? 'MOVER PARA ONDE?' : 'TIME',
     hints,
     lcd,
     minis: ready ? { left: `TIME ${team.length}/6` } : {},
@@ -546,13 +550,19 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
 
   if (view === 'bring' && bringSlot !== null) {
     return (
-      <section ref={sectionRef} className="team-screen is-bring" aria-label="Trazer da Box">
+      <section ref={sectionRef} className="team-screen is-bring" aria-label={replaced ? 'Trocar com da Box' : 'Trazer da Box'}>
         <h1 className="cs-sr">Meu Time</h1>
         {feedback}
         <p className="team-status">
-          <span>
-            PARA O SLOT <b>{bringSlot}</b>
-          </span>
+          {replaced ? (
+            <span>
+              NO LUGAR DE <b>{replaced.nickname}</b>
+            </span>
+          ) : (
+            <span>
+              PARA O SLOT <b>{bringSlot}</b>
+            </span>
+          )}
           <span>
             <b>{visibleStorage.length}</b> NA BOX
           </span>
@@ -746,11 +756,13 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
                   teamSize: team.length,
                   targetOccupied: false,
                 }),
+                storageCount: storage.length,
                 target: boxTarget,
               })}
               onPick={(id) => {
                 if (id === 'RESUMO') openSummary(chooseMember);
                 else if (id === 'MOVER') startMove(chooseMember);
+                else if (id === 'TROCAR') openBring(choose.slot);
                 else if (id === 'ENVIAR') sendToBox(chooseMember);
                 else closeChoose(true);
               }}

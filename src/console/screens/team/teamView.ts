@@ -51,12 +51,17 @@ export function hpRatio(current: number | null, max: number | null): number {
 
 export type TeamChooseOption = { id: string; label: string; disabled?: boolean; hint: string };
 
-/** Menu de um membro (protótipo party + ENVIAR À BOX): o destino da Box e o motivo do bloqueio vão para o LCD. */
+/**
+ * Menu de um membro (protótipo party + a troca com a Box e o ENVIAR À BOX de antes): o destino da Box e o motivo do
+ * bloqueio vão para o LCD (e, no celular, para a própria opção).
+ */
 export function teamMemberOptions(input: {
   saving: boolean;
   lastMember: boolean;
+  storageCount: number;
   target: TeamBoxTarget;
 }): TeamChooseOption[] {
+  const emptyBox = input.storageCount === 0;
   return [
     { id: 'RESUMO', label: 'RESUMO', hint: 'Abre a ficha deste Pokémon.' },
     {
@@ -64,6 +69,12 @@ export function teamMemberOptions(input: {
       label: 'MOVER',
       disabled: input.saving,
       hint: input.saving ? SAVING : 'Escolha outro slot do Time para trocar.',
+    },
+    {
+      id: 'TROCAR',
+      label: 'TROCAR COM DA BOX',
+      disabled: input.saving || emptyBox,
+      hint: emptyBox ? 'A Box está vazia.' : input.saving ? SAVING : 'Escolha da Box quem entra no lugar dele.',
     },
     {
       id: 'ENVIAR',
@@ -98,6 +109,11 @@ export function teamMoveMessage(input: { nick: string; occupant: string | null; 
   return input.occupant
     ? `${input.nick} e ${input.occupant} trocaram de posição.`
     : `${input.nick} entrou no slot ${input.slotNo}.`;
+}
+
+/** Sucesso de TROCAR COM DA BOX (o texto de antes): quem veio da Box entra no lugar do membro. */
+export function teamSwapMessage(incoming: string, outgoing: string): string {
+  return `${incoming} entrou no Time no lugar de ${outgoing}.`;
 }
 
 /** Sucesso de ENVIAR À BOX (o texto de antes). */

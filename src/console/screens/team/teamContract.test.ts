@@ -79,6 +79,8 @@ describe('Time como tela do console', () => {
     expect(page).toContain('teamEmptyOptions(');
     expect(page).toContain("'MOVER PARA ONDE?'");
     expect(page).toContain('TRAZER DA BOX');
+    expect(page).toContain("id === 'TROCAR'");
+    expect(page).toContain('teamSwapMessage(');
     expect(page).toContain('useConsoleChrome(');
     expect(page).toContain("minis: ready ? { left: `TIME $" + '{team.length}/6` }');
     expect(page).toContain("const SCREEN = 'team'");

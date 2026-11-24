@@ -34,6 +34,16 @@ describe('menu de escolha (o choose() do protótipo)', () => {
     expect(source).toContain('data-lcd={option.hint}');
   });
 
+  it('no celular (sem LCD) a dica da opção desabilitada aparece escrita na própria opção', () => {
+    expect(source).toContain('option.disabled && option.hint ?');
+    expect(source).toContain('className="cs-choose-why"');
+    expect(statesCss).toMatch(/\.cs-choose-why\s*\{[^}]*display: block[^}]*font: 13px/);
+    // no computador o LCD já diz o motivo: a linha sai
+    expect(statesCss).toMatch(
+      /@media \(min-width: 900px\) and \(min-height: 520px\) \{[^@]*\.cs-choose-why\s*\{\s*display: none;/,
+    );
+  });
+
   it('caixa dupla com ▶ na opção do cursor (styles.css .choice)', () => {
     expect(statesCss).toMatch(/\.cs-choose\s*\{[^}]*border: 4px double var\(--ink\)/);
     expect(statesCss).toMatch(/\.cs-choose-option[^{]*::before\s*\{[^}]*content: '▶'/);
