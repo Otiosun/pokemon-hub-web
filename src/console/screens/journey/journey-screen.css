@@ -1776,7 +1776,8 @@
    capa fina; nome e parceiro na mesma linha; fatos e insígnias na mesma linha; rodapé numa linha. A licença termina
    num limite limpo — nada cortado pelo rodapé da tela */
 @container license (min-width: 560px) {
-  #console-screen:not([data-short]) .journey-panel.is-card {
+  /* só o painel visível: a regra larga nunca vence o [hidden] das abas (R1) */
+  #console-screen:not([data-short]) .journey-panel.is-card:not([hidden]) {
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     grid-template-areas:

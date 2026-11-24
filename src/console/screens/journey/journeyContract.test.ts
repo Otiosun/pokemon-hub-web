@@ -236,3 +236,32 @@ describe('Jornada: portão r1 (G1–G20)', () => {
     expect(license).toContain('Parceiro: ${lead.nickname}, Nv ${lead.level}');
   });
 });
+
+/** As regras do CSS (seletor e declarações), inclusive as de dentro de @container/@media. */
+function cssRules(source: string): { selector: string; body: string }[] {
+  const out: { selector: string; body: string }[] = [];
+  const clean = source.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const match of clean.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    out.push({ selector: (match[1] ?? '').trim(), body: match[2] ?? '' });
+  }
+  return out;
+}
+
+describe('Jornada — rodada 2 do portão', () => {
+  it('R1: nenhuma regra que dá display a um painel das abas vence o [hidden] (SOBRE/REGISTRO trocam no computador)', () => {
+    expect(css).toMatch(/\.journey-panel\[hidden\]\s*\{\s*display:\s*none/);
+    const offenders: string[] = [];
+    for (const { selector, body } of cssRules(css)) {
+      const display = /display:\s*([a-z-]+)/.exec(body)?.[1];
+      if (!display || display === 'none') continue;
+      for (const one of selector.split(',')) {
+        // o sujeito do seletor (a última parte) é o painel?
+        const subject = one.trim().split(/[\s>+~]+/).pop() ?? '';
+        if (subject.includes('.journey-panel') && !subject.includes(':not([hidden])')) offenders.push(one.trim());
+      }
+    }
+    expect(offenders).toEqual([]);
+    // a regra larga da licença existe, mas só para o painel visível
+    expect(css).toContain('#console-screen:not([data-short]) .journey-panel.is-card:not([hidden]) {');
+  });
+});
