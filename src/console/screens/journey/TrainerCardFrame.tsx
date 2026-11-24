@@ -203,8 +203,6 @@ export function TrainerCardFrame({
           <span className="cs-card-frame-group" data-cursor-cols="1">
             <dl
               className="cs-card-frame-facts"
-              role="group"
-              aria-label="Ficha do Trainer Card"
               tabIndex={-1}
               data-cursor=""
               data-card-facts=""
