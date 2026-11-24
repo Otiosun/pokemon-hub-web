@@ -17,7 +17,7 @@ import {
   storeTitle,
 } from './storeView';
 
-const plain = (text: string) => text.replace(/ /g, ' ');
+const plain = (text: string) => text.replace(/\u00a0/g, ' ');
 
 function product(code: string): ChampionStoreProduct {
   const found = CHAMPION_STORE_BY_CODE.get(code);
@@ -68,12 +68,19 @@ describe('cartões da grade', () => {
     expect(plain(first?.price ?? '')).toBe('R$ 50,00');
     expect(plain(first?.lcd.text ?? '')).toBe('R$ 50,00 · Mecânica');
     expect(first?.lcd.title).toBe('Terastalização');
+    // O código (SKU) não aparece como palavra solta em nenhum texto, em qualquer caixa. O nome do catálogo
+    // é tirado antes: "Movimento Z" e "Save Red" contêm a palavra do código por serem o nome de verdade.
     for (const card of cards) {
+      const escaped = card.code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const token = new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}(?=$|[^\\p{L}\\p{N}])`, 'iu');
       const texts = [card.name, card.category, card.price, card.lcd.title, card.lcd.text];
-      if (card.code.length > 2) {
-        for (const text of texts) expect(text, card.code).not.toContain(card.code);
+      for (const text of texts) {
+        expect(text.split(card.name).join(' '), card.code).not.toMatch(token);
       }
     }
+    expect(storeCards([]).find((card) => card.code === 'Z')?.lcd.text).not.toMatch(
+      /(^|\s)Z(\s|$)/i,
+    );
   });
 
   it('conta as unidades no carrinho, somando as variantes', () => {

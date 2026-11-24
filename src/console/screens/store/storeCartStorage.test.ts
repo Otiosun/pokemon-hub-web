@@ -101,6 +101,29 @@ describe('cartFromStorageEvent', () => {
     expect(cartFromStorageEvent(event(JSON.stringify([TERA])), [TERA])).toBeNull();
   });
 
+  it('JSON válido com forma errada nunca apaga o carrinho', () => {
+    for (const junk of [
+      '{}',
+      '"oi"',
+      '42',
+      'null',
+      '',
+      '[{"productCode":"XYZ"}]',
+      '[1,"a",null]',
+    ]) {
+      expect(cartFromStorageEvent(event(junk), [TERA]), junk).toBeNull();
+    }
+  });
+
+  it('lista vazia explícita esvazia; lista com parte válida fica com a parte válida', () => {
+    expect(cartFromStorageEvent(event('[]'), [TERA])).toEqual([]);
+    expect(
+      cartFromStorageEvent(event('[{"productCode":"XYZ"},{"productCode":"2XP","quantity":2}]'), [
+        TERA,
+      ])?.map((line) => line.sku),
+    ).toEqual(['2XP']);
+  });
+
   it('segue a outra aba; apagado → vazio', () => {
     const next = cartFromStorageEvent(
       event(JSON.stringify([TERA, { productCode: '2XP', quantity: 2 }])),

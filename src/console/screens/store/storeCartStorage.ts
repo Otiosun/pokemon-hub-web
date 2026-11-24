@@ -30,19 +30,26 @@ export function writeStoredCart(
 }
 
 /**
- * O carrinho que outra aba gravou (evento `storage`), ou `null` para ignorar: outra chave, outra área, JSON ruim
- * (uma escrita estragada de fora nunca apaga o carrinho) ou nada mudou.
+ * O carrinho que outra aba gravou (evento `storage`), ou `null` para ignorar: outra chave, outra área, nada mudou,
+ * ou escrita estragada — JSON ruim, JSON que não é lista, ou lista não vazia sem nenhuma linha válida. Escrita
+ * estragada de fora nunca apaga o carrinho: só esvaziam a lista vazia `[]` e a chave apagada (`newValue: null`).
  */
 export function cartFromStorageEvent(
   event: { key: string | null; newValue: string | null; local: boolean },
   current: ChampionStoreCart,
 ): ChampionStoreCartLine[] | null {
   if (event.key !== CHAMPION_STORE_CART_STORAGE_KEY || !event.local) return null;
-  let next: ChampionStoreCartLine[];
-  try {
-    next = event.newValue ? sanitizeChampionStoreCart(JSON.parse(event.newValue)) : [];
-  } catch {
-    return null;
+  let next: ChampionStoreCartLine[] = [];
+  if (event.newValue !== null) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(event.newValue);
+    } catch {
+      return null;
+    }
+    if (!Array.isArray(parsed)) return null;
+    next = sanitizeChampionStoreCart(parsed);
+    if (parsed.length > 0 && next.length === 0) return null;
   }
   return JSON.stringify(next) === JSON.stringify(current) ? null : next;
 }

@@ -251,14 +251,9 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'MASTER',
     category: 'CAPTURA',
-    // O `master-ball.webp` do repositório está truncado (2017 de 2586 bytes): não dá para gerar miniatura dele.
-    // A miniatura é o próprio arquivo (2 KB), até haver uma arte íntegra.
-    art: {
-      full: `${ROOT}/master-ball.webp`,
-      thumb: `${ROOT}/master-ball.webp`,
-      alt: 'Master Ball do catálogo Pokémon Beyond',
-      pixel: false,
-    },
+    // `master-ball.webp` está truncado no repositório (commit 5817f3e: 2017 de 2586 bytes) e aparece como um
+    // quadrado vazio: fica sem arte (Poké Ball de pixel, como CUSTOM e KIT) até existir uma arte íntegra.
+    art: null,
     paragraphs: [
       'A Poké Ball de maior prestígio entre os treinadores. Desenvolvida para realizar capturas sem margem para falhas, sua tecnologia garante que o Pokémon encontrado seja capturado imediatamente. Concede a captura garantida de qualquer Pokémon.',
     ],

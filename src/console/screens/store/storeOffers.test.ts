@@ -40,10 +40,12 @@ describe('ofertas da Champion Store', () => {
     }
   });
 
-  it('CUSTOM e KIT sem arte; pacotes com sprite de pixel; Gênesis com quadro parado', () => {
+  it('CUSTOM, KIT e MASTER sem arte; pacotes com sprite de pixel; Gênesis com quadro parado', () => {
     const byCode = new Map(STORE_OFFERS.map((offer) => [offer.code, offer]));
     expect(byCode.get('CUSTOM')?.art).toBeNull();
     expect(byCode.get('KIT')?.art).toBeNull();
+    // master-ball.webp está truncado no repositório: sem arte até haver uma íntegra.
+    expect(byCode.get('MASTER')?.art).toBeNull();
     for (const code of ['P-U', 'P-E', 'CAP', 'NOITE', 'AQUA', 'COL']) {
       const art = byCode.get(code)?.art;
       expect(art?.pixel, code).toBe(true);
