@@ -181,8 +181,23 @@ function isPlainClick(event: MouseEvent) {
 const EDGE_MASK_PX = 12;
 /** Uma "linha" mais alta que isso (um cartão de golpe) não vira máscara: fica a de 12px. */
 const EDGE_FOLD_MAX_PX = 48;
+/** Títulos de seção: o último à vista sobre a dobra, sem nada dele embaixo, entra na máscara (sem seção órfã, G6). */
+const EDGE_TITLES = '.pds-section-title, .odt-learn-title';
 const EDGE_LINES =
-  '.odt-place, .pds-name, .pds-meta, .pds-types, .odt-hp-row, .odt-tabs, .pds-row, .odt-stat, .pds-section-title, .odt-learn-title, .odt-move-name, .odt-move-tags, .odt-move-nums, .odt-note, .odt-learn-copy';
+  '.odt-place, .pds-name, .pds-meta, .pds-types, .odt-hp-row, .odt-tabs, .odt-tab-count, .pds-row, .odt-stat, .pds-section-title, .odt-learn-title, .odt-move-name, .odt-move-tags, .odt-move-nums, .odt-note, .odt-learn-copy';
+
+/**
+ * As "linhas" de um elemento para a máscara das bordas: ele inteiro se for baixo; senão, as linhas do texto dele
+ * (um cartão alto ou um parágrafo de várias linhas nunca vira uma máscara gigante).
+ */
+function edgeLineBoxes(line: HTMLElement): DOMRect[] {
+  const box = line.getBoundingClientRect();
+  if (box.height <= EDGE_FOLD_MAX_PX) return [box];
+  if (typeof document.createRange !== 'function') return [];
+  const range = document.createRange();
+  range.selectNodeContents(line);
+  return Array.from(range.getClientRects()).filter((rect) => rect.height > 0 && rect.height <= EDGE_FOLD_MAX_PX);
+}
 
 /** Maiúscula com acento agudo/circunflexo: o Press Start a desenha como minúscula (E7). */
 const ACCENTED = /[ÁÉÍÓÚÂÊÔ]/;
@@ -467,17 +482,32 @@ export function OwnedPokemonDetailPage({
       let foldTop = EDGE_MASK_PX;
       let foldBottom = EDGE_MASK_PX;
       for (const line of Array.from(el.querySelectorAll<HTMLElement>(EDGE_LINES))) {
-        const box = line.getBoundingClientRect();
-        if (box.height > EDGE_FOLD_MAX_PX) continue;
-        if (box.top < view.top + EDGE_MASK_PX && box.bottom > view.top + EDGE_MASK_PX) {
-          foldTop = Math.max(foldTop, Math.ceil(box.bottom - view.top));
-        }
-        if (box.top < view.bottom - EDGE_MASK_PX && box.bottom > view.bottom - EDGE_MASK_PX) {
-          foldBottom = Math.max(foldBottom, Math.ceil(view.bottom - box.top));
+        // um parágrafo de várias linhas conta linha por linha (os retângulos do texto), nunca o bloco inteiro
+        for (const box of edgeLineBoxes(line)) {
+          if (box.top < view.top + EDGE_MASK_PX && box.bottom > view.top + EDGE_MASK_PX) {
+            foldTop = Math.max(foldTop, Math.ceil(box.bottom - view.top));
+          }
+          if (box.top < view.bottom - EDGE_MASK_PX && box.bottom > view.bottom - EDGE_MASK_PX) {
+            foldBottom = Math.max(foldBottom, Math.ceil(view.bottom - box.top));
+          }
         }
       }
-      el.style.setProperty('--odt-fold-top', `${foldTop}px`);
-      el.style.setProperty('--odt-fold-bottom', `${foldBottom}px`);
+      // seção órfã: um título inteiro à vista logo acima da dobra, sem nenhuma linha dele à vista embaixo, vai junto
+      const foldLine = view.bottom - foldBottom;
+      for (const title of Array.from(el.querySelectorAll<HTMLElement>(EDGE_TITLES))) {
+        const box = title.getBoundingClientRect();
+        if (box.top < view.top || box.bottom > foldLine) continue;
+        const after = Array.from(el.querySelectorAll<HTMLElement>(EDGE_LINES)).some((line) => {
+          if (title.contains(line) || line.contains(title)) return false;
+          const lineBox = line.getBoundingClientRect();
+          return lineBox.top >= box.bottom - 1 && lineBox.bottom <= foldLine && lineBox.height > 0;
+        });
+        if (!after && foldLine - box.bottom < EDGE_FOLD_MAX_PX) foldBottom = Math.ceil(view.bottom - box.top);
+      }
+      const top = `${foldTop}px`;
+      const bottom = `${foldBottom}px`;
+      if (el.style.getPropertyValue('--odt-fold-top') !== top) el.style.setProperty('--odt-fold-top', top);
+      if (el.style.getPropertyValue('--odt-fold-bottom') !== bottom) el.style.setProperty('--odt-fold-bottom', bottom);
     };
     const schedule = () => {
       cancelAnimationFrame(frame);
@@ -686,7 +716,9 @@ export function OwnedPokemonDetailPage({
       <section className="pds-section odt-moves-section" aria-label="Movimentos atuais">
         <h2 className="pds-section-title odt-learn-title">
           <span>MOVESET ATUAL</span>
-          <small>{record.moves.length} / 4 SLOTS</small>
+          <small className="odt-slots">
+            <span>{record.moves.length} / 4</span> <span>SLOTS</span>
+          </small>
         </h2>
         {record.moves.length > 0 ? (
           <ul className="odt-moves">
@@ -928,7 +960,7 @@ export function OwnedPokemonDetailPage({
             announce: recordAnnouncement({ nickname: record.nickname, species: record.species, dex: record.dex }),
             stage: stageLabel,
             modes: 'Visual do Pokémon',
-            chip: 'Ver em 3D',
+            chip: '2D 3D: ver em 3D',
             nav: 'Pokémon anterior e próximo na coleção',
             ...(previous ? { previous: `Abrir ${previous.nickname}` } : {}),
             ...(next ? { next: `Abrir ${next.nickname}` } : {}),

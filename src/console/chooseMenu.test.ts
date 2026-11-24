@@ -150,6 +150,8 @@ describe('gate r4: docas, ▼ do menu, ▲▼ no diálogo ancorado e ▼ da Pok�
     // girar o celular: o motivo da opção (desk) e a altura que sobra (--dialog-room) são medidos de novo
     expect(source).toContain("query.addEventListener?.('change', sync);");
     expect(dialogHook).toContain('new ResizeObserver(fitRoom)');
+    // G4: doca com teto (a faixa do Time): o menu do pé para 4px abaixo dela
+    expect(dialogHook).toContain("scroller.querySelector<HTMLElement>('[data-dock-ceiling]')");
   });
 
   it('F3: dentro de um diálogo ancorado (doca, menu ao lado do cartão) ▲▼ rolam só a lista de opções', () => {

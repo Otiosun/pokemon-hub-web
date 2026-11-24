@@ -2,7 +2,7 @@
  * Índice da Pokédex como tela do console (DA §5 "Listas grandes"; protótipo: .dex-grid / .dex-cell).
  * Dentro da tela: bordas 3px ink, cantos 6px, sombra dura cream-2, zero desfoque.
  * As colunas da grade são as que o cursor usa (data-cursor-cols lê a grade calculada): 3 numa tela estreita
- * (celular em pé, nome legível em DotGothic 13px), 6 numa larga (computador e celular deitado).
+ * (celular em pé, nome legível em DotGothic 15px; 13px no de 320px), 6 numa larga (computador e celular deitado).
  * A largura é a da própria tela (container).
  */
 
@@ -357,13 +357,20 @@
   font-size: 12px;
 }
 
-/* nome legível no celular: DotGothic 13px (A3) */
+/* nome legível no celular: DotGothic 15px, o piso da DA (A3, a11y r5); só no de 320px, onde 15px cortaria ~70 nomes
+   nas 3 colunas, fica 13px (exceção medida) */
 .pdx-card-name {
   overflow: hidden;
-  font: 13px/1.2 var(--font-game);
+  font: 15px/1.2 var(--font-game);
   text-align: center;
   white-space: nowrap;
   text-overflow: clip;
+}
+
+@media (max-width: 359px) {
+  .pdx-card-name {
+    font-size: 13px;
+  }
 }
 
 /* avistado: borda mais clara que o capturado */

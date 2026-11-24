@@ -167,8 +167,17 @@ describe('Box como tela do console', () => {
     expect(css).toMatch(/\.box-tabs\s*\{[^}]*position: sticky;[^}]*top: 0/);
     expect(parts).toMatch(/\.box-strip\.has-message,\s*\.team-strip\.has-message\s*\{[^}]*position: sticky/);
     // F1: o recado longo cresce num prolongamento por cima da grade (até 3 linhas; o erro inteiro), sem empurrar
-    expect(parts).toMatch(/\.strip-msg\s*\{[^}]*position: absolute;[^}]*max-height: calc\(var\(--strip-pad\) \+ 3 \* var\(--strip-line\) \+ 4px\)/);
-    expect(parts).toMatch(/\.is-error > \.strip-msg\s*\{\s*max-height: none;/);
+    // G1/code-r5: nenhum recado corta (nem o de sucesso) e nada esconde a moldura do cursor nos botões ao lado
+    expect(parts).toMatch(/\.strip-msg\s*\{[^}]*position: absolute;[^}]*display: flow-root;/);
+    expect(parts).not.toMatch(/\.strip-msg\s*\{[^}]*(max-height|overflow: hidden)/);
+    // G1: com recado, na tela estreita ou baixa, VER TIME / ABRIR A BOX viram ícone de 44px (nome para o leitor)
+    expect(statusStrip).toContain('export function StripLink(');
+    expect(page).toContain('<StripLink className="box-link" href="/team"');
+    expect(parts).toMatch(/\.has-message \.strip-link\s*\{\s*position: relative;\s*width: 44px;/);
+    // G2: na faixa baixa os botões são segmentos dela (altura inteira, filete de 2px, sem sombra)
+    expect(parts).toMatch(/#console-screen\[data-short\] \.strip-aside > a,\s*#console-screen\[data-short\] \.strip-aside > button\s*\{[^}]*height: 100%;[^}]*border-left: 2px solid var\(--ink\);[^}]*box-shadow: none;/);
+    // code-r5: --strip-lines remedido quando o lado da faixa muda (ResizeObserver no recado)
+    expect(statusStrip).toContain('observer?.observe(msg);');
     expect(statusStrip).toContain('data-sticky-overhang=""');
     // R4: slot bloqueado mantém a identidade
     expect(page).toContain('vazio, bloqueado: o Time precisa manter pelo menos um Pokémon ativo');
@@ -186,7 +195,7 @@ describe('Box como tela do console', () => {
     expect(parts).toMatch(/@container \(max-width: 439px\) \{[\s\S]*?--strip-h: 74px;[\s\S]*?\.box-undo-text \{\s*display: none;/);
     // F1: tela baixa medida na tela do console (data-short), nunca a janela — faixa fixa de 52px com o ↶ de 44px
     expect(parts).not.toContain('@media (max-height: 519px)');
-    expect(parts).toMatch(/#console-screen\[data-short\] \.box-strip,\s*#console-screen\[data-short\] \.team-strip\s*\{\s*--strip-h: 52px;\s*padding-block: 1px;/);
+    expect(parts).toMatch(/#console-screen\[data-short\] \.box-strip,\s*#console-screen\[data-short\] \.team-strip\s*\{\s*--strip-h: 52px;\s*padding-block: 0;/);
     expect(parts).toMatch(/\.strip-count > b\s*\{[^}]*font: 16px\/1 var\(--font-pixel\)/);
     expect(page).toContain('aria-label="Desfazer"');
     expect(page).toContain('<StatusStrip');
@@ -198,6 +207,8 @@ describe('Box como tela do console', () => {
     expect(sticky).toContain('useLayoutEffect(() => {');
     expect(sticky).toContain('export function measureStickyHeads(');
     expect(page).toMatch(/measureStickyHeads\(sectionRef\.current\);\s*focusCursor\(screen, target\);/);
+    // G8: o cursor pendente roda antes da pintura
+    expect(page).toMatch(/pintura \(G8\): o cursor e a rolagem chegam no mesmo quadro do desenho novo\.\r?\n\s*useLayoutEffect/);
     // F9: o Pokémon em movimento sacode 3 ciclos e fica parado (o amarelo continua)
     expect(css).toMatch(/\.box-slot\.is-moving\s*\{[^}]*animation: box-moving 0\.6s steps\(2, jump-none\) 3;/);
     // E9: o VER TIME mora na faixa (nada fatiado no pé)

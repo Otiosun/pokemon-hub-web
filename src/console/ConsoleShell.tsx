@@ -361,13 +361,21 @@ export function ConsoleShell({
     const screen = screenRef.current;
     if (!screen) return;
     const mark = () => {
+      // digitando (busca da Box/Time), o teclado do celular encolhe a tela: o arranjo não troca no meio da
+      // digitação; ele é remedido quando o campo perde o foco (code-r5)
+      if (isEditableTarget(document.activeElement) && screen.contains(document.activeElement)) return;
       if (isShortScreen(screen.clientHeight)) screen.setAttribute('data-short', '');
       else screen.removeAttribute('data-short');
     };
     mark();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(mark);
     observer?.observe(screen);
-    return () => observer?.disconnect();
+    const afterField = () => requestAnimationFrame(mark);
+    screen.addEventListener('focusout', afterField);
+    return () => {
+      observer?.disconnect();
+      screen.removeEventListener('focusout', afterField);
+    };
   }, []);
 
   // A página inteira não rola enquanto o console está montado; só a tela do console rola.

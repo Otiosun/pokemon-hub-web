@@ -156,6 +156,10 @@ describe('Time como tela do console', () => {
     expect(page).toContain('kind="team"');
     expect(page).not.toContain('team-after');
     expect(page).toMatch(/<StripCount label="TIME"[\s\S]*?ABRIR A BOX/);
+    // G1: ABRIR A BOX vira ícone com recado; G5: "19 NA BOX" no contador do console; G4: o menu para sob a faixa
+    expect(page).toContain('<StripLink className="team-link" href="/pokemon"');
+    expect(page).toContain('<StripCount label="NA BOX" value={visibleStorage.length} end />');
+    expect(page).toContain('dockCeiling');
     expect(css).toMatch(/\.team-mon\.is-moving\s*\{[^}]*animation: team-moving 0\.6s steps\(2, jump-none\) 3;/);
     // M5: com o menu aberto, as dicas são do menu
     expect(page).toMatch(/choose\s*\?\s*'choose'/);

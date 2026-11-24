@@ -1,4 +1,13 @@
-import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createActionLatch } from '../../console/actionLatch';
 import { ChooseMenu } from '../../console/ChooseMenu';
 import { useConsoleChrome, useConsoleDepth, useConsoleRoute } from '../../console/ConsoleContext';
@@ -20,7 +29,7 @@ import {
   tabFromStep,
 } from '../../console/screens/collection/boxView';
 import { OwnedSprite } from '../../console/screens/collection/OwnedSprite';
-import { StatusStrip, StripCount } from '../../console/screens/collection/StatusStrip';
+import { StatusStrip, StripCount, StripLink } from '../../console/screens/collection/StatusStrip';
 import { UndoIcon } from '../../console/screens/collection/UndoIcon';
 import { TeamEmptyBody, TeamMonBody } from '../../console/screens/team/TeamMon';
 import { teamMemberLabel } from '../../console/screens/team/teamView';
@@ -262,8 +271,9 @@ export function OwnedPokemonCollectionPage() {
     [activeBoxNo, pokemon],
   );
 
-  // O cursor vai para onde a última ação pediu (um item já desenhado, ou um seletor do próximo desenho).
-  useEffect(() => {
+  // O cursor vai para onde a última ação pediu (um item já desenhado, ou um seletor do próximo desenho) — antes da
+  // pintura (G8): o cursor e a rolagem chegam no mesmo quadro do desenho novo.
+  useLayoutEffect(() => {
     const pending = pendingFocusRef.current;
     if (!pending) return;
     const screen = consoleScreen();
@@ -1002,9 +1012,10 @@ export function OwnedPokemonCollectionPage() {
             <StripCount label="TIME" value={`${team.length}/6`} />,
             // o VER TIME mora na faixa (E9) e fica ao lado do recado (F1); some só no mover
             movingPokemon ? null : (
-              <a className="box-link" href="/team" data-cursor="" data-lcd="A tela do seu time ativo.">
-                VER TIME <span aria-hidden="true">→</span>
-              </a>
+              // com recado, na tela estreita ou baixa, vira ícone de 44px com o nome para o leitor de tela (G1)
+              <StripLink className="box-link" href="/team" lcd="A tela do seu time ativo.">
+                VER TIME
+              </StripLink>
             ),
           )}
           <div className="team-party-host">

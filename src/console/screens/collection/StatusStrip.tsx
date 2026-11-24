@@ -12,6 +12,51 @@ export function StripCount({ label, value, end = false }: { label: ReactNode; va
   );
 }
 
+/** Seta "ir" em pixel (8 × 8, 2px por pixel), a irmã do ↶ do DESFAZER: a cor é a do link. */
+export function GoIcon() {
+  return (
+    <svg
+      className="strip-link-icon"
+      viewBox="0 0 8 8"
+      width="16"
+      height="16"
+      aria-hidden="true"
+      focusable="false"
+      shapeRendering="crispEdges"
+    >
+      <rect x="0" y="3" width="4" height="2" fill="currentColor" />
+      <rect x="4" y="1" width="1" height="6" fill="currentColor" />
+      <rect x="5" y="2" width="1" height="4" fill="currentColor" />
+      <rect x="6" y="3" width="1" height="2" fill="currentColor" />
+    </svg>
+  );
+}
+
+/**
+ * O link da faixa (VER TIME, ABRIR A BOX). Com recado, na tela estreita ou baixa, ele vira o ícone de 44 × 44 (como o
+ * ↶): o texto sai da vista mas continua sendo o nome do link para o leitor de tela (G1) — o recado nunca é cortado.
+ */
+export function StripLink({
+  className,
+  href,
+  lcd,
+  children,
+}: {
+  className: string;
+  href: string;
+  lcd: string;
+  children: ReactNode;
+}) {
+  return (
+    <a className={`${className} strip-link`} href={href} data-cursor="" data-lcd={lcd}>
+      <span className="strip-link-text">
+        {children} <span aria-hidden="true">→</span>
+      </span>
+      <GoIcon />
+    </a>
+  );
+}
+
 /**
  * Faixa de recado da Box e do Time (M3, E3, F1): uma superfície desenhada de altura FIXA em cada tela — parada e com
  * recado iguais, nada empurra nada. Parada: os contadores à esquerda e `aside` (VER TIME, ABRIR A BOX) à direita.
@@ -26,54 +71,55 @@ export function StatusStrip({
   error,
   counters,
   aside,
+  dockCeiling = false,
 }: {
   kind: 'box' | 'team';
   message: string;
   error: boolean;
   counters: ReactNode;
   aside?: ReactNode;
+  /** O menu do pé (doca) não sobe além do fim desta faixa (o Time, G4). */
+  dockCeiling?: boolean;
 }) {
   const stripRef = useRef<HTMLDivElement>(null);
+  const msgRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
+  const hasAside = Boolean(aside);
   // Quantas linhas o recado ocupa (as linhas de um <span> são os retângulos dele): o CSS centra o recado curto na
-  // faixa e encosta no alto o que precisa do prolongamento. Medido antes da pintura e de novo quando a faixa muda
-  // de largura (girar o celular).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: o recado novo é o gatilho da medida
+  // faixa e encosta no alto o que precisa do prolongamento. Medido antes da pintura e de novo quando a faixa ou o
+  // recado mudam de tamanho (girar o celular; o DESFAZER ou o VER TIME entrando ao lado mudam a quebra, code-r5).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: o recado novo e o lado da faixa são os gatilhos
   useLayoutEffect(() => {
     const strip = stripRef.current;
     const text = textRef.current;
+    const msg = msgRef.current;
     if (!strip) return;
     // sem recado a faixa sai do topo preso: o `top` medido de quando ela estava presa não a desloca (ela é
     // position: relative, a âncora do prolongamento)
-    if (!text) {
+    if (!text || !msg) {
       strip.style.top = '';
       return;
     }
     const measure = () => {
-      strip.style.setProperty('--strip-lines', String(Math.max(1, text.getClientRects().length)));
+      const lines = String(Math.max(1, text.getClientRects().length));
+      if (strip.style.getPropertyValue('--strip-lines') !== lines) strip.style.setProperty('--strip-lines', lines);
     };
     measure();
-    let width = strip.clientWidth;
-    const observer =
-      typeof ResizeObserver === 'undefined'
-        ? null
-        : new ResizeObserver(() => {
-            if (strip.clientWidth === width) return;
-            width = strip.clientWidth;
-            measure();
-          });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     observer?.observe(strip);
+    observer?.observe(msg);
     return () => observer?.disconnect();
-  }, [message]);
+  }, [message, hasAside]);
 
   return (
     <div
       ref={stripRef}
       className={`${kind}-strip${message ? ' has-message' : ''}${message && error ? ' is-error' : ''}`}
       data-sticky-head={message ? '' : undefined}
+      data-dock-ceiling={dockCeiling ? '' : undefined}
     >
       {message ? (
-        <div className={`strip-msg ${kind}-strip-msg`} data-sticky-overhang="">
+        <div ref={msgRef} className={`strip-msg ${kind}-strip-msg`} data-sticky-overhang="">
           {aside ? <span className="strip-aside">{aside}</span> : null}
           <span ref={textRef} className={`${kind}-strip-text`} aria-hidden="true">
             {message}

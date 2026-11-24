@@ -82,7 +82,7 @@ export type StageLabels = {
   stage?: string;
   /** aria-label do grupo 2D/3D. */
   modes?: string;
-  /** aria-label do chip único 2D/3D (`toggleChip`; padrão "Ver em 3D", com aria-pressed). */
+  /** aria-label do chip único 2D/3D (`toggleChip`): começa pelo texto à vista, "2D 3D" (WCAG 2.5.3), com aria-pressed. */
   chip?: string;
   /** aria-label da nav anterior/próximo. */
   nav?: string;
@@ -710,7 +710,7 @@ export function SpeciesStage({
           <button
             type="button"
             className={`pds-tog-chip${mode === 'model' ? ' is-3d' : ''}`}
-            aria-label={labels?.chip ?? 'Ver em 3D'}
+            aria-label={labels?.chip ?? '2D 3D: ver em 3D'}
             aria-pressed={mode === 'model'}
             aria-disabled={mode === 'artwork' && capability === 'unsupported' ? true : undefined}
             onFocus={on3dIntent}

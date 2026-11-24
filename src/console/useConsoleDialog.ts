@@ -5,6 +5,10 @@ import { focusCursor } from './useConsoleInput';
 
 /** Respiro entre o diálogo e a borda da tela do console (a moldura do cursor e a sombra cabem). */
 const ROOM_GAP_PX = 20;
+/** Doca com teto: folga entre a faixa e o topo do menu, o pé da doca (bottom: 8px) e o menor menu útil. */
+const CEILING_GAP_PX = 4;
+const DOCK_BOTTOM_PX = 8;
+const MIN_CEILING_ROOM_PX = 100;
 /** Docas presas no pé da tela: o diálogo já nasce à vista, a tela não rola. */
 const DOCKS = '.box-choose-dock, .team-choose-dock';
 
@@ -52,7 +56,15 @@ export function useConsoleDialog(
     const fitRoom = () => {
       if (!scroller?.isConnected) return;
       const heads = docked ? 0 : stickyHeadsHeight(scroller);
-      dialog.style.setProperty('--dialog-room', `${Math.max(140, scroller.clientHeight - heads - ROOM_GAP_PX)}px`);
+      let room = Math.max(140, scroller.clientHeight - heads - ROOM_GAP_PX);
+      // doca com teto (a faixa do Time, G4): o menu do pé para 4px abaixo dela quando ela está à vista
+      const ceiling = docked ? scroller.querySelector<HTMLElement>('[data-dock-ceiling]') : null;
+      if (ceiling) {
+        const view = scroller.getBoundingClientRect();
+        const top = Math.max(view.top, ceiling.getBoundingClientRect().bottom + CEILING_GAP_PX);
+        room = Math.max(MIN_CEILING_ROOM_PX, Math.floor(view.bottom - DOCK_BOTTOM_PX - top));
+      }
+      dialog.style.setProperty('--dialog-room', `${room}px`);
     };
     fitRoom();
     const roomObserver = scroller && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fitRoom) : null;

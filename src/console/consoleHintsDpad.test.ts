@@ -63,5 +63,8 @@ describe('tela baixa (F1)', () => {
     expect(isShortScreen(469)).toBe(false);
     expect(isShortScreen(0)).toBe(false);
     expect(shell).toContain("screen.setAttribute('data-short', '')");
+    // code-r5: digitando (teclado do celular encolhe a tela) o arranjo não troca; remede quando o campo perde o foco
+    expect(shell).toContain('if (isEditableTarget(document.activeElement) && screen.contains(document.activeElement)) return;');
+    expect(shell).toContain("screen.addEventListener('focusout', afterField);");
   });
 });

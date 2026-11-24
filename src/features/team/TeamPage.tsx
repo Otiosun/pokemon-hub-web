@@ -1,4 +1,13 @@
-import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createActionLatch } from '../../console/actionLatch';
 import { ChooseMenu } from '../../console/ChooseMenu';
 import { useConsoleChrome, useConsoleDepth, useConsoleRoute } from '../../console/ConsoleContext';
@@ -7,7 +16,7 @@ import { screenTransition, shrinkTo } from '../../console/consoleTransition';
 import { RotomDialog } from '../../console/RotomDialog';
 import { readScreenItem, readScreenScroll, rememberScreenItem, rememberScreenScroll } from '../../console/screenMemory';
 import { OwnedSprite } from '../../console/screens/collection/OwnedSprite';
-import { StatusStrip, StripCount } from '../../console/screens/collection/StatusStrip';
+import { StatusStrip, StripCount, StripLink } from '../../console/screens/collection/StatusStrip';
 import { TeamEmptyBody, TeamMonBody } from '../../console/screens/team/TeamMon';
 import {
   firstFreeBoxTarget,
@@ -167,8 +176,9 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
   const ready = collection.status === 'authenticated';
   const saving = organizingStatus === 'saving';
 
-  // O cursor vai para onde a última ação pediu (um item já desenhado, ou um seletor do próximo desenho).
-  useEffect(() => {
+  // O cursor vai para onde a última ação pediu (um item já desenhado, ou um seletor do próximo desenho) — antes da
+  // pintura (G8): o cursor e a rolagem chegam no mesmo quadro do desenho novo.
+  useLayoutEffect(() => {
     const pending = pendingFocusRef.current;
     if (!pending) return;
     const screen = consoleScreen();
@@ -570,6 +580,8 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
       error={organizingMessage?.error ?? false}
       counters={counters}
       aside={aside}
+      // o menu do pé (5 opções) para logo abaixo da faixa: nunca corta o ABRIR A BOX (G4)
+      dockCeiling
     />
   );
 
@@ -599,9 +611,7 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
                 PARA O SLOT <b>{bringSlot}</b>
               </span>
             )}
-            <span>
-              <b>{visibleStorage.length}</b> NA BOX
-            </span>
+            <StripCount label="NA BOX" value={visibleStorage.length} end />
           </>,
         )}
         <div className="team-search">
@@ -772,9 +782,10 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
         <StripCount label="TIME" value={`${team.length}/6`} />,
         // o ABRIR A BOX mora na faixa, como o VER TIME da Box (F1); some só no mover
         movingPokemon ? null : (
-          <a className="team-link" href="/pokemon" data-cursor="" data-lcd="A Box com toda a coleção.">
-            ABRIR A BOX <span aria-hidden="true">→</span>
-          </a>
+          // com recado, na tela estreita ou baixa, vira ícone de 44px com o nome para o leitor de tela (G1)
+          <StripLink className="team-link" href="/pokemon" lcd="A Box com toda a coleção.">
+            ABRIR A BOX
+          </StripLink>
         ),
       )}
       {team.length === 0 ? (

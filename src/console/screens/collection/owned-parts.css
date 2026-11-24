@@ -94,6 +94,7 @@
   gap: 5px;
   color: var(--ink-2);
   font: 9px/1 var(--font-pixel);
+  white-space: nowrap;
 }
 
 .strip-count.is-end {
@@ -114,8 +115,9 @@
 }
 
 /* recado: as linhas que cabem ficam na faixa (centradas pelo número de linhas medido, --strip-lines); o recado
-   que precisa de mais (até 3 linhas; o erro sempre inteiro) cresce num prolongamento por cima da grade — o mesmo
-   quadro (filete, borda e sombra desenhados no box-shadow), só enquanto o recado existe */
+   que precisa de mais cresce num prolongamento por cima da grade — sempre inteiro, nunca cortado no meio de uma
+   letra (G1) — o mesmo quadro (filete, borda e sombra desenhados no box-shadow), só enquanto o recado existe. Sem
+   overflow escondido: a moldura do cursor nos botões ao lado fica inteira (code-r5) */
 .strip-msg {
   --strip-inner: calc(var(--strip-h) - 6px);
   --strip-line: 19.5px;
@@ -124,11 +126,10 @@
   top: 0;
   right: 0;
   left: 0;
+  display: flow-root;
   min-height: 100%;
-  max-height: calc(var(--strip-pad) + 3 * var(--strip-line) + 4px);
   box-sizing: border-box;
   padding: var(--strip-pad) 6px 4px 10px;
-  overflow: hidden;
   border-radius: 0 0 3px 0;
   font: 15px/19.5px var(--font-game);
   background: var(--white);
@@ -139,11 +140,6 @@
     3px 3px 0 var(--ink),
     -8px 3px 0 var(--ink),
     6px 6px 0 var(--cream-2);
-}
-
-/* o erro nunca corta (a11y r4) */
-.is-error > .strip-msg {
-  max-height: none;
 }
 
 /* o DESFAZER e o link ficam à direita das primeiras linhas, na altura da faixa; as linhas do prolongamento usam a
@@ -164,8 +160,19 @@
   min-width: 44px;
 }
 
-.box-undo-icon {
+.box-undo-icon,
+.strip-link-icon {
   display: none;
+}
+
+/* o texto do link sai da vista sem sair do nome do link (o leitor de tela continua lendo VER TIME / ABRIR A BOX) */
+.has-message .strip-link .strip-link-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* tela estreita (celular em pé): faixa de 74px (3 linhas de recado + bordas, code-r4) e o DESFAZER vira o ícone
@@ -188,6 +195,29 @@
   .box-undo-icon {
     display: block;
   }
+
+  /* com recado, o VER TIME / ABRIR A BOX também vira ícone de 44px: o recado fica com a largura e nunca corta (G1) */
+  .has-message .strip-link {
+    position: relative;
+    width: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .has-message .strip-link .strip-link-icon {
+    display: block;
+  }
+}
+
+@container (min-width: 440px) {
+  /* tela larga (computador, deitado alto): o link fica escrito também com recado */
+  .has-message .strip-link .strip-link-text {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
 }
 
 /* tela baixa (altura útil da tela do console < 360px, medida nela: 320×568, 360×640, deitado — F1): a faixa de
@@ -196,7 +226,56 @@
 #console-screen[data-short] .box-strip,
 #console-screen[data-short] .team-strip {
   --strip-h: 52px;
-  padding-block: 1px;
+  padding-block: 0;
+  padding-right: 0;
+}
+
+/* os botões da faixa baixa são segmentos dela (G2): altura inteira, colados à direita, sem sombra nem borda de
+   fora — só um filete de 2px à esquerda */
+#console-screen[data-short] .strip-aside {
+  align-self: stretch;
+  gap: 0;
+}
+
+#console-screen[data-short] .strip-msg {
+  padding-right: 0;
+}
+
+#console-screen[data-short] .strip-aside > a,
+#console-screen[data-short] .strip-aside > button {
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-left: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#console-screen[data-short] .strip-aside > :last-child {
+  border-radius: 0 3px 3px 0;
+}
+
+#console-screen[data-short] .strip-aside > :active {
+  translate: none;
+}
+
+#console-screen[data-short] .has-message .strip-link {
+  position: relative;
+  width: 44px;
+  justify-content: center;
+  padding: 0;
+}
+
+#console-screen[data-short] .has-message .strip-link .strip-link-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+#console-screen[data-short] .has-message .strip-link .strip-link-icon {
+  display: block;
 }
 
 #console-screen[data-short] .strip-count {

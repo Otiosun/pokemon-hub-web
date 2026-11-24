@@ -224,7 +224,7 @@ describe('ficha do Pokémon do jogador como tela do console', () => {
     // F4: tela baixa — chip único 44 × 44 que alterna 2D/3D, palco clamp(110px, 45cqh, 260px), sem a linha do lugar
     expect(page).toContain('toggleChip');
     expect(stage).toContain('aria-pressed={mode === ' + "'model'}");
-    expect(stage).toContain("aria-label={labels?.chip ?? 'Ver em 3D'}");
+    expect(stage).toContain("aria-label={labels?.chip ?? '2D 3D: ver em 3D'}");
     expect(css).toMatch(/#console-screen\[data-short\] \.odt-screen \.pds-tog\s*\{\s*display: none;/);
     expect(css).toMatch(/#console-screen\[data-short\] \.odt-screen \.pds-tog-chip\s*\{[^}]*width: 44px;[^}]*height: 44px;/);
     expect(css).toMatch(/#console-screen\[data-short\] \.odt-screen \.pds-frame\s*\{\s*height: clamp\(110px, 45cqh, 260px\);/);
@@ -238,6 +238,20 @@ describe('ficha do Pokémon do jogador como tela do console', () => {
     // F9: máscara chapada de 12px nas bordas do rolável só quando rola daquele lado
     expect(page).toContain("node.toggleAttribute('data-edge-top', node === el && el.scrollTop > 2);");
     expect(css).toMatch(/\.odt-screen\[data-edge-top\]::before,\s*\.odt-screen\[data-edge-bottom\]::after\s*\{\s*display: block;/);
+    // G3: com diálogo a máscara do alto fica (só a do pé sai no celular); na coluna larga o diálogo fica acima dela
+    expect(css).not.toContain('.odt-screen:has([data-console-dialog])::before');
+    expect(css).toMatch(/\.odt-screen:has\(\[data-console-dialog\]\)::after\s*\{\s*display: none;/);
+    expect(css).not.toContain('.odt-info:has([data-console-dialog])::before');
+    expect(css).toMatch(/\/\* acima das máscaras da coluna \(G3\) \*\/\s*z-index: 7;/);
+    // G6: menu e SIM/NÃO em largura inteira, SIM/NÃO lado a lado no celular de pé; 4 / 4 sobre SLOTS a 320;
+    // seção órfã entra na dobra
+    expect(css).toMatch(/\.odt-learn-choice > \.cs-choose\s*\{\s*width: 100%;\s*max-width: none;/);
+    expect(css).toMatch(/\.odt-learn-choice \.cs-confirm-choices\s*\{\s*flex: 1 1 100%;\s*flex-direction: row;/);
+    expect(css).toMatch(/\.odt-slots\s*\{\s*display: inline-flex;\s*flex-direction: column;/);
+    expect(page).toContain("const EDGE_TITLES = '.pds-section-title, .odt-learn-title';");
+    expect(page).toContain('.odt-tab-count');
+    // G9: o nome do chip começa pelo texto à vista
+    expect(page).toContain("chip: '2D 3D: ver em 3D',");
     // E1: o ▼ vai à barra de dicas
     expect(page).toContain('more: Boolean(record) && moreBelow && !dialogOpen');
     expect(page).not.toContain('className="pds-more"');

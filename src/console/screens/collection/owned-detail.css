@@ -531,6 +531,26 @@
   white-space: normal;
 }
 
+/* celular em pé (G6): o menu do golpe e o SIM/NÃO na largura inteira da ficha (as margens de 14px da tela), SIM e
+   NÃO lado a lado em todo celular de pé */
+@container pds (max-width: 439px) {
+  .odt-learn-choice > .cs-choose {
+    width: 100%;
+    max-width: none;
+    margin: 12px 0 0;
+  }
+
+  .odt-learn-choice .cs-confirm-choices {
+    flex: 1 1 100%;
+    flex-direction: row;
+    gap: 4px;
+  }
+
+  .odt-learn-choice .cs-confirm-choices button {
+    flex: 1 1 0;
+  }
+}
+
 .odt-note {
   margin: 12px 0 0;
   color: var(--ink-2);
@@ -699,7 +719,8 @@
     position: absolute;
     top: 0;
     right: 0;
-    z-index: 5;
+    /* acima das máscaras da coluna (G3) */
+    z-index: 7;
     width: 250px;
     margin: 0;
   }
@@ -729,6 +750,14 @@
 @container pdsinfo (max-width: 299px) {
   .odt-moves {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* GOLPES a 320 (G6): "4 / 4" sobre "SLOTS", a plaquinha cabe na linha do título */
+  .odt-slots {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
   }
 }
 
@@ -772,8 +801,9 @@
   display: block;
 }
 
-/* com um diálogo aberto (menu do golpe, SIM/NÃO) ele usa a tela inteira: as máscaras saem e nunca cobrem a moldura */
-.odt-screen:has([data-console-dialog])::before,
+/* com um diálogo aberto (menu do golpe, SIM/NÃO) a máscara do alto fica — nenhuma linha fatiada sob a barra (G3; ela
+   só cobre a linha cortada acima do diálogo, que entra à vista com folga) — e a do pé sai: o diálogo rolado até o
+   pé nunca tem a moldura coberta (a coluna é um contexto de empilhamento próprio, o z-index não a atravessa) */
 .odt-screen:has([data-console-dialog])::after {
   display: none;
 }
@@ -803,11 +833,6 @@
   .odt-screen .odt-info[data-edge-top]::before,
   .odt-screen .odt-info[data-edge-bottom]::after {
     display: block;
-  }
-
-  .odt-screen .odt-info:has([data-console-dialog])::before,
-  .odt-screen .odt-info:has([data-console-dialog])::after {
-    display: none;
   }
 }
 
