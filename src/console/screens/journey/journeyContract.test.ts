@@ -329,9 +329,13 @@ describe('Jornada — rodada 2 do portão', () => {
   });
 
   it('R3: a idade recusada no computador não empurra a última fileira para trás do pé', () => {
-    expect(css).toMatch(
-      /\.journey-edit-rows:has\(\.is-age\.is-invalid\) > li:has\(> \.is-age\) \{\s*grid-column: span 5;/,
+    // r4 D7: frações fixas — o erro não muda a largura das colunas da primeira fileira
+    expect(css).not.toMatch(
+      /\.journey-edit-rows:has\(\.is-age\.is-invalid\) > li[^{]*\{\s*grid-column/,
     );
+    expect(css).toMatch(/\.journey-edit-rows > li:has\(> \.is-title\) \{\s*grid-column: span 4;/);
+    expect(css).toMatch(/\.journey-edit-rows > li:has\(> \.is-age\) \{\s*grid-column: span 5;/);
+    expect(css).toMatch(/\.journey-edit-rows > li:has\(> \.is-height\) \{\s*grid-column: span 3;/);
     expect(css).toMatch(/\.journey-edit:has\(\.is-age\.is-invalid\) \{\s*row-gap: 4px;/);
   });
 });

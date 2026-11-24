@@ -2095,11 +2095,15 @@
     grid-column: span 4;
   }
 
+  /* frações fixas (r4 D7): a IDADE já tem a largura da frase de erro numa linha (196px); o erro não mexe na fileira */
   .journey-edit-rows > li:has(> .is-title) {
-    grid-column: span 6;
+    grid-column: span 4;
   }
 
-  .journey-edit-rows > li:has(> .is-age),
+  .journey-edit-rows > li:has(> .is-age) {
+    grid-column: span 5;
+  }
+
   .journey-edit-rows > li:has(> .is-height) {
     grid-column: span 3;
   }
@@ -2109,22 +2113,14 @@
     grid-column: 1 / -1;
   }
 
-  /* idade recusada no computador: o cartão IDADE ganha largura para a frase curta caber numa linha, e os vãos
-     encolhem o que a linha a mais pede — as quatro fileiras continuam acima do pé (R3) */
+  /* idade recusada no computador: os vãos encolhem o que a linha a mais pede — as quatro fileiras continuam acima
+     do pé (R3) */
   #console-screen:not([data-short]) .journey-edit-rows:has(.is-age.is-invalid) {
     gap: 4px 6px;
   }
 
   #console-screen:not([data-short]) .journey-edit:has(.is-age.is-invalid) {
     row-gap: 4px;
-  }
-
-  .journey-edit-rows:has(.is-age.is-invalid) > li:has(> .is-title) {
-    grid-column: span 4;
-  }
-
-  .journey-edit-rows:has(.is-age.is-invalid) > li:has(> .is-age) {
-    grid-column: span 5;
   }
 
   .journey-edit-value {
