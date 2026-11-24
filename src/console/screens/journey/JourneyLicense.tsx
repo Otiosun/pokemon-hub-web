@@ -13,7 +13,7 @@ import { displayValue, type JourneyTab } from './journeyView';
 import { type BadgeInk, badgeLayerPath, badgePixels } from './kantoBadges';
 
 /** As linhas da licença que a dobra pode cortar (fatos, ficha do verso, rotas): só linhas inteiras à vista (r3). */
-const LICENSE_FOLD_ITEMS = '.journey-panel dl > div, .journey-routes li';
+const LICENSE_FOLD_ITEMS = '.journey-panel dl > div, .journey-sheet-title, .journey-routes li';
 
 /** O que o LCD diz de cada aba da licença (o cursor numa aba). */
 const TAB_LCD: Record<JourneyTab, string> = {
