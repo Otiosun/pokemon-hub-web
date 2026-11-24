@@ -308,6 +308,8 @@ export function ChampionStorePage() {
   useLayoutEffect(() => {
     const was = wasEmptyRef.current;
     wasEmptyRef.current = cartEmpty;
+    // o que o carrinho disse por último não vale mais (outra aba pode encher de novo: a região diz o carrinho atual)
+    if (cartEmpty) setCartStatus(null);
     if (view.kind !== 'cart' || !cartEmpty || was) return;
     const screen = consoleScreen();
     const action = sectionRef.current?.querySelector<HTMLElement>('.store-cart [data-cursor]');
@@ -350,8 +352,13 @@ export function ChampionStorePage() {
           : view.kind === 'cart'
             ? { title: 'CARRINHO', text: STORE_COPY.checkoutNote }
             : LIST_LCD,
-    minis: { left: `CARRINHO ${count}`, right: total },
-    more: moreBelow,
+    // no carrinho o total já está na faixa e no resumo: o mini da direita diz os itens
+    minis:
+      view.kind === 'cart'
+        ? { left: 'CARRINHO', right: `${count} ${count === 1 ? 'ITEM' : 'ITENS'}` }
+        : { left: `CARRINHO ${count}`, right: total },
+    // com a pergunta ESVAZIAR aberta a tela está travada pelo véu: o ▼ apaga
+    more: moreBelow && !(view.kind === 'cart' && cartAsking && !cartEmpty),
     ...(view.kind === 'list' ? {} : { subview: view.kind }),
   });
 

@@ -182,8 +182,24 @@ describe('CHAMPION STORE: o CARRINHO (Task 3)', () => {
     );
   });
 
-  it('o pé preso: a tela do carrinho guarda a altura dele embaixo (nenhuma linha passa fatiada por trás)', () => {
-    expect(css).toMatch(/:has\(\.store-cart-foot\)[^{]*\{[^}]*scroll-padding-bottom/);
+  it('ruling do controlador: no celular o resumo vem depois das linhas, em fluxo (nada preso embaixo fatia linha)', () => {
+    // o pé base não é preso; só o cartão de resumo do computador (contêiner ≥ 720) fica preso no alto da coluna
+    expect(css).toMatch(/^\.store-cart-foot\s*\{[^}]*position:\s*relative/m);
+    expect(css).not.toMatch(/^\.store-cart-foot\s*\{[^}]*position:\s*sticky/m);
+    expect(css).toMatch(
+      /@container store \(min-width: 720px\)[\s\S]*?\.store-cart-foot\s*\{[^}]*position:\s*sticky;\s*top:\s*0/,
+    );
+    // sem números de desenho para um pé preso embaixo, sem a faixa do recado deslocada 8px
+    expect(css).not.toContain('scroll-padding-bottom');
+    expect(css).not.toMatch(/\.cs-strip\.has-message\s*\{[^}]*top:\s*8px/);
+    expect(storeCart).toContain('useStickyHeads(rootRef, message)');
+  });
+
+  it('o recado da cópia sai sozinho (copiado e erro) e ESVAZIAR passa pela trava', () => {
+    expect(storeCart).toContain('COPIED_MS');
+    expect(storeCart).toContain('FAILED_MS');
+    expect(storeCart).toContain('onClick={() => act(() => setAsking(');
+    expect(storeCart).toContain('return () => onAsking?.(false);');
   });
 });
 

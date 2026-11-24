@@ -778,34 +778,13 @@
   --strip-edge: var(--red);
 }
 
-/* com o recado, a faixa presa fica 8px abaixo da barra de título (nunca encostada nela: parecia fatiada, lição do
-   PERFIL) e passa por cima do pé solto da tela baixa; a noite lisa tapa o que rola por cima dela, de borda a borda */
+/* com o recado, a faixa fica presa no alto como as cabeças presas das outras telas (o `top` e a folga do cursor vêm
+   de useStickyHeads); a sombra de 3px da noite em volta tapa os cantos arredondados (nada do que rola aparece neles) */
 .store-cart-body > .cs-strip.has-message {
-  top: 8px;
   z-index: 5;
-  /* os cantos arredondados não deixam ver o que rola por trás (2px de noite em volta, sob a borda) */
   box-shadow:
     3px 3px 0 var(--ink),
-    0 0 0 2px var(--store-night);
-}
-
-/* o cursor que sobe nunca para embaixo da faixa presa (8px + a faixa + 8px de folga; a baixa tem 52px) */
-#console-screen:has(.store-cart-body > .cs-strip.has-message) {
-  scroll-padding-top: 76px;
-}
-
-#console-screen[data-short]:has(.store-cart-body > .cs-strip.has-message) {
-  scroll-padding-top: 68px;
-}
-
-.store-cart-body > .cs-strip.has-message::before {
-  content: "";
-  position: absolute;
-  right: -13px;
-  bottom: calc(100% + 3px);
-  left: -18px;
-  height: 8px;
-  background: var(--store-night);
+    0 0 0 3px var(--store-night);
 }
 
 /* as linhas: um cartão por item — título, preço de cada e subtotal, o aviso da linha, e os controles embaixo */
@@ -827,7 +806,7 @@
     "ctl ctl";
   align-items: baseline;
   gap: 2px 12px;
-  padding: 8px 10px 10px;
+  padding: 8px 12px 10px 10px;
   border: 3px solid var(--neon);
   border-radius: 6px;
   background: var(--store-deep);
@@ -936,7 +915,7 @@
 
 .store-line-qty,
 .store-line-single {
-  min-width: 28px;
+  min-width: 24px;
   color: var(--white);
   font: 14px / 1 var(--font-pixel);
   font-weight: 400;
@@ -949,6 +928,7 @@
 }
 
 .store-line-remove {
+  margin-right: 3px;
   margin-left: auto;
   padding: 0 8px;
   border-color: var(--neon);
@@ -975,33 +955,16 @@
   background: var(--store-deep);
 }
 
-/* o pé preso (o padrão do PERFIL): aviso global, TOTAL ATUAL, COPIAR RESUMO e ESVAZIAR. A máscara é a noite lisa
-   (16px acima do pé, de borda a borda da tela): a linha que passa por baixo some numa borda limpa. */
+/* o resumo (aviso global, TOTAL ATUAL, COPIAR RESUMO e ESVAZIAR) logo depois das linhas, em fluxo normal: no
+   celular nada fica preso embaixo (nada é fatiado por ele) e o TOTAL fica sempre à vista na faixa do alto */
 .store-cart-foot {
-  position: sticky;
-  bottom: 0;
-  z-index: 4;
+  position: relative;
   display: grid;
   gap: 8px;
-  margin: 10px -10px 0;
-  padding: 16px 10px 10px;
-  background: var(--store-night);
+  margin-top: 14px;
 }
 
-/* a tela guarda embaixo a altura do pé (99px; 182px com o aviso de três linhas): o cursor que desce até uma linha a
-   deixa inteira logo acima dele, e a seguinte começa 12px abaixo do alto do pé (nada dela aparece) */
-#console-screen:not([data-short]):has(.store-cart-foot) {
-  scroll-padding-bottom: 101px;
-}
-
-#console-screen:not([data-short]):has(.store-cart-warn) {
-  scroll-padding-bottom: 184px;
-}
-
-/* três linhas sempre (no celular em pé o aviso cabe nelas): o pé preso tem altura de desenho, a mesma folga embaixo */
 .store-cart-warn {
-  min-height: calc(3 * 1.3em + 16px);
-  box-sizing: border-box;
   margin: 0;
   padding: 5px 8px;
   border: 3px dashed var(--neon-soft);
@@ -1395,13 +1358,6 @@
   padding-right: 8px;
 }
 
-/* tela baixa: o pé deixa de ficar preso (ele tomaria a tela toda); vem depois das linhas, e o ▼ avisa que há mais */
-#console-screen[data-short] .store-cart-foot {
-  position: relative;
-  margin-inline: 0;
-  padding: 8px 0 0;
-}
-
 #console-screen[data-short] .store-line-controls > button {
   scroll-margin-bottom: 8px;
 }
@@ -1435,8 +1391,9 @@
 
   /* o resumo é um cartão da loja, preso no alto da coluna (nada passa por trás dele) */
   .store-cart-foot {
+    position: sticky;
     top: 0;
-    bottom: auto;
+    z-index: 4;
     grid-area: foot;
     margin: 0;
     padding: 12px;
@@ -1446,21 +1403,9 @@
     box-shadow: 3px 3px 0 var(--ink);
   }
 
-  #console-screen[data-short] .store-cart-foot {
-    padding: 12px;
-  }
-
   .store-cart-note {
     grid-area: note;
     margin-top: 12px;
-  }
-}
-
-/* o pé preso só existe no celular em pé: no computador o resumo fica ao lado */
-@media (min-width: 900px) {
-  #console-screen:not([data-short]):has(.store-cart-foot),
-  #console-screen:not([data-short]):has(.store-cart-warn) {
-    scroll-padding-bottom: 8px;
   }
 }
 

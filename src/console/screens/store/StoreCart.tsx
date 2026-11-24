@@ -12,6 +12,7 @@ import { DIALOG_GUARD_MS } from '../../dialogGuard';
 import { PlateText } from '../../PlateText';
 import { sfx } from '../../sfx';
 import { focusCursor } from '../../useConsoleInput';
+import { useStickyHeads } from '../../useStickyHeads';
 import { StatusStrip, StripCount } from '../collection/StatusStrip';
 import {
   type CopyState,
@@ -25,6 +26,8 @@ import {
 
 /** Quanto tempo o RESUMO COPIADO fica no botão e na faixa (o de hoje). */
 const COPIED_MS = 2200;
+/** O NÃO FOI POSSÍVEL COPIAR fica um pouco mais (dá tempo de ler) e também sai sozinho. */
+const FAILED_MS = 4000;
 
 type Control = 'dec' | 'inc' | 'remove';
 
@@ -78,7 +81,8 @@ export function StoreCart({
   onAsking?(open: boolean): void;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const [copy, setCopy] = useState<CopyState>('idle');
+  // o estado da cópia e o número dela (a segunda cópia igual também é dita ao leitor de tela)
+  const [copy, setCopy] = useState<{ state: CopyState; n: number }>({ state: 'idle', n: 0 });
   // a pergunta ESVAZIAR: 0 fechada; cada abertura ganha um número novo (caixa nova)
   const [asking, setAsking] = useState(0);
   // A, clique e Enter no mesmo tick em −, + ou REMOVER: só o primeiro vale (um toque = uma unidade)
@@ -133,15 +137,21 @@ export function StoreCart({
     onStatus(text);
   }, [cart, onStatus]);
 
-  // RESUMO COPIADO volta a COPIAR RESUMO em 2,2 s.
+  // RESUMO COPIADO volta a COPIAR RESUMO em 2,2 s; o erro, em 4 s (a faixa presa do recado sai junto). Cada cópia
+  // nova recomeça a conta.
   useEffect(() => {
-    if (copy !== 'copied') return;
-    const timer = window.setTimeout(() => setCopy('idle'), COPIED_MS);
+    if (copy.state === 'idle') return;
+    const timer = window.setTimeout(
+      () => setCopy({ state: 'idle', n: copy.n }),
+      copy.state === 'copied' ? COPIED_MS : FAILED_MS,
+    );
     return () => window.clearTimeout(timer);
   }, [copy]);
 
+  // a página troca as dicas pelas da pergunta; ao sair (o carrinho esvaziou), a pergunta não fica marcada
   useEffect(() => {
     onAsking?.(asking > 0);
+    return () => onAsking?.(false);
   }, [asking, onAsking]);
 
   // A pergunta nasce logo acima das ações. Com o pé solto (tela baixa), as ações descem até o pé da tela antes de ela
@@ -179,17 +189,19 @@ export function StoreCart({
   const copySummary = () =>
     act(() => {
       const summary = cartSummary(cartRef.current);
+      const n = copy.n + 1;
       const done = (state: Exclude<CopyState, 'idle'>) => {
         sfx.play(state === 'copied' ? 'select' : 'error');
-        setCopy(state);
-        onStatus(copyLabel(state));
+        setCopy({ state, n });
+        // a mesma frase duas vezes seguidas não muda a região: a cópia de número par ganha um espaço invisível no fim
+        onStatus(`${copyLabel(state)}${n % 2 === 0 ? ' ' : ''}`);
       };
       const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
       if (!clipboard || typeof clipboard.writeText !== 'function') {
         done('failed');
         return;
       }
-      setCopy('idle');
+      setCopy({ state: 'idle', n: copy.n });
       try {
         clipboard.writeText(summary).then(
           () => done('copied'),
@@ -201,14 +213,16 @@ export function StoreCart({
       }
     });
 
-  const message = copy === 'idle' ? '' : copyLabel(copy);
+  const message = copy.state === 'idle' ? '' : copyLabel(copy.state);
+  // a faixa com o recado fica presa no alto como as cabeças presas das outras telas
+  useStickyHeads(rootRef, message);
 
   return (
     <div ref={rootRef} className={`store-cart-body${asking ? ' is-asking' : ''}`}>
       <StatusStrip
         kind="store"
         message={message}
-        error={copy === 'failed'}
+        error={copy.state === 'failed'}
         counters={
           <>
             <StripCount label="ITENS" value={count} />
@@ -312,7 +326,7 @@ export function StoreCart({
         <div className="store-cart-actions" data-cursor-cols="2">
           <button
             type="button"
-            className={`store-cart-action store-cart-copy is-${copy}`}
+            className={`store-cart-action store-cart-copy is-${copy.state}`}
             data-cursor=""
             data-ctl="copy"
             data-sfx=""
@@ -320,7 +334,7 @@ export function StoreCart({
             data-lcd="Copia o pedido para mandar ao atendimento."
             onClick={copySummary}
           >
-            <PlateText text={copyLabel(copy)} />
+            <PlateText text={copyLabel(copy.state)} />
           </button>
           <button
             type="button"
@@ -329,7 +343,7 @@ export function StoreCart({
             data-ctl="clear"
             data-lcd-title="ESVAZIAR"
             data-lcd="Tira tudo (pergunta antes)."
-            onClick={() => setAsking((n) => n + 1)}
+            onClick={() => act(() => setAsking((n) => n + 1))}
           >
             ESVAZIAR
           </button>
