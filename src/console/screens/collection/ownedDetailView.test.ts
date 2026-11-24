@@ -93,6 +93,19 @@ describe('abas, rota e dicas', () => {
     expect(ownedDetailHints({ view: 'choose' })).toEqual([['▲▼', 'escolher'], ['A', 'confirmar'], ['B', 'voltar']]);
     expect(ownedDetailHints({ view: 'state' })).toEqual([['B', 'voltar']]);
   });
+  it('r3: a dica de ◀ ▶ só promete a seta que anda (sem vizinho, a seta tracejada não aparece na barra)', () => {
+    const keys = (list: ReturnType<typeof ownedDetailHints>) => list.map(([key, action]) => `${key} ${action}`);
+    // com os dois vizinhos, o texto aprovado da etapa 3 não muda
+    expect(ownedDetailHints({ view: '2d', neighbours: { prev: true, next: true } })).toEqual(
+      ownedDetailHints({ view: '2d' }),
+    );
+    expect(keys(ownedDetailHints({ view: '2d', neighbours: { prev: false, next: true } }))).toContain('▶ Pokémon');
+    expect(keys(ownedDetailHints({ view: '2d', neighbours: { prev: true, next: false } }))).toContain('◀ Pokémon');
+    const alone = keys(ownedDetailHints({ view: '2d', neighbours: { prev: false, next: false } }));
+    expect(alone.join('|')).not.toContain('Pokémon');
+    expect(alone).toContain('✚ 2D/3D·dados');
+    expect(alone).toContain('▲ 2D/3D');
+  });
 });
 
 describe('forma alternativa, anúncio do palco e a aba que vai junto', () => {

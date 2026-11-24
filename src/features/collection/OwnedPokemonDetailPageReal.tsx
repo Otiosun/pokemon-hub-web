@@ -531,7 +531,58 @@ export function OwnedPokemonDetailPage({
       observer?.disconnect();
     };
   }, [recordReady, activeTab, choosing, pendingMoveDecision]);
-  const hints = useMemo(() => consoleHints(...ownedDetailHints({ view: hintView })), [hintView]);
+  // A lista do contexto (Box filtrada, Time, Jornada) e os vizinhos de ◀ ▶: medidos antes das dicas, que só
+  // prometem a seta que anda (r3).
+  const contextualPokemon = (() => {
+    if (!record) return [];
+    if (context === 'journey') return [record];
+
+    if (context === 'team') {
+      return pokemon
+        .filter((item) => item.teamSlot !== null)
+        .sort((left, right) => (left.teamSlot ?? 99) - (right.teamSlot ?? 99));
+    }
+
+    const contextUrl = new URL(resolvedReturnHref, window.location.origin);
+    const speciesRaw = contextUrl.searchParams.get('species');
+    const speciesDex = speciesRaw ? Number.parseInt(speciesRaw, 10) : null;
+    const needle = session.query
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+
+    const base = pokemon.filter((item) => {
+      if (speciesDex && item.dex !== speciesDex) return false;
+      if (!needle) return true;
+      const nickname = item.nickname
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+      const species = item.species
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+      return nickname.includes(needle) || species.includes(needle);
+    });
+
+    return applyCollectionFilters(base, session.filters);
+  })();
+
+  const contextIds = contextualPokemon.map((item) => item.instanceId);
+  const byId = (id: string | null): OwnedPokemonView | null =>
+    id === null ? null : (contextualPokemon.find((item) => item.instanceId === id) ?? null);
+  const previous = byId(neighbourInstance(contextIds, instanceId, -1));
+  const next = byId(neighbourInstance(contextIds, instanceId, 1));
+  const hasPrevious = previous !== null;
+  const hasNext = next !== null;
+  const hints = useMemo(
+    () =>
+      consoleHints(
+        ...ownedDetailHints({ view: hintView, neighbours: { prev: hasPrevious, next: hasNext } }),
+      ),
+    [hintView, hasPrevious, hasNext],
+  );
   const tabLabels = detailTabs();
   const tabIndex = TAB_IDS.indexOf(activeTab);
   useConsoleChrome({
@@ -578,46 +629,6 @@ export function OwnedPokemonDetailPage({
   const dex = record.dex === null ? null : String(record.dex).padStart(3, '0');
   const returnLabel = context === 'team' ? 'TIME' : context === 'journey' ? 'JORNADA' : 'BOX';
 
-  const contextualPokemon = (() => {
-    if (context === 'journey') return [record];
-
-    if (context === 'team') {
-      return pokemon
-        .filter((item) => item.teamSlot !== null)
-        .sort((left, right) => (left.teamSlot ?? 99) - (right.teamSlot ?? 99));
-    }
-
-    const contextUrl = new URL(resolvedReturnHref, window.location.origin);
-    const speciesRaw = contextUrl.searchParams.get('species');
-    const speciesDex = speciesRaw ? Number.parseInt(speciesRaw, 10) : null;
-    const needle = session.query
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .trim();
-
-    const base = pokemon.filter((item) => {
-      if (speciesDex && item.dex !== speciesDex) return false;
-      if (!needle) return true;
-      const nickname = item.nickname
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase();
-      const species = item.species
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase();
-      return nickname.includes(needle) || species.includes(needle);
-    });
-
-    return applyCollectionFilters(base, session.filters);
-  })();
-
-  const contextIds = contextualPokemon.map((item) => item.instanceId);
-  const byId = (id: string | null): OwnedPokemonView | null =>
-    id === null ? null : (contextualPokemon.find((item) => item.instanceId === id) ?? null);
-  const previous = byId(neighbourInstance(contextIds, instanceId, -1));
-  const next = byId(neighbourInstance(contextIds, instanceId, 1));
   const locationLabel = record.teamSlot ? `TIME · SLOT ${record.teamSlot}` : record.box;
   const speciesSlug = capabilitySpeciesSlug;
   const identityLine = record.catalogResolved

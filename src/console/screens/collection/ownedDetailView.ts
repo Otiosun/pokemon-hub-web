@@ -102,19 +102,35 @@ export function recordAnnouncement(input: { nickname: string; species: string; d
     : `${input.nickname}, ${input.species} ${number}`;
 }
 
+/**
+ * A tecla das setas na dica: as duas, só a que anda, ou nenhuma (sem vizinho, a seta do palco fica tracejada e a barra
+ * não promete o que não acontece). Sem informação, as duas (o texto aprovado da etapa 3).
+ */
+export function neighbourArrows(neighbours?: { prev: boolean; next: boolean }): string | null {
+  if (!neighbours || (neighbours.prev && neighbours.next)) return '◀ ▶';
+  if (neighbours.prev) return '◀';
+  if (neighbours.next) return '▶';
+  return null;
+}
+
 export type OwnedDetailHint = readonly [key: string, action: string, only?: 'touch' | 'desk'];
 
 /**
  * Dicas da ficha (protótipo SCREENS.mon: "◀ ▶ outro Pokémon ▲ ▼ 2D/3D A girar B voltar"): A só promete girar no
  * 2D; com o menu de escolha (ou o SIM/NÃO) aberto, ▲▼ escolhem, A confirma e B volta (M5). No celular, o ✚ resume as setas e o B fica sempre.
  */
-export function ownedDetailHints(input: { view: '2d' | '3d-ready' | '3d-busy' | 'choose' | 'state' }): OwnedDetailHint[] {
+export function ownedDetailHints(input: {
+  view: '2d' | '3d-ready' | '3d-busy' | 'choose' | 'state';
+  /** Quem tem vizinho no contexto (Box, Time, Jornada): a dica só promete a seta que anda (r3). */
+  neighbours?: { prev: boolean; next: boolean };
+}): OwnedDetailHint[] {
   if (input.view === 'state') return [['B', 'voltar']];
   if (input.view === 'choose') return [['▲▼', 'escolher'], ['A', 'confirmar'], ['B', 'voltar']];
+  const arrows = neighbourArrows(input.neighbours);
   return [
-    ['✚', 'Pokémon·2D/3D·dados', 'touch'],
+    ['✚', arrows ? 'Pokémon·2D/3D·dados' : '2D/3D·dados', 'touch'],
     ['B', 'voltar', 'touch'],
-    ['◀ ▶', 'Pokémon'],
+    ...(arrows ? [[arrows, 'Pokémon'] as OwnedDetailHint] : []),
     ['▲', '2D/3D'],
     ['▼', 'dados'],
     ...(input.view === '2d' ? [['A', 'girar'] as OwnedDetailHint] : []),

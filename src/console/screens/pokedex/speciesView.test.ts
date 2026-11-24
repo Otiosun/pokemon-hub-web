@@ -122,6 +122,21 @@ describe('dicas da ficha por modo e estado (I4, I9, R8)', () => {
       expect(text).toContain('▲ 2D/3D');
     }
   });
+  it('r3: no Nº 001 só ▶ espécie (a seta ◀ tracejada não aparece na barra); no último, só ◀', () => {
+    const first = keys(
+      speciesHints({ authenticated: true, discovered: true, view: '2d', neighbours: { prev: false, next: true } }),
+    );
+    expect(first).toContain('▶ espécie');
+    expect(first).not.toContain('◀ ▶ espécie');
+    const last = keys(
+      speciesHints({ authenticated: true, discovered: false, view: '2d', neighbours: { prev: true, next: false } }),
+    );
+    expect(last).toContain('◀ espécie');
+    // com os dois vizinhos, o texto aprovado da etapa 3 não muda
+    expect(
+      speciesHints({ authenticated: true, discovered: true, view: '2d', neighbours: { prev: true, next: true } }),
+    ).toEqual(speciesHints({ authenticated: true, discovered: true, view: '2d' }));
+  });
   it('desconhecido e telas de estado', () => {
     expect(keys(speciesHints({ authenticated: true, discovered: false, view: '2d' }))).toEqual([
       '✚ espécie',

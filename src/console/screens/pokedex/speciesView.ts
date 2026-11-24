@@ -1,4 +1,5 @@
 /** Funções puras da ficha da espécie como tela do console (palco, vizinhos e LCD). */
+import { neighbourArrows } from '../collection/ownedDetailView';
 
 export const SPECIES_TOTAL = 386;
 const SPECIES_ROUTE = /^[/]pokedex[/][0-9]+(?:[?#/]|$)/;
@@ -98,16 +99,19 @@ export function speciesHints(input: {
   authenticated: boolean;
   discovered: boolean;
   view: StageView;
+  /** Quem tem vizinho (Nº 001 não tem anterior): a dica só promete a seta que anda (r3). */
+  neighbours?: { prev: boolean; next: boolean };
 }): HintTuple[] {
   const back: HintTuple = ['B', 'voltar'];
   if (!input.authenticated) return [back];
   const touchBack: HintTuple = ['B', 'voltar', 'touch'];
   const deskBack: HintTuple = ['B', 'voltar', 'desk'];
-  if (!input.discovered) return [['✚', 'espécie', 'touch'], touchBack, ['◀ ▶', 'espécie'], deskBack];
+  const arrows: HintTuple = [neighbourArrows(input.neighbours) ?? '◀ ▶', 'espécie'];
+  if (!input.discovered) return [['✚', 'espécie', 'touch'], touchBack, arrows, deskBack];
   return [
     ['✚', 'espécie·2D/3D·dados', 'touch'],
     touchBack,
-    ['◀ ▶', 'espécie'],
+    arrows,
     ['▲', '2D/3D'],
     ['▼', 'dados'],
     ...(input.view === '2d' ? [['A', 'girar'] as HintTuple] : []),

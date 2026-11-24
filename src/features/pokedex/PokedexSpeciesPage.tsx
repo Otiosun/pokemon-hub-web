@@ -526,9 +526,20 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
       };
   // Dicas por modo e estado (I4, I9, R8): A só promete girar no 2D.
   const stageView: StageView = !wants3d ? '2d' : modelCanRender && modelReady ? '3d-ready' : '3d-busy';
+  // a dica só promete a seta que anda (Nº 001 não tem anterior, r3)
+  const hasPreviousDex = neighbourDex(validDex, -1) !== null;
+  const hasNextDex = neighbourDex(validDex, 1) !== null;
   const hints = useMemo(
-    () => consoleHints(...speciesHints({ authenticated, discovered, view: stageView })),
-    [authenticated, discovered, stageView],
+    () =>
+      consoleHints(
+        ...speciesHints({
+          authenticated,
+          discovered,
+          view: stageView,
+          neighbours: { prev: hasPreviousDex, next: hasNextDex },
+        }),
+      ),
+    [authenticated, discovered, stageView, hasPreviousDex, hasNextDex],
   );
   useConsoleChrome({
     title: `Nº ${padDex(validDex)}`,
