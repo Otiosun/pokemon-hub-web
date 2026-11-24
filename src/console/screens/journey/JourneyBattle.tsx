@@ -81,7 +81,17 @@ export function JourneyBattle({ battle }: { battle: PlayerPortalBattle }) {
           lcd={{ title: 'BATALHA', text: head }}
         />
       </div>
-      <div className="journey-field">
+      {/* o campo e os golpes são itens de leitura do cursor (r4b): ▲▼ andam por eles e a tela rola com o cursor, que
+          nunca sai da vista (antes o Rotom era o único item e a rolagem de reserva o tirava da tela) */}
+      <div
+        className="journey-field"
+        role="group"
+        aria-label="Campo de batalha"
+        tabIndex={-1}
+        data-cursor=""
+        data-lcd-title="CAMPO"
+        data-lcd="Os dois Pokémon em campo: nível, PS e condições."
+      >
         <SidePlate combatant={foe} mine={false} />
         <SidePlate combatant={mine} mine />
         {/* o VS entre os dois (marcação, não conteúdo gerado: o leitor não o lê) */}
@@ -91,7 +101,14 @@ export function JourneyBattle({ battle }: { battle: PlayerPortalBattle }) {
       </div>
       {moves.length > 0 ? (
         // os golpes são placas de leitura (a batalha continua no WhatsApp): sem cara de botão
-        <section className="journey-moves" aria-label="Movimentos do Pokémon ativo">
+        <section
+          className="journey-moves"
+          aria-label="Movimentos do Pokémon ativo"
+          tabIndex={-1}
+          data-cursor=""
+          data-lcd-title="GOLPES"
+          data-lcd="Os golpes do seu Pokémon e os PP de cada um."
+        >
           <ul>
             {moves.map((move) => (
               <li key={move.slotNo}>
