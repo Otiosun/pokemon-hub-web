@@ -374,7 +374,7 @@ describe('Jornada — rodada 3 do portão (arte)', () => {
 
   it('F15: ▲▼ do teclado na aba aberta andam o cursor (a aba é tablist: o console não pega as setas dela)', () => {
     expect(license).toMatch(/event\.key === 'ArrowUp' \|\| event\.key === 'ArrowDown'/);
-    expect(license).toContain('stepCursor(screen, cursorItems(screen), current,');
+    expect(license).toMatch(/stepCursor\(\s*screen,\s*cursorItems\(screen\),\s*current,/);
     expect(license).toContain('focusCursor(screen, next);');
   });
 });
