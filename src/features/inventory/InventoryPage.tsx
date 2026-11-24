@@ -3,7 +3,7 @@ import { useConsoleChrome, useConsoleRoute } from '../../console/ConsoleContext'
 import { consoleHints } from '../../console/consoleHints';
 import { screenTransition, shrinkTo } from '../../console/consoleTransition';
 import { readScreenItem, rememberScreenItem } from '../../console/screenMemory';
-import { DetailCard } from '../../console/screens/DetailCard';
+import { DetailCard, revealDetailCursor } from '../../console/screens/DetailCard';
 import { ScreenState } from '../../console/screens/ScreenState';
 import { StatusStrip, StripCount } from '../../console/screens/collection/StatusStrip';
 import {
@@ -142,7 +142,8 @@ export function InventoryPage() {
     return () => cancelAnimationFrame(frame);
   }, [onBagRoute, ready]);
 
-  // Troca entre a lista e o item, antes da pintura: o item abre no topo com o cursor na caixa do Rotom; a volta
+  // Troca entre a lista e o item, antes da pintura: o item abre no topo com o cursor na caixa do Rotom (rolando só
+  // o que falta para ela aparecer no celular baixo); a volta
   // devolve a rolagem da lista, o cursor à linha e diz à casca até onde o cartão encolhe (um quadro depois: a
   // peça do encolher nasce no efeito da troca de sub-tela).
   const previousViewRef = useRef(view);
@@ -154,8 +155,10 @@ export function InventoryPage() {
     if (view === 'item') {
       screen.scrollTop = 0;
       const talk = sectionRef.current?.querySelector<HTMLElement>('.bag-detail [data-cursor]');
-      if (talk) focusCursor(screen, talk, { scroll: false });
-      else screen.focus({ preventScroll: true });
+      if (talk) {
+        focusCursor(screen, talk, { scroll: false });
+        revealDetailCursor(screen, talk);
+      } else screen.focus({ preventScroll: true });
       return;
     }
     screen.scrollTop = listTopRef.current;
@@ -188,15 +191,14 @@ export function InventoryPage() {
     if (openId && ready && !openRow) setOpenId(null);
   }, [openId, ready, openRow]);
 
+  const itemLcd = openRow ? { title: openRow.name, text: `×${openRow.quantity} · ${openRow.slug}` } : null;
   const moreBelow = useScreenMore(sectionRef, `${view}|${state.status}|${rows.length}`);
   useConsoleChrome({
     title: 'BOLSA',
     green: 'BOLSA',
     hints: view === 'list' && ready && rows.length > 0 ? LIST_HINTS : BACK_HINTS,
     lcd:
-      view === 'item' && openRow
-        ? { title: openRow.name, text: `×${openRow.quantity} · ${openRow.slug}` }
-        : { title: 'BOLSA', text: LCD_TEXT },
+      view === 'item' && itemLcd ? itemLcd : { title: 'BOLSA', text: LCD_TEXT },
     minis: ready ? { left: `ITENS ${rows.length}` } : {},
     more: moreBelow,
     ...(view === 'item' ? { subview: 'item' } : {}),
@@ -217,10 +219,12 @@ export function InventoryPage() {
       <p className="cs-sr" role="status">
         {srText}
       </p>
-      {view === 'item' && openRow ? (
+      {view === 'item' && openRow && itemLcd ? (
         <>
-          <div className="bag-detail">
+          <div className="cs-detail bag-detail">
+            {/* com o cursor na fala, o LCD nomeia o item (e não "A completa a fala.") */}
             <DetailCard
+              lcd={itemLcd}
               category="ITEM"
               art={<BagArt row={openRow} />}
               name={openRow.name}

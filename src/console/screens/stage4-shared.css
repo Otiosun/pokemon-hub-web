@@ -210,3 +210,148 @@
 .dt-talk .cs-rotom {
   margin: 0;
 }
+
+/* ================= o detalhe aberto (Bolsa, Benefícios): o cartão cresce da linha até virar a tela =================
+   A tela de cada um é um contêiner de largura (bag, benefits): a consulta sem nome pega o mais próximo. */
+.cs-detail {
+  width: min(100%, 460px);
+  margin: 4px auto 0;
+}
+
+.cs-detail .dt-name {
+  overflow-wrap: anywhere;
+}
+
+.cs-detail .dt-fact dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* tela larga (deitado, computador): o cartão deita — arte e nome à esquerda, fatos e Rotom à direita; no celular
+   deitado ele cabe sem rolar */
+@container (min-width: 440px) {
+  .cs-detail {
+    width: min(100%, 620px);
+  }
+
+  .cs-detail .dt {
+    grid-template-columns: 132px minmax(0, 1fr);
+    grid-template-areas:
+      "cat facts"
+      "art facts"
+      "art talk"
+      "name talk";
+    grid-template-rows: auto auto 1fr auto;
+    align-items: start;
+    column-gap: 16px;
+  }
+
+  .cs-detail .dt-category {
+    grid-area: cat;
+  }
+
+  .cs-detail .dt-art {
+    grid-area: art;
+  }
+
+  .cs-detail .dt-name {
+    grid-area: name;
+  }
+
+  .cs-detail .dt-facts {
+    grid-area: facts;
+  }
+
+  .cs-detail .dt-talk {
+    grid-area: talk;
+    align-self: end;
+  }
+
+  /* com pílula de estado (Benefícios): a coluna da esquerda fica junta no alto (categoria, arte, nome, pílula) e o
+     Rotom ocupa o resto da direita */
+  .cs-detail .dt:has(> .dt-pill) {
+    grid-template-areas:
+      "cat facts"
+      "art facts"
+      "name talk"
+      "pill talk"
+      ". talk";
+    grid-template-rows: auto auto auto auto 1fr;
+  }
+
+  .cs-detail .dt-pill {
+    grid-area: pill;
+  }
+}
+
+/* tela baixa e estreita (celular 320×568, 360×640): o cartão compacto — a arte pequena ao lado da categoria, do nome
+   e da pílula; logo abaixo a fala do Rotom (o alvo do cursor) e os fatos depois. O topo do cartão e o cursor abrem
+   juntos à vista; os fatos ficam a uma rolagem (o ▼ da barra de dicas avisa) */
+@container (width < 440px) {
+  #console-screen[data-short] .cs-detail {
+    margin-top: 0;
+  }
+
+  #console-screen[data-short] .cs-detail .dt {
+    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-areas:
+      "art cat"
+      "art name"
+      "talk talk"
+      "facts facts";
+    grid-template-rows: auto 1fr auto auto;
+    justify-items: start;
+    align-items: center;
+    gap: 2px 10px;
+    padding: 8px;
+  }
+
+  /* com pílula: ela sobe para a linha da categoria, à direita (o nome longo quebra sem empurrar o cartão) */
+  #console-screen[data-short] .cs-detail .dt:has(> .dt-pill) {
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "art cat pill"
+      "art name name"
+      "talk talk talk"
+      "facts facts facts";
+  }
+
+  #console-screen[data-short] .cs-detail .dt-category {
+    grid-area: cat;
+  }
+
+  #console-screen[data-short] .cs-detail .dt-art {
+    grid-area: art;
+    width: 64px;
+    height: 64px;
+    align-self: start;
+  }
+
+  #console-screen[data-short] .cs-detail .dt-name {
+    grid-area: name;
+    text-align: left;
+  }
+
+  #console-screen[data-short] .cs-detail .dt-pill {
+    grid-area: pill;
+    justify-self: end;
+    padding-block: 1px;
+  }
+
+  #console-screen[data-short] .cs-detail .dt-talk {
+    grid-area: talk;
+    margin-top: 6px;
+  }
+
+  #console-screen[data-short] .cs-detail .dt-facts {
+    grid-area: facts;
+    margin-top: 6px;
+  }
+
+  #console-screen[data-short] .cs-detail .cs-rotom {
+    min-height: 0;
+    padding: 13px 10px 10px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+}

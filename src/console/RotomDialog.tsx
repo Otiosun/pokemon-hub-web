@@ -27,6 +27,7 @@ export function RotomDialog({
   onSpoken,
   cursorStart = false,
   speaker = 'ROTOM',
+  lcd,
 }: {
   lines: readonly string[];
   onDone?: () => void;
@@ -35,6 +36,8 @@ export function RotomDialog({
   /** O cursor do MENU começa aqui (e não no primeiro item da tela). */
   cursorStart?: boolean;
   speaker?: string;
+  /** O que o LCD diz com o cursor na fala (o item ou benefício aberto); sem ele, o LCD explica o A. */
+  lcd?: { title: string; text: string } | undefined;
 }) {
   const boxRef = useRef<HTMLButtonElement>(null);
   const linesRef = useRef(lines);
@@ -117,7 +120,8 @@ export function RotomDialog({
       data-cursor=""
       data-sfx=""
       data-cursor-start={cursorStart ? '' : undefined}
-      data-lcd={next ? 'A completa a fala e passa para a próxima.' : 'A completa a fala.'}
+      data-lcd-title={lcd?.title}
+      data-lcd={lcd ? lcd.text : next ? 'A completa a fala e passa para a próxima.' : 'A completa a fala.'}
       // nome fixo do botão; o texto da fala só na região viva (sem leitura dupla)
       aria-label={many ? `${speaker}, fala ${state.line + 1} de ${lines.length}. A continua` : `${speaker}. A continua`}
       onClick={advance}

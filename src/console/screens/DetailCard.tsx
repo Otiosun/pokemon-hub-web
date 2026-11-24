@@ -14,6 +14,7 @@ export function DetailCard({
   pill,
   facts,
   lines,
+  lcd,
 }: {
   category: string;
   art: ReactNode;
@@ -21,10 +22,14 @@ export function DetailCard({
   pill?: { label: string; tone: 'on' | 'off' | 'error' };
   facts: readonly { term: string; value: string }[];
   lines: readonly string[];
+  /** O LCD com o cursor na fala: o nome do item/benefício aberto e o resumo dele. */
+  lcd?: { title: string; text: string };
 }) {
+  // Press Start só em placa curta MAIÚSCULA sem acento (DA): com acento ou com minúsculas, DotGothic 15px
+  const gameFont = plateFont(category) === 'game' || category !== category.toUpperCase();
   return (
     <article className="dt" aria-label={name}>
-      <p className={`dt-category${plateFont(category) === 'game' ? ' is-game' : ''}`}>{category}</p>
+      <p className={`dt-category${gameFont ? ' is-game' : ''}`}>{category}</p>
       <div className="dt-art">{art}</div>
       <h2 className="dt-name">{name}</h2>
       {pill ? <span className={`dt-pill is-${pill.tone}`}>{pill.label}</span> : null}
@@ -37,8 +42,19 @@ export function DetailCard({
         ))}
       </dl>
       <div className="dt-talk">
-        <RotomDialog lines={lines} />
+        <RotomDialog lines={lines} lcd={lcd} />
       </div>
     </article>
   );
+}
+
+/**
+ * O detalhe abre no topo (o cartão inteiro desde a categoria). No celular baixo o alvo do cursor (a fala do Rotom)
+ * pode ficar abaixo da vista: a tela rola só o que falta para ele aparecer, o mínimo possível.
+ */
+export function revealDetailCursor(screen: HTMLElement, target: HTMLElement): void {
+  // a caixa do Rotom entra subindo 20px (cs-box-in): mede o lugar dela, que não anima
+  const place = target.closest<HTMLElement>('.dt-talk') ?? target;
+  const below = place.getBoundingClientRect().bottom - screen.getBoundingClientRect().bottom;
+  if (below > 0) screen.scrollTop += Math.ceil(below) + 8;
 }
