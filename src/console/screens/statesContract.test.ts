@@ -82,3 +82,11 @@ describe('Rotom e caixa de confirmação', () => {
     expect(shell).toContain('topConsoleDialog');
   });
 });
+
+describe('rodada 2 do portão da etapa 4: o cursor na fala do Rotom (R6)', () => {
+  it('a caixa do Rotom com o cursor ganha o anel vermelho do cursor (parado: a entrada da caixa não se repete)', () => {
+    const rule = /#console-screen \.cs-rotom\[data-cursor\]\[data-cursor-on\]:focus \{([^}]*)\}/.exec(statesCss)?.[1] ?? '';
+    expect(rule).toContain('outline: 3px solid var(--red);');
+    expect(rule).not.toContain('animation');
+  });
+});

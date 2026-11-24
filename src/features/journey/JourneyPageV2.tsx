@@ -531,7 +531,7 @@ export function JourneyPageV2({
   }, [showShareCard]);
 
   // As dicas seguem o cursor dentro do cartão (G5): "A baixar" no BAIXAR PNG, "A tentar de novo" no TENTAR
-  // NOVAMENTE, "A fechar" no × e no FECHAR; B fecha sempre.
+  // NOVAMENTE, "▲ cartão" na ficha em texto, só "B fechar" no ×; B fecha sempre.
   useEffect(() => {
     if (!showShareCard) {
       setCardCursor('none');
@@ -742,6 +742,8 @@ export function JourneyPageV2({
   // "A batalha terminou." e o cursor na primeira ação (a linha BATALHA ATIVA não existe mais, G13).
   useEffect(() => {
     if (battleOpen && battleState.status !== 'loading' && !battle) {
+      // encolhe como o B (R6): a tela não corta seco
+      screenTransition.request({ kind: 'shrink' }, Date.now());
       setBattleOpen(false);
       setNotice(BATTLE_OVER);
     }

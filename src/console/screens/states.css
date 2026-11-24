@@ -44,14 +44,14 @@
   animation: cs-box-in 0.18s steps(3) both;
 }
 
-/* a caixa do Rotom com o cursor: anel ink parado (não pisca; a entrada da caixa não se repete no foco,
-   e o movimento reduzido continua valendo) */
+/* a caixa do Rotom com o cursor: o anel vermelho do cursor, parado (não pisca; a entrada da caixa não se repete no
+   foco, e o movimento reduzido continua valendo) — à vista na batalha e na fala de todas as telas (R6) */
 #console-screen .cs-rotom[data-cursor]:focus {
   outline: 0;
 }
 #console-screen .cs-rotom[data-cursor]:focus-visible,
 #console-screen .cs-rotom[data-cursor][data-cursor-on]:focus {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--red);
   outline-offset: 2px;
 }
 

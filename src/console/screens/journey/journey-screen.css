@@ -2030,11 +2030,12 @@
     flex: 1 0 auto;
     width: min(100%, 980px);
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto auto auto 1fr;
     grid-template-areas:
       "head head"
       "field moves"
-      "field talk";
+      "field talk"
+      "field .";
     align-items: start;
     column-gap: 16px;
     margin-inline: auto;
@@ -2053,9 +2054,22 @@
     grid-area: moves;
   }
 
+  /* os golpes numa lista de uma coluna, como o menu de luta do jogo: placas maiores que tomam a altura da arena, e
+     o Rotom logo abaixo delas — nada de vão entre os golpes e a fala (R6) */
+  .journey-moves > ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .journey-moves li {
+    min-height: 46px;
+    box-sizing: border-box;
+    align-items: center;
+    align-content: center;
+  }
+
   .journey-battle-talk {
     grid-area: talk;
-    align-self: end;
   }
 
   .journey-screen > :not(.cs-sr) {

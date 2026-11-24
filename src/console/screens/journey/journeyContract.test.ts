@@ -273,4 +273,11 @@ describe('Jornada — rodada 2 do portão', () => {
     // no computador as linhas cabem em quatro fileiras acima do pé
     expect(css).toContain('grid-template-columns: repeat(12, minmax(0, 1fr));');
   });
+
+  it('R6: a batalha que acaba sozinha encolhe antes de fechar; no computador o Rotom fica logo abaixo dos golpes', () => {
+    expect(page).toMatch(
+      /battleState\.status !== 'loading' && !battle\) \{\s*(\/\/[^\n]*\s*)?screenTransition\.request\(\{ kind: 'shrink' \}, Date\.now\(\)\);\s*setBattleOpen\(false\);/,
+    );
+    expect(css).toMatch(/"field moves"\s*"field talk"\s*"field \."/);
+  });
 });
