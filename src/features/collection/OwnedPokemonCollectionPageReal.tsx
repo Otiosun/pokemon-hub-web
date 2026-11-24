@@ -471,7 +471,12 @@ export function OwnedPokemonCollectionPage() {
 
   const moveSelectedPokemon = async (target: PlayerPortalRosterPlacement) => {
     const selectedOrganizerPokemon = movingPokemon;
-    if (!selectedOrganizerPokemon || organizerStatus === 'saving' || latch.busy) return;
+    if (!selectedOrganizerPokemon) return;
+    // Salvando (ou a trava fechada): o toque não fica mudo, toca o erro (D5).
+    if (organizerStatus === 'saving' || latch.busy) {
+      sfx.play('error');
+      return;
+    }
 
     const targetOccupant =
       target.placementKind === 'TEAM'

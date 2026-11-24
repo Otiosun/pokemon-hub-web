@@ -73,7 +73,9 @@ describe('Rotom e caixa de confirmação', () => {
     expect(confirmBox).toContain("yes = 'SIM'");
     expect(confirmBox).toContain("no = 'NÃO'");
     expect(confirmBox).toContain('data-console-dialog=""');
-    expect(confirmBox).toMatch(/data-cursor=""[^>]*data-console-back=""/s);
+    // B clica o alvo escondido, que responde NÃO em silêncio (a casca já tocou o back)
+    expect(confirmBox).toContain('data-console-back="" onClick={() => answer(false, null)}');
+    expect(confirmBox).toContain("onClick={() => answer(false, 'back')}");
   });
 
   it('a casca procura o diálogo do console de cima (o último que não está inerte)', () => {

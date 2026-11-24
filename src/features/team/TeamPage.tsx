@@ -395,7 +395,7 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
       return;
     }
     const target = firstFreeBoxTarget(pokemon);
-    sfx.play('select');
+    // o select já tocou no menu (ChooseMenu toca na escolha): um som por ação (D5)
     void persistMove({
       pokemonInstanceId: member.instanceId,
       target,

@@ -3,7 +3,16 @@ import { dialogAccepts, trapTab } from './dialogGuard';
 import { focusCursor } from './useConsoleInput';
 
 /** Respiro entre o diálogo e a borda da tela do console (a moldura do cursor e a sombra cabem). */
-const ROOM_GAP_PX = 20;
+const ROOM_GAP_PX = 28;
+/** Docas presas no pé da tela: o diálogo já nasce à vista, a tela não rola. */
+const DOCKS = '.box-choose-dock, .team-choose-dock';
+
+/** O diálogo está inteiro dentro da parte visível da área que rola (com 8px de folga para a moldura)? */
+function insideView(dialog: HTMLElement, scroller: HTMLElement): boolean {
+  const box = dialog.getBoundingClientRect();
+  const view = scroller.getBoundingClientRect();
+  return box.top >= view.top + 8 && box.bottom <= view.bottom - 8;
+}
 
 /** O rolável mais próximo do diálogo dentro da tela (overflow-y auto/scroll), ou a tela. */
 function scrollArea(dialog: HTMLElement, screen: HTMLElement | null): HTMLElement | null {
@@ -36,13 +45,19 @@ export function useConsoleDialog(
     // A área que rola em volta do diálogo (a coluna de dados da ficha deitada, ou a própria tela): ele cabe nela.
     const scroller = scrollArea(dialog, screen);
     if (scroller) dialog.style.setProperty('--dialog-room', `${Math.max(140, scroller.clientHeight - ROOM_GAP_PX)}px`);
+    // A rolagem de quando abriu: fechando com o cursor de volta a quem abriu, a tela volta para onde estava (D1).
+    const savedTop = scroller?.scrollTop ?? 0;
     const first = initial.current();
-    if (first) focusCursor(screen ?? dialog, first);
-    dialog.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (first) focusCursor(screen ?? dialog, first, { scroll: false });
+    // Só rola se o diálogo não estiver inteiro à vista (nunca nas docas do pé da tela).
+    if (scroller && !dialog.closest(DOCKS) && !insideView(dialog, scroller)) {
+      dialog.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
     return () => {
       const active = document.activeElement;
       const lost = !active || active === document.body || !active.isConnected || dialog.contains(active);
       if (!lost || !opener?.isConnected) return;
+      if (scroller?.isConnected) scroller.scrollTop = savedTop;
       const home = opener.closest<HTMLElement>('#console-screen');
       if (home) focusCursor(home, opener, { scroll: false });
       else opener.focus({ preventScroll: true });

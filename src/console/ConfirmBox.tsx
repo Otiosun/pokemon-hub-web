@@ -2,16 +2,17 @@ import { type KeyboardEvent, useEffect, useId, useRef } from 'react';
 import { sfx } from './sfx';
 import { useConsoleDialog } from './useConsoleDialog';
 import { focusCursor } from './useConsoleInput';
+import './screens/states.css';
 
 const ARROWS: ReadonlySet<string> = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
-import './screens/states.css';
 
 /**
  * Caixa de confirmação de jogo (DA §5: formulários do jogador viram escolhas "Sim / Não").
  * É um diálogo do próprio console (`data-console-dialog`, `aria-modal`): enquanto aberta, cursor, A, B e Tab andam
  * só nela, e ao fechar o cursor volta a quem a abriu. O cursor começa no SIM; numa ação que não se desfaz
  * (`defaultNo`), no NÃO. B (ou Escape) responde NÃO. A resposta que chega nos primeiros 180ms (o mesmo toque que
- * abriu a caixa) não vale.
+ * abriu a caixa) não vale. Sons: SIM toca select, NÃO toca back (o B já tocou o dele); o toque recusado, nada.
+ * Qualquer seta (do teclado ou do d-pad, `data-cursor-adjust="xy"`) alterna SIM e NÃO.
  */
 export function ConfirmBox({
   question,
@@ -56,9 +57,10 @@ export function ConfirmBox({
   }, [question]);
 
   // A, clique e Enter podem chegar juntos: só a primeira resposta vale (e nunca a do toque que abriu a caixa).
-  const answer = (value: boolean) => {
+  const answer = (value: boolean, sound: 'select' | 'back' | null) => {
     if (answeredRef.current || !accepts()) return;
     answeredRef.current = true;
+    if (sound) sfx.play(sound);
     onAnswer(value);
   };
 
@@ -81,9 +83,11 @@ export function ConfirmBox({
           ref={yesRef}
           type="button"
           data-cursor=""
+          data-cursor-adjust="xy"
+          data-sfx=""
           data-lcd-title={yes}
           data-lcd={question}
-          onClick={() => answer(true)}
+          onClick={() => answer(true, 'select')}
         >
           {yes}
         </button>
@@ -91,14 +95,19 @@ export function ConfirmBox({
           ref={noRef}
           type="button"
           data-cursor=""
-          data-console-back=""
+          data-cursor-adjust="xy"
+          data-sfx=""
           data-lcd-title={no}
           data-lcd={question}
-          onClick={() => answer(false)}
+          onClick={() => answer(false, 'back')}
         >
           {no}
         </button>
       </div>
+      {/* Alvo do B: responde NÃO em silêncio (a casca já tocou o back); só o leitor de tela o vê. */}
+      <button type="button" className="cs-sr" tabIndex={-1} data-console-back="" onClick={() => answer(false, null)}>
+        Não
+      </button>
     </div>
   );
 }

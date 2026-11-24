@@ -270,6 +270,8 @@
 /* há mais opções embaixo (a lista rola por dentro): o ▼ do jogo no pé da caixa */
 .cs-choose {
   position: relative;
+  /* rolando até ele, a moldura dupla de cima não fica cortada */
+  scroll-margin: 8px;
 }
 
 .cs-choose-more {

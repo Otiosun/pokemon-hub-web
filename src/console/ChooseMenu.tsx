@@ -59,7 +59,8 @@ export function ChooseMenu({
 
   const checkMore = () => {
     const list = listRef.current;
-    if (list) setMore(list.scrollTop + list.clientHeight < list.scrollHeight - 2);
+    // 8px de folga: arredondamento e a borda da última opção não acendem um ▼ falso
+    if (list) setMore(list.scrollTop + list.clientHeight < list.scrollHeight - 8);
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: medido ao abrir (o tamanho vem do --dialog-room)
   useEffect(() => {
@@ -73,13 +74,16 @@ export function ChooseMenu({
     act();
   };
 
+  // Um som por escolha, tocado aqui (as opções têm data-sfx, a casca não toca): nada no toque recusado dos
+  // primeiros 180ms; erro na desabilitada; select na que vale (D5).
   const choose = (option: ChooseOption) => {
-    if (!accepts()) return;
+    if (!accepts() || chosenRef.current) return;
     if (option.disabled) {
       sfx.play('error');
       onBlocked?.(option);
       return;
     }
+    sfx.play('select');
     settle(() => onPick(option.id));
   };
 
@@ -106,16 +110,22 @@ export function ChooseMenu({
             type="button"
             className="cs-choose-option"
             data-cursor=""
-            // a desabilitada toca o próprio som (erro), não o select do console
-            data-sfx={option.disabled ? '' : undefined}
+            // o som sai de choose() (select ou erro), nunca da casca
+            data-sfx=""
             data-lcd={option.hint}
             aria-disabled={option.disabled ? true : undefined}
+            // no computador o motivo some da opção (vai ao LCD, fora do diálogo): o leitor de tela o ouve aqui (K3)
+            aria-describedby={option.disabled && option.hint ? `${titleId}-${option.id}-why` : undefined}
             onClick={() => choose(option)}
           >
             {option.label}
             {option.detail ? <span className="cs-choose-detail">{option.detail}</span> : null}
             {/* Sem LCD (celular), o motivo da opção desabilitada fica escrito nela (no computador o LCD diz). */}
-            {option.disabled && option.hint ? <small className="cs-choose-why">{option.hint}</small> : null}
+            {option.disabled && option.hint ? (
+              <small className="cs-choose-why" id={`${titleId}-${option.id}-why`}>
+                {option.hint}
+              </small>
+            ) : null}
           </button>
         ))}
       </div>

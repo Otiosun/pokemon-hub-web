@@ -51,7 +51,17 @@ describe('menu de escolha (o choose() do protótipo)', () => {
     expect(dialogAccepts(1000, 1000)).toBe(false);
     expect(dialogAccepts(1000, 1179)).toBe(false);
     expect(dialogAccepts(1000, 1180)).toBe(true);
-    expect(source).toContain('if (!accepts()) return;');
+    expect(source).toContain('if (!accepts() || chosenRef.current) return;');
+  });
+
+  it('um som por escolha (D5): opções e SIM/NÃO com data-sfx, select só depois de accepts(), NÃO = back', () => {
+    expect(source).toMatch(/className="cs-choose-option"\s+data-cursor=""[\s\S]*?data-sfx=""/);
+    expect(source).toMatch(/if \(!accepts\(\) \|\| chosenRef\.current\) return;[\s\S]*?sfx\.play\('select'\)/);
+    expect(confirmSource.match(/data-sfx=""/g)).toHaveLength(2);
+    expect(confirmSource).toContain("answer(true, 'select')");
+    expect(confirmSource.match(/data-cursor-adjust="xy"\s+data-sfx=""/g)).toHaveLength(2);
+    // K3: o motivo da desabilitada também como descrição
+    expect(source).toContain('aria-describedby={option.disabled && option.hint');
     expect(confirmSource).toContain('!accepts()');
   });
 
@@ -63,6 +73,10 @@ describe('menu de escolha (o choose() do protótipo)', () => {
   it('cabe na tela (M2): a lista rola por dentro e o diálogo entra à vista', () => {
     expect(dialogHook).toContain("'--dialog-room'");
     expect(dialogHook).toContain("scrollIntoView({ block: 'nearest'");
+    // D1: só rola se não estiver inteiro à vista, nunca nas docas do pé; a rolagem volta ao fechar
+    expect(dialogHook).toContain("'.box-choose-dock, .team-choose-dock'");
+    expect(dialogHook).toContain('!dialog.closest(DOCKS) && !insideView(dialog, scroller)');
+    expect(dialogHook).toContain('scroller.scrollTop = savedTop');
     expect(statesCss).toMatch(/\.cs-choose\s*\{[^}]*max-height: var\(--dialog-room, none\)/);
     expect(statesCss).toMatch(/\.cs-choose-options\s*\{[^}]*overflow-y: auto/);
   });
