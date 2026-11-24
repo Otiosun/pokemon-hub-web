@@ -351,4 +351,19 @@ describe('Jornada — rodada 3 do portão (arte)', () => {
     expect(battle).toMatch(/<i className="journey-vs" aria-hidden="true">\s*VS\s*<\/i>/);
     expect(css).not.toContain('content: "VS"');
   });
+
+  it('F6: menu de cor no pc na largura da coluna das linhas, 3 cores por fileira; a 320 sem estouro', () => {
+    expect(css).toMatch(
+      /#console-screen:not\(\[data-short\]\) \.journey-edit-rows \{\s*container: perfil-rows \/ inline-size;/,
+    );
+    expect(css).toMatch(
+      /#console-screen:not\(\[data-short\]\) \.journey-edit-dock\.is-accent \{\s*right: auto;\s*left: 0;\s*width: 100cqw;/,
+    );
+    expect(css).toMatch(
+      /#console-screen:not\(\[data-short\]\) \.journey-edit-dock\.is-accent \.cs-choose-options \{\s*display: grid;\s*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/,
+    );
+    expect(css).toMatch(
+      /\[data-short\] \.journey-edit-dock\.is-accent \.cs-choose-option \{\s*padding: 6px 2px 6px 14px;/,
+    );
+  });
 });

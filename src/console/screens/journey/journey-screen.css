@@ -1987,17 +1987,26 @@
     padding: 4px 0 6px;
   }
 
-  /* o menu de cor no computador (R8): em duas colunas, para cima da linha COR e dentro da coluna das linhas — as 5
-     cores inteiras sem rolar a tela, e a prévia da licença à esquerda fica fora do véu */
+  /* o menu de cor no computador (R8): para cima da linha COR e na largura inteira da coluna das linhas (a COR é a
+     primeira da fileira, então o menu começa onde a coluna começa), 3 cores por fileira — as 5 inteiras sem rolar
+     a tela, nada de papel liso ao lado (r3, arte 6), e a prévia da licença à esquerda fica fora do véu */
+  #console-screen:not([data-short]) .journey-edit-rows {
+    container: perfil-rows / inline-size;
+  }
+
   #console-screen:not([data-short]) .journey-edit-dock.is-accent {
     right: auto;
     left: 0;
-    width: 320px;
+    width: 100cqw;
+  }
+
+  #console-screen:not([data-short]) .journey-edit-dock.is-accent > .cs-choose {
+    width: 100%;
   }
 
   #console-screen:not([data-short]) .journey-edit-dock.is-accent .cs-choose-options {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 2px 6px;
     padding: 0 6px 6px;
   }
@@ -2213,18 +2222,20 @@
 
 /* celular baixo em pé: duas colunas estreitas — nome e amostra numa linha só (9px, a seta ▶ mais perto) */
 @container journey (max-width: 439px) {
+  /* a 320 o rótulo mais largo (CARMESIM) cabe com folga: a seta e a amostra mais juntas, nada passa da opção, e o
+     rótulo termina a ≥ 6px da borda do menu (r3, arte 6) */
   #console-screen[data-short] .journey-edit-dock.is-accent .cs-choose-option {
-    padding: 6px 4px 6px 18px;
+    padding: 6px 2px 6px 14px;
     font-size: 9px;
     white-space: nowrap;
   }
 
   #console-screen[data-short] .journey-edit-dock.is-accent .cs-choose-option::before {
-    left: 4px;
+    left: 3px;
   }
 
   #console-screen[data-short] .journey-edit-dock.is-accent .journey-edit-swatch {
-    margin-right: 6px;
+    margin-right: 4px;
   }
 }
 
@@ -2253,6 +2264,6 @@
 #console-screen[data-short] .journey-edit-dock.is-accent .cs-choose-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 6px;
+  gap: 4px;
   padding: 2px 6px 6px;
 }
