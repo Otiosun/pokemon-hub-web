@@ -1591,8 +1591,15 @@
   z-index: 6;
 }
 
-/* com o menu de cor aberto, a sub-tela ganha um respiro embaixo (escondido pelo véu): a linha COR sobe ao alto da
-   tela e o menu cabe embaixo dela */
+/* com o menu de cor aberto, a faixa fica presa no alto, acima do véu: ela não some quando a linha COR sobe (R8) */
+.journey-edit.is-accent > .cs-strip {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+}
+
+/* com o menu de cor aberto, a sub-tela ganha um respiro embaixo (escondido pelo véu): a linha COR sobe para logo
+   abaixo da faixa quando o menu não cabe onde ela está */
 .journey-edit.is-accent {
   padding-bottom: 100vh;
 }
@@ -1947,6 +1954,25 @@
     padding: 4px 0 6px;
   }
 
+  /* o menu de cor no computador (R8): em duas colunas, para cima da linha COR e dentro da coluna das linhas — as 5
+     cores inteiras sem rolar a tela, e a prévia da licença à esquerda fica fora do véu */
+  #console-screen:not([data-short]) .journey-edit-dock.is-accent {
+    right: auto;
+    left: 0;
+    width: 320px;
+  }
+
+  #console-screen:not([data-short]) .journey-edit-dock.is-accent .cs-choose-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 6px;
+    padding: 0 6px 6px;
+  }
+
+  #console-screen:not([data-short]) .journey-edit-dock.is-accent .cs-choose-option {
+    white-space: nowrap;
+  }
+
   /* miniaturas do banner e da foto na altura de uma linha de texto: a fileira de cor/banner/foto tem a altura das
      outras (R3) */
   .journey-edit-thumb {
@@ -2106,22 +2132,36 @@
   fill: var(--teal);
 }
 
-/* celular baixo em pé (320×568, 360×640): o menu nasce por cima da própria linha COR (a linha cresce e vira o
-   menu, com o título no lugar do rótulo) — só assim as 5 cores cabem inteiras */
+/* tela baixa (320×568, 360×640, deitado): o menu nasce por cima da própria linha COR (a linha cresce e vira o
+   menu, com o título no lugar do rótulo), logo abaixo da faixa presa — só assim as 5 cores cabem; o cabeçalho
+   repete a amostra da cor de agora, já que a linha fica embaixo do menu (R8) */
+#console-screen[data-short] .journey-edit-dock.is-accent {
+  top: 0;
+  right: 0;
+  bottom: auto;
+  left: 0;
+}
+
+#console-screen[data-short] .journey-edit-dock.is-accent > .cs-choose {
+  width: 100%;
+  /* nasce no alto da linha, logo abaixo da faixa: cabe no resto da tela */
+  max-height: var(--dialog-room, 100vh);
+}
+
+#console-screen[data-short] .journey-edit-dock.is-accent .cs-choose-title::before {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border: 2px solid var(--ink);
+  background: var(--dock-accent, var(--teal));
+  content: "";
+}
+
+/* celular baixo em pé: duas colunas estreitas — nome e amostra numa linha só (9px, a seta ▶ mais perto) */
 @container journey (max-width: 439px) {
-  #console-screen[data-short] .journey-edit-dock.is-accent {
-    top: 0;
-    right: 0;
-    left: 0;
-  }
-
-  #console-screen[data-short] .journey-edit-dock.is-accent > .cs-choose {
-    width: 100%;
-    /* nasce no alto da linha, que está no alto da tela: cabe na tela inteira */
-    max-height: var(--dialog-room, 100vh);
-  }
-
-  /* duas colunas estreitas: nome e amostra numa linha só (9px, a seta ▶ mais perto) */
   #console-screen[data-short] .journey-edit-dock.is-accent .cs-choose-option {
     padding: 6px 4px 6px 18px;
     font-size: 9px;
@@ -2137,8 +2177,31 @@
   }
 }
 
-/* tela baixa: as 5 cores em duas colunas, todas inteiras à vista (sem rolar dentro do menu) */
+.journey-edit-dock[data-accent="teal"] {
+  --dock-accent: var(--teal);
+}
+
+.journey-edit-dock[data-accent="gold"] {
+  --dock-accent: var(--gold);
+}
+
+.journey-edit-dock[data-accent="violet"] {
+  --dock-accent: var(--violet);
+}
+
+.journey-edit-dock[data-accent="crimson"] {
+  --dock-accent: var(--red-dark);
+}
+
+.journey-edit-dock[data-accent="blue"] {
+  --dock-accent: var(--accent-blue);
+}
+
+/* tela baixa: as 5 cores em duas colunas, todas inteiras à vista (sem rolar dentro do menu); o destaque do cursor
+   a 6px da borda do menu (R8) */
 #console-screen[data-short] .journey-edit-dock.is-accent .cs-choose-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 6px;
+  padding: 2px 6px 6px;
 }

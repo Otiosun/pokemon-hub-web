@@ -256,20 +256,31 @@ describe('Jornada — rodada 2 do portão', () => {
       if (!display || display === 'none') continue;
       for (const one of selector.split(',')) {
         // o sujeito do seletor (a última parte) é o painel?
-        const subject = one.trim().split(/[\s>+~]+/).pop() ?? '';
-        if (subject.includes('.journey-panel') && !subject.includes(':not([hidden])')) offenders.push(one.trim());
+        const subject =
+          one
+            .trim()
+            .split(/[\s>+~]+/)
+            .pop() ?? '';
+        if (subject.includes('.journey-panel') && !subject.includes(':not([hidden])'))
+          offenders.push(one.trim());
       }
     }
     expect(offenders).toEqual([]);
     // a regra larga da licença existe, mas só para o painel visível
-    expect(css).toContain('#console-screen:not([data-short]) .journey-panel.is-card:not([hidden]) {');
+    expect(css).toContain(
+      '#console-screen:not([data-short]) .journey-panel.is-card:not([hidden]) {',
+    );
   });
 
   it('R3: o pé do PERFIL tem a máscara de papel pautado (sem degradê) e a rolagem para acima dele', () => {
     const foot = /\.journey-edit-foot \{([^}]*)\}/.exec(css)?.[1] ?? '';
     expect(foot).toContain('padding: 16px 0 10px;');
-    expect(foot).toContain('linear-gradient(var(--paper-rule) 1px, transparent 1px) 0 0 / 100% 3px');
-    expect(css).toMatch(/#console-screen:not\(\[data-short\]\):has\(\.journey-edit-foot\) \{\s*scroll-padding-bottom: 86px;/);
+    expect(foot).toContain(
+      'linear-gradient(var(--paper-rule) 1px, transparent 1px) 0 0 / 100% 3px',
+    );
+    expect(css).toMatch(
+      /#console-screen:not\(\[data-short\]\):has\(\.journey-edit-foot\) \{\s*scroll-padding-bottom: 86px;/,
+    );
     // no computador as linhas cabem em quatro fileiras acima do pé
     expect(css).toContain('grid-template-columns: repeat(12, minmax(0, 1fr));');
   });
@@ -279,5 +290,21 @@ describe('Jornada — rodada 2 do portão', () => {
       /battleState\.status !== 'loading' && !battle\) \{\s*(\/\/[^\n]*\s*)?screenTransition\.request\(\{ kind: 'shrink' \}, Date\.now\(\)\);\s*setBattleOpen\(false\);/,
     );
     expect(css).toMatch(/"field moves"\s*"field talk"\s*"field \."/);
+  });
+
+  it('R8: o menu de cor sem pulo — rola só se não couber, a faixa presa à vista, a prévia fora do véu no largo', () => {
+    expect(edit).not.toContain("scrollIntoView({ block: 'start'");
+    expect(edit).toContain('if (accentOpen) placeAccentRow(screen, edit, accentRowRef.current);');
+    expect(edit).toMatch(/if \(inView && \(fitsBelow \|\| fitsAbove\)\) return;/);
+    expect(edit).toMatch(/\(textOpen \|\| accentOpen\) &&\s*main &&\s*preview/);
+    expect(css).toMatch(
+      /\.journey-edit\.is-accent > \.cs-strip \{\s*position: sticky;\s*top: 0;\s*z-index: 7;/,
+    );
+    // a tela baixa repete a amostra no cabeçalho; o destaque a 6px da borda
+    expect(edit).toContain('data-accent={draft.accent}');
+    expect(css).toContain('background: var(--dock-accent, var(--teal));');
+    expect(css).toMatch(
+      /\.journey-edit-dock\.is-accent \.cs-choose-options \{[^}]*padding: 2px 6px 6px;/,
+    );
   });
 });

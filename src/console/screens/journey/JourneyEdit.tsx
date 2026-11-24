@@ -102,6 +102,29 @@ function Swatch({ accent }: { accent: string }) {
 type VeilBox = { top: number; left: number; width: number; height: number };
 
 /**
+ * O menu de cor nasce da linha COR (R8): se ele cabe embaixo ou em cima da linha, na parte da tela abaixo da faixa
+ * presa, nada rola; senão a tela rola só até a linha ficar logo abaixo da faixa (o respiro escondido pelo véu deixa
+ * o menu caber embaixo). Nunca `scrollIntoView` com `block: 'start'` (a faixa sumia e a tela pulava).
+ */
+function placeAccentRow(screen: HTMLElement, edit: HTMLElement, row: HTMLElement | null): void {
+  if (!row) return;
+  const view = screen.getBoundingClientRect();
+  const viewTop = view.top + screen.clientTop;
+  const viewBottom = viewTop + screen.clientHeight;
+  const strip = edit.querySelector<HTMLElement>(':scope > .cs-strip');
+  // abaixo da faixa (presa no alto enquanto o menu existe)
+  const top = viewTop + (strip ? strip.getBoundingClientRect().height : 0);
+  const menu = row.parentElement?.querySelector<HTMLElement>('.journey-edit-dock.is-accent');
+  const menuH = menu ? menu.getBoundingClientRect().height : 0;
+  const box = row.getBoundingClientRect();
+  const inView = box.top >= top + 4 && box.bottom <= viewBottom - 4;
+  const fitsBelow = box.bottom + 6 + menuH <= viewBottom - 4;
+  const fitsAbove = box.top - 6 - menuH >= top + 2;
+  if (inView && (fitsBelow || fitsAbove)) return;
+  screen.scrollTop += Math.round(box.top - top - 8);
+}
+
+/**
  * A sub-tela PERFIL da Jornada (o editor de antes como escolhas de jogo): a prévia da licença com o rascunho (cor,
  * capa, foto, título), a frase do Rotom e as linhas com cursor — texto abre `TextEntry`, a cor abre o `ChooseMenu` das
  * 5 cores, banner e foto abrem o seletor de imagem. O pé SALVAR PERFIL (valida a idade antes; depois "Salvar o
@@ -228,9 +251,10 @@ export function JourneyEdit({
     }
     const edit = editRef.current;
     const screen = edit?.closest<HTMLElement>('#console-screen');
-    if (accentOpen && screen)
-      accentRowRef.current?.scrollIntoView({ block: 'start', inline: 'nearest' });
     if (!edit || !screen) return;
+    // o menu de cor: a tela só rola se ele não couber junto da linha COR (embaixo ou em cima dela), e então só o
+    // bastante para a linha ficar logo abaixo da faixa — a faixa fica presa à vista (R8), nada de pulo
+    if (accentOpen) placeAccentRow(screen, edit, accentRowRef.current);
     const measure = () => {
       const box = edit.getBoundingClientRect();
       const view = screen.getBoundingClientRect();
@@ -247,7 +271,13 @@ export function JourneyEdit({
       const preview = edit.querySelector<HTMLElement>('.journey-edit-preview');
       const main = edit.querySelector<HTMLElement>('.journey-edit-main');
       const foot = footRef.current;
-      if (textOpen && main && preview && getComputedStyle(preview).display !== 'none') {
+      // o menu de cor também: no largo a prévia da licença fica fora do véu (a cor aparece nela, R8)
+      if (
+        (textOpen || accentOpen) &&
+        main &&
+        preview &&
+        getComputedStyle(preview).display !== 'none'
+      ) {
         const column = main.getBoundingClientRect();
         left = column.left - box.left - 4;
         width = column.width + 8;
@@ -475,6 +505,7 @@ export function JourneyEdit({
                 {row === 'accent' && dialog?.kind === 'accent' ? (
                   <div
                     className={`journey-edit-dock is-accent${anchor?.up ? ' is-up' : ''}`}
+                    data-accent={draft.accent}
                     style={
                       anchor === null
                         ? undefined
