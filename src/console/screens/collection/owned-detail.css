@@ -87,10 +87,17 @@
   }
 }
 
-/* celular baixo (320 × 568): o palco mais baixo, o nome e os tipos cabem na tela */
+/* celular baixo (320 × 568): o palco tem altura para a pílula 2D/3D não encostar na faixa do 3D OFF (TENTAR);
+   embaixo dele ainda aparecem o lugar e o nome */
 @container pds (max-width: 439px) and (max-height: 300px) {
   .odt-screen .pds-frame {
-    height: clamp(110px, 45cqh, 200px);
+    height: 140px;
+  }
+
+  /* palco estreito: a placa "3D OFF" sai (a pílula com 3D marcado e a faixa TENTAR já dizem), para não ficar
+     embaixo da pílula */
+  .odt-screen .pds-model-plate {
+    display: none;
   }
 }
 
