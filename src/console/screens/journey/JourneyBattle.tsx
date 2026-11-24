@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { type CSSProperties, useRef } from 'react';
 import type {
   PlayerPortalBattle,
   PlayerPortalBattleCombatant,
@@ -6,6 +6,7 @@ import type {
 import { PlateText } from '../../PlateText';
 import { RotomDialog } from '../../RotomDialog';
 import { hpRatio, hpTone } from '../team/teamView';
+import { useFoldClip } from './foldClip';
 import { battleSide, battleStatusLabel, battleTypeLabel } from './journeyView';
 
 /** Uma placa de combatente (o HUD dos jogos de bolso): nome, Nv, barra de PS com a cor do Time, PS e condições. */
@@ -66,8 +67,10 @@ export function JourneyBattle({ battle }: { battle: PlayerPortalBattle }) {
   const foe = battle.combatants.find((c) => !c.playerSide && c.active);
   const moves = mine?.moves ?? [];
   const head = `TURNO ${battle.turnNumber} · ${battleTypeLabel(battle.battleType)}`;
+  const battleRef = useRef<HTMLElement>(null);
+  useFoldClip(battleRef, '.journey-vs');
   return (
-    <article className="journey-battle" aria-label={`Batalha ativa, ${head}`}>
+    <article ref={battleRef} className="journey-battle" aria-label={`Batalha ativa, ${head}`}>
       <header className="journey-battle-head">
         <b>{head}</b>
         <span className="journey-battle-status">
@@ -84,6 +87,10 @@ export function JourneyBattle({ battle }: { battle: PlayerPortalBattle }) {
       <div className="journey-field">
         <SidePlate combatant={foe} mine={false} />
         <SidePlate combatant={mine} mine />
+        {/* o VS entre os dois: some na dobra em vez de aparecer pela metade sob a barra (r3, arte 3) */}
+        <i className="journey-vs" aria-hidden="true">
+          VS
+        </i>
       </div>
       {moves.length > 0 ? (
         // os golpes são placas de leitura (a batalha continua no WhatsApp): sem cara de botão

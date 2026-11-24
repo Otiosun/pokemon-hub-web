@@ -328,3 +328,27 @@ describe('Jornada — rodada 2 do portão', () => {
     expect(css).toMatch(/\.journey-edit:has\(\.is-age\.is-invalid\) \{\s*row-gap: 4px;/);
   });
 });
+
+describe('Jornada — rodada 3 do portão (arte)', () => {
+  it('F2: REGISTRO no computador em duas colunas (nenhuma linha cortada pelo pé da tela)', () => {
+    expect(css).toMatch(
+      /#console-screen:not\(\[data-short\]\) \.journey-sheet\.is-register \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/,
+    );
+  });
+
+  it('F3: o pé preso vai de borda a borda e a dobra não deixa cartão sem base nem VS pela metade', () => {
+    expect(css).toMatch(
+      /#console-screen:not\(\[data-short\]\) \.journey-edit-foot \{\s*--foot-bleed: 10px;\s*margin-inline: calc\(-1 \* var\(--foot-bleed\)\);\s*padding-inline: var\(--foot-bleed\);/,
+    );
+    expect(css).toMatch(
+      /\.journey-edit \[data-fold-cut\],\s*\.journey-battle \[data-fold-cut\] \{\s*opacity: 0;/,
+    );
+    // opacidade (não visibility): a linha cortada continua focável quando o cursor desce até ela
+    expect(css).not.toMatch(/\[data-fold-cut\][^{]*\{[^}]*visibility: hidden/);
+    expect(edit).toContain('useFoldClip(editRef, FOLD_ITEMS);');
+    expect(edit).toContain('data-fold-foot=""');
+    expect(battle).toContain("useFoldClip(battleRef, '.journey-vs');");
+    expect(battle).toMatch(/<i className="journey-vs" aria-hidden="true">\s*VS\s*<\/i>/);
+    expect(css).not.toContain('content: "VS"');
+  });
+});

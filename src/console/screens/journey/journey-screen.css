@@ -1030,7 +1030,7 @@
   box-shadow: 3px 3px 0 var(--cream-2);
 }
 
-.journey-field::after {
+.journey-vs {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -1044,8 +1044,8 @@
   border-radius: 50%;
   color: var(--red-ui);
   font: 10px / 1 var(--font-pixel);
+  font-style: normal;
   background: var(--white);
-  content: "VS";
 }
 
 .journey-side {
@@ -1469,6 +1469,22 @@
     var(--cream);
 }
 
+/* o pé preso vai de borda a borda da tela (sobre a folga de 10px da tela): o papel pautado dele não deixa bordas de
+   cartão à vista nos lados nem entre os botões e a barra de dicas (r3, arte 3) */
+#console-screen:not([data-short]) .journey-edit-foot {
+  --foot-bleed: 10px;
+  margin-inline: calc(-1 * var(--foot-bleed));
+  padding-inline: var(--foot-bleed);
+}
+
+/* o que a dobra cortaria (o topo do pé preso, ou o fim da tela baixa) sai da vista até a rolagem mostrá-lo
+   inteiro: nenhum cartão sem base sobre a máscara, nenhuma lasca sob a barra de dicas (useFoldClip, r3 arte 3) */
+.journey-edit [data-fold-cut],
+.journey-battle [data-fold-cut] {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* o cursor (e a rolagem do navegador) que desce até uma linha não a deixa embaixo do pé preso: a folga é a altura
    do pé com a máscara (vence a folga de 8px do cursor da casca) */
 #console-screen:not([data-short]):has(.journey-edit-foot) {
@@ -1577,9 +1593,9 @@
 /* a pergunta: logo acima do pé, na largura toda */
 .journey-edit-foot > .journey-edit-dock.is-confirm {
   position: absolute;
-  right: 0;
+  right: var(--foot-bleed, 0px);
   bottom: calc(100% + 6px);
-  left: 0;
+  left: var(--foot-bleed, 0px);
 }
 
 .journey-edit-dock.is-confirm > .cs-confirm {
@@ -1866,6 +1882,23 @@
     grid-area: foot;
     margin-top: 10px;
     padding-block: 6px;
+  }
+
+  /* REGISTRO no computador: as seis linhas em duas colunas (como Idade · Altura do SOBRE), para o registro e as
+     rotas caberem acima da barra de dicas — nenhuma linha cortada pelo pé da tela (r3, arte 2) */
+  #console-screen:not([data-short]) .journey-sheet.is-register {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #console-screen:not([data-short]) .journey-panel.is-sheet:has(.is-register) {
+    padding-bottom: 10px;
+  }
+
+  #console-screen:not([data-short])
+    .journey-sheet.is-register
+    + .journey-routes
+    > .journey-routes-title {
+    margin-top: 8px;
   }
 }
 
