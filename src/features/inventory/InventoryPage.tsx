@@ -1,11 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useConsoleChrome, useConsoleRoute } from '../../console/ConsoleContext';
 import { consoleHints } from '../../console/consoleHints';
 import { screenTransition, shrinkTo } from '../../console/consoleTransition';
+import { useRefreshOnReturn } from '../../console/refreshGate';
 import { readScreenItem, rememberScreenItem } from '../../console/screenMemory';
-import { DetailCard, revealDetailCursor } from '../../console/screens/DetailCard';
-import { ScreenState } from '../../console/screens/ScreenState';
-import { StatusStrip, StripCount } from '../../console/screens/collection/StatusStrip';
 import {
   type BagRow,
   bagItemLines,
@@ -13,6 +11,9 @@ import {
   bagStatePlate,
   bagTotal,
 } from '../../console/screens/bag/bagView';
+import { StatusStrip, StripCount } from '../../console/screens/collection/StatusStrip';
+import { DetailCard, revealDetailCursor } from '../../console/screens/DetailCard';
+import { ScreenState } from '../../console/screens/ScreenState';
 import { focusCursor } from '../../console/useConsoleInput';
 import { useScreenMore } from '../../console/useScreenMore';
 import {
@@ -33,6 +34,10 @@ const SCREEN = 'bag';
 const LCD_TEXT = 'Itens e quantidades sincronizados com o estado oficial do RPG.';
 const LIST_HINTS = consoleHints(['✚', 'escolher'], ['A', 'ver'], ['B', 'voltar']);
 const BACK_HINTS = consoleHints(['B', 'voltar']);
+const RETRY_HINTS = consoleHints(['A', 'tentar de novo'], ['B', 'voltar']);
+/** O item aberto sumiu numa recarga: a lista volta com este recado por uns segundos (G13). */
+const VANISHED = 'Esse item não está mais na Bolsa.';
+const NOTICE_MS = 4000;
 
 function consoleScreen(): HTMLElement | null {
   return document.getElementById('console-screen');
@@ -57,12 +62,26 @@ function BagSack() {
   return <span className="bag-sack" />;
 }
 
-function BagArt({ row }: { row: BagRow }) {
+/** O ícone local em escala inteira (2× na linha; o cartão escala de novo pelo CSS): 32px → 64, 30px → 60. */
+function BagArt({ row, lazy = false }: { row: BagRow; lazy?: boolean }) {
   return row.icon ? (
-    <img src={row.icon} alt="" width={64} height={64} decoding="async" />
+    <img
+      className={row.icon.px === 32 ? undefined : 'is-store'}
+      src={row.icon.src}
+      alt=""
+      width={row.icon.px * 2}
+      height={row.icon.px * 2}
+      decoding="async"
+      loading={lazy ? 'lazy' : undefined}
+    />
   ) : (
     <BagSack />
   );
+}
+
+/** O resumo do LCD e da linha: a quantidade e a categoria legível, quando o item é conhecido (G8). */
+function rowLcd(row: BagRow): string {
+  return row.category ? `×${row.quantity} · ${row.category}` : `×${row.quantity}`;
 }
 
 /**
@@ -80,36 +99,35 @@ export function InventoryPage() {
   const returningRef = useRef<string | null>(null);
   const enteredRef = useRef(false);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const load = async (preserveSnapshot = false) => {
-      if (!preserveSnapshot) setState({ status: 'loading' });
-      try {
-        const result = await getPlayerPortalInventory();
-        if (!cancelled) setState(result);
-      } catch {
-        if (!cancelled && !preserveSnapshot) setState({ status: 'unavailable' });
-      }
-    };
-
-    void load();
-
-    const onFocus = () => {
-      if (document.visibilityState === 'visible') void load(true);
-    };
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') void load(true);
-    };
-    window.addEventListener('focus', onFocus);
-    document.addEventListener('visibilitychange', onVisibility);
-
-    return () => {
-      cancelled = true;
-      window.removeEventListener('focus', onFocus);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
+  // A consulta: `fresh` volta à tela SINCRONIZANDO (a primeira e o TENTAR NOVAMENTE, G15); `keep` recarrega por
+  // baixo da lista ao voltar à página (ela não some se a recarga falhar).
+  const mountedRef = useRef(true);
+  const load = useCallback(async (mode: 'fresh' | 'keep') => {
+    if (mode === 'fresh') setState({ status: 'loading' });
+    try {
+      const result = await getPlayerPortalInventory();
+      if (mountedRef.current) setState(result);
+    } catch {
+      if (mountedRef.current && mode === 'fresh') setState({ status: 'unavailable' });
+    }
   }, []);
+  useEffect(() => {
+    mountedRef.current = true;
+    void load('fresh');
+    return () => {
+      mountedRef.current = false;
+    };
+  }, [load]);
+  // focus e visibilitychange chegam juntos ao voltar à página: uma recarga só (G19)
+  useRefreshOnReturn(() => void load('keep'));
+
+  // O recado passageiro da faixa (o item que sumiu, G13): some sozinho depois de uns segundos.
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   const inventory = useMemo(
     () => (state.status === 'authenticated' ? state.inventory : []),
@@ -166,6 +184,9 @@ export function InventoryPage() {
     returningRef.current = null;
     const row = id ? rowById(sectionRef.current, id) : null;
     if (!row) {
+      // o item sumiu (G13): o cursor vai à primeira linha, nunca ao vazio
+      const first = sectionRef.current?.querySelector<HTMLElement>('.bag-row[data-cursor]');
+      if (first) focusCursor(screen, first);
       requestAnimationFrame(() => shrinkTo(null));
       return;
     }
@@ -174,6 +195,7 @@ export function InventoryPage() {
   }, [view]);
 
   const openItem = (row: BagRow, anchor: HTMLElement) => {
+    setNotice(null);
     listTopRef.current = consoleScreen()?.scrollTop ?? 0;
     rememberScreenItem(SCREEN, row.id);
     screenTransition.request({ kind: 'grow', from: anchor.getBoundingClientRect() }, Date.now());
@@ -186,28 +208,45 @@ export function InventoryPage() {
     setOpenId(null);
   };
 
-  // O item sumiu da Bolsa numa recarga: o id sai (a lista já está na tela).
+  // O item sumiu da Bolsa numa recarga: o id sai e a lista volta com o recado (G13). Uma recarga que falhou (sem
+  // sessão, indisponível) também tira o id: a próxima recarga boa não reabre o item sozinha (code-r1 M3).
   useEffect(() => {
-    if (openId && ready && !openRow) setOpenId(null);
-  }, [openId, ready, openRow]);
+    if (!openId) return;
+    if (ready && !openRow) {
+      setOpenId(null);
+      setNotice(VANISHED);
+    } else if (state.status === 'unauthenticated' || state.status === 'unavailable')
+      setOpenId(null);
+  }, [openId, ready, openRow, state.status]);
 
-  const itemLcd = openRow ? { title: openRow.name, text: `×${openRow.quantity} · ${openRow.slug}` } : null;
-  const moreBelow = useScreenMore(sectionRef, `${view}|${state.status}|${rows.length}`);
+  const itemLcd = openRow ? { title: openRow.name, text: rowLcd(openRow) } : null;
+  const moreBelow = useScreenMore(
+    sectionRef,
+    `${view}|${state.status}|${rows.length}|${notice ?? ''}`,
+  );
+  const canRetry = state.status === 'unavailable';
   useConsoleChrome({
     title: 'BOLSA',
     green: 'BOLSA',
-    hints: view === 'list' && ready && rows.length > 0 ? LIST_HINTS : BACK_HINTS,
-    lcd:
-      view === 'item' && itemLcd ? itemLcd : { title: 'BOLSA', text: LCD_TEXT },
+    hints:
+      view === 'list' && ready && rows.length > 0
+        ? LIST_HINTS
+        : canRetry
+          ? RETRY_HINTS
+          : BACK_HINTS,
+    lcd: view === 'item' && itemLcd ? itemLcd : { title: 'BOLSA', text: LCD_TEXT },
     minis: ready ? { left: `ITENS ${rows.length}` } : {},
     more: moreBelow,
     ...(view === 'item' ? { subview: 'item' } : {}),
   });
 
-  // Uma só região do leitor de tela, fora dos ramos: o estado da tela ou a contagem da Bolsa.
+  // Uma só região do leitor de tela, fora dos ramos (G16: a fala do Rotom do estado não tem região própria): o estado
+  // da tela (placa e frases), o item aberto com o contexto dele (G17), o recado passageiro ou a contagem da Bolsa.
   const srText = statePlate
-    ? (statePlate.lines[0] ?? '')
-    : `${rows.length} ${rows.length === 1 ? 'item' : 'itens'} na Bolsa.`;
+    ? `${statePlate.plate}. ${statePlate.lines.join(' ')}`
+    : view === 'item' && openRow
+      ? `${openRow.name}, ${openRow.category ?? 'item'}, ${openRow.quantity} ${openRow.quantity === '1' ? 'unidade' : 'unidades'}.`
+      : (notice ?? `${rows.length} ${rows.length === 1 ? 'item' : 'itens'} na Bolsa.`);
 
   return (
     <section
@@ -215,7 +254,7 @@ export function InventoryPage() {
       className={`bag-screen${statePlate ? ' is-state' : ''}${view === 'item' ? ' is-item' : ''}`}
       aria-label="Bolsa"
     >
-      <h1 className="cs-sr">Inventário</h1>
+      <h1 className="cs-sr">BOLSA</h1>
       <p className="cs-sr" role="status">
         {srText}
       </p>
@@ -225,13 +264,10 @@ export function InventoryPage() {
             {/* com o cursor na fala, o LCD nomeia o item (e não "A completa a fala.") */}
             <DetailCard
               lcd={itemLcd}
-              category="ITEM"
-              art={<BagArt row={openRow} />}
+              category={openRow.category ? openRow.category.toUpperCase() : 'ITEM'}
+              art={<BagArt row={openRow} lazy />}
               name={openRow.name}
-              facts={[
-                { term: 'QUANTIDADE', value: `×${openRow.quantity}` },
-                { term: 'CÓDIGO', value: openRow.slug },
-              ]}
+              facts={[{ term: 'Quantidade', value: `×${openRow.quantity}` }]}
               lines={bagItemLines(openRow)}
             />
           </div>
@@ -252,12 +288,26 @@ export function InventoryPage() {
             VOLTAR À JORNADA
           </a>
           {statePlate ? (
-            <ScreenState plate={statePlate.plate} mark={statePlate.mark} lines={statePlate.lines} />
+            <ScreenState
+              plate={statePlate.plate}
+              mark={statePlate.mark}
+              lines={statePlate.lines}
+              {...(canRetry
+                ? {
+                    action: {
+                      label: 'TENTAR NOVAMENTE',
+                      lcd: 'Consulta o inventário de novo.',
+                      // tenta de novo sem recarregar a página: volta a SINCRONIZANDO (G15)
+                      onPress: () => void load('fresh'),
+                    },
+                  }
+                : {})}
+            />
           ) : (
             <>
               <StatusStrip
                 kind="bag"
-                message=""
+                message={notice ?? ''}
                 error={false}
                 counters={
                   <>
@@ -278,7 +328,7 @@ export function InventoryPage() {
                       data-cursor=""
                       data-item={row.id}
                       data-lcd-title={row.name}
-                      data-lcd={`×${row.quantity} · ${row.slug}`}
+                      data-lcd={rowLcd(row)}
                       aria-label={row.aria}
                       onClick={(event) => openItem(row, event.currentTarget)}
                     >
@@ -287,7 +337,9 @@ export function InventoryPage() {
                       </span>
                       <span className="bag-row-main">
                         <b className="bag-row-name">{row.name}</b>
-                        <small className="bag-row-code">{row.slug}</small>
+                        {row.category ? (
+                          <small className="bag-row-code">{row.category}</small>
+                        ) : null}
                       </span>
                       <span className="bag-row-qty">×{row.quantity}</span>
                     </button>

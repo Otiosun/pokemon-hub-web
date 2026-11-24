@@ -112,6 +112,13 @@
   image-rendering: pixelated;
 }
 
+/* as bolas da Champion Store têm 30px: 2× = 60 */
+.bag-row-art > img.is-store {
+  width: 60px;
+  height: 60px;
+  margin: -11px;
+}
+
 .bag-row-main {
   display: flex;
   min-width: 0;
@@ -299,6 +306,12 @@
   margin: -19px;
 }
 
+.bag-detail .dt-art > img.is-store {
+  width: 120px;
+  height: 120px;
+  margin: -15px;
+}
+
 .bag-detail .dt-art > .bag-sack {
   scale: 2.5;
 }
@@ -309,6 +322,12 @@
     width: 96px;
     height: 96px;
     margin: -19px;
+  }
+
+  #console-screen[data-short] .bag-detail .dt-art > img.is-store {
+    width: 90px;
+    height: 90px;
+    margin: -18px;
   }
 
   #console-screen[data-short] .bag-detail .dt-art > .bag-sack {
@@ -371,10 +390,33 @@
   .bag-screen > .cs-detail {
     margin-inline: auto;
   }
+
+
+  #console-screen:not([data-short]) .bag-detail .dt-art > img {
+    width: 256px;
+    height: 256px;
+    margin: 0;
+  }
+
+  #console-screen:not([data-short]) .bag-detail .dt-art > img.is-store {
+    width: 240px;
+    height: 240px;
+  }
+
+  #console-screen:not([data-short]) .bag-detail .dt-art > .bag-sack {
+    scale: 5;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .bag-row:active {
     translate: none;
   }
+}
+
+/* o detalhe aberto: a tela em coluna, para a ficha do computador esticar até a barra de dicas (G4). Fora do
+   @container: a própria tela é o contêiner e não se consulta a si mesma */
+.bag-screen.is-item {
+  display: flex;
+  flex-direction: column;
 }

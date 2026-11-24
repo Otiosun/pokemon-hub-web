@@ -16,7 +16,10 @@ export type BenefitRow = {
   registered: string;
   validity: string;
   remaining: string;
+  /** A arte grande do detalhe (Champion Store ou o Lucky Egg). */
   art: string;
+  /** A miniatura leve da linha (G21): 88 × 88 webp, ou o Lucky Egg de pixel. */
+  thumb: string;
 };
 
 /** Data curta pt-BR (dd mmm aaaa); a inválida vira travessão — a mesma de antes. */
@@ -30,7 +33,9 @@ export function benefitDate(iso: string): string {
 /** A validade escrita como antes: permanente, prazo não informado ou "Até {data}". */
 export function benefitValidity(benefit: PlayerBenefit): string {
   if (benefit.grantModel === 'PERMANENT') return 'Sem prazo de expiração';
-  return benefit.expiresAt === null ? 'Prazo não informado' : `Até ${benefitDate(benefit.expiresAt)}`;
+  return benefit.expiresAt === null
+    ? 'Prazo não informado'
+    : `Até ${benefitDate(benefit.expiresAt)}`;
 }
 
 /** Arte do próprio site (Decisão 3): a da Champion Store para XP e Sorte, o Lucky Egg de pixel para o resto. */
@@ -38,6 +43,35 @@ export function benefitArt(kind: 'xp' | 'luck' | 'other'): string {
   if (kind === 'xp') return '/champion-store/double-xp.jpg';
   if (kind === 'luck') return '/champion-store/blessing-luck.jpg';
   return '/assets/console/icons/hold-item-lucky-egg.png';
+}
+
+/** A miniatura da linha (G21): 88 × 88 webp gerada das artes originais (a linha mostra 38px; a arte inteira pesa
+ * 35–60 KB e fica para o detalhe, com loading lazy). */
+export function benefitThumb(kind: 'xp' | 'luck' | 'other'): string {
+  if (kind === 'xp') return '/champion-store/thumbs/double-xp-88.webp';
+  if (kind === 'luck') return '/champion-store/thumbs/blessing-luck-88.webp';
+  return '/assets/console/icons/hold-item-lucky-egg.png';
+}
+
+/**
+ * O que o Rotom diz no detalhe (G8): ativo, o que a vantagem faz; expirado, que terminou (e o que fazia); revogado,
+ * texto próprio — a descrição do client ("vinculada oficialmente à sua conta") contradiria o estado.
+ */
+export function benefitLines(row: BenefitRow): string[] {
+  if (row.state === 'revoked') return ['Essa vantagem foi retirada.'];
+  if (row.state === 'expired') return ['Essa vantagem já terminou.', row.description];
+  return [row.description];
+}
+
+/** Os fatos do detalhe: o tempo restante só faz sentido para quem não foi retirado (o revogado diz a situação). */
+export function benefitFacts(row: BenefitRow): { term: string; value: string }[] {
+  return [
+    { term: 'Registrado em', value: row.registered },
+    { term: 'Validade', value: row.validity },
+    row.state === 'revoked'
+      ? { term: 'Situação', value: 'Retirada' }
+      : { term: 'Tempo restante', value: row.remaining },
+  ];
 }
 
 const ORDER = { active: 0, expired: 1, revoked: 2 } as const;
@@ -55,15 +89,20 @@ export function benefitRows(benefits: readonly PlayerBenefit[], now: number): Be
         description: presentation.description,
         state,
         statusLabel: STATUS[state],
-        modelLabel: benefit.grantModel === 'PERMANENT' ? 'Vantagem permanente' : 'Vantagem temporária',
+        modelLabel:
+          benefit.grantModel === 'PERMANENT' ? 'Vantagem permanente' : 'Vantagem temporária',
         registered: benefitDate(benefit.startsAt),
         validity: benefitValidity(benefit),
         remaining: remainingTimeLabel(benefit, now),
         art: benefitArt(presentation.kind),
+        thumb: benefitThumb(presentation.kind),
       };
       return row;
     })
-    .sort((left, right) => ORDER[left.state] - ORDER[right.state] || left.key.localeCompare(right.key, 'pt-BR'));
+    .sort(
+      (left, right) =>
+        ORDER[left.state] - ORDER[right.state] || left.key.localeCompare(right.key, 'pt-BR'),
+    );
 }
 
 /** ATIVOS e REGISTRADOS da faixa, com dois dígitos (como hoje). */
@@ -79,7 +118,9 @@ export function benefitsAnnouncement(rows: readonly BenefitRow[]): string {
 }
 
 /** Tela de estado dos Benefícios: placa, marca e as frases de hoje (ditas pelo Rotom). */
-export function benefitsStatePlate(status: 'loading' | 'unauthenticated' | 'unavailable' | 'empty'): {
+export function benefitsStatePlate(
+  status: 'loading' | 'unauthenticated' | 'unavailable' | 'empty',
+): {
   plate: string;
   mark: 'ball' | 'question';
   lines: string[];

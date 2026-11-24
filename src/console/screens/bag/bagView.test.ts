@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlayerPortalInventoryItem } from '../../../player-api/playerPortalClient';
 import {
+  bagCategory,
   bagItemIcon,
   bagItemLines,
   bagQuantityLabel,
@@ -14,7 +15,14 @@ const files = import.meta.glob('/public/assets/console/icons/*.png', {
   import: 'default',
   eager: true,
 });
-const available = new Set<string>(Object.keys(files).map((key) => key.replace(/^\/public/, '')));
+const storeFiles = import.meta.glob('/public/champion-store/sprites/*.png', {
+  query: '?url',
+  import: 'default',
+  eager: true,
+});
+const available = new Set<string>(
+  [...Object.keys(files), ...Object.keys(storeFiles)].map((key) => key.replace(/^\/public/, '')),
+);
 
 const item = (
   id: string,
@@ -46,10 +54,17 @@ describe('bagTotal', () => {
 
 describe('bagItemIcon', () => {
   it('só os ícones locais', () => {
-    expect(bagItemIcon('poke-ball')).toMatch(/ball-poke\.png$/);
-    expect(bagItemIcon('potion')).toMatch(/medicine-potion\.png$/);
+    expect(bagItemIcon('poke-ball')).toEqual({
+      src: '/assets/console/icons/ball-poke.png',
+      px: 32,
+    });
+    expect(bagItemIcon('potion')?.src).toMatch(/medicine-potion\.png$/);
     expect(bagItemIcon('full-heal')).toBeNull();
-    expect(bagItemIcon('ultra-ball')).toBeNull();
+    // a Ultra Ball de pixel da Champion Store (30 × 30, do próprio site): o tamanho vai junto para a escala inteira
+    expect(bagItemIcon('ultra-ball')).toEqual({
+      src: '/champion-store/sprites/ultra-ball.png',
+      px: 30,
+    });
   });
 
   it('todo ícone devolvido existe em public/assets/console/icons', () => {
@@ -66,11 +81,16 @@ describe('bagItemIcon', () => {
       'poke-flute',
       'devon-scope',
       'rotom-catalog',
+      'ultra-ball',
+      'dive-ball',
+      'dusk-ball',
+      'luxury-ball',
+      'premier-ball',
     ];
     for (const slug of slugs) {
       const icon = bagItemIcon(slug);
       expect(icon, slug).not.toBeNull();
-      expect(available, slug).toContain(icon);
+      expect(available, slug).toContain(icon?.src);
     }
   });
 });
@@ -86,17 +106,45 @@ describe('bagRows', () => {
     expect(rows[0]).toEqual({
       id: 'a',
       name: 'Água Fresca',
-      slug: 'fresh-water',
+      category: null,
       quantity: '1.200',
       icon: null,
       aria: 'Água Fresca, 1.200 unidades',
     });
+    expect(rows[1]).toMatchObject({
+      category: 'Bola de captura',
+      aria: 'Ultra Ball, Bola de captura, 7 unidades',
+    });
+  });
+
+  it('nunca mostra o código do item (G8)', () => {
+    const rows = bagRows([item('h', 'Full Heal', '3', 'full-heal')]);
+    expect(JSON.stringify(rows)).not.toContain('full-heal');
   });
 
   it('não muda a lista recebida', () => {
     const items = [item('b', 'B', '1'), item('a', 'A', '1')];
     bagRows(items);
     expect(items.map((entry) => entry.itemId)).toEqual(['b', 'a']);
+  });
+});
+
+describe('bagCategory (G8: categoria legível só de slug conhecido, nunca inventada)', () => {
+  it('slugs conhecidos', () => {
+    expect(bagCategory('poke-ball')).toBe('Bola de captura');
+    expect(bagCategory('ultra-ball')).toBe('Bola de captura');
+    expect(bagCategory('super-potion')).toBe('Remédio');
+    expect(bagCategory('full-heal')).toBe('Remédio');
+    expect(bagCategory('thunder-stone')).toBe('Item de evolução');
+    expect(bagCategory('lucky-egg')).toBe('Item para segurar');
+    expect(bagCategory('town-map')).toBe('Item-chave');
+    expect(bagCategory('escape-rope')).toBe('Utilidade');
+  });
+
+  it('desconhecido: nada', () => {
+    expect(bagCategory('fresh-water')).toBeNull();
+    expect(bagCategory('')).toBeNull();
+    expect(bagCategory('constructor')).toBeNull();
   });
 });
 

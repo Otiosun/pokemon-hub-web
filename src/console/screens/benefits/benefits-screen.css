@@ -121,13 +121,13 @@
   overflow-wrap: anywhere;
 }
 
-/* a pílula de estado (protótipo .pill): DotGothic 15 — EXPIRADO e REVOGADO não cabem em placa de pixel */
+/* a pílula de estado (protótipo .pill): placa Press Start 9px (G6), como as outras placas */
 .benefit-pill {
-  padding: 2px 9px;
+  padding: 5px 8px 4px;
   border: 2px solid var(--ink);
   border-radius: 999px;
   color: var(--white);
-  font: 15px / 1.2 var(--font-game);
+  font: 9px / 1.4 var(--font-pixel);
   white-space: nowrap;
   background: var(--teal);
 }
@@ -147,11 +147,14 @@
   background: var(--cursor-soft);
 }
 
-/* ================= a nota do fim ================= */
+/* ================= a nota do fim: uma fala do Rotom (G8) ================= */
 .benefits-note {
-  margin: 12px 2px 0;
-  color: var(--ink-2);
+  margin: 4px 0 0;
   font: 15px / 1.4 var(--font-game);
+}
+
+.benefits-note .cs-rotom {
+  min-height: 0;
 }
 
 /* ================= o benefício aberto: o cartão de detalhe (largura e cartão deitado: .cs-detail) ================= */
@@ -225,6 +228,32 @@
   }
 }
 
+/* celular estreito (320–360px): a pílula desce para baixo do nome — o nome fica com a largura e não quebra em 4 linhas
+   (G8) */
+@container benefits (max-width: 330px) {
+  .benefit-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-areas:
+      "art main"
+      "art pill";
+    row-gap: 4px;
+  }
+
+  .benefit-row-art {
+    grid-area: art;
+    align-self: center;
+  }
+
+  .benefit-row-main {
+    grid-area: main;
+  }
+
+  .benefit-pill {
+    grid-area: pill;
+    justify-self: start;
+  }
+}
+
 /* ================= tela baixa (deitado, 320×568, 360×640): linhas e cartão mais baixos ================= */
 #console-screen[data-short] .benefit-row {
   min-height: 56px;
@@ -272,10 +301,24 @@
   .benefits-screen > .cs-detail {
     margin-inline: auto;
   }
+
+
+  #console-screen:not([data-short]) .benefit-detail .dt-art > img:not(.is-banner) {
+    width: 256px;
+    height: 256px;
+    margin: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .benefit-row:active {
     translate: none;
   }
+}
+
+/* o detalhe aberto: a tela em coluna, para a ficha do computador esticar até a barra de dicas (G4). Fora do
+   @container: a própria tela é o contêiner e não se consulta a si mesma */
+.benefits-screen.is-benefit {
+  display: flex;
+  flex-direction: column;
 }

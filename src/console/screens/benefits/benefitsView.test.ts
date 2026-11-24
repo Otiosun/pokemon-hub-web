@@ -4,17 +4,27 @@ import {
   benefitArt,
   benefitCounts,
   benefitDate,
+  benefitFacts,
+  benefitLines,
   benefitRows,
   benefitsAnnouncement,
   benefitsStatePlate,
+  benefitThumb,
   benefitValidity,
 } from './benefitsView';
 
-const art = import.meta.glob(['/public/champion-store/*.jpg', '/public/assets/console/icons/*.png'], {
-  query: '?url',
-  import: 'default',
-  eager: true,
-});
+const art = import.meta.glob(
+  [
+    '/public/champion-store/*.jpg',
+    '/public/champion-store/thumbs/*.webp',
+    '/public/assets/console/icons/*.png',
+  ],
+  {
+    query: '?url',
+    import: 'default',
+    eager: true,
+  },
+);
 const available = new Set<string>(Object.keys(art).map((key) => key.replace(/^\/public/, '')));
 
 const NOW = Date.parse('2026-11-24T12:00:00.000Z');
@@ -33,7 +43,11 @@ const benefit = (overrides: Partial<PlayerBenefit>): PlayerBenefit => ({
 });
 
 const xp = benefit({ expiresAt: new Date(NOW + 60_000).toISOString() });
-const luck = benefit({ entitlementKey: 'CAPTURE_LUCK_2X', grantModel: 'PERMANENT', expiresAt: null });
+const luck = benefit({
+  entitlementKey: 'CAPTURE_LUCK_2X',
+  grantModel: 'PERMANENT',
+  expiresAt: null,
+});
 const revoked = benefit({
   entitlementKey: 'SAVE_ASH',
   grantModel: 'PERMANENT',
@@ -96,6 +110,15 @@ describe('benefitRows', () => {
     expect(row?.remaining).toBe('Revogado');
   });
 
+  it('a linha leva a miniatura leve (G21): 88 × 88 webp da Champion Store ou o Lucky Egg', () => {
+    expect(benefitThumb('xp')).toBe('/champion-store/thumbs/double-xp-88.webp');
+    expect(benefitThumb('luck')).toBe('/champion-store/thumbs/blessing-luck-88.webp');
+    expect(benefitThumb('other')).toBe('/assets/console/icons/hold-item-lucky-egg.png');
+    for (const kind of ['xp', 'luck', 'other'] as const) {
+      expect(available, kind).toContain(benefitThumb(kind));
+    }
+  });
+
   it('a linha inteira: nome, descrição, modelo, datas e arte', () => {
     const [row] = benefitRows([benefit({ expiresAt: null })], NOW);
     expect(row).toEqual({
@@ -109,6 +132,7 @@ describe('benefitRows', () => {
       validity: 'Prazo não informado',
       remaining: 'Não informado',
       art: '/champion-store/double-xp.jpg',
+      thumb: '/champion-store/thumbs/double-xp-88.webp',
     });
     expect(benefitRows([luck], NOW)[0]?.modelLabel).toBe('Vantagem permanente');
   });
@@ -120,9 +144,52 @@ describe('benefitRows', () => {
   });
 });
 
+describe('benefitLines e benefitFacts (G8: o detalhe nunca contradiz o estado)', () => {
+  it('ativo: o Rotom diz o que a vantagem faz', () => {
+    const [row] = benefitRows([xp], NOW);
+    expect(row && benefitLines(row)).toEqual([
+      'Multiplicador de experiência em atividades elegíveis.',
+    ]);
+  });
+
+  it('expirado: primeiro que terminou, depois o que fazia', () => {
+    const [row] = benefitRows([xp], NOW + 61_000);
+    expect(row && benefitLines(row)).toEqual([
+      'Essa vantagem já terminou.',
+      'Multiplicador de experiência em atividades elegíveis.',
+    ]);
+  });
+
+  it('revogado: texto próprio, sem "vinculada à sua conta"', () => {
+    const [row] = benefitRows([revoked], NOW);
+    expect(row && benefitLines(row)).toEqual(['Essa vantagem foi retirada.']);
+    expect(JSON.stringify(row && benefitLines(row))).not.toContain('vinculada');
+  });
+
+  it('fatos: tempo restante só para quem ainda corre; revogado diz a situação', () => {
+    const [active] = benefitRows([xp], NOW - 6 * DAY);
+    expect(active && benefitFacts(active).map((fact) => fact.term)).toEqual([
+      'Registrado em',
+      'Validade',
+      'Tempo restante',
+    ]);
+    const [gone] = benefitRows([revoked], NOW);
+    expect(gone && benefitFacts(gone)).toEqual([
+      { term: 'Registrado em', value: gone?.registered },
+      { term: 'Validade', value: 'Sem prazo de expiração' },
+      { term: 'Situação', value: 'Retirada' },
+    ]);
+    const [ended] = benefitRows([xp], NOW + 61_000);
+    expect(ended && benefitFacts(ended)[2]).toEqual({ term: 'Tempo restante', value: 'Encerrado' });
+  });
+});
+
 describe('benefitCounts e benefitsAnnouncement', () => {
   it('contagens com dois dígitos', () => {
-    expect(benefitCounts(benefitRows([xp, luck, revoked], NOW))).toEqual({ active: '02', total: '03' });
+    expect(benefitCounts(benefitRows([xp, luck, revoked], NOW))).toEqual({
+      active: '02',
+      total: '03',
+    });
     expect(benefitCounts([])).toEqual({ active: '00', total: '00' });
   });
 

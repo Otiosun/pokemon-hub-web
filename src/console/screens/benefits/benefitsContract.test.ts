@@ -3,14 +3,18 @@ import viteConfig from '../../../../vite.config.ts?raw';
 import page from '../../../features/benefits/BenefitsPage.tsx?raw';
 import inventoryPage from '../../../features/inventory/InventoryPage.tsx?raw';
 import rotomDialog from '../../RotomDialog.tsx?raw';
+import refreshGate from '../../refreshGate.ts?raw';
 import detailCard from '../DetailCard.tsx?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
-const cssFiles = import.meta.glob(['./benefits-screen.css', '../stage4-shared.css', '../bag/bag-screen.css'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
+const cssFiles = import.meta.glob(
+  ['./benefits-screen.css', '../stage4-shared.css', '../bag/bag-screen.css'],
+  {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  },
+) as Record<string, string>;
 const css = cssFiles['./benefits-screen.css'] ?? '';
 const shared = cssFiles['../stage4-shared.css'] ?? '';
 const bagCss = cssFiles['../bag/bag-screen.css'] ?? '';
@@ -26,13 +30,18 @@ const sources = import.meta.glob(['../../../**/*.{ts,tsx}', '!../../../**/*.test
 const deletedFiles = import.meta.glob(['../../../features/benefits/benefits-page.css']);
 
 describe('BENEFÍCIOS: contrato da página', () => {
-  it('o motor continua o mesmo: consulta, relógio de 15 s e recarga ao focar', () => {
+  it('o motor continua o mesmo: consulta, relógio de 15 s (só com a aba à vista) e recarga ao focar (G19)', () => {
     expect(page).toContain('getOwnBenefits');
-    expect(page).toContain('15_000');
-    expect(page).toContain('visibilitychange');
-    expect(page).toContain("window.addEventListener('focus'");
-    expect(page).toContain('window.location.reload');
+    expect(page).toContain('useVisibleClock(15_000');
+    expect(page).toContain('useRefreshOnReturn(');
+    expect(refreshGate).toContain('visibilitychange');
+    expect(refreshGate).toContain("window.addEventListener('focus'");
     expect(page).toContain('export function BenefitsPage()');
+  });
+
+  it('TENTAR NOVAMENTE tenta de novo sem recarregar a página (G15)', () => {
+    expect(page).toContain("onPress: () => void load('fresh')");
+    expect(page).not.toContain('window.location.reload');
   });
 
   it('voltar à Jornada é o alvo do B', () => {
@@ -68,22 +77,25 @@ describe('BENEFÍCIOS: contrato da página', () => {
     expect(page).toContain('shrinkTo(');
     expect(page).toContain("green: 'BENEF'");
     expect(page).toContain("title: 'BENEFÍCIOS'");
-    expect(page).toContain('<h1 className="cs-sr">Meus Benefícios</h1>');
+    expect(page).toContain('<h1 className="cs-sr">BENEFÍCIOS</h1>');
     expect(page).toContain('TENTAR NOVAMENTE');
-    expect(page).toContain(
-      'O status de cada vantagem é confirmado pela API do jogo. Benefícios expirados ou revogados permanecem visíveis.',
-    );
+    // a nota é uma fala do Rotom, sem "API" (G8)
+    expect(page).not.toContain('API');
+    expect(page).toMatch(/<RotomDialog\s+lines=\{NOTE\}/);
   });
 
-  it('nome longo não estoura; a nota em DotGothic 15', () => {
+  it('nome longo não estoura; a nota em DotGothic 15; pílula de estado em Press Start 9px (G6)', () => {
     expect(css).toMatch(/\.benefit-row-name\s*\{[^}]*overflow-wrap:\s*anywhere/);
     expect(css).toMatch(/\.benefits-note\s*\{[^}]*15px[^}]*var\(--font-game\)/);
+    expect(css).toMatch(/\.benefit-pill\s*\{[^}]*9px \/ 1\.4 var\(--font-pixel\)/);
   });
 });
 
 describe('detalhe compartilhado (Bolsa e Benefícios)', () => {
   it('o cartão deitado mora no CSS comum, não na Bolsa', () => {
-    expect(shared).toMatch(/@container \(min-width: 440px\)\s*\{[^@]*\.cs-detail \.dt\s*\{[^}]*grid-template-areas/);
+    expect(shared).toMatch(
+      /@container \(min-width: 440px\)\s*\{[^@]*\.cs-detail \.dt\s*\{[^}]*grid-template-areas/,
+    );
     expect(bagCss).not.toContain('grid-template-areas');
     expect(inventoryPage).toContain('cs-detail');
     expect(page).toContain('cs-detail');
@@ -96,8 +108,9 @@ describe('detalhe compartilhado (Bolsa e Benefícios)', () => {
     expect(page).toMatch(/<DetailCard[^>]*lcd=\{/s);
   });
 
-  it('categoria com minúsculas ("Vantagem permanente") sai em DotGothic, como a com acento', () => {
-    expect(detailCard).toContain('category !== category.toUpperCase()');
+  it('categoria com minúsculas ("Vantagem permanente") sai em DotGothic; a MAIÚSCULA, placa com acento desenhado', () => {
+    expect(detailCard).toContain("plateFont(category) === 'game'");
+    expect(detailCard).toContain('<PlateText text={category} />');
   });
 
   it('no celular baixo, o alvo do cursor no detalhe entra na vista', () => {

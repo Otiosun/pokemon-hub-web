@@ -1,21 +1,29 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useConsoleChrome, useConsoleRoute } from '../../console/ConsoleContext';
 import { consoleHints } from '../../console/consoleHints';
 import { screenTransition, shrinkTo } from '../../console/consoleTransition';
+import { PlateText } from '../../console/PlateText';
+import { RotomDialog } from '../../console/RotomDialog';
+import { useRefreshOnReturn, useVisibleClock } from '../../console/refreshGate';
 import { readScreenItem, rememberScreenItem } from '../../console/screenMemory';
-import { DetailCard, revealDetailCursor } from '../../console/screens/DetailCard';
-import { ScreenState } from '../../console/screens/ScreenState';
 import {
   type BenefitRow,
   benefitCounts,
+  benefitFacts,
+  benefitLines,
   benefitRows,
   benefitsAnnouncement,
   benefitsStatePlate,
 } from '../../console/screens/benefits/benefitsView';
 import { StatusStrip, StripCount } from '../../console/screens/collection/StatusStrip';
+import { DetailCard, revealDetailCursor } from '../../console/screens/DetailCard';
+import { ScreenState } from '../../console/screens/ScreenState';
 import { focusCursor } from '../../console/useConsoleInput';
 import { useScreenMore } from '../../console/useScreenMore';
-import { getOwnBenefits, type OwnBenefitsResult } from '../../player-api/playerPortalBenefitsClient';
+import {
+  getOwnBenefits,
+  type OwnBenefitsResult,
+} from '../../player-api/playerPortalBenefitsClient';
 import '../../console/screens/collection/owned-parts.css';
 import '../../console/screens/benefits/benefits-screen.css';
 
@@ -25,10 +33,17 @@ type BenefitsState = { status: 'loading' } | OwnBenefitsResult;
 const SCREEN = 'benefits';
 const LCD_TEXT =
   'As vantagens que realmente pertencem ao seu treinador, consultadas diretamente no registro oficial.';
-const NOTE =
-  'O status de cada vantagem é confirmado pela API do jogo. Benefícios expirados ou revogados permanecem visíveis.';
+/** A nota do fim, dita pelo Rotom (G8): na voz do console, sem jargão de sistema. */
+const NOTE = [
+  'O estado de cada vantagem vem do registro oficial do jogo.',
+  'As expiradas e as retiradas continuam aqui, para você consultar.',
+];
 const LIST_HINTS = consoleHints(['✚', 'escolher'], ['A', 'ver'], ['B', 'voltar']);
 const BACK_HINTS = consoleHints(['B', 'voltar']);
+const RETRY_HINTS = consoleHints(['A', 'tentar de novo'], ['B', 'voltar']);
+/** O benefício aberto sumiu numa recarga: a lista volta com este recado por uns segundos (G13). */
+const VANISHED = 'Esse benefício não está mais na lista.';
+const NOTICE_MS = 4000;
 const PILL_TONE = { active: 'on', expired: 'off', revoked: 'error' } as const;
 
 function consoleScreen(): HTMLElement | null {
@@ -54,17 +69,22 @@ function rowLcd(row: BenefitRow): string {
   return `${row.statusLabel} · ${row.state === 'active' ? row.remaining : row.modelLabel}`;
 }
 
-/** A arte do benefício: a da Champion Store (recortada) ou o Lucky Egg de pixel. */
-function BenefitArt({ row }: { row: BenefitRow }) {
-  const banner = !row.art.endsWith('.png');
+/**
+ * A arte do benefício: a da Champion Store ou o Lucky Egg de pixel. Na linha, a miniatura leve de 88 × 88 (G21);
+ * no detalhe, a arte inteira (carregada só quando o detalhe abre).
+ */
+function BenefitArt({ row, detail = false }: { row: BenefitRow; detail?: boolean }) {
+  const src = detail ? row.art : row.thumb;
+  const banner = !src.endsWith('.png');
   return (
     <img
       className={banner ? 'benefit-art is-banner' : 'benefit-art'}
-      src={row.art}
+      src={src}
       alt=""
-      width={banner ? 160 : 64}
-      height={banner ? 68 : 64}
+      width={banner ? (detail ? 160 : 88) : 64}
+      height={banner ? (detail ? 68 : 88) : 64}
       decoding="async"
+      loading={detail ? 'lazy' : undefined}
     />
   );
 }
@@ -86,29 +106,36 @@ export function BenefitsPage() {
   const returningRef = useRef<string | null>(null);
   const enteredRef = useRef(false);
 
-  useEffect(() => {
-    let mounted = true;
-    const load = async () => {
-      const result = await getOwnBenefits();
-      if (mounted) setState(result);
-    };
-    void load();
-    const refresh = () => {
-      if (document.visibilityState === 'visible') {
-        setNow(Date.now());
-        void load();
-      }
-    };
-    const clockInterval = window.setInterval(() => setNow(Date.now()), 15_000);
-    window.addEventListener('focus', refresh);
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      mounted = false;
-      window.clearInterval(clockInterval);
-      window.removeEventListener('focus', refresh);
-      document.removeEventListener('visibilitychange', refresh);
-    };
+  // A consulta: `fresh` volta à tela CONSULTANDO (a primeira e o TENTAR NOVAMENTE, G15 — sem recarregar a página);
+  // `keep` consulta por baixo da lista ao voltar à página.
+  const mountedRef = useRef(true);
+  const load = useCallback(async (mode: 'fresh' | 'keep') => {
+    if (mode === 'fresh') setState({ status: 'loading' });
+    const result = await getOwnBenefits();
+    if (mountedRef.current) setState(result);
   }, []);
+  useEffect(() => {
+    mountedRef.current = true;
+    void load('fresh');
+    return () => {
+      mountedRef.current = false;
+    };
+  }, [load]);
+  // focus e visibilitychange chegam juntos ao voltar à página: uma consulta só (G19)
+  useRefreshOnReturn(() => {
+    setNow(Date.now());
+    void load('keep');
+  });
+  // o relógio de 15 s só bate com a aba visível (G19)
+  useVisibleClock(15_000, () => setNow(Date.now()));
+
+  // O recado passageiro da faixa (o benefício que sumiu, G13): some sozinho depois de uns segundos.
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   const rows = useMemo(
     () => (state.status === 'authenticated' ? benefitRows(state.benefits, now) : []),
@@ -165,6 +192,9 @@ export function BenefitsPage() {
     returningRef.current = null;
     const row = key ? rowByKey(sectionRef.current, key) : null;
     if (!row) {
+      // o benefício sumiu (G13): o cursor vai à primeira linha, nunca ao vazio
+      const first = sectionRef.current?.querySelector<HTMLElement>('.benefit-row[data-cursor]');
+      if (first) focusCursor(screen, first);
       requestAnimationFrame(() => shrinkTo(null));
       return;
     }
@@ -173,6 +203,7 @@ export function BenefitsPage() {
   }, [view]);
 
   const openBenefit = (row: BenefitRow, anchor: HTMLElement) => {
+    setNotice(null);
     listTopRef.current = consoleScreen()?.scrollTop ?? 0;
     rememberScreenItem(SCREEN, row.key);
     screenTransition.request({ kind: 'grow', from: anchor.getBoundingClientRect() }, Date.now());
@@ -185,26 +216,41 @@ export function BenefitsPage() {
     setOpenKey(null);
   };
 
-  // O benefício sumiu numa recarga: a chave sai (a lista já está na tela).
+  // O benefício sumiu numa recarga: a chave sai e a lista volta com o recado (G13). Uma recarga que falhou (sem
+  // sessão, indisponível) também tira a chave: a próxima recarga boa não reabre o detalhe sozinha (code-r1 M3).
   useEffect(() => {
-    if (openKey && ready && !openRow) setOpenKey(null);
-  }, [openKey, ready, openRow]);
+    if (!openKey) return;
+    if (ready && !openRow) {
+      setOpenKey(null);
+      setNotice(VANISHED);
+    } else if (state.status === 'unauthenticated' || state.status === 'unavailable')
+      setOpenKey(null);
+  }, [openKey, ready, openRow, state.status]);
 
   const detailLcd = openRow ? { title: openRow.name, text: rowLcd(openRow) } : null;
-  const moreBelow = useScreenMore(sectionRef, `${view}|${state.status}|${rows.length}`);
+  const moreBelow = useScreenMore(
+    sectionRef,
+    `${view}|${state.status}|${rows.length}|${notice ?? ''}`,
+  );
+  const canRetry = state.status === 'unavailable';
   useConsoleChrome({
     title: 'BENEFÍCIOS',
     green: 'BENEF',
-    hints: view === 'list' && hasRows ? LIST_HINTS : BACK_HINTS,
+    hints: view === 'list' && hasRows ? LIST_HINTS : canRetry ? RETRY_HINTS : BACK_HINTS,
     lcd: view === 'benefit' && detailLcd ? detailLcd : { title: 'BENEFÍCIOS', text: LCD_TEXT },
     minis: ready ? { left: `ATIVOS ${activeCount}` } : {},
     more: moreBelow,
     ...(view === 'benefit' ? { subview: 'benefit' } : {}),
   });
 
-  // Uma só região do leitor de tela, fora dos ramos: o estado da tela ou "{n} ativos de {t}" — que muda só quando
-  // um estado muda, nunca com o tique do relógio.
-  const srText = statePlate ? (statePlate.lines[0] ?? '') : benefitsAnnouncement(rows);
+  // Uma só região do leitor de tela, fora dos ramos (G16: a fala do Rotom do estado não tem região própria): o estado
+  // (placa e frases), o benefício aberto com o contexto dele (G17), o recado passageiro ou "{n} ativos de {t}" — que
+  // muda só quando um estado muda, nunca com o tique do relógio.
+  const srText = statePlate
+    ? `${statePlate.plate}. ${statePlate.lines.join(' ')}`
+    : view === 'benefit' && openRow
+      ? `${openRow.name}, ${openRow.modelLabel}, ${openRow.statusLabel}.`
+      : (notice ?? benefitsAnnouncement(rows));
 
   return (
     <section
@@ -212,7 +258,7 @@ export function BenefitsPage() {
       className={`benefits-screen${statePlate ? ' is-state' : ''}${view === 'benefit' ? ' is-benefit' : ''}`}
       aria-label="Benefícios"
     >
-      <h1 className="cs-sr">Meus Benefícios</h1>
+      <h1 className="cs-sr">BENEFÍCIOS</h1>
       <p className="cs-sr" role="status">
         {srText}
       </p>
@@ -223,15 +269,11 @@ export function BenefitsPage() {
             <DetailCard
               lcd={detailLcd}
               category={openRow.modelLabel}
-              art={<BenefitArt row={openRow} />}
+              art={<BenefitArt row={openRow} detail />}
               name={openRow.name}
               pill={{ label: openRow.statusLabel, tone: PILL_TONE[openRow.state] }}
-              facts={[
-                { term: 'Registrado em', value: openRow.registered },
-                { term: 'Validade', value: openRow.validity },
-                { term: 'Tempo restante', value: openRow.remaining },
-              ]}
-              lines={[openRow.description]}
+              facts={benefitFacts(openRow)}
+              lines={benefitLines(openRow)}
             />
           </div>
           {/* Alvo do B no benefício: encolhe de volta à linha (só o leitor de tela o vê). */}
@@ -260,7 +302,8 @@ export function BenefitsPage() {
                     action: {
                       label: 'TENTAR NOVAMENTE',
                       lcd: 'Consulta o registro de novo.',
-                      onPress: () => window.location.reload(),
+                      // tenta de novo sem recarregar a página: volta a CONSULTANDO (G15)
+                      onPress: () => void load('fresh'),
                     },
                   }
                 : {})}
@@ -269,7 +312,7 @@ export function BenefitsPage() {
             <>
               <StatusStrip
                 kind="benefits"
-                message=""
+                message={notice ?? ''}
                 error={false}
                 counters={
                   <>
@@ -298,12 +341,21 @@ export function BenefitsPage() {
                         <b className="benefit-row-name">{row.name}</b>
                         <small className="benefit-row-model">{row.modelLabel}</small>
                       </span>
-                      <span className={`benefit-pill is-${PILL_TONE[row.state]}`}>{row.statusLabel}</span>
+                      <span className={`benefit-pill is-${PILL_TONE[row.state]}`}>
+                        <PlateText text={row.statusLabel} />
+                      </span>
                     </button>
                   </li>
                 ))}
               </ul>
-              <p className="benefits-note">{NOTE}</p>
+              {/* a nota do fim é uma fala do Rotom (G8); quem fala ao leitor de tela é a região da página */}
+              <div className="benefits-note">
+                <RotomDialog
+                  lines={NOTE}
+                  announce={false}
+                  lcd={{ title: 'BENEFÍCIOS', text: NOTE[0] ?? '' }}
+                />
+              </div>
             </>
           )}
         </>

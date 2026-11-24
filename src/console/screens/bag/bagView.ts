@@ -1,12 +1,18 @@
 import type { PlayerPortalInventoryItem } from '../../../player-api/playerPortalClient';
 
-/** Uma linha da BOLSA: o item como a tela mostra (quantidade já formatada, ícone local ou null). */
+/** O ícone local de um item: o caminho e o lado do PNG em pixels (a tela escala por inteiro). */
+export type BagIcon = { src: string; px: number };
+
+/**
+ * Uma linha da BOLSA: o item como a tela mostra (quantidade já formatada, a categoria legível de um item conhecido
+ * ou null, o ícone local ou null). O código do item (slug) nunca vai à tela (G8).
+ */
 export type BagRow = {
   id: string;
   name: string;
-  slug: string;
+  category: string | null;
   quantity: string;
-  icon: string | null;
+  icon: BagIcon | null;
   aria: string;
 };
 
@@ -50,9 +56,81 @@ const ITEM_ICONS: Readonly<Record<string, string>> = {
   'rotom-catalog': 'key-item-rotom-catalog.png',
 };
 
-export function bagItemIcon(slug: string): string | null {
+/** As bolas de pixel da Champion Store (30 × 30, também do próprio site). */
+const STORE_BALLS = '/champion-store/sprites/';
+const STORE_BALL_SLUGS: ReadonlySet<string> = new Set([
+  'ultra-ball',
+  'dive-ball',
+  'dusk-ball',
+  'luxury-ball',
+  'premier-ball',
+]);
+
+export function bagItemIcon(slug: string): BagIcon | null {
   const file = Object.hasOwn(ITEM_ICONS, slug) ? ITEM_ICONS[slug] : undefined;
-  return file ? `${ICONS}${file}` : null;
+  if (file) return { src: `${ICONS}${file}`, px: 32 };
+  if (STORE_BALL_SLUGS.has(slug)) return { src: `${STORE_BALLS}${slug}.png`, px: 30 };
+  return null;
+}
+
+/** A categoria de cada item conhecido (tabela local): o desconhecido não ganha categoria nenhuma (nunca inventada). */
+const CATEGORY_SLUGS: ReadonlyArray<readonly [string, readonly string[]]> = [
+  [
+    'Bola de captura',
+    [
+      'poke-ball',
+      'great-ball',
+      'ultra-ball',
+      'master-ball',
+      'safari-ball',
+      'premier-ball',
+      'dive-ball',
+      'dusk-ball',
+      'luxury-ball',
+      'net-ball',
+      'nest-ball',
+      'repeat-ball',
+      'timer-ball',
+      'quick-ball',
+      'heal-ball',
+    ],
+  ],
+  [
+    'Remédio',
+    [
+      'potion',
+      'super-potion',
+      'hyper-potion',
+      'max-potion',
+      'full-restore',
+      'full-heal',
+      'revive',
+      'max-revive',
+      'antidote',
+      'paralyze-heal',
+      'awakening',
+      'burn-heal',
+      'ice-heal',
+      'ether',
+      'max-ether',
+      'elixir',
+      'max-elixir',
+    ],
+  ],
+  [
+    'Item de evolução',
+    ['thunder-stone', 'fire-stone', 'water-stone', 'leaf-stone', 'moon-stone', 'sun-stone'],
+  ],
+  ['Item para segurar', ['lucky-egg', 'leftovers', 'exp-share', 'amulet-coin']],
+  ['Item-chave', ['bicycle', 'town-map', 'poke-flute', 'devon-scope', 'rotom-catalog']],
+  ['Utilidade', ['escape-rope', 'repel', 'super-repel', 'max-repel']],
+];
+const CATEGORY_BY_SLUG: ReadonlyMap<string, string> = new Map(
+  CATEGORY_SLUGS.flatMap(([category, slugs]) => slugs.map((slug) => [slug, category] as const)),
+);
+
+export function bagCategory(slug: string): string | null {
+  return CATEGORY_BY_SLUG.get(slug) ?? null;
 }
 
 /** As linhas da BOLSA em ordem alfabética pt-BR (como hoje), sem mexer na lista recebida. */
@@ -61,13 +139,14 @@ export function bagRows(items: readonly PlayerPortalInventoryItem[]): BagRow[] {
     .sort((left, right) => left.displayName.localeCompare(right.displayName, 'pt-BR'))
     .map((item) => {
       const quantity = bagQuantityLabel(item.quantity);
+      const category = bagCategory(item.itemSlug);
       return {
         id: item.itemId,
         name: item.displayName,
-        slug: item.itemSlug,
+        category,
         quantity,
         icon: bagItemIcon(item.itemSlug),
-        aria: `${item.displayName}, ${quantity} unidades`,
+        aria: `${item.displayName}, ${category ? `${category}, ` : ''}${quantity} unidades`,
       };
     });
 }

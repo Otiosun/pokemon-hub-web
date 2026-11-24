@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import page from '../../../features/inventory/InventoryPage.tsx?raw';
+import refreshGate from '../../refreshGate.ts?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade
 // (vite.config.ts: test.css.include cobre os CSS de src/console).
@@ -21,11 +22,28 @@ const sources = import.meta.glob(['../../../**/*.{ts,tsx}', '!../../../**/*.test
 const deletedFiles = import.meta.glob(['../../../features/inventory/inventory-page.css']);
 
 describe('BOLSA: contrato da página', () => {
-  it('o motor continua o mesmo: carga e recarga ao focar', () => {
+  it('o motor continua o mesmo: carga e recarga ao focar (um gatilho só, G19)', () => {
     expect(page).toContain('getPlayerPortalInventory');
-    expect(page).toContain('visibilitychange');
-    expect(page).toContain("window.addEventListener('focus'");
+    expect(page).toContain('useRefreshOnReturn(');
+    expect(refreshGate).toContain('visibilitychange');
+    expect(refreshGate).toContain("window.addEventListener('focus'");
     expect(page).toContain('export function InventoryPage()');
+  });
+
+  it('TENTAR NOVAMENTE consulta de novo sem recarregar a página (G15)', () => {
+    expect(page).toContain('TENTAR NOVAMENTE');
+    expect(page).toContain("onPress: () => void load('fresh')");
+    expect(page).not.toContain('window.location.reload');
+  });
+
+  it('o código do item nunca vai à tela (G8)', () => {
+    expect(page).not.toContain('row.slug');
+    expect(page).not.toContain('CÓDIGO');
+  });
+
+  it('o item que some volta à lista com recado; recarga que falha tira o item aberto (G13)', () => {
+    expect(page).toContain("'Esse item não está mais na Bolsa.'");
+    expect(page).toContain("state.status === 'unauthenticated' || state.status === 'unavailable'");
   });
 
   it('voltar à Jornada é o alvo do B', () => {
@@ -59,7 +77,7 @@ describe('BOLSA: contrato da página', () => {
     expect(page).toContain("green: 'BOLSA'");
     expect(page).toContain('data-cursor-cols="1"');
     expect(page).toContain('Itens e quantidades sincronizados com o estado oficial do RPG.');
-    expect(page).toContain('<h1 className="cs-sr">Inventário</h1>');
+    expect(page).toContain('<h1 className="cs-sr">BOLSA</h1>');
   });
 
   it('nome longo sem espaço não estoura', () => {
