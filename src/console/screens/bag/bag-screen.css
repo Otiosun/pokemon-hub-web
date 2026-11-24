@@ -403,19 +403,24 @@
     height: 240px;
   }
 
-  /* o saquinho genérico (o item sem PNG local) no máximo 4× (pixel de 4px, R7): ele marca o lugar, não é a estrela
-     do palco; a sombra do chão acompanha o tamanho */
+  /* o saquinho genérico (o item sem PNG local) a 6× (pixel de 6px) num palco de no máximo 150px (r4 D8): legível
+     sem palco vazio dominante; em pé na sombra do chão, que acompanha o tamanho */
+  #console-screen:not([data-short]) .bag-detail .dt-art.is-generic {
+    max-height: 150px;
+    align-self: center;
+  }
+
   #console-screen:not([data-short]) .bag-detail .dt-art > .bag-sack {
     position: absolute;
-    bottom: calc(22% + 19px);
+    bottom: calc(22% + 32px);
     left: 50%;
     translate: -50% 0;
-    scale: 2;
+    scale: 3;
   }
 
   #console-screen:not([data-short]) .bag-detail .dt-art:has(> .bag-sack)::after {
-    width: 80px;
-    height: 12px;
+    width: 112px;
+    height: 16px;
   }
 }
 

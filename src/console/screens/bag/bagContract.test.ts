@@ -106,9 +106,12 @@ describe('ficha do item — rodada 2 do portão (R7)', () => {
     expect(page).not.toContain('openRow.category.toUpperCase()');
   });
 
-  it('o saquinho genérico no máximo 4× no computador, em pé na sombra do chão', () => {
+  it('r4 D8: no computador o saquinho a 6× num palco de no máximo 150px, em pé na sombra do chão', () => {
     expect(css).toMatch(
-      /\.bag-detail \.dt-art > \.bag-sack \{[^}]*bottom: calc\(22% \+ 19px\);[^}]*scale: 2;/,
+      /#console-screen:not\(\[data-short\]\) \.bag-detail \.dt-art > \.bag-sack \{[^}]*bottom: calc\(22% \+ 32px\);[^}]*scale: 3;/,
+    );
+    expect(css).toMatch(
+      /#console-screen:not\(\[data-short\]\) \.bag-detail \.dt-art\.is-generic \{\s*max-height: 150px;\s*align-self: center;/,
     );
     expect(css).not.toMatch(/scale: 5;/);
   });
