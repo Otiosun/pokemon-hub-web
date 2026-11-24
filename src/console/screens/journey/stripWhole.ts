@@ -55,6 +55,24 @@ export function useStripWhole(rootRef: RefObject<HTMLElement | null>, key: strin
     const screen = root?.closest<HTMLElement>('#console-screen');
     if (!root || !screen) return;
     let frame = 0;
+    const snap = (item: HTMLElement, dir: number) => {
+      const strip = root.querySelector<HTMLElement>('.cs-strip');
+      if (!strip || !item.isConnected || getComputedStyle(strip).position === 'sticky') return;
+      const view = screen.getBoundingClientRect();
+      const viewTop = view.top + screen.clientTop;
+      const foot = root.querySelector<HTMLElement>('.journey-edit-foot');
+      const footSticky = foot && getComputedStyle(foot).position === 'sticky';
+      const next = stripSnap({
+        viewTop,
+        viewBottom: viewTop + screen.clientHeight,
+        ...(footSticky ? { bottomLimit: foot.getBoundingClientRect().top } : {}),
+        scrollTop: screen.scrollTop,
+        strip: strip.getBoundingClientRect(),
+        item: item.getBoundingClientRect(),
+        dir,
+      });
+      if (next !== screen.scrollTop) screen.scrollTop = next;
+    };
     const onFocus = (event: FocusEvent) => {
       const item = event.target as HTMLElement | null;
       if (!item || !root.contains(item)) return;
@@ -63,25 +81,17 @@ export function useStripWhole(rootRef: RefObject<HTMLElement | null>, key: strin
       frame = requestAnimationFrame(() => {
         frame = 0;
         const after = screen.scrollTop;
-        const strip = root.querySelector<HTMLElement>('.cs-strip');
-        if (after === before || !strip || !item.isConnected) return;
-        if (getComputedStyle(strip).position === 'sticky') return;
-        const view = screen.getBoundingClientRect();
-        const viewTop = view.top + screen.clientTop;
-        const foot = root.querySelector<HTMLElement>('.journey-edit-foot');
-        const footSticky = foot && getComputedStyle(foot).position === 'sticky';
-        const next = stripSnap({
-          viewTop,
-          viewBottom: viewTop + screen.clientHeight,
-          ...(footSticky ? { bottomLimit: foot.getBoundingClientRect().top } : {}),
-          scrollTop: after,
-          strip: strip.getBoundingClientRect(),
-          item: item.getBoundingClientRect(),
-          dir: Math.sign(after - before),
-        });
-        if (next !== after) screen.scrollTop = next;
+        if (after !== before) snap(item, Math.sign(after - before));
       });
     };
+    // a sub-tela nova já nasce com o cursor (posto antes deste efeito): acerta a faixa uma vez, preferindo mostrá-la
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active !== root && root.contains(active)) {
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        snap(active, -1);
+      });
+    }
     screen.addEventListener('focusin', onFocus);
     return () => {
       screen.removeEventListener('focusin', onFocus);
