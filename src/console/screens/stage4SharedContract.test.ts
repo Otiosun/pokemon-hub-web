@@ -112,6 +112,12 @@ describe('etapa 4 — rodada 3 do portão (arte 5): arte genérica numa escala s
 });
 
 describe('etapa 4 — rodada 3: tela de estado inteira na tela baixa', () => {
+  it('no celular baixo em pé a marca sai da tela de estado (nada pela metade no alto)', () => {
+    expect(shared).toMatch(
+      /@container \(max-width: 439px\) \{\s*#console-screen\[data-short\] \.cs-screen-state-main > \.cs-mark-ball,\s*#console-screen\[data-short\] \.cs-screen-state-main > \.cs-mark-question \{\s*display: none;/,
+    );
+  });
+
   it('no deitado o Rotom da tela de estado não passa sob a barra de dicas (vãos e fala compactos)', () => {
     expect(shared).toMatch(
       /#console-screen\[data-short\] \.cs-screen-state \{\s*gap: 10px;\s*padding-block: 8px;/,

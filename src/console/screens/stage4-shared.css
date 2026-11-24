@@ -121,6 +121,15 @@
   min-height: 0;
 }
 
+/* celular baixo em pé (320×568, 360×640): a marca sai — a placa já diz o estado — e placa, ação e fala cabem na
+   primeira tela, sem a marca pela metade no alto nem o Rotom sob a barra (r3) */
+@container (max-width: 439px) {
+  #console-screen[data-short] .cs-screen-state-main > .cs-mark-ball,
+  #console-screen[data-short] .cs-screen-state-main > .cs-mark-question {
+    display: none;
+  }
+}
+
 /* rótulo com minúscula: DotGothic 15px (plateFont) */
 .cs-screen-state-action.is-game {
   font: 15px / 1.2 var(--font-game);
