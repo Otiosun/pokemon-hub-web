@@ -82,31 +82,31 @@ describe('journeyStrip (G1: linha fina de contadores; recado curto que cresce)',
     ]);
   });
 
-  it('sem sessão: recado curto na faixa; a frase inteira de antes no leitor de tela', () => {
+  it('sem sessão: placa e frase curta separadas na faixa (R2); a frase inteira de antes no leitor de tela', () => {
     expect(journeyStrip('loading', counts)).toEqual({
       counters: [],
-      message: 'CONECTANDO · Conectando registro...',
+      message: { plate: 'CONECTANDO', short: 'Conectando registro...' },
       status: 'CONECTANDO · Conectando registro...',
     });
     expect(journeyStrip('unauthenticated', counts)).toMatchObject({
-      message: 'NÃO CONECTADO · Abra o link do Rotom',
+      message: { plate: 'NÃO CONECTADO', short: 'Abra o link do Rotom' },
       status: 'NÃO CONECTADO · Abra seu link do Beyond enviado pelo Rotom',
     });
     expect(journeyStrip('invalid_ticket', counts)).toMatchObject({
-      message: 'LINK INVÁLIDO · Link vencido ou já usado',
+      message: { plate: 'LINK INVÁLIDO', short: 'Link vencido ou já usado' },
       status: 'LINK INVÁLIDO · Este link expirou ou já foi utilizado',
     });
     expect(journeyStrip('ineligible', counts)).toMatchObject({
-      message: 'INDISPONÍVEL · Registro ainda sem acesso',
+      message: { plate: 'INDISPONÍVEL', short: 'Registro ainda sem acesso' },
       status: 'INDISPONÍVEL · Seu registro ainda não pode acessar o Beyond',
     });
     expect(journeyStrip('unavailable', counts)).toMatchObject({
-      message: 'INDISPONÍVEL · Registro fora do ar',
+      message: { plate: 'INDISPONÍVEL', short: 'Registro fora do ar' },
       status: 'INDISPONÍVEL · O Beyond não conseguiu carregar seu registro agora',
     });
   });
 
-  it('o recado curto cabe em duas linhas a 320px (≤ 40 letras)', () => {
+  it('a frase curta cabe numa linha a 320px (≤ 26 letras) e a placa é curta (≤ 14)', () => {
     for (const session of [
       'loading',
       'unauthenticated',
@@ -114,7 +114,9 @@ describe('journeyStrip (G1: linha fina de contadores; recado curto que cresce)',
       'ineligible',
       'unavailable',
     ] as const) {
-      expect(journeyStrip(session, counts).message?.length ?? 0, session).toBeLessThanOrEqual(40);
+      const message = journeyStrip(session, counts).message;
+      expect(message?.short.length ?? 0, session).toBeLessThanOrEqual(26);
+      expect(message?.plate.length ?? 0, session).toBeLessThanOrEqual(14);
     }
   });
 });
@@ -297,23 +299,27 @@ describe('journeyMessages ("Perfil salvo." não esconde nada)', () => {
   it('o aviso novo vai à faixa e ao leitor; velho, só ao leitor', () => {
     expect(journeyMessages({ ...base, notice: 'Perfil salvo.', noticeFresh: true })).toEqual({
       strip: 'Perfil salvo.',
+      plate: null,
       status: 'Perfil salvo.',
     });
     expect(journeyMessages({ ...base, notice: 'Perfil salvo.' })).toEqual({
       strip: '',
+      plate: null,
       status: 'Perfil salvo.',
     });
   });
 
   it('erro e estado da sessão vencem o aviso; a sessão vai curta à faixa e inteira ao leitor', () => {
     const session = {
-      strip: 'INDISPONÍVEL · Registro fora do ar',
+      plate: 'INDISPONÍVEL',
+      short: 'Registro fora do ar',
       status: 'INDISPONÍVEL · O Beyond não conseguiu carregar seu registro agora',
     };
     expect(
       journeyMessages({ ...base, session, notice: 'Perfil salvo.', noticeFresh: true }),
     ).toEqual({
-      strip: session.strip,
+      strip: 'Registro fora do ar',
+      plate: 'INDISPONÍVEL',
       status: session.status,
     });
     expect(
@@ -332,6 +338,7 @@ describe('journeyMessages ("Perfil salvo." não esconde nada)', () => {
       journeyMessages({ ...base, notice: 'Perfil salvo.', noticeFresh: true, editing: true }),
     ).toEqual({
       strip: '',
+      plate: null,
       status: '',
     });
   });

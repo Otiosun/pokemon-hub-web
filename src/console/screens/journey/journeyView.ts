@@ -105,8 +105,8 @@ export type JourneyCounter = { label: string; value: string };
 
 /**
  * A faixa da Jornada (G1): autenticado, uma linha fina de contadores na largura toda (NV · INSÍGNIAS x/8 · ESPÉCIES;
- * o que não se sabe não aparece); sem sessão, o recado curto `{RÓTULO} · {frase curta}` na faixa e a frase inteira
- * de antes no leitor de tela.
+ * o que não se sabe não aparece); sem sessão, o recado curto na faixa — a placa (PlateText) e a frase curta
+ * (DotGothic) separadas (R2) — e a frase inteira de antes no leitor de tela.
  */
 export function journeyStrip(
   session: SessionStatus,
@@ -115,7 +115,11 @@ export function journeyStrip(
     badges: { earned: number; total: number } | null;
     species: number | null;
   },
-): { counters: JourneyCounter[]; message: string | null; status: string | null } {
+): {
+  counters: JourneyCounter[];
+  message: { plate: string; short: string } | null;
+  status: string | null;
+} {
   if (session === 'authenticated') {
     const counters: JourneyCounter[] = [
       { label: 'NV', value: counts.level === null ? '--' : String(counts.level) },
@@ -132,7 +136,7 @@ export function journeyStrip(
   const state = SESSION_STRIP[session];
   return {
     counters: [],
-    message: `${state.value} · ${state.short}`,
+    message: { plate: state.value, short: state.short },
     status: `${state.value} · ${state.message}`,
   };
 }
@@ -144,15 +148,16 @@ export function journeyStrip(
  */
 export function journeyMessages(input: {
   error: string | null;
-  session: { strip: string; status: string } | null;
+  session: { plate: string; short: string; status: string } | null;
   notice: string | null;
   noticeFresh: boolean;
   editing: boolean;
-}): { strip: string; status: string } {
-  if (input.error) return { strip: input.error, status: input.error };
-  if (input.session) return input.session;
+}): { strip: string; plate: string | null; status: string } {
+  if (input.error) return { strip: input.error, plate: null, status: input.error };
+  if (input.session)
+    return { strip: input.session.short, plate: input.session.plate, status: input.session.status };
   const notice = input.editing ? null : input.notice;
-  return { strip: notice && input.noticeFresh ? notice : '', status: notice ?? '' };
+  return { strip: notice && input.noticeFresh ? notice : '', plate: null, status: notice ?? '' };
 }
 
 export type JourneyAction = {

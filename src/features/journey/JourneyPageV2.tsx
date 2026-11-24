@@ -578,12 +578,17 @@ export function JourneyPageV2({
   const stripError = view === 'edit' ? (profileEditError ?? cardError) : cardError;
   const messages = journeyMessages({
     error: stripError,
-    session: strip.message && strip.status ? { strip: strip.message, status: strip.status } : null,
+    session:
+      strip.message && strip.status
+        ? { plate: strip.message.plate, short: strip.message.short, status: strip.status }
+        : null,
     notice,
     noticeFresh,
     editing: view === 'edit',
   });
-  const stripMessage = messages.strip;
+  // com a placa, a frase curta não quebra no meio: ela cabe ao lado da placa ou desce inteira (R2; só o visual —
+  // a faixa é aria-hidden, o leitor de tela ouve o status inteiro)
+  const stripMessage = messages.plate ? messages.strip.replace(/ /g, '\u00a0') : messages.strip;
   // a região do leitor de tela: a idade recusada é dita inteira (o cartão IDADE tem a frase curta, A10)
   const statusText =
     view === 'edit' && ageInvalid
@@ -601,8 +606,17 @@ export function JourneyPageV2({
     }
     lastErrorRef.current = stripError;
   }, [stripError]);
-  // "Perfil salvo." leva o ✔ de pixel
-  const stripLead = stripMessage === SAVED_NOTICE ? <PixelCheck /> : undefined;
+  // "Perfil salvo." leva o ✔ de pixel; o recado sem sessão leva a placa (PlateText) antes da frase (R2)
+  const stripLead =
+    stripMessage === SAVED_NOTICE ? (
+      <PixelCheck />
+    ) : messages.plate ? (
+      <>
+        <b className="journey-strip-plate">
+          <PlateText text={messages.plate} />
+        </b>{' '}
+      </>
+    ) : undefined;
 
   const chooseTab = (next: JourneyTab, focus: boolean) => {
     setTabChoice(next);

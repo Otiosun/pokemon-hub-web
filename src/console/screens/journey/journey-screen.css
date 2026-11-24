@@ -2046,6 +2046,16 @@
 }
 
 /* o ✔ de pixel do "Perfil salvo." (G12) */
+/* a placa do recado sem sessão (R2): Press Start com o acento desenhado, a frase curta segue em DotGothic e desce
+   inteira para a segunda linha quando não cabe ao lado (o texto dela não quebra) */
+.journey-strip-plate {
+  margin-right: 4px;
+  color: var(--ink);
+  font: 10px / 1 var(--font-pixel);
+  font-weight: normal;
+  white-space: nowrap;
+}
+
 .journey-check {
   display: inline-block;
   width: 16px;
