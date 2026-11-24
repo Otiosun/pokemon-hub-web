@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { trapTab } from '../../dialogGuard';
+import { PlateText } from '../../PlateText';
 import { useConsoleDialog } from '../../useConsoleDialog';
 import { focusCursor } from '../../useConsoleInput';
 import '../../../styles/tokens.css';
@@ -21,8 +22,19 @@ function consoleScreen(): HTMLElement | null {
   return typeof document === 'undefined' ? null : document.getElementById('console-screen');
 }
 
-/** A guarda de 180 ms da moldura (dialogGuard): os botões do cartão perguntam antes de agir. */
-const FrameAcceptsContext = createContext<() => boolean>(() => true);
+/**
+ * A moldura para os botões do cartão: a guarda de 180 ms (dialogGuard) e o fechar único (o FECHAR do Zhoulia passa
+ * pelo mesmo `requestClose` do × e do B: fecha uma vez só, code-r1 M6).
+ */
+const FrameContext = createContext<{ accepts: () => boolean; requestClose: () => void }>({
+  accepts: () => true,
+  requestClose: () => undefined,
+});
+
+/** O fechar da moldura (o FECHAR do Zhoulia usa este, não o `onClose` direto). */
+export function useCardFrameClose(): () => void {
+  return useContext(FrameContext).requestClose;
+}
 
 /**
  * Botão do cartão dentro da moldura (BAIXAR PNG, FECHAR, TENTAR NOVAMENTE): o toque que abriu o cartão não vale
@@ -32,7 +44,7 @@ export function CardFrameButton({
   onPress,
   ...rest
 }: Omit<ComponentProps<'button'>, 'onClick' | 'type'> & { onPress(): void }) {
-  const accepts = useContext(FrameAcceptsContext);
+  const { accepts } = useContext(FrameContext);
   return (
     <button
       type="button"
@@ -75,12 +87,18 @@ export function TrainerCardFrame({
   dialogClassName,
   onClose,
   closeClassName,
+  facts,
+  status,
   children,
 }: {
   label: string;
   dialogClassName: string;
   onClose(): void;
   closeClassName: string;
+  /** A ficha em texto embaixo do cartão no celular em pé (G5): nome, ID, região, local, insígnias. */
+  facts?: readonly { term: string; value: string }[];
+  /** A linha única do leitor de tela da moldura (G5: "Emitindo…", "Trainer Card emitido", o erro). */
+  status?: string;
   children: ReactNode;
 }) {
   const [host] = useState(consoleScreen);
@@ -114,7 +132,7 @@ export function TrainerCardFrame({
     focusCardFrameItem(target);
   };
 
-  // O fechar: o A/clique do mesmo toque que abriu o cartão não fecha (o Escape da janela fecha sempre).
+  // O fechar: o A/clique do mesmo toque que abriu o cartão não fecha (o B e o Escape fecham sempre, regra E10).
   const onCloseClick = () => {
     if (!accepts()) return;
     requestClose();
@@ -154,7 +172,7 @@ export function TrainerCardFrame({
         data-console-dialog=""
         onKeyDown={onKeyDown}
       >
-        {/* a placa do alto (o nome já está no rótulo do diálogo): com o fechar, vira o cabeçalho do cartão */}
+        {/* a legenda do alto (o nome já está no rótulo do diálogo), em todos os tamanhos */}
         <span className="cs-card-frame-plate" aria-hidden="true">
           TRAINER CARD
         </span>
@@ -163,7 +181,6 @@ export function TrainerCardFrame({
           className={closeClassName}
           type="button"
           data-cursor=""
-          data-console-back=""
           data-lcd-title="FECHAR"
           data-lcd="Fecha o Trainer Card e volta à Jornada."
           aria-label="Fechar Trainer Card"
@@ -173,7 +190,36 @@ export function TrainerCardFrame({
             <path d="M0 0h1v1H0zM1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 5h1v1H5zM6 6h1v1H6zM6 0h1v1H6zM5 1h1v1H5zM4 2h1v1H4zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z" />
           </svg>
         </button>
-        <FrameAcceptsContext.Provider value={accepts}>{children}</FrameAcceptsContext.Provider>
+        {/* a plaquinha presa no canto do cartão */}
+        <span className="cs-card-frame-tag" aria-hidden="true">
+          <PlateText text="LICENÇA OFICIAL" />
+        </span>
+        <FrameContext.Provider value={{ accepts, requestClose }}>{children}</FrameContext.Provider>
+        {facts && facts.length > 0 ? (
+          <dl className="cs-card-frame-facts">
+            {facts.map((fact) => (
+              <div key={fact.term}>
+                <dt>{fact.term}</dt>
+                <dd>{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        {status !== undefined ? (
+          <p className="cs-sr" role="status">
+            {status}
+          </p>
+        ) : null}
+        {/* Alvo do B: fecha sempre, sem a guarda dos 180 ms (só o A/clique no × espera, E10) */}
+        <button
+          type="button"
+          className="cs-sr"
+          tabIndex={-1}
+          data-console-back=""
+          onClick={requestClose}
+        >
+          Fechar Trainer Card
+        </button>
       </dialog>
     </div>
   );

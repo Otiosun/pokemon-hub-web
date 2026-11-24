@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { TrainerCardFrame } from '../../console/screens/journey/TrainerCardFrame';
+import { trainerCardFacts } from '../../console/screens/journey/trainerCardFacts';
 import { OwnedPokemonImage } from '../../visual-assets/PokemonPreviewImage';
 import type { JourneyBadgePreview, JourneyProfilePreview } from './journeyProfilePreview';
 import { KantoLeagueSeal, KantoTrainerPlaceholder } from './kantoLeagueVisualKit';
 import { ShareTrainerCardZhoulia } from './ShareTrainerCardZhoulia';
-import { resolveTrainerPhotoFocalPoint, type TrainerPhotoFocalPoint } from './trainerCardPhotoFocal';
+import {
+  resolveTrainerPhotoFocalPoint,
+  type TrainerPhotoFocalPoint,
+} from './trainerCardPhotoFocal';
 import './journey-trainer-card-v2.css';
 import './journey-trainer-card-v2-reference-fixes.css';
 
@@ -30,9 +34,10 @@ function TrainerAvatar({ avatarUrl }: { avatarUrl: string | null }) {
     let cancelled = false;
     setFocalPoint(DEFAULT_PHOTO_FOCAL);
 
-    if (!avatarUrl) return () => {
-      cancelled = true;
-    };
+    if (!avatarUrl)
+      return () => {
+        cancelled = true;
+      };
 
     resolveTrainerPhotoFocalPoint(avatarUrl)
       .then((next) => {
@@ -86,7 +91,13 @@ function BadgeStrip({ badges }: { badges: JourneyBadgePreview[] }) {
 function FlowGeometry() {
   return (
     <>
-      <svg className="journey-card-v2-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <svg
+        className="journey-card-v2-defs"
+        width="0"
+        height="0"
+        aria-hidden="true"
+        focusable="false"
+      >
         <defs>
           <clipPath id="journey-card-flow-cut" clipPathUnits="objectBoundingBox">
             <path d="M .455 .205 C .57 .115 .73 .125 1 .165 L 1 .805 C .855 .775 .74 .72 .642 .625 C .555 .54 .475 .46 .405 .398 C .355 .352 .372 .274 .455 .205 Z" />
@@ -144,14 +155,22 @@ export function ShareTrainerCardV2({
       dialogClassName="journey-card-v2-dialog"
       closeClassName="journey-card-v2-close"
       onClose={onClose}
+      facts={trainerCardFacts(profile)}
     >
-      <article className={`journey-card-v2${coverUrl ? ' has-cover' : ''}`} aria-label={`Trainer Card de ${profile.trainerName}`}>
+      <article
+        className={`journey-card-v2${coverUrl ? ' has-cover' : ''}`}
+        aria-label={`Trainer Card de ${profile.trainerName}`}
+      >
         <FlowGeometry />
 
         <div className="journey-card-v2-paper-grain" aria-hidden="true" />
 
         <div className="journey-card-v2-cover" aria-hidden="true">
-          {coverUrl ? <img src={coverUrl} alt="" /> : <span className="journey-card-v2-cover-fallback" />}
+          {coverUrl ? (
+            <img src={coverUrl} alt="" />
+          ) : (
+            <span className="journey-card-v2-cover-fallback" />
+          )}
         </div>
         <div className="journey-card-v2-cover-shade" aria-hidden="true" />
 
@@ -191,7 +210,10 @@ export function ShareTrainerCardV2({
         </section>
 
         {profile.leadPokemon ? (
-          <aside className="journey-card-v2-partner" aria-label={`Parceiro ${profile.leadPokemon.nickname}`}>
+          <aside
+            className="journey-card-v2-partner"
+            aria-label={`Parceiro ${profile.leadPokemon.nickname}`}
+          >
             <div className="journey-card-v2-partner-art">
               <OwnedPokemonImage
                 dex={profile.leadPokemon.dex}

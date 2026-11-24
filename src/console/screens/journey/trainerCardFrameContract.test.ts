@@ -79,7 +79,9 @@ describe('Trainer Card na moldura do console', () => {
     expect(frame).toContain('onClick={onCloseClick}');
     // os botões do cartão passam pelo mesmo accepts() (contexto da moldura)
     expect(frame).toMatch(/onClick=\{\(\) => \{\s*if \(accepts\(\)\) onPress\(\);/);
-    expect(frame).toContain('<FrameAcceptsContext.Provider value={accepts}>');
+    expect(frame).toContain('<FrameContext.Provider value={{ accepts, requestClose }}>');
+    // o B (data-console-back) fecha sempre, sem a guarda (E10); o × não é mais o alvo do B
+    expect(frame).toMatch(/data-console-back=""\s+onClick=\{requestClose\}/);
     for (const name of ['download', 'dismiss']) {
       expect(zhoulia).toMatch(
         new RegExp(`<CardFrameButton[^>]*className="journey-zhoulia-card-${name}"`, 's'),
@@ -98,9 +100,12 @@ describe('Trainer Card na moldura do console', () => {
 
   it('a Jornada: dicas do cartão aberto e o cursor volta ao botão do cartão', () => {
     expect(page).toContain("consoleHints(['A', 'baixar'], ['B', 'fechar'])");
-    expect(page).toContain("consoleHints(['B', 'fechar'])");
-    // "A baixar" só com o cursor no BAIXAR PNG
-    expect(page).toContain('cursorOnDownload ? CARD_READY_HINTS : CARD_HINTS');
+    expect(page).toContain("consoleHints(['A', 'fechar'], ['B', 'fechar'])");
+    expect(page).toContain("consoleHints(['A', 'tentar de novo'], ['B', 'fechar'])");
+    // a dica do A segue o cursor dentro do cartão (G5)
+    expect(page).toContain('CARD_HINTS[cardCursor]');
+    // o cartão cresce do botão e encolhe de volta (G5)
+    expect(page).toContain("subview: 'card'");
     // o perfil do cartão é fixado ao abrir: redesenhar a Jornada (dicas, cursor) não emite o Zhoulia de novo
     expect(page).toContain('setShareProfile(profile);');
     expect(page).toContain('profile={shareProfile}');
