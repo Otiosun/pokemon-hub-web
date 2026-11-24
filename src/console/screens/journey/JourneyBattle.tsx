@@ -1,4 +1,4 @@
-import { type CSSProperties, useRef } from 'react';
+import { type CSSProperties, useId, useRef } from 'react';
 import type {
   PlayerPortalBattle,
   PlayerPortalBattleCombatant,
@@ -13,9 +13,12 @@ import { useRestFit } from './restFit';
 function SidePlate({
   combatant,
   mine,
+  spokenId,
 }: {
   combatant: PlayerPortalBattleCombatant | undefined;
   mine: boolean;
+  /** r5 E9: o id da linha do leitor de tela (o campo a usa como descrição). */
+  spokenId: string;
 }) {
   const side = battleSide(combatant);
   const tone = side.hp ? hpTone(side.hp.current, side.hp.max) : 'none';
@@ -29,7 +32,9 @@ function SidePlate({
     : `${who}: sem combatente ativo.`;
   return (
     <section className={`journey-side${mine ? ' is-mine' : ' is-foe'}`} aria-label={who}>
-      <p className="cs-sr">{spoken}</p>
+      <p className="cs-sr" id={spokenId}>
+        {spoken}
+      </p>
       <p className="journey-side-who" aria-hidden="true">
         {who}
       </p>
@@ -71,6 +76,11 @@ export function JourneyBattle({ battle }: { battle: PlayerPortalBattle }) {
   const battleRef = useRef<HTMLElement>(null);
   // r5 E4: os golpes fatiados pela borda na abertura descem para baixo dela (vãos repartidos acima)
   useRestFit(battleRef, screenFold);
+  // r5 E9: o campo é descrito pelas duas linhas dos lados; os golpes, pela lista deles
+  const ids = useId();
+  const foeId = `${ids}-foe`;
+  const mineId = `${ids}-mine`;
+  const movesId = `${ids}-moves`;
   const mine = battle.combatants.find((c) => c.playerSide && c.active);
   const foe = battle.combatants.find((c) => !c.playerSide && c.active);
   const moves = mine?.moves ?? [];
@@ -102,13 +112,14 @@ export function JourneyBattle({ battle }: { battle: PlayerPortalBattle }) {
       <section
         className="journey-field"
         aria-label="Campo de batalha"
+        aria-describedby={`${foeId} ${mineId}`}
         tabIndex={-1}
         data-cursor=""
         data-lcd-title="CAMPO"
         data-lcd="Os dois Pokémon em campo: nível, PS e condições."
       >
-        <SidePlate combatant={foe} mine={false} />
-        <SidePlate combatant={mine} mine />
+        <SidePlate combatant={foe} mine={false} spokenId={foeId} />
+        <SidePlate combatant={mine} mine spokenId={mineId} />
         {/* o VS entre os dois (marcação, não conteúdo gerado: o leitor não o lê) */}
         <i className="journey-vs" aria-hidden="true">
           VS
@@ -119,15 +130,17 @@ export function JourneyBattle({ battle }: { battle: PlayerPortalBattle }) {
         <section
           className="journey-moves"
           aria-label="Movimentos do Pokémon ativo"
+          aria-describedby={movesId}
           tabIndex={-1}
           data-cursor=""
           data-lcd-title="GOLPES"
           data-lcd="Os golpes do seu Pokémon e os PP de cada um."
         >
-          <ul>
+          <ul id={movesId}>
             {moves.map((move) => (
               <li key={move.slotNo}>
                 <b>{move.displayName ?? '—'}</b>
+                {/* o espaço separa nome e PP na descrição lida (a linha é flex: não aparece) */}{' '}
                 <small>
                   {move.ppCurrent === null || move.maxPp === null
                     ? 'PP —'

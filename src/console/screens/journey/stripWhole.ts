@@ -1,4 +1,5 @@
 import { type RefObject, useEffect } from 'react';
+import { anchoredDialogOf } from '../../useConsoleInput';
 
 type Span = { top: number; bottom: number };
 
@@ -73,10 +74,23 @@ export function useStripWhole(rootRef: RefObject<HTMLElement | null>, key: strin
       });
       if (next !== screen.scrollTop) screen.scrollTop = next;
     };
+    // r5 E8: com o Tab nativo o navegador rola ao focar antes do `focusin`: a rolagem de antes é guardada no keydown
+    let tabBefore: number | null = null;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      tabBefore = screen.scrollTop;
+      // o foco do Tab chega na mesma volta do evento; sem foco novo, a medida não vale para depois
+      window.setTimeout(() => {
+        tabBefore = null;
+      }, 0);
+    };
     const onFocus = (event: FocusEvent) => {
       const item = event.target as HTMLElement | null;
-      if (!item || !root.contains(item)) return;
-      const before = screen.scrollTop;
+      const saved = tabBefore;
+      tabBefore = null;
+      // code-r5 M2: o foco numa doca do PERFIL (diálogo ancorado) não rola junto com o conteúdo: fica de fora
+      if (!item || !root.contains(item) || anchoredDialogOf(item)) return;
+      const before = saved ?? screen.scrollTop;
       if (frame) cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         frame = 0;
@@ -93,8 +107,10 @@ export function useStripWhole(rootRef: RefObject<HTMLElement | null>, key: strin
       });
     }
     screen.addEventListener('focusin', onFocus);
+    document.addEventListener('keydown', onKeyDown, true);
     return () => {
       screen.removeEventListener('focusin', onFocus);
+      document.removeEventListener('keydown', onKeyDown, true);
       if (frame) cancelAnimationFrame(frame);
     };
   }, [rootRef, key]);

@@ -236,6 +236,8 @@ describe('Trainer Card — rodada 4 do portão (D10)', () => {
   it('D10: Tab a partir da ficha segue a ordem do documento (não vai à ponta da lista)', () => {
     expect(frame).toContain('tabFromOutside({');
     expect(frame).toContain('Node.DOCUMENT_POSITION_FOLLOWING');
+    // a11y r5 (E11): um item que contém o foco não conta como "antes" dele
+    expect(frame).toContain('!item.contains(active) &&');
   });
 });
 

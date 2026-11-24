@@ -65,7 +65,11 @@ export function isCursorDisabled(el: { disabled?: boolean }): boolean {
   return el.disabled === true;
 }
 
-/** A fileira visual de cada item (na ordem do documento), pelo alto da caixa: uma fileira nova a mais de 4px abaixo. */
+/**
+ * A fileira visual de cada item (na ordem do documento), pelo alto da caixa: uma fileira nova a mais de 4px abaixo.
+ * Agrupa pelo alto, não pelo centro (motion r5): itens da mesma fileira com altos diferentes (alinhados embaixo,
+ * margem de cima) viram fileiras separadas — as linhas do PERFIL começam todas no alto da trilha.
+ */
 export function visualRows(tops: readonly number[]): number[] {
   let row = -1;
   let rowTop = Number.NEGATIVE_INFINITY;

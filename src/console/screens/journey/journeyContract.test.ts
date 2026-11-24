@@ -7,6 +7,7 @@ import edit from './JourneyEdit.tsx?raw';
 import license from './JourneyLicense.tsx?raw';
 import { journeyActions } from './journeyView';
 import view from './journeyView.ts?raw';
+import strip from './stripWhole.ts?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
 const ownCss = import.meta.glob(['./journey-screen.css'], {
@@ -218,7 +219,7 @@ describe('Jornada: portão r1 (G1–G20)', () => {
 
   it('G11/G18: a batalha fala logo abaixo do TURNO, tem a linha do leitor por lado, e só consulta com sessão', () => {
     expect(battle.indexOf('journey-battle-talk')).toBeLessThan(battle.indexOf('journey-field'));
-    expect(battle).toContain('<p className="cs-sr">{spoken}</p>');
+    expect(battle).toMatch(/<p className="cs-sr"[^>]*>\s*\{spoken\}\s*<\/p>/);
     expect(page).toContain('{watchBattle ? <BattleWatch onState={onBattleState} /> : null}');
     expect(page).toContain("const watchBattle = playerPortalSession.status === 'authenticated';");
   });
@@ -434,10 +435,10 @@ describe('Jornada — rodada 4b do portão (leitor de tela)', () => {
 describe('Jornada — rodada 4b do portão (batalha)', () => {
   it('o campo e os golpes são itens de leitura do cursor: ▲▼ andam por eles e o cursor nunca sai da vista', () => {
     expect(battle).toMatch(
-      /<section\s+className="journey-field"\s+aria-label="Campo de batalha"\s+tabIndex=\{-1\}\s+data-cursor=""/,
+      /<section\s+className="journey-field"\s+aria-label="Campo de batalha"\s+(?:aria-describedby=\{[^\n]+\}\s+)?tabIndex=\{-1\}\s+data-cursor=""/,
     );
     expect(battle).toMatch(
-      /<section\s+className="journey-moves"\s+aria-label="Movimentos do Pokémon ativo"\s+tabIndex=\{-1\}\s+data-cursor=""/,
+      /<section\s+className="journey-moves"\s+aria-label="Movimentos do Pokémon ativo"\s+(?:aria-describedby=\{movesId\}\s+)?tabIndex=\{-1\}\s+data-cursor=""/,
     );
   });
 });
@@ -487,5 +488,21 @@ describe('Jornada — rodada 5 do portão (E7: batalha no pc)', () => {
     expect(battle).toMatch(/className="journey-battle"[^>]*data-cursor-cols="geometry"/s);
     expect(shellInput).toContain("mode === 'geometry'");
     expect(shellInput).toContain('geometryStep(');
+  });
+});
+
+describe('Jornada — rodada 5 do portão (E8, E9: teclado e leitor de tela)', () => {
+  it('E8: a faixa também acerta no Tab nativo (a rolagem de antes é guardada no keydown do Tab)', () => {
+    expect(strip).toContain("if (event.key !== 'Tab') return;");
+    expect(strip).toContain('const before = saved ?? screen.scrollTop;');
+    // code-r5 M2: foco numa doca (diálogo ancorado) fica de fora
+    expect(strip).toContain('anchoredDialogOf(item)');
+  });
+
+  it('E9: o CAMPO é descrito pelas linhas dos dois lados; os GOLPES, pela lista', () => {
+    expect(battle).toContain('aria-describedby={`${foeId} ${mineId}`}');
+    expect(battle).toContain('aria-describedby={movesId}');
+    expect(battle).toContain('<ul id={movesId}>');
+    expect(battle).toMatch(/<p className="cs-sr" id=\{spokenId\}>/);
   });
 });

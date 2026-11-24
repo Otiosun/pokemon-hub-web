@@ -178,8 +178,11 @@ export function TrainerCardFrame({
       index < 0 && active && event.currentTarget.contains(active)
         ? tabFromOutside({
             count: items.length,
+            // a11y r5: um item que contém o foco não conta como "antes" dele
             before: items.filter(
-              (item) => item.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING,
+              (item) =>
+                !item.contains(active) &&
+                item.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING,
             ).length,
             shift: event.shiftKey,
           })
