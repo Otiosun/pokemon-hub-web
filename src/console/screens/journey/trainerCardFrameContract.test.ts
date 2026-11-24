@@ -15,6 +15,11 @@ const cssFiles = import.meta.glob(
   { query: '?raw', import: 'default', eager: true },
 ) as Record<string, string>;
 const frameCss = cssFiles['./trainer-card-frame.css'] ?? '';
+/** O CSS da moldura com as condições `@container` numa linha só (o formatador quebra as longas). */
+const flatCss = frameCss
+  .replace(/\(\s+/g, '(')
+  .replace(/\s+\)/g, ')')
+  .replace(/\s+/g, ' ');
 const v2Css = cssFiles['../../../features/journey/journey-trainer-card-v2.css'];
 const fixesCss =
   cssFiles['../../../features/journey/journey-trainer-card-v2-reference-fixes.css'] ?? '';
@@ -143,8 +148,8 @@ describe('Trainer Card — rodada 2 do portão (R5)', () => {
   it('a legenda sem o ▶ vermelho; o × e o que fica ao lado do cartão a 12px além da sombra', () => {
     expect(frameCss).not.toMatch(/\.cs-card-frame-plate::before/);
     expect(frameCss).toContain('--frame-gap-card: calc(var(--frame-gap) + 6px);');
-    // deitado (2) + o arranjo do pc, que também vale para a moldura em pé de 560px ou mais (2, r4 D5)
-    expect(frameCss.match(/column-gap: var\(--frame-gap-card\);/g) ?? []).toHaveLength(4);
+    // deitado (2) + o arranjo do pc (2) + ações e ficha lado a lado na moldura em pé de 560px ou mais (1, r5 E1)
+    expect(frameCss.match(/column-gap: var\(--frame-gap-card\);/g) ?? []).toHaveLength(5);
   });
 
   it('a ficha em texto: item de leitura do cursor, num grupo de uma coluna; à direita do cartão no computador', () => {
@@ -155,16 +160,14 @@ describe('Trainer Card — rodada 2 do portão (R5)', () => {
       2,
     );
     expect(frameCss).toMatch(/\.cs-card-frame-group \{\s*display: contents;/);
-    expect(frameCss).toContain(
-      '@container card-frame ((min-aspect-ratio: 8 / 5) or (min-width: 560px)) and (min-height: 340px)',
+    expect(flatCss).toContain(
+      '@container card-frame ((min-aspect-ratio: 8 / 5) or ((min-width: 560px) and (min-aspect-ratio: 1 / 1))) and (min-height: 340px)',
     );
     expect(frameCss).toMatch(/"card facts facts"/);
     expect(frameCss).toMatch(/"stage facts facts"/);
   });
 
-  it('a ficha que não cabe começa na tela seguinte da moldura e o ▼ das dicas fala da moldura', () => {
-    expect(frameCss).toContain('var(--facts-push, 0px)');
-    expect(frameCss).toContain('min-height: calc(100cqh - 21px);');
+  it('o ▼ das dicas fala da moldura (a ficha que passa da dobra é alcançada rolando)', () => {
     expect(page).toContain('more: showShareCard ? cardMore : moreBelow && editDialog === null,');
     expect(page).toContain(
       "facts: consoleHints(['▲', 'cartão', 'touch'], ['▲', 'cartão', 'desk'], ['B', 'fechar'])",
@@ -206,22 +209,6 @@ describe('Trainer Card — rodada 3 do portão', () => {
 });
 
 describe('Trainer Card — rodada 3 do portão (F9, F10, F12)', () => {
-  it('F9: a ficha vai à tela seguinte pela medida da moldura (sem limites 439/579) e o vazio avisa ▼ FICHA', () => {
-    expect(frameCss).not.toMatch(/max-height: (439|579)px/);
-    expect(frame).toContain('factsPlacement({');
-    expect(frame).toContain("frame.setAttribute('data-facts-next', '')");
-    expect(frame).toContain("frame.style.setProperty('--facts-push', `${push}px`)");
-    expect(frame).toMatch(/new ResizeObserver\(schedule\)/);
-    // a decisão só vale com a ficha embaixo do cartão (celular em pé): o CSS diz quando é assim
-    expect(frameCss).toContain('--facts-stack: 1;');
-    expect(frameCss).toMatch(
-      /\.cs-card-frame\[data-facts-next\] \.cs-card-frame-facts \{\s*box-sizing: border-box;\s*min-height: calc\(100cqh - 21px\);/,
-    );
-    // o aviso esmaecido no pé do papel vazio, mudo para o leitor de tela (a ficha já é item do cursor)
-    expect(frame).toContain('<span className="cs-card-frame-more" aria-hidden="true">');
-    expect(frameCss).toMatch(/\.cs-card-frame\[data-facts-hint\] \.cs-card-frame-more \{/);
-  });
-
   it('F10: na ficha rolada o celular também mostra "▲ cartão · B fechar"', () => {
     expect(page).toContain(
       "facts: consoleHints(['▲', 'cartão', 'touch'], ['▲', 'cartão', 'desk'], ['B', 'fechar'])",
@@ -248,54 +235,65 @@ describe('Trainer Card — status do Zhoulia (X3)', () => {
   });
 });
 
-describe('Trainer Card — rodada 4 do portão (D5, D10)', () => {
-  it('D5: moldura com 560px ou mais de largura usa o arranjo do pc (ficha ao lado); a ficha embaixo só abaixo disso', () => {
-    expect(frameCss).toContain(
-      '@container card-frame ((min-aspect-ratio: 8 / 5) or (min-width: 560px)) and (min-height: 340px)',
-    );
-    expect(frameCss).toContain(
-      '@container card-frame ((min-aspect-ratio: 3 / 2) or (min-width: 560px)) and (min-height: 340px)',
-    );
-    expect(frameCss).not.toContain(
-      '@container card-frame (max-aspect-ratio: 1 / 1) or (max-width: 440px)',
-    );
-    expect(frameCss).toContain(
-      '@container card-frame (max-width: 559.98px) and ((max-aspect-ratio: 1 / 1) or (max-width: 440px))',
-    );
-  });
-
-  it('D5: falta pouco → ficha compacta (−4px de entrelinha); rolada → nada de salto', () => {
-    expect(frame).toContain('factsCompactWorth({');
-    expect(frame).toContain("frame.setAttribute('data-facts-compact', '')");
-    expect(frame).toContain('keepFactsPlacement({');
-    expect(frameCss).toMatch(
-      /\.cs-card-frame\[data-facts-compact\] \.cs-card-frame-facts dt \{\s*line-height: calc\(15px \* 1\.35 - 4px\);/,
-    );
-    expect(frameCss).toMatch(
-      /\.cs-card-frame\[data-facts-compact\] \.cs-card-frame-facts dd \{\s*line-height: calc\(17px \* 1\.35 - 4px\);/,
-    );
-  });
-
-  it('D5: "▼ FICHA" com o ▼ desenhado e centrado no texto (nada de glifo de outra fonte abaixo da linha)', () => {
-    expect(frame).toMatch(
-      /<span className="cs-card-frame-more" aria-hidden="true">\s*<i \/>\s*FICHA\s*<\/span>/,
-    );
-    expect(frameCss).not.toContain('content: "▼ FICHA"');
-    expect(frameCss).toMatch(/\.cs-card-frame-more \{[^}]*display: none;/);
-    expect(frameCss).toMatch(
-      /\.cs-card-frame\[data-facts-hint\] \.cs-card-frame-more \{[^}]*display: flex;[^}]*align-items: center;/,
-    );
-  });
-
+describe('Trainer Card — rodada 4 do portão (D10)', () => {
   it('D10: Tab a partir da ficha segue a ordem do documento (não vai à ponta da lista)', () => {
     expect(frame).toContain('tabFromOutside({');
     expect(frame).toContain('Node.DOCUMENT_POSITION_FOLLOWING');
   });
 });
 
+describe('Trainer Card — rodada 5 do portão (E1: sem empurrão)', () => {
+  it('o empurrão, a compactação e o aviso ▼ FICHA não existem mais (nem voltam)', () => {
+    for (const gone of [
+      'facts-push',
+      'data-facts-next',
+      'data-facts-hint',
+      'data-facts-compact',
+      '--facts-stack',
+      'cs-card-frame-more',
+      'keepFactsPlacement',
+      'factsPlacement',
+      'factsCompactWorth',
+    ]) {
+      expect(frame).not.toContain(gone);
+      expect(frameCss).not.toContain(gone);
+    }
+    expect(frameCss).not.toMatch(/min-height: calc\(100cqh/);
+  });
+
+  it('celular em pé: a ficha logo depois do cartão e das ações (só a etiqueta e a grade entre eles)', () => {
+    expect(frameCss).toMatch(/\.cs-card-frame-facts \{[^}]*margin: 24px 0 0;/);
+    expect(frameCss).toContain(
+      '@container card-frame (max-width: 559.98px) and ((max-aspect-ratio: 1 / 1) or (max-width: 440px))',
+    );
+  });
+
+  it('o arranjo do pc (ficha ao lado) só na moldura deitada ou quadrada; em pé ≥ 560 a ficha e as ações embaixo, lado a lado', () => {
+    expect(flatCss).toContain(
+      '@container card-frame ((min-aspect-ratio: 8 / 5) or ((min-width: 560px) and (min-aspect-ratio: 1 / 1))) and (min-height: 340px)',
+    );
+    expect(flatCss).toContain(
+      '@container card-frame ((min-aspect-ratio: 3 / 2) or ((min-width: 560px) and (min-aspect-ratio: 1 / 1))) and (min-height: 340px)',
+    );
+    expect(flatCss).not.toMatch(
+      /\(\(min-aspect-ratio: (8 \/ 5|3 \/ 2)\) or \(min-width: 560px\)\)/,
+    );
+    const wide = containerBlocks(frameCss).filter(
+      (b) => b.query === 'card-frame (min-width: 560px) and (max-aspect-ratio: 999 / 1000)',
+    );
+    expect(wide.map((b) => b.body).join(' ')).toMatch(/"actions facts"/);
+  });
+
+  it('o que entra acima da vista (as ações do Zhoulia) não faz a moldura saltar: a âncora segura a rolagem', () => {
+    expect(frame).toContain('anchoredScrollTop({');
+    expect(frame).toContain('frameAnchor(');
+    expect(frameCss).toMatch(/\.cs-card-frame \{[^}]*overflow-anchor: none;/);
+  });
+});
+
 describe('Trainer Card — code-r4', () => {
   it('M3: o ResizeObserver vê a ficha (o grupo dela é display: contents)', () => {
     expect(frame).toContain("const factsEl = dialog.querySelector('.cs-card-frame-facts');");
-    expect(frame).toContain('if (factsEl) observer?.observe(factsEl);');
+    expect(frame).toContain('if (factsEl) observer?.observe(factsEl, BORDER_BOX);');
   });
 });

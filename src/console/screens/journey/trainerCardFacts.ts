@@ -19,56 +19,24 @@ export function trainerCardFacts(
   ];
 }
 
-/** Papel vazio mínimo, acima da dobra, para o aviso "▼ FICHA" caber sem encostar no cartão nem nas ações. */
-const FACTS_HINT_ROOM = 44;
-/** A etiqueta LICENÇA OFICIAL nasce 12px abaixo da sombra do que vem antes dela (o cartão ou as ações). */
-const TAG_GAP = 12;
-
 /**
- * Onde a ficha em texto começa no celular em pé (r3, code-r3 M1): medida na moldura, não por limites de altura.
- * Tudo em px a partir do alto do conteúdo da moldura (rolagem 0), com a ficha no lugar natural (sem empurrão).
- * - Se a ficha (com a sombra) termina ≥ 4px acima da dobra, ela fica onde está.
- * - Senão ela começa na tela seguinte: a etiqueta 4px abaixo da dobra, e a primeira tela termina limpa no cartão.
- * - Com papel vazio bastante entre o cartão e a dobra, o aviso "▼ FICHA" esmaecido mora no pé desse vazio.
+ * r5 E1: o item que segura a vista da moldura — o primeiro cuja base ainda passa do alto da vista (tudo em px a partir
+ * do alto do conteúdo, rolagem 0). -1 sem nenhum.
  */
-export function factsPlacement(input: { clientHeight: number; tagTop: number; factsEnd: number }): {
-  push: number;
-  hint: boolean;
-} {
-  if (input.factsEnd <= input.clientHeight - 4) return { push: 0, hint: false };
-  const push = Math.max(0, Math.ceil(input.clientHeight + 4 - input.tagTop));
-  const room = input.clientHeight - (input.tagTop - TAG_GAP);
-  return { push, hint: room >= FACTS_HINT_ROOM };
+export function frameAnchor(
+  items: readonly { top: number; bottom: number }[],
+  scrollTop: number,
+): number {
+  return items.findIndex((item) => item.bottom > scrollTop);
 }
 
-/** Até quanto falta para a ficha caber na primeira tela e ainda vale compactá-la (−4px de entrelinha) em vez de empurrar. */
-const FACTS_COMPACT_MAX = 40;
-
-/** r4 D5: a ficha não cabe por pouco (≤ 40px): tenta a ficha compacta antes de empurrá-la para a tela seguinte. */
-export function factsCompactWorth(input: { clientHeight: number; factsEnd: number }): boolean {
-  const over = input.factsEnd - (input.clientHeight - 4);
-  return over > 0 && over <= FACTS_COMPACT_MAX;
-}
-
-export type FactsState = { push: string; next: boolean; hint: boolean; compact: boolean };
-
 /**
- * r4 D5: com a moldura já rolada, um arranjo novo da ficha (as ações do Zhoulia chegando, a fonte) não é aplicado — ele
- * mudaria a altura acima da vista e a rolagem saltaria. No alto (scrollTop 0), ou sem mudança, aplica.
+ * r5 E1: o que entrou acima da vista (as ações do Zhoulia chegando com a moldura rolada) soma à rolagem: a âncora fica
+ * onde estava na tela (no Safari não há `overflow-anchor`). No alto não muda nada.
  */
-export function keepFactsPlacement(input: {
-  scrollTop: number;
-  was: FactsState;
-  now: FactsState;
-}): boolean {
-  if (input.scrollTop <= 0) return false;
-  const { was, now } = input;
-  return (
-    was.push !== now.push ||
-    was.next !== now.next ||
-    was.hint !== now.hint ||
-    was.compact !== now.compact
-  );
+export function anchoredScrollTop(input: { scrollTop: number; was: number; now: number }): number {
+  if (input.scrollTop <= 0) return input.scrollTop;
+  return Math.max(0, input.scrollTop + (input.now - input.was));
 }
 
 /**

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  factsCompactWorth,
-  factsPlacement,
-  keepFactsPlacement,
+  anchoredScrollTop,
+  frameAnchor,
   tabFromOutside,
   trainerCardFacts,
 } from './trainerCardFacts';
@@ -46,48 +45,31 @@ describe('trainerCardFacts (G5: o cartão legível no celular em pé)', () => {
   });
 });
 
-describe('factsPlacement (r3: empurrar a ficha pela medida, não por limites fixos de altura)', () => {
-  it('a ficha que cabe inteira na primeira tela fica onde está', () => {
-    expect(factsPlacement({ clientHeight: 800, tagTop: 600, factsEnd: 790 })).toEqual({
-      push: 0,
-      hint: false,
-    });
+describe('r5 E1: a ficha logo depois das ações, sem empurrão; o que entra acima da vista não a faz saltar', () => {
+  const items = [
+    { top: 0, bottom: 56 }, // legenda + ×
+    { top: 68, bottom: 330 }, // o cartão
+    { top: 342, bottom: 390 }, // as ações
+    { top: 402, bottom: 560 }, // a ficha
+  ];
+
+  it('a âncora é o primeiro item que ainda aparece no alto da vista', () => {
+    expect(frameAnchor(items, 0)).toBe(0);
+    expect(frameAnchor(items, 56)).toBe(1);
+    expect(frameAnchor(items, 380)).toBe(2);
+    expect(frameAnchor(items, 400)).toBe(3);
+    expect(frameAnchor(items, 600)).toBe(-1);
   });
 
-  it('a que não cabe começa na tela seguinte: a etiqueta 4px abaixo da dobra', () => {
-    expect(factsPlacement({ clientHeight: 600, tagTop: 450, factsEnd: 640 })).toEqual({
-      push: 154,
-      hint: true,
-    });
+  it('a âncora desceu (as ações entraram acima dela): a rolagem soma o que entrou', () => {
+    expect(anchoredScrollTop({ scrollTop: 300, was: 342, now: 402 })).toBe(360);
+    expect(anchoredScrollTop({ scrollTop: 300, was: 402, now: 342 })).toBe(240);
   });
 
-  it('o aviso ▼ ficha só aparece com papel vazio bastante acima da dobra (≥ 44px)', () => {
-    // a etiqueta nasceria 30px acima da dobra: o vão de papel vazio é pequeno, sem aviso
-    expect(factsPlacement({ clientHeight: 600, tagTop: 570, factsEnd: 760 })).toEqual({
-      push: 34,
-      hint: false,
-    });
-  });
-
-  it('encostar na dobra (sombra a menos de 4px dela) também empurra', () => {
-    expect(factsPlacement({ clientHeight: 600, tagTop: 400, factsEnd: 598 }).push).toBe(204);
-  });
-});
-
-describe('r4 D5: compactar em vez de empurrar; não pular a rolagem de quem já rolou', () => {
-  it('falta pouco (≤ 40px) para a ficha caber: vale tentar a ficha compacta', () => {
-    expect(factsCompactWorth({ clientHeight: 600, factsEnd: 596 })).toBe(false);
-    expect(factsCompactWorth({ clientHeight: 600, factsEnd: 597 })).toBe(true);
-    expect(factsCompactWorth({ clientHeight: 600, factsEnd: 636 })).toBe(true);
-    expect(factsCompactWorth({ clientHeight: 600, factsEnd: 637 })).toBe(false);
-  });
-
-  it('com a moldura rolada, um empurrão novo não é aplicado (salto); no alto, ou sem mudança, aplica', () => {
-    const was = { push: '54px', next: true, hint: true, compact: false };
-    const now = { push: '60px', next: true, hint: true, compact: false };
-    expect(keepFactsPlacement({ scrollTop: 0, was, now })).toBe(false);
-    expect(keepFactsPlacement({ scrollTop: 120, was, now })).toBe(true);
-    expect(keepFactsPlacement({ scrollTop: 120, was, now: { ...was } })).toBe(false);
+  it('no alto, ou com a âncora parada, a rolagem não muda', () => {
+    expect(anchoredScrollTop({ scrollTop: 0, was: 342, now: 402 })).toBe(0);
+    expect(anchoredScrollTop({ scrollTop: 120, was: 68, now: 68 })).toBe(120);
+    expect(anchoredScrollTop({ scrollTop: 20, was: 342, now: 200 })).toBe(0);
   });
 });
 

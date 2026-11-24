@@ -14,13 +14,7 @@ import { trapTab } from '../../dialogGuard';
 import { PlateText } from '../../PlateText';
 import { useConsoleDialog } from '../../useConsoleDialog';
 import { focusCursor } from '../../useConsoleInput';
-import {
-  type FactsState,
-  factsCompactWorth,
-  factsPlacement,
-  keepFactsPlacement,
-  tabFromOutside,
-} from './trainerCardFacts';
+import { anchoredScrollTop, frameAnchor, tabFromOutside } from './trainerCardFacts';
 import '../../../styles/tokens.css';
 import './trainer-card-frame.css';
 
@@ -73,69 +67,48 @@ function visibleCursorItems(root: HTMLElement): HTMLElement[] {
   ).filter((el) => el.getClientRects().length > 0);
 }
 
+/** Borda e padding contam: o que cresce acima da âncora também cresce assim (r5 E1). */
+const BORDER_BOX: ResizeObserverOptions = { box: 'border-box' };
+
+/** Os itens que ocupam lugar na moldura (o que o cursor ou o olho vê), na ordem do documento. */
+function frameItems(dialog: HTMLElement): HTMLElement[] {
+  return Array.from(
+    dialog.querySelectorAll<HTMLElement>(
+      ':scope > :not(.cs-sr), :scope > .cs-card-frame-group > *',
+    ),
+  ).filter((el) => getComputedStyle(el).display !== 'contents' && el.getClientRects().length > 0);
+}
+
 /**
- * A ficha em texto embaixo do cartão (celular em pé): se ela não cabe inteira na primeira tela da moldura, começa na
- * tela seguinte (--facts-push) e o papel vazio ganha o aviso "▼ FICHA" — decidido pela medida da moldura, em qualquer
- * tamanho (r3, code-r3 M1), não por limites de altura. Mede sem o empurrão (tudo síncrono: nada pisca).
+ * Segura a vista da moldura (r5 E1): o primeiro item à vista no alto é a âncora; quando algo entra ou cresce acima dela
+ * (as ações e o PNG do Zhoulia chegando com a moldura rolada), a rolagem soma o que entrou — a vista não salta. Faz o
+ * que o `overflow-anchor` do Chrome faz, também no Safari (a moldura tem `overflow-anchor: none`: um só ajuste).
  */
-function placeFacts(frame: HTMLElement): void {
-  // tirar o empurrão encurta a moldura por um instante: a rolagem de agora volta no fim
-  const scrollTop = frame.scrollTop;
-  const was = readFacts(frame);
-  try {
-    measureFacts(frame);
-    // r4 D5: quem já rolou não leva um salto (as ações do Zhoulia chegando depois): o arranjo de antes fica
-    if (keepFactsPlacement({ scrollTop, was, now: readFacts(frame) })) writeFacts(frame, was);
-  } finally {
-    frame.scrollTop = scrollTop;
-  }
-}
-
-function readFacts(frame: HTMLElement): FactsState {
-  return {
-    push: frame.style.getPropertyValue('--facts-push'),
-    next: frame.hasAttribute('data-facts-next'),
-    hint: frame.hasAttribute('data-facts-hint'),
-    compact: frame.hasAttribute('data-facts-compact'),
+function holdFrameView(frame: HTMLElement, dialog: HTMLElement): { pick(): void; hold(): void } {
+  let anchor: { el: HTMLElement; top: number } | null = null;
+  const topOf = (el: HTMLElement) =>
+    el.getBoundingClientRect().top -
+    (frame.getBoundingClientRect().top + frame.clientTop) +
+    frame.scrollTop;
+  const pick = () => {
+    const items = frameItems(dialog);
+    const boxes = items.map((el) => ({ top: topOf(el), bottom: topOf(el) + el.offsetHeight }));
+    const index = frameAnchor(boxes, frame.scrollTop);
+    const el = items[index];
+    anchor = el ? { el, top: boxes[index]?.top ?? 0 } : null;
   };
-}
-
-function writeFacts(frame: HTMLElement, state: FactsState): void {
-  if (state.push) frame.style.setProperty('--facts-push', state.push);
-  else frame.style.removeProperty('--facts-push');
-  frame.toggleAttribute('data-facts-next', state.next);
-  frame.toggleAttribute('data-facts-hint', state.hint);
-  frame.toggleAttribute('data-facts-compact', state.compact);
-}
-
-function measureFacts(frame: HTMLElement): void {
-  writeFacts(frame, { push: '', next: false, hint: false, compact: false });
-  const dialog = frame.querySelector<HTMLElement>(':scope > dialog');
-  const facts = frame.querySelector<HTMLElement>('.cs-card-frame-facts');
-  const tag = frame.querySelector<HTMLElement>('.cs-card-frame-tag');
-  if (!dialog || !facts || !tag) return;
-  // só com a ficha embaixo do cartão (o CSS diz quando é assim); no pc ela fica ao lado
-  if (getComputedStyle(dialog).getPropertyValue('--facts-stack').trim() !== '1') return;
-  if (facts.getClientRects().length === 0 || tag.getClientRects().length === 0) return;
-  const origin = frame.getBoundingClientRect().top + frame.clientTop - frame.scrollTop;
-  // a sombra dura de 3px da ficha conta
-  const factsEnd = () => facts.getBoundingClientRect().bottom - origin + 3;
-  const end = factsEnd();
-  const { push, hint } = factsPlacement({
-    clientHeight: frame.clientHeight,
-    tagTop: tag.getBoundingClientRect().top - origin,
-    factsEnd: end,
-  });
-  if (push <= 0) return;
-  // falta pouco: a ficha compacta (−4px de entrelinha) cabe na primeira tela sem buraco de papel (r4 D5)
-  if (factsCompactWorth({ clientHeight: frame.clientHeight, factsEnd: end })) {
-    frame.setAttribute('data-facts-compact', '');
-    if (factsEnd() <= frame.clientHeight - 4) return;
-    frame.removeAttribute('data-facts-compact');
-  }
-  frame.style.setProperty('--facts-push', `${push}px`);
-  frame.setAttribute('data-facts-next', '');
-  if (hint) frame.setAttribute('data-facts-hint', '');
+  const hold = () => {
+    if (anchor?.el.isConnected && frame.scrollTop > 0) {
+      const next = anchoredScrollTop({
+        scrollTop: frame.scrollTop,
+        was: anchor.top,
+        now: topOf(anchor.el),
+      });
+      if (next !== frame.scrollTop) frame.scrollTop = next;
+    }
+    pick();
+  };
+  return { pick, hold };
 }
 
 /**
@@ -170,7 +143,7 @@ export function TrainerCardFrame({
   dialogClassName: string;
   onClose(): void;
   closeClassName: string;
-  /** A ficha em texto embaixo do cartão no celular em pé (G5): nome, ID, região, local, insígnias. */
+  /** A ficha em texto (G5): nome, ID, região, local, insígnias — embaixo do cartão no celular em pé, ao lado no pc. */
   facts?: readonly { term: string; value: string }[];
   /** A linha única do leitor de tela da moldura (G5: "Emitindo…", "Trainer Card emitido", o erro). */
   status?: string;
@@ -235,37 +208,31 @@ export function TrainerCardFrame({
     return () => observer?.disconnect();
   }, [host]);
 
-  // A ficha em texto: na tela seguinte quando não cabe (medida de novo quando a moldura ou o conteúdo mudam).
+  // A vista da moldura não salta quando algo muda acima dela (r5 E1): medida logo depois do layout, antes de pintar.
   useEffect(() => {
     const frame = frameRef.current;
     const dialog = frame?.querySelector<HTMLElement>(':scope > dialog');
     if (!frame || !dialog) return;
-    let raf = 0;
-    const run = () => {
-      raf = 0;
-      placeFacts(frame);
-    };
-    const schedule = () => {
-      if (!raf) raf = requestAnimationFrame(run);
-    };
-    placeFacts(frame);
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    const view = holdFrameView(frame, dialog);
+    view.pick();
+    frame.addEventListener('scroll', view.pick, { passive: true });
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(view.hold) : null;
     observer?.observe(frame);
-    for (const child of Array.from(dialog.children)) observer?.observe(child);
+    for (const child of Array.from(dialog.children)) observer?.observe(child, BORDER_BOX);
     // a ficha mora num grupo `display: contents` (sem caixa para observar): ela própria é observada (code-r4 M3)
     const factsEl = dialog.querySelector('.cs-card-frame-facts');
-    if (factsEl) observer?.observe(factsEl);
-    // o Zhoulia ganha as ações (e o PNG) depois: os filhos novos também são medidos
+    if (factsEl) observer?.observe(factsEl, BORDER_BOX);
+    // o Zhoulia ganha as ações (e o PNG) depois: os filhos novos também são observados
     const mutations =
       typeof MutationObserver !== 'undefined'
         ? new MutationObserver(() => {
-            for (const child of Array.from(dialog.children)) observer?.observe(child);
-            schedule();
+            for (const child of Array.from(dialog.children)) observer?.observe(child, BORDER_BOX);
+            view.hold();
           })
         : null;
     mutations?.observe(dialog, { childList: true, subtree: true });
     return () => {
-      if (raf) cancelAnimationFrame(raf);
+      frame.removeEventListener('scroll', view.pick);
       observer?.disconnect();
       mutations?.disconnect();
     };
@@ -338,13 +305,6 @@ export function TrainerCardFrame({
                 </div>
               ))}
             </dl>
-          </span>
-        ) : null}
-        {/* o aviso do papel vazio (só com [data-facts-hint]): o ▼ desenhado, centrado no texto; mudo para o leitor */}
-        {facts && facts.length > 0 ? (
-          <span className="cs-card-frame-more" aria-hidden="true">
-            <i />
-            FICHA
           </span>
         ) : null}
         {status !== undefined ? (
