@@ -736,7 +736,8 @@
   background: var(--red-ui);
   box-shadow: 2px 2px 0 var(--cream-2);
   pointer-events: none;
-  animation: pds-more 0.8s steps(2, jump-none) infinite;
+  /* no ritmo do cursor: 0,6s (interação r2 item 11) */
+  animation: pds-more 0.6s steps(2, jump-none) infinite;
 }
 
 @keyframes pds-more {

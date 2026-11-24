@@ -133,7 +133,8 @@ describe('ficha do Pokémon do jogador como tela do console', () => {
       'VOLTAR AO CONTEXTO',
       'APRENDIZADO PENDENTE',
       'BLOQUEADO EM BATALHA',
-      'DECISÃO NECESSÁRIA',
+      // D7: a placa sem acento agudo no pixel
+      'FALTA DECIDIR',
       'Selecione o golpe que será substituído. A alteração só é salva após confirmar.',
       'Finalize a batalha ativa antes de alterar os movimentos.',
       'Sincronizando decisões de aprendizado…',
@@ -198,6 +199,13 @@ describe('ficha do Pokémon do jogador como tela do console', () => {
     expect(page.match(/NOVO GOLPE/g)).toHaveLength(2); // a placa e o título do LCD
     // M1: esquecer golpe começa no NÃO
     expect(page).toMatch(/<ConfirmBox[\s\S]*?defaultNo/);
+    // K4: dicas e ▼ seguem o diálogo que está de fato na tela; D8: natureza em português; D2: abas ao topo
+    expect(page).toContain("const hintView = !record ? 'state' : dialogOpen ? 'choose' : stageView;");
+    expect(page).toContain('moreBelow && !dialogOpen');
+    expect(page).toContain('natureLabel(record.nature)');
+    expect(page).toContain("tabEl.scrollIntoView({ block: 'start' })");
+    expect(css).toMatch(/\.odt-screen \.pds-tog\s*\{[^}]*flex-direction: column/);
+    expect(css).toMatch(/\.odt-move-cat\s*\{[^}]*font: 15px\/1\.2 var\(--font-game\)/);
     // A2: os quatro golpes antes do aprendizado pendente, e o ▼ no pé
     expect(page.indexOf('MOVESET ATUAL')).toBeLessThan(page.indexOf('APRENDIZADO PENDENTE'));
     expect(page).toContain('className="pds-more"');

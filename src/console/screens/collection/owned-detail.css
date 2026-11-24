@@ -58,28 +58,39 @@
   font-size: 15px;
 }
 
-/* celular em pé: o palco fica com ~45% da tela, para o nome, os tipos e o PS aparecerem embaixo (A2) */
+/* celular em pé: o palco fica com ~45% da tela e o 2D/3D é a pílula em pé DENTRO do palco, no canto de cima à
+   direita (como no computador, D2) — nada embaixo do palco encosta em "TIME · SLOT N" */
 @container pds (max-width: 439px) {
-  .odt-screen .pds-frame {
-    width: min(100%, 260px);
-    max-width: none;
-    height: clamp(120px, calc(45cqh - var(--tog-h) - 14px), 230px);
-    aspect-ratio: auto;
-  }
-}
-
-/* celular bem baixo (320 × 568): o 2D/3D sobe para a borda de baixo do palco, para o nome caber na tela */
-@container pds (max-width: 439px) and (max-height: 300px) {
   .odt-screen .pds-visual {
-    padding-bottom: 22px;
+    padding-bottom: 0;
   }
 
   .odt-screen .pds-frame {
-    height: clamp(96px, calc(45cqh - 22px), 230px);
+    width: min(100%, 280px);
+    max-width: none;
+    height: clamp(120px, 45cqh, 260px);
+    aspect-ratio: auto;
   }
 
   .odt-screen .pds-tog {
-    top: calc(100% - 16px);
+    top: 6px;
+    right: 6px;
+    left: auto;
+    flex-direction: column;
+    gap: 2px;
+    translate: none;
+  }
+
+  .odt-screen .pds-tog button {
+    min-width: 44px;
+    min-height: 32px;
+  }
+}
+
+/* celular baixo (320 × 568): o palco mais baixo, o nome e os tipos cabem na tela */
+@container pds (max-width: 439px) and (max-height: 300px) {
+  .odt-screen .pds-frame {
+    height: clamp(110px, 45cqh, 200px);
   }
 }
 
@@ -188,6 +199,11 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   margin: 14px 0 0;
+}
+
+/* com o selo de pendências, o rótulo ganha folga à direita (R9) */
+.odt-tab.has-count {
+  padding-right: 12px;
 }
 
 .odt-tab {
@@ -322,9 +338,10 @@
   background: var(--white) !important;
 }
 
+/* FÍSICO / ESPECIAL / STATUS em DotGothic: o acento aparece inteiro (D7) */
 .odt-move-cat {
   color: var(--ink-2);
-  font: 10px/1.3 var(--font-pixel);
+  font: 15px/1.2 var(--font-game);
 }
 
 .odt-move-nums {
@@ -555,11 +572,11 @@
 }
 
 /* o ▼ de "tem mais embaixo" no meio do pé da ficha: fica entre o rótulo e o valor das linhas, sem cobrir texto */
+/* ▼ "tem mais" no canto de baixo à direita (como no computador), num quadrado creme que esconde o pedaço de
+   texto atrás dele (arte r2 item 2) */
 .odt-screen > .pds-more {
-  margin-right: auto;
-  margin-left: auto;
-  /* no ritmo do cursor (0,6s, M9) */
-  animation-duration: 0.6s;
+  margin: -20px 0 0 auto;
+  box-shadow: 0 0 0 4px var(--cream);
 }
 
 /* ================= arranjos (os mesmos da ficha da Pokédex) ================= */
@@ -573,6 +590,20 @@
 @container pds (min-width: 720px) {
   .odt-tab {
     font-size: 10px;
+  }
+
+  /* computador: o cartão do golpe novo sobe ao topo da coluna e o menu abre por cima dele, no canto direito, como
+     a caixa de escolha do jogo — a coluna não rola nem deixa um pedaço de frase solto (arte r2 item 6) */
+  .odt-learn-choice {
+    position: relative;
+  }
+
+  .odt-learn-choice > .cs-choose {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 5;
+    margin: 0;
   }
 }
 

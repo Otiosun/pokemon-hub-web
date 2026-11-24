@@ -22,6 +22,7 @@ import {
   shrinksOnReturn,
   skipMoveQuestion,
 } from '../../console/screens/collection/ownedDetailView';
+import { natureLabel } from '../../console/screens/collection/natureNames';
 import { SpeciesStage, type StageMode, type StageSpriteProps } from '../../console/screens/pokedex/SpeciesStage';
 import { sfx } from '../../console/sfx';
 import { cursorItems, focusCursor, stepCursor } from '../../console/useConsoleInput';
@@ -381,7 +382,22 @@ export function OwnedPokemonDetailPage({
   const wants3d = visualMode === '3d';
   const stageView =
     record?.dex === null || !wants3d ? '2d' : modelCapability === 'ready' && viewerReady ? '3d-ready' : '3d-busy';
-  const hintView = !record ? 'state' : choosing || pendingMoveDecision ? 'choose' : stageView;
+  // Um diálogo está de fato na tela? (as mesmas condições do desenho do menu e do SIM/NÃO, K4)
+  const dialogChoice = pendingMoveChoices.find(
+    (choice) => choice.choiceId === (choosing?.choiceId ?? pendingMoveDecision?.choiceId),
+  );
+  const dialogLocked =
+    !dialogChoice || moveLearningBlocked || moveChoices.savingChoiceId !== null || !dialogChoice.revision;
+  const dialogSaving = dialogChoice !== undefined && moveChoices.savingChoiceId === dialogChoice.choiceId;
+  const menuOpen = choosing !== null && !dialogLocked;
+  const confirmOpen =
+    pendingMoveDecision !== null &&
+    dialogChoice !== undefined &&
+    pendingMoveDecision.expectedPokemonRevision === dialogChoice.revision &&
+    !moveLearningBlocked &&
+    (dialogSaving || !dialogLocked);
+  const dialogOpen = menuOpen || confirmOpen;
+  const hintView = !record ? 'state' : dialogOpen ? 'choose' : stageView;
 
   // ▼ piscando no pé enquanto houver o que rolar (A2, R5 da Pokédex): o rolável é a coluna (larga) ou a ficha.
   const recordReady = record !== null;
@@ -529,6 +545,12 @@ export function OwnedPokemonDetailPage({
     focusLater(() => bannerRefs.current.get(choiceId) ?? tabRefs.current.get('moves'));
 
   const chooseTab = (tab: OwnedDetailTab) => {
+    // Celular (a ficha inteira rola): a fileira de abas sobe ao topo e o painel aparece logo embaixo (D2).
+    const info = infoRef.current;
+    const tabEl = tabRefs.current.get(tab);
+    if (info && tabEl && info.scrollHeight <= info.clientHeight + 1) {
+      requestAnimationFrame(() => tabEl.scrollIntoView({ block: 'start' }));
+    }
     setActiveTab(tab);
     setChoosing(null);
     setPendingMoveDecision(null);
@@ -634,7 +656,7 @@ export function OwnedPokemonDetailPage({
           <h2 className="pds-section-title odt-learn-title">
             <span>APRENDIZADO PENDENTE</span>
             <small className={moveLearningBlocked ? 'is-blocked' : undefined}>
-              {moveLearningBlocked ? 'BLOQUEADO EM BATALHA' : 'DECISÃO NECESSÁRIA'}
+              {moveLearningBlocked ? 'BLOQUEADO EM BATALHA' : 'FALTA DECIDIR'}
             </small>
           </h2>
 
@@ -678,6 +700,13 @@ export function OwnedPokemonDetailPage({
                       return;
                     }
                     setPendingMoveDecision(null);
+                    // Computador (a coluna rola): o cartão do golpe novo sobe ao topo e o menu cabe embaixo dele
+                    // (arte r2 item 6).
+                    const info = infoRef.current;
+                    const banner = bannerRefs.current.get(choice.choiceId);
+                    if (info && banner && info.scrollHeight > info.clientHeight + 1) {
+                      info.scrollTop += banner.getBoundingClientRect().top - info.getBoundingClientRect().top - 8;
+                    }
                     setChoosing((current) => ({ choiceId: choice.choiceId, n: (current?.n ?? 0) + 1 }));
                   }}
                 >
@@ -937,7 +966,7 @@ export function OwnedPokemonDetailPage({
                 // só a aba aberta tem painel desenhado (X4)
                 aria-controls={activeTab === tab ? `odt-panel-${tab}` : undefined}
                 aria-selected={activeTab === tab}
-                className={`odt-tab${activeTab === tab ? ' is-active' : ''}`}
+                className={`odt-tab${activeTab === tab ? ' is-active' : ''}${tab === 'moves' && pendingMoveChoices.length > 0 ? ' has-count' : ''}`}
                 data-cursor=""
                 data-lcd-title={tabLabels[index]}
                 data-lcd={TAB_LCD[tab]}
@@ -971,7 +1000,7 @@ export function OwnedPokemonDetailPage({
                   </span>{' '}
                   {sexLabel(record.sex)}
                 </Row>
-                <Row label="NATUREZA">{record.nature ?? '—'}</Row>
+                <Row label="NATUREZA">{record.nature ? natureLabel(record.nature) : '—'}</Row>
                 <Row label="HABILIDADE">{record.ability ?? '—'}</Row>
                 <Row label="ESTADO">{ownedStatusLabel(record)}</Row>
                 <Row label="SHINY">
@@ -1052,7 +1081,7 @@ export function OwnedPokemonDetailPage({
         </div>
       </div>
       {/* com um diálogo aberto, o ▼ sai (não fica por cima do menu nem do SIM/NÃO) */}
-      {moreBelow && !choosing && !pendingMoveDecision ? (
+      {moreBelow && !dialogOpen ? (
         <i className="pds-more" aria-hidden="true">
           ▼
         </i>
