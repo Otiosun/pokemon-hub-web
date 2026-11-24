@@ -1,23 +1,55 @@
-import { useMemo, useState } from 'react';
-import { HubModuleHeader } from '../../components/HubModuleHeader';
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type SyntheticEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { ChooseMenu } from '../../console/ChooseMenu';
+import { useConsoleChrome, useConsoleDepth, useConsoleRoute } from '../../console/ConsoleContext';
+import { consoleHints } from '../../console/consoleHints';
+import { screenTransition, shrinkTo } from '../../console/consoleTransition';
+import { RotomDialog } from '../../console/RotomDialog';
+import { readScreenItem, readScreenScroll, rememberScreenItem, rememberScreenScroll } from '../../console/screenMemory';
+import {
+  firstFreeBoxTarget,
+  hpRatio,
+  hpTone,
+  teamEmptyOptions,
+  teamHints,
+  teamMemberOptions,
+  teamMoveMessage,
+  teamSendMessage,
+  teamSlotLcd,
+} from '../../console/screens/team/teamView';
+import { sfx } from '../../console/sfx';
+import { focusCursor } from '../../console/useConsoleInput';
 import type { PlayerPortalBrowserSessionState } from '../../player-api/playerPortalBrowserSession';
 import {
   movePlayerPortalPokemon,
   type PlayerPortalRosterPlacement,
 } from '../../player-api/playerPortalRosterClient';
 import { OwnedPokemonImage } from '../../visual-assets/PokemonPreviewImage';
-import { TypeBadge } from '../../visual-assets/TypeBadge';
-import {
-  createOwnedPokemonView,
-  type OwnedPokemonView,
-} from '../collection/ownedPokemonView';
+import { blocksLastTeamMemberBoxMove } from '../collection/collectionOrganizerRules';
+import { createOwnedPokemonView, type OwnedPokemonView } from '../collection/ownedPokemonView';
 import { useOwnedPokemonCollection } from '../collection/useOwnedPokemonCollection';
-import { typeAccent } from '../pokemon-detail/fieldDexSpecies';
-import './team-page.css';
+import '../../console/screens/team/team-screen.css';
 
 type TeamPageProps = {
   playerPortalSession: PlayerPortalBrowserSessionState;
 };
+
+/** Memória da tela (screenMemory): o membro aberto e a rolagem ficam em 'team'. */
+const SCREEN = 'team';
+const TEAM_SLOTS = [1, 2, 3, 4, 5, 6] as const;
+
+type ScreenView = 'list' | 'bring';
+/** Um item já desenhado, ou seletores do próximo desenho (o primeiro que existir). */
+type PendingFocus = HTMLElement | readonly string[] | null;
+type Choose = { kind: 'member' | 'empty'; slot: number; n: number };
 
 function normalize(value: string) {
   return value
@@ -27,57 +59,143 @@ function normalize(value: string) {
     .trim();
 }
 
-function pokemonPortrait(pokemon: OwnedPokemonView) {
-  return pokemon.dex !== null ? (
-    <OwnedPokemonImage
-      dex={pokemon.dex}
-      assetRole="portrait"
-      shiny={pokemon.shiny}
-      formSlug={pokemon.formSlug}
-      speciesSlug={pokemon.speciesSlug}
-      alt=""
-      aria-hidden="true"
-      loading="lazy"
-      decoding="async"
-      fallbackLabel="?"
-    />
-  ) : (
-    <strong aria-hidden="true">?</strong>
-  );
+function isTeamRoute(route: string | null): boolean {
+  if (route === null) return false;
+  const path = route.split(/[?#]/)[0];
+  return path === '/team' || path === '/team/';
 }
 
-function firstFreeBoxTarget(pokemon: readonly OwnedPokemonView[]): PlayerPortalRosterPlacement {
-  const occupied = new Set(
-    pokemon
-      .filter((item) => item.boxNo !== null && item.storageSlot !== null)
-      .map((item) => `${item.boxNo}:${item.storageSlot}`),
-  );
-  const maxBox = Math.max(1, ...pokemon.map((item) => item.boxNo ?? 0));
+function consoleScreen(): HTMLElement | null {
+  return document.getElementById('console-screen');
+}
 
-  for (let boxNo = 1; boxNo <= maxBox + 1; boxNo += 1) {
-    for (let slotNo = 1; slotNo <= 30; slotNo += 1) {
-      if (!occupied.has(`${boxNo}:${slotNo}`)) {
-        return { placementKind: 'BOX', boxNo, slotNo };
-      }
-    }
+/** Clique que abre aqui mesmo (sem nova aba): só esse vira menu de escolha. */
+function isPlainClick(event: MouseEvent) {
+  return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+}
+
+/** Sprite de pixel do Pokémon do jogador, respeitando a forma; sem sprite (ou sem catálogo), o "?" de reserva. */
+function TeamSprite({ pokemon, eager = false }: { pokemon: OwnedPokemonView; eager?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  if (pokemon.dex === null || failed) {
+    return (
+      <span className="team-sprite-missing" aria-hidden="true">
+        ?
+      </span>
+    );
   }
-
-  return { placementKind: 'BOX', boxNo: maxBox + 1, slotNo: 1 };
+  const onErrorCapture = (event: SyntheticEvent<HTMLElement>) => {
+    const target = event.target;
+    if (target instanceof HTMLImageElement && target.dataset.assetRole === 'pixel') setFailed(true);
+  };
+  return (
+    <span className="team-sprite" onErrorCapture={onErrorCapture}>
+      <OwnedPokemonImage
+        dex={pokemon.dex}
+        assetRole="pixel"
+        shiny={pokemon.shiny}
+        formSlug={pokemon.formSlug}
+        speciesSlug={pokemon.speciesSlug}
+        alt=""
+        aria-hidden="true"
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        fallbackLabel="?"
+      />
+    </span>
+  );
 }
 
+/** Uma linha do Time no material do protótipo (.mon): número do slot, sprite, apelido, Nv e barra de HP. */
+function MonBody({ pokemon, slot }: { pokemon: OwnedPokemonView; slot: number }) {
+  const tone = hpTone(pokemon.currentHp, pokemon.maxHp);
+  return (
+    <>
+      <span className="team-mon-no" aria-hidden="true">
+        {slot}
+      </span>
+      <span className="team-mon-art" aria-hidden="true">
+        <TeamSprite pokemon={pokemon} eager />
+      </span>
+      <span className="team-mon-main" aria-hidden="true">
+        <b>{pokemon.nickname}</b>
+        {pokemon.nickname !== pokemon.species ? <small>{pokemon.species}</small> : null}
+        {pokemon.shiny ? <i className="team-mon-shiny">✦</i> : null}
+      </span>
+      <span className="team-mon-lv" aria-hidden="true">
+        Nv{pokemon.level}
+      </span>
+      <span className={`team-hp is-${tone}`} aria-hidden="true">
+        <em>HP</em>
+        <span className="team-hp-bar">
+          <i style={{ '--k': hpRatio(pokemon.currentHp, pokemon.maxHp) } as CSSProperties} />
+        </span>
+      </span>
+      <span className="team-mon-hp" aria-hidden="true">
+        {pokemon.currentHp}/{pokemon.maxHp ?? '—'}
+      </span>
+    </>
+  );
+}
+
+function EmptyBody({ slot }: { slot: number }) {
+  return (
+    <>
+      <span className="team-mon-no" aria-hidden="true">
+        {slot}
+      </span>
+      <span className="team-mon-empty" aria-hidden="true">
+        VAZIO
+      </span>
+    </>
+  );
+}
+
+/**
+ * Estado da tela dito pelo Rotom (DA §5 "Estados"): placa curta em Press Start, frase inteira na fala do Rotom,
+ * a pokébola apagada como peça de pixel.
+ */
+function TeamState({ plate, line }: { plate: string; line: string }) {
+  const lines = useMemo(() => [line], [line]);
+  return (
+    <div className="team-state">
+      <i className="team-state-ball" aria-hidden="true" />
+      <h2 className="team-state-plate">{plate}</h2>
+      <RotomDialog lines={lines} />
+    </div>
+  );
+}
+
+/**
+ * Time como tela do console (protótipo SCREENS.party): seis linhas .mon; A abre RESUMO · MOVER · ENVIAR À BOX ·
+ * CANCELAR (no vazio, TRAZER DA BOX · CANCELAR); MOVER pergunta "MOVER PARA ONDE?" e A no outro slot troca.
+ */
 export function TeamPage({ playerPortalSession }: TeamPageProps) {
   const collection = useOwnedPokemonCollection();
-  const [editing, setEditing] = useState(false);
-  const [sourceId, setSourceId] = useState<string | null>(null);
+  const [view, setView] = useState<ScreenView>('list');
+  const [choose, setChoose] = useState<Choose | null>(null);
+  const [movingId, setMovingId] = useState('');
+  const [bringSlot, setBringSlot] = useState<number | null>(null);
   const [organizingStatus, setOrganizingStatus] = useState<'idle' | 'saving'>('idle');
-  const [organizingMessage, setOrganizingMessage] = useState<string | null>(null);
+  const [organizingMessage, setOrganizingMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [boxQuery, setBoxQuery] = useState('');
+  const depth = useConsoleDepth();
+  const route = useConsoleRoute();
+
+  const sectionRef = useRef<HTMLElement>(null);
+  const searchKeyRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const allowNavRef = useRef(false);
+  const pendingFocusRef = useRef<PendingFocus>(null);
+  const [initialScreen] = useState(() => ({ top: readScreenScroll(SCREEN), item: readScreenItem(SCREEN) }));
+  const restoredRef = useRef(false);
+  const recordingRef = useRef(false);
+  const quietRef = useRef(false);
+  quietRef.current = view !== 'list';
 
   const pokemon = useMemo(
-    () =>
-      collection.status === 'authenticated'
-        ? createOwnedPokemonView(collection.pokemon)
-        : [],
+    () => (collection.status === 'authenticated' ? createOwnedPokemonView(collection.pokemon) : []),
     [collection],
   );
   const team = useMemo(
@@ -102,361 +220,556 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
     const needle = normalize(boxQuery);
     if (!needle) return storage;
     return storage.filter(
-      (item) =>
-        normalize(item.nickname).includes(needle) ||
-        normalize(item.species).includes(needle),
+      (item) => normalize(item.nickname).includes(needle) || normalize(item.species).includes(needle),
     );
   }, [boxQuery, storage]);
-  const teamBySlot = useMemo(
-    () => new Map(team.map((item) => [item.teamSlot, item] as const)),
-    [team],
-  );
-  const representedTypes = [...new Set(team.flatMap((item) => item.types))];
-  const freeSlots = Math.max(0, 6 - team.length);
-  const source =
-    sourceId === null ? null : pokemon.find((item) => item.instanceId === sourceId) ?? null;
+  const teamBySlot = useMemo(() => new Map(team.map((item) => [item.teamSlot, item] as const)), [team]);
+  // ENVIAR À BOX: o mesmo destino de antes (primeiro slot livre da primeira Box com espaço).
+  const boxTarget = useMemo(() => firstFreeBoxTarget(pokemon), [pokemon]);
+  const movingPokemon = movingId ? (pokemon.find((item) => item.instanceId === movingId) ?? null) : null;
+  const ready = collection.status === 'authenticated';
+  const saving = organizingStatus === 'saving';
 
-  const sessionCopy =
-    collection.status === 'authenticated'
-      ? team.length > 0
-        ? 'A formação abaixo é o próprio Time ativo. Abra um parceiro normalmente ou entre em edição para reorganizar e substituir membros.'
-        : 'Nenhum Pokémon está equipado no time ativo deste treinador.'
-      : collection.status === 'loading' || playerPortalSession.status === 'loading'
-        ? 'Sincronizando a formação oficial do treinador.'
-        : 'O time oficial não está disponível nesta sessão.';
+  // O cursor vai para onde a última ação pediu (um item já desenhado, ou um seletor do próximo desenho).
+  useEffect(() => {
+    const pending = pendingFocusRef.current;
+    if (!pending) return;
+    const screen = consoleScreen();
+    if (!screen) return;
+    const target =
+      pending instanceof HTMLElement
+        ? pending
+        : pending
+            .map((selector) => sectionRef.current?.querySelector<HTMLElement>(selector) ?? null)
+            .find((found) => found !== null);
+    pendingFocusRef.current = null;
+    if (target?.isConnected) focusCursor(screen, target);
+  });
 
-  const selectSource = (candidate: OwnedPokemonView) => {
-    if (!editing || organizingStatus === 'saving') return;
-    if (candidate.instanceId === sourceId) {
-      setSourceId(null);
-      setOrganizingMessage('Seleção cancelada.');
+  // Grava a rolagem de #console-screen (um quadro por vez), só na lista e depois da restauração.
+  useEffect(() => {
+    const screen = consoleScreen();
+    if (!screen) return;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (recordingRef.current && !quietRef.current) rememberScreenScroll(SCREEN, screen.scrollTop);
+      });
+    };
+    screen.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      screen.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
+  // Volta da ficha: a rolagem e o cursor voltam ao membro aberto e a ficha encolhe até a linha dele.
+  // Um quadro depois: a casca volta a tela ao topo no efeito da troca de rota.
+  const onTeamRoute = isTeamRoute(route);
+  useEffect(() => {
+    if (!onTeamRoute || !ready || restoredRef.current) return;
+    const pending = initialScreen;
+    const frame = requestAnimationFrame(() => {
+      restoredRef.current = true;
+      const screen = consoleScreen();
+      if (!screen) return;
+      screen.scrollTop = pending.top;
+      recordingRef.current = true;
+      rememberScreenItem(SCREEN, null);
+      const row = pending.item
+        ? sectionRef.current?.querySelector<HTMLElement>(`[data-instance="${pending.item}"]`)
+        : null;
+      if (!row) {
+        shrinkTo(null);
+        return;
+      }
+      focusCursor(screen, row);
+      shrinkTo(row.getBoundingClientRect());
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [onTeamRoute, ready, initialScreen]);
+
+  // Troca entre a lista e TRAZER DA BOX: a sub-tela abre no topo com o cursor no primeiro Pokémon; a volta
+  // devolve a rolagem da lista (o cursor vai para o slot, pedido por quem fechou).
+  const previousViewRef = useRef<ScreenView>(view);
+  const listTopRef = useRef(0);
+  useEffect(() => {
+    if (previousViewRef.current === view) return;
+    previousViewRef.current = view;
+    const screen = consoleScreen();
+    if (!screen) return;
+    if (view === 'bring') {
+      screen.scrollTop = 0;
+      const first =
+        sectionRef.current?.querySelector<HTMLElement>('.team-bring-list [data-cursor]') ?? searchKeyRef.current;
+      if (first) focusCursor(screen, first);
       return;
     }
-    setSourceId(candidate.instanceId);
-    setOrganizingMessage(
-      candidate.teamSlot !== null
-        ? `${candidate.nickname} selecionado. Toque em outro slot para mover ou escolha um Pokémon da Box para substituir.`
-        : `${candidate.nickname} selecionado na Box. Toque no slot do Time onde ele deve entrar.`,
-    );
-  };
+    screen.scrollTop = listTopRef.current;
+  }, [view]);
+
+  const say = (text: string, error = false) => setOrganizingMessage({ text, error });
 
   const persistMove = async ({
     pokemonInstanceId,
     target,
     successMessage,
+    focus,
   }: {
     pokemonInstanceId: string;
     target: PlayerPortalRosterPlacement;
     successMessage: string;
-  }) => {
-    if (organizingStatus === 'saving') return;
+    focus: readonly string[];
+  }): Promise<boolean> => {
+    if (organizingStatus === 'saving') return false;
     setOrganizingStatus('saving');
-    setOrganizingMessage('Salvando formação oficial…');
+    say('Salvando formação oficial…');
 
     try {
       const result = await movePlayerPortalPokemon({ pokemonInstanceId, target });
       if (result.status === 'unauthenticated') {
-        setOrganizingMessage('Sua sessão expirou. Abra o Hub novamente pelo acesso oficial.');
-        return;
+        say('Sua sessão expirou. Abra o Hub novamente pelo acesso oficial.', true);
+        return false;
       }
       collection.replacePokemon(result.pokemon);
-      setSourceId(null);
-      setOrganizingMessage(successMessage);
+      setMovingId('');
+      say(successMessage);
+      pendingFocusRef.current = focus;
+      return true;
     } catch {
-      setOrganizingMessage('Não foi possível alterar a formação agora.');
+      say('Não foi possível alterar a formação agora.', true);
+      return false;
     } finally {
       setOrganizingStatus('idle');
     }
   };
 
-  const chooseTeamSlot = async (slotNo: number) => {
+  // A numa linha: o menu de escolha (protótipo party). Clique com modificador abre a ficha em outra aba.
+  const onMemberClick = (event: MouseEvent<HTMLAnchorElement>, slot: number) => {
+    if (allowNavRef.current) {
+      allowNavRef.current = false;
+      return;
+    }
+    if (!isPlainClick(event)) return;
+    event.preventDefault();
+    openerRef.current = event.currentTarget;
+    setChoose((current) => ({ kind: 'member', slot, n: (current?.n ?? 0) + 1 }));
+  };
+
+  const onEmptyClick = (event: MouseEvent<HTMLButtonElement>, slot: number) => {
+    openerRef.current = event.currentTarget;
+    setChoose((current) => ({ kind: 'empty', slot, n: (current?.n ?? 0) + 1 }));
+  };
+
+  const closeChoose = (focusOpener: boolean) => {
+    setChoose(null);
+    if (focusOpener && openerRef.current) pendingFocusRef.current = openerRef.current;
+  };
+
+  const openSummary = (member: OwnedPokemonView) => {
+    const anchor = openerRef.current;
+    setChoose(null);
+    if (!(anchor instanceof HTMLAnchorElement) || !anchor.isConnected) return;
+    rememberScreenItem(SCREEN, member.instanceId);
+    const screen = consoleScreen();
+    if (screen && recordingRef.current) rememberScreenScroll(SCREEN, screen.scrollTop);
+    // A linha cresce até virar a ficha (DA §7.3).
+    screenTransition.request({ kind: 'grow', from: anchor.getBoundingClientRect() }, Date.now());
+    allowNavRef.current = true;
+    anchor.click();
+    allowNavRef.current = false;
+  };
+
+  const startMove = (member: OwnedPokemonView) => {
+    setChoose(null);
+    if (saving) return;
+    setMovingId(member.instanceId);
+    say(`${member.nickname} selecionado. Toque em outro slot para mover.`);
+    pendingFocusRef.current = [`[data-instance="${member.instanceId}"]`];
+  };
+
+  const cancelMove = () => {
+    const id = movingId;
+    setMovingId('');
+    say('Seleção cancelada.');
+    pendingFocusRef.current = [`[data-instance="${id}"]`];
+  };
+
+  // A num slot no modo mover: o próprio slot cancela; outro slot troca (ou recebe, se vazio).
+  const moveTo = (slotNo: number) => {
+    if (!movingPokemon) return;
+    if (saving) {
+      sfx.play('error');
+      return;
+    }
+    if (movingPokemon.teamSlot === slotNo) {
+      sfx.play('cursor');
+      cancelMove();
+      return;
+    }
     const occupant = teamBySlot.get(slotNo) ?? null;
-
-    if (!source) {
-      if (occupant) selectSource(occupant);
-      return;
-    }
-
-    if (source.teamSlot === slotNo) {
-      setSourceId(null);
-      setOrganizingMessage('Seleção cancelada.');
-      return;
-    }
-
-    await persistMove({
-      pokemonInstanceId: source.instanceId,
+    sfx.play('select');
+    void persistMove({
+      pokemonInstanceId: movingPokemon.instanceId,
       target: { placementKind: 'TEAM', boxNo: null, slotNo },
-      successMessage: occupant
-        ? `${source.nickname} e ${occupant.nickname} trocaram de posição.`
-        : `${source.nickname} entrou no slot ${slotNo}.`,
+      successMessage: teamMoveMessage({
+        nick: movingPokemon.nickname,
+        occupant: occupant ? occupant.nickname : null,
+        slotNo,
+      }),
+      focus: [`[data-slot="team-${slotNo}"]`],
     });
   };
 
-  const chooseStoragePokemon = async (candidate: OwnedPokemonView) => {
-    if (!source) {
-      selectSource(candidate);
-      return;
-    }
-
-    if (source.teamSlot === null) {
-      selectSource(candidate);
-      return;
-    }
-
-    const targetSlot = source.teamSlot;
-    await persistMove({
-      pokemonInstanceId: candidate.instanceId,
-      target: { placementKind: 'TEAM', boxNo: null, slotNo: targetSlot },
-      successMessage: `${candidate.nickname} entrou no Time no lugar de ${source.nickname}.`,
-    });
-  };
-
-  const sendSelectedToBox = async () => {
-    if (!source || source.teamSlot === null) return;
-    if (team.length <= 1) {
-      setOrganizingMessage('O Time precisa manter pelo menos um Pokémon ativo.');
+  const sendToBox = (member: OwnedPokemonView) => {
+    setChoose(null);
+    if (member.teamSlot === null) return;
+    const slot = member.teamSlot;
+    if (blocksLastTeamMemberBoxMove({ sourceInTeam: true, teamSize: team.length, targetOccupied: false })) {
+      sfx.play('error');
+      say('O Time precisa manter pelo menos um Pokémon ativo.', true);
+      pendingFocusRef.current = [`[data-slot="team-${slot}"]`];
       return;
     }
     const target = firstFreeBoxTarget(pokemon);
-    await persistMove({
-      pokemonInstanceId: source.instanceId,
+    void persistMove({
+      pokemonInstanceId: member.instanceId,
       target,
-      successMessage: `${source.nickname} foi enviado para Box ${target.boxNo} · slot ${target.slotNo}.`,
+      successMessage: teamSendMessage(member.nickname, target),
+      focus: [`[data-slot="team-${slot}"]`],
     });
   };
 
-  const toggleEditing = () => {
-    setEditing((current) => !current);
-    setSourceId(null);
-    setOrganizingMessage(null);
+  const openBring = (slot: number) => {
+    setChoose(null);
+    if (saving) return;
+    listTopRef.current = consoleScreen()?.scrollTop ?? 0;
+    setBringSlot(slot);
     setBoxQuery('');
+    setView('bring');
   };
 
-  return (
-    <main className="team-page">
-      <HubModuleHeader module="team" metaLabel="FORMAÇÃO" metaValue={`${team.length} / 6`} />
+  const closeBring = () => {
+    const slot = bringSlot;
+    setView('list');
+    setBringSlot(null);
+    setBoxQuery('');
+    if (slot !== null) pendingFocusRef.current = [`[data-slot="team-${slot}"]`];
+  };
 
-      <div className="team-page-content">
-        <header className="team-header">
-          <div>
-            <span className="team-kicker">
-              {collection.status === 'authenticated'
-                ? 'FORMAÇÃO ATIVA'
-                : collection.status === 'loading'
-                  ? 'CARREGANDO TIME'
-                  : 'TIME INDISPONÍVEL'}
-            </span>
-            <h1>Meu Time</h1>
-            <p>{sessionCopy}</p>
-          </div>
-          <div className="team-header-actions">
-            <button
-              type="button"
-              className={editing ? 'is-active' : undefined}
-              disabled={collection.status !== 'authenticated'}
-              onClick={toggleEditing}
-            >
-              {editing ? 'CONCLUIR EDIÇÃO' : 'EDITAR FORMAÇÃO'}
-            </button>
-            <div className="team-readout">
-              <strong>{team.length}/6</strong>
-              <span>SLOTS OCUPADOS</span>
-            </div>
-          </div>
-        </header>
+  const bring = async (candidate: OwnedPokemonView) => {
+    const slot = bringSlot;
+    if (slot === null) return;
+    if (saving) {
+      sfx.play('error');
+      return;
+    }
+    sfx.play('select');
+    const occupant = teamBySlot.get(slot) ?? null;
+    const done = await persistMove({
+      pokemonInstanceId: candidate.instanceId,
+      target: { placementKind: 'TEAM', boxNo: null, slotNo: slot },
+      successMessage: teamMoveMessage({
+        nick: candidate.nickname,
+        occupant: occupant ? occupant.nickname : null,
+        slotNo: slot,
+      }),
+      focus: [`[data-slot="team-${slot}"]`],
+    });
+    if (done) {
+      // O pedido de cursor do salvar pode ter sido gasto no desenho da sub-tela: pede de novo para a lista.
+      pendingFocusRef.current = [`[data-slot="team-${slot}"]`];
+      setView('list');
+      setBringSlot(null);
+      setBoxQuery('');
+    }
+  };
 
-        {editing ? (
-          <section className="team-edit-status" aria-live="polite">
-            <div>
-              <span>EDIÇÃO DA FORMAÇÃO</span>
-              <strong>
-                {source ? `${source.nickname} selecionado` : 'Selecione um Pokémon'}
-              </strong>
-              <small>
-                {source && source.teamSlot !== null
-                  ? 'Toque em outro slot para reorganizar, ou escolha um Pokémon da Box para fazer a substituição.'
-                  : source
-                    ? 'Toque em um slot do Time para colocar este Pokémon na formação.'
-                    : 'Os próprios cards abaixo são os controles. Não há uma segunda cópia do Time.'}
-              </small>
-            </div>
-            {source && source.teamSlot !== null ? (
+  // Campo de busca: as letras são do campo. Esc volta à tecla BUSCAR; Enter leva o cursor ao primeiro Pokémon.
+  const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Escape' && event.key !== 'Enter') return;
+    event.preventDefault();
+    const screen = consoleScreen();
+    const first = sectionRef.current?.querySelector<HTMLElement>('.team-bring-list [data-cursor]');
+    const target = event.key === 'Enter' && first ? first : searchKeyRef.current;
+    if (screen && target) focusCursor(screen, target);
+    else event.currentTarget.blur();
+  };
+
+  const sessionCopy =
+    collection.status === 'authenticated'
+      ? team.length > 0
+        ? `${team.length} de 6 no Time · ${storage.length} na Box.`
+        : 'Nenhum Pokémon está equipado no time ativo deste treinador.'
+      : collection.status === 'loading' || playerPortalSession.status === 'loading'
+        ? 'Sincronizando a formação oficial do treinador.'
+        : 'O time oficial não está disponível nesta sessão.';
+
+  const hintView = !ready ? 'state' : view === 'bring' ? 'bring' : movingPokemon ? 'move' : 'list';
+  const hints = useMemo(() => consoleHints(...teamHints({ view: hintView, depth })), [hintView, depth]);
+  const lcd =
+    view === 'bring' && bringSlot !== null
+      ? { title: 'TRAZER DA BOX', text: `Escolha quem entra no slot ${bringSlot}.` }
+      : movingPokemon
+        ? { title: 'MOVER', text: `Escolha o novo slot de ${movingPokemon.nickname}.` }
+        : { title: 'TIME', text: sessionCopy };
+  useConsoleChrome({
+    // 'TRAZER' cabe na barra da tela de 320px (o LCD diz o resto).
+    title: view === 'bring' ? 'TRAZER' : movingPokemon ? 'MOVER PARA ONDE?' : 'TIME',
+    hints,
+    lcd,
+    minis: ready ? { left: `TIME ${team.length}/6` } : {},
+    ...(view === 'bring' ? { subview: 'bring' } : {}),
+  });
+
+  if (!ready) {
+    return (
+      <section className="team-screen is-state" aria-label="Time">
+        <h1 className="cs-sr">Meu Time</h1>
+        <TeamState
+          plate={collection.status === 'loading' ? 'CARREGANDO TIME' : 'TIME INDISPONÍVEL'}
+          line={sessionCopy}
+        />
+      </section>
+    );
+  }
+
+  const feedback = organizingMessage ? (
+    <div className={`team-feedback${organizingMessage.error ? ' is-error' : ''}`}>
+      <p role="status">{organizingMessage.text}</p>
+    </div>
+  ) : (
+    <p className="cs-sr" role="status" />
+  );
+
+  if (view === 'bring' && bringSlot !== null) {
+    return (
+      <section ref={sectionRef} className="team-screen is-bring" aria-label="Trazer da Box">
+        <h1 className="cs-sr">Meu Time</h1>
+        {feedback}
+        <p className="team-status">
+          <span>
+            PARA O SLOT <b>{bringSlot}</b>
+          </span>
+          <span>
+            <b>{visibleStorage.length}</b> NA BOX
+          </span>
+        </p>
+        <div className="team-search">
+          <button
+            ref={searchKeyRef}
+            type="button"
+            className="team-search-key"
+            data-cursor=""
+            data-lcd="Buscar por apelido ou espécie."
+            onClick={() => searchRef.current?.focus()}
+          >
+            BUSCAR
+          </button>
+          <input
+            ref={searchRef}
+            type="search"
+            className="team-search-field"
+            aria-label="Buscar por apelido ou espécie"
+            value={boxQuery}
+            onChange={(event) => setBoxQuery(event.target.value)}
+            onKeyDown={onSearchKeyDown}
+            placeholder="Nome ou espécie"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </div>
+        {visibleStorage.length === 0 ? (
+          <p className="team-note">Nenhum Pokémon da Box corresponde à busca.</p>
+        ) : (
+          <div className="team-bring-list" data-cursor-cols="3" aria-busy={saving}>
+            {visibleStorage.map((candidate) => (
               <button
+                key={candidate.instanceId}
                 type="button"
-                disabled={organizingStatus === 'saving' || team.length <= 1}
-                title={team.length <= 1 ? 'O Time precisa manter pelo menos um Pokémon ativo' : undefined}
-                onClick={() => void sendSelectedToBox()}
+                className={`team-bring-card${candidate.shiny ? ' is-shiny' : ''}`}
+                data-cursor=""
+                data-sfx=""
+                data-instance={candidate.instanceId}
+                data-lcd-title={`${candidate.nickname.toUpperCase()} Nv${candidate.level}`}
+                data-lcd={`${candidate.box} · slot ${candidate.storageSlot ?? '—'} → Time · slot ${bringSlot}`}
+                aria-label={`Trazer ${candidate.nickname}, ${candidate.species}, nível ${candidate.level}, de ${candidate.box}`}
+                aria-disabled={saving || undefined}
+                onClick={() => void bring(candidate)}
               >
-                ENVIAR PARA BOX
-              </button>
-            ) : null}
-          </section>
-        ) : null}
-
-        <section className="team-workbench" aria-label="Time ativo">
-          <div className="team-grid">
-            {[1, 2, 3, 4, 5, 6].map((slotNo) => {
-              const member = teamBySlot.get(slotNo) ?? null;
-              const selected = member?.instanceId === sourceId;
-              const slotBody = member ? (
-                <>
-                  <div className="team-slot-visual">
-                    {pokemonPortrait(member)}
-                  </div>
-                  <div className="team-slot-main">
-                    <div className="team-slot-heading">
-                      <div>
-                        <strong>{member.nickname}</strong>
-                        <span>
-                          {member.dex !== null
-                            ? `#${String(member.dex).padStart(3, '0')}`
-                            : 'CATÁLOGO INDISPONÍVEL'}
-                        </span>
-                      </div>
-                      <em>NV. {member.level}</em>
-                    </div>
-                    <div className="team-slot-types">
-                      {member.types.map((type) => (
-                        <TypeBadge key={type} type={type} accent={typeAccent(type)} compact />
-                      ))}
-                    </div>
-                    <div className="team-slot-status">
-                      <span><i aria-hidden="true" /> ATIVO</span>
-                      <strong>HP {member.currentHp}</strong>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <div className="team-slot-empty">
-                  <strong>VAZIO</strong>
+                <span className="team-bring-art" aria-hidden="true">
+                  <TeamSprite pokemon={candidate} />
+                </span>
+                <span className="team-bring-name" aria-hidden="true">
+                  {candidate.nickname}
+                </span>
+                <span className="team-bring-foot" aria-hidden="true">
+                  <span>Nv{candidate.level}</span>
                   <span>
-                    {editing && source?.teamSlot === null
-                      ? 'TOQUE PARA ADICIONAR'
-                      : 'SEM POKÉMON'}
+                    {candidate.boxNo === null ? '—' : `B${candidate.boxNo}`}·{candidate.storageSlot ?? '—'}
                   </span>
-                </div>
-              );
-
-              return (
-                <article
-                  className={`team-slot${selected ? ' is-selected' : ''}${member ? '' : ' is-empty'}`}
-                  key={slotNo}
-                >
-                  <div className="team-slot-number">
-                    <span>SLOT</span>
-                    <strong>{String(slotNo).padStart(2, '0')}</strong>
-                  </div>
-
-                  {editing ? (
-                    <button
-                      type="button"
-                      className="team-slot-open is-editing"
-                      disabled={
-                        organizingStatus === 'saving' ||
-                        (!source && member === null)
-                      }
-                      aria-pressed={selected}
-                      onClick={() => void chooseTeamSlot(slotNo)}
-                    >
-                      {slotBody}
-                    </button>
-                  ) : member ? (
-                    <a
-                      className="team-slot-open"
-                      href={`/pokemon/${member.instanceId}`}
-                      aria-label={`Abrir registro de ${member.nickname}`}
-                    >
-                      {slotBody}
-                    </a>
-                  ) : (
-                    <div className="team-slot-open">{slotBody}</div>
-                  )}
-                </article>
-              );
-            })}
+                </span>
+              </button>
+            ))}
           </div>
+        )}
+        {/* Alvo do B na sub-tela: volta ao Time (só o leitor de tela o vê). */}
+        <button type="button" className="cs-sr" tabIndex={-1} data-console-back="" onClick={closeBring}>
+          Voltar ao Time
+        </button>
+      </section>
+    );
+  }
 
-          <aside className="team-analysis" aria-label="Leitura do conjunto">
-            <div className="team-analysis-head">
-              <span>LEITURA DO CONJUNTO</span>
-              <strong>Composição</strong>
-            </div>
-            <p>
-              Leitura direta da formação oficial, com ocupação dos slots e tipos realmente
-              registrados no time.
-            </p>
-            <div className="team-type-cloud">
-              {representedTypes.map((type) => (
-                <TypeBadge key={type} type={type} accent={typeAccent(type)} />
-              ))}
-            </div>
-            <dl className="team-analysis-facts">
-              <div><dt>MEMBROS</dt><dd>{team.length}</dd></div>
-              <div><dt>TIPOS PRESENTES</dt><dd>{representedTypes.length}</dd></div>
-              <div><dt>SLOTS LIVRES</dt><dd>{freeSlots}</dd></div>
-            </dl>
-          </aside>
-        </section>
+  /** Um slot do Time: link para a ficha (A abre o menu), vazio (A traz da Box) ou, no modo mover, destino. */
+  const teamSlot = (slot: number) => {
+    const member = teamBySlot.get(slot) ?? null;
+    if (movingPokemon) {
+      const isSource = member?.instanceId === movingPokemon.instanceId;
+      const label = isSource
+        ? `${member?.nickname}, local atual. A cancela.`
+        : member
+          ? `Trocar com ${member.nickname}`
+          : `Slot ${slot} vazio`;
+      return (
+        <li key={slot}>
+          <button
+            type="button"
+            className={`team-mon${member ? '' : ' is-empty'}${isSource ? ' is-moving' : ''}${member?.fainted ? ' is-fainted' : ''}`}
+            data-cursor=""
+            data-sfx=""
+            data-slot={`team-${slot}`}
+            data-instance={member?.instanceId}
+            data-lcd-title={`TIME · SLOT ${slot}`}
+            data-lcd={label}
+            aria-label={label}
+            aria-disabled={saving || undefined}
+            onClick={() => moveTo(slot)}
+          >
+            {member ? <MonBody pokemon={member} slot={slot} /> : <EmptyBody slot={slot} />}
+          </button>
+        </li>
+      );
+    }
+    if (!member) {
+      return (
+        <li key={slot}>
+          <button
+            type="button"
+            className="team-mon is-empty"
+            data-cursor=""
+            data-slot={`team-${slot}`}
+            data-lcd-title={`TIME · SLOT ${slot}`}
+            data-lcd="Vazio. A traz um Pokémon da Box."
+            aria-label={`Slot ${slot} vazio`}
+            onClick={(event) => onEmptyClick(event, slot)}
+          >
+            <EmptyBody slot={slot} />
+          </button>
+        </li>
+      );
+    }
+    const lcd = teamSlotLcd({
+      nickname: member.nickname,
+      species: member.species,
+      level: member.level,
+      currentHp: member.currentHp,
+      maxHp: member.maxHp,
+      slotNo: slot,
+    });
+    return (
+      <li key={slot}>
+        <a
+          className={`team-mon${member.fainted ? ' is-fainted' : ''}${member.shiny ? ' is-shiny' : ''}`}
+          href={`/pokemon/${member.instanceId}`}
+          data-cursor=""
+          data-slot={`team-${slot}`}
+          data-instance={member.instanceId}
+          data-lcd-title={lcd.title}
+          data-lcd={lcd.text}
+          aria-label={`Abrir registro de ${member.nickname}, slot ${slot}, nível ${member.level}, HP ${member.currentHp} de ${member.maxHp ?? '—'}`}
+          onClick={(event) => onMemberClick(event, slot)}
+        >
+          <MonBody pokemon={member} slot={slot} />
+        </a>
+      </li>
+    );
+  };
 
-        {editing ? (
-          <section className="team-box-picker" aria-label="Pokémon disponíveis na Box">
-            <header>
-              <div>
-                <span>BOX</span>
-                <strong>
-                  {source && source.teamSlot !== null
-                    ? `Escolha quem substitui ${source.nickname}`
-                    : 'Escolha um Pokémon da Box'}
-                </strong>
-                <small>
-                  {source && source.teamSlot !== null
-                    ? 'Tocar em um Pokémon abaixo faz a troca diretamente com o slot selecionado.'
-                    : 'Depois de selecionar, toque no slot do Time onde ele deve entrar.'}
-                </small>
-              </div>
-              <label>
-                <span>BUSCAR</span>
-                <input
-                  value={boxQuery}
-                  onChange={(event) => setBoxQuery(event.target.value)}
-                  placeholder="Nickname ou espécie"
-                  inputMode="search"
-                />
-              </label>
-            </header>
+  const chooseMember = choose?.kind === 'member' ? (teamBySlot.get(choose.slot) ?? null) : null;
 
-            <div className="team-box-grid">
-              {visibleStorage.map((candidate) => (
-                <button
-                  key={candidate.instanceId}
-                  type="button"
-                  className={candidate.instanceId === sourceId ? 'is-selected' : undefined}
-                  disabled={organizingStatus === 'saving'}
-                  aria-pressed={candidate.instanceId === sourceId}
-                  onClick={() => void chooseStoragePokemon(candidate)}
-                >
-                  <div className="team-box-portrait">{pokemonPortrait(candidate)}</div>
-                  <div>
-                    <strong>{candidate.nickname}</strong>
-                    <span>{candidate.species} · NV. {candidate.level}</span>
-                    <small>{candidate.box} · SLOT {candidate.storageSlot ?? '—'}</small>
-                  </div>
-                </button>
-              ))}
-            </div>
+  return (
+    <section ref={sectionRef} className={`team-screen${movingPokemon ? ' is-moving' : ''}`} aria-label="Time">
+      <h1 className="cs-sr">Meu Time</h1>
+      {feedback}
+      <p className="team-status">
+        <span>
+          TIME <b>{team.length}/6</b>
+        </span>
+        <span>
+          BOX <b>{storage.length}</b>
+        </span>
+      </p>
+      {team.length === 0 ? (
+        <p className="team-note">Nenhum Pokémon está equipado no time ativo deste treinador.</p>
+      ) : null}
+      <ul className="team-party" data-cursor-cols="1" aria-busy={saving}>
+        {TEAM_SLOTS.map(teamSlot)}
+      </ul>
+      {movingPokemon ? (
+        // Alvo do B no modo mover: cancela (só o leitor de tela o vê).
+        <button type="button" className="cs-sr" tabIndex={-1} data-console-back="" onClick={cancelMove}>
+          Cancelar mover
+        </button>
+      ) : (
+        <p className="team-after">
+          <a className="team-link" href="/pokemon" data-cursor="" data-lcd="A Box com toda a coleção.">
+            ABRIR A BOX <span aria-hidden="true">→</span>
+          </a>
+        </p>
+      )}
 
-            {visibleStorage.length === 0 ? (
-              <div className="team-box-empty">Nenhum Pokémon da Box corresponde à busca.</div>
-            ) : null}
-
-            {organizingMessage ? <p role="status">{organizingMessage}</p> : null}
-
-            <footer>
-              <a href="/pokemon">ABRIR ORGANIZAÇÃO COMPLETA DA BOX →</a>
-            </footer>
-          </section>
-        ) : null}
-      </div>
-    </main>
+      {choose ? (
+        <div className="team-choose-dock">
+          {choose.kind === 'member' && chooseMember ? (
+            <ChooseMenu
+              key={choose.n}
+              title={chooseMember.nickname}
+              options={teamMemberOptions({
+                saving,
+                lastMember: blocksLastTeamMemberBoxMove({
+                  sourceInTeam: true,
+                  teamSize: team.length,
+                  targetOccupied: false,
+                }),
+                target: boxTarget,
+              })}
+              onPick={(id) => {
+                if (id === 'RESUMO') openSummary(chooseMember);
+                else if (id === 'MOVER') startMove(chooseMember);
+                else if (id === 'ENVIAR') sendToBox(chooseMember);
+                else closeChoose(true);
+              }}
+              onCancel={() => closeChoose(true)}
+            />
+          ) : choose.kind === 'empty' ? (
+            <ChooseMenu
+              key={choose.n}
+              title={`SLOT ${choose.slot}`}
+              options={teamEmptyOptions({ saving, storageCount: storage.length })}
+              onPick={(id) => {
+                if (id === 'TRAZER') openBring(choose.slot);
+                else closeChoose(true);
+              }}
+              onCancel={() => closeChoose(true)}
+            />
+          ) : null}
+        </div>
+      ) : null}
+    </section>
   );
 }

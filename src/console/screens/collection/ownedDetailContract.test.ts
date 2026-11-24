@@ -120,6 +120,10 @@ describe('ficha do Pokémon do jogador como tela do console', () => {
     expect(page).not.toMatch(/[\u0300-\u036f]/);
   });
 
+  it('voltando ao Time, a ficha deixa o Pokémon da tela na memória do Time', () => {
+    expect(page).toContain("rememberScreenItem(TEAM_MEMORY, recordInstanceId)");
+  });
+
   it('as mesmas frases de antes', () => {
     for (const text of [
       'Sincronizando registro oficial…',

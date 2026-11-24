@@ -57,6 +57,8 @@ const TAB_MEMORY = 'owned-detail-tab';
 /** Memória da Box (Task 2): o Pokémon que o cursor reencontra e a aba onde ele mora. */
 const BOX_MEMORY = 'box';
 const BOX_TAB_MEMORY = 'box-tab';
+/** Memória do Time (Task 4): o membro que o cursor reencontra ao voltar. */
+const TEAM_MEMORY = 'team';
 
 const TAB_IDS: readonly OwnedDetailTab[] = ['summary', 'moves', 'data'];
 const TAB_LCD: Record<OwnedDetailTab, string> = {
@@ -311,7 +313,13 @@ export function OwnedPokemonDetailPage({
   const recordTeamSlot = record?.teamSlot ?? null;
   const recordBoxNo = record?.boxNo ?? null;
   useEffect(() => {
-    if (context !== 'box' || recordInstanceId === null) return;
+    if (recordInstanceId === null) return;
+    // No Time, o cursor volta ao membro que está na tela (◀ ▶ seguem a ordem do Time).
+    if (context === 'team') {
+      rememberScreenItem(TEAM_MEMORY, recordInstanceId);
+      return;
+    }
+    if (context !== 'box') return;
     const memory = boxReturnMemory(readScreenItem(BOX_TAB_MEMORY), {
       instanceId: recordInstanceId,
       teamSlot: recordTeamSlot,
@@ -783,8 +791,8 @@ export function OwnedPokemonDetailPage({
         />
 
         <div className="pds-info odt-info" data-cursor-cols="1">
-          {/* O voltar da ficha (B clica nele): sobe ao contexto de onde a ficha abriu; na Box, encolhe até o
-              cartão. Fica só para teclado/leitor (aparece com foco). */}
+          {/* O voltar da ficha (B clica nele): sobe ao contexto de onde a ficha abriu; na Box e no Time,
+              encolhe até o cartão. Fica só para teclado/leitor (aparece com foco). */}
           <a
             className="pds-up"
             href={resolvedReturnHref}

@@ -95,9 +95,9 @@ describe('voltar ao contexto', () => {
     expect(returnContext('/pokemon')).toBe('box');
     expect(returnContext('/pokemon?species=25')).toBe('box');
   });
-  it('só a Box recebe o cartão encolhendo (ela devolve o retângulo)', () => {
+  it('a Box e o Time recebem o cartão encolhendo (eles devolvem o retângulo)', () => {
     expect(shrinksOnReturn('box')).toBe(true);
-    expect(shrinksOnReturn('team')).toBe(false);
+    expect(shrinksOnReturn('team')).toBe(true);
     expect(shrinksOnReturn('journey')).toBe(false);
   });
   it('a Box volta na aba do Pokémon da ficha (TODOS fica em TODOS)', () => {

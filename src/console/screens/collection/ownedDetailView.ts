@@ -58,9 +58,9 @@ export function returnContext(href: string): ReturnContext {
   return 'box';
 }
 
-/** Só quem devolve o retângulo do cartão (a Box, via shrinkTo) recebe a ficha encolhendo. */
+/** Só quem devolve o retângulo do cartão (a Box e o Time, via shrinkTo) recebe a ficha encolhendo. */
 export function shrinksOnReturn(context: ReturnContext): boolean {
-  return context === 'box';
+  return context === 'box' || context === 'team';
 }
 
 /**

@@ -1,0 +1,134 @@
+/**
+ * Textos e regras de view do Time como tela do console (sem React, testáveis em node).
+ * As regras do motor (mover, último membro) ficam em src/features/collection e no cliente do portal; aqui só o
+ * que a tela diz e o destino de ENVIAR À BOX (a mesma regra da TeamPage de antes).
+ */
+import type { OwnedPokemonView } from '../../../features/collection/ownedPokemonView';
+
+export type TeamBoxTarget = { placementKind: 'BOX'; boxNo: number; slotNo: number };
+
+const BOX_SLOTS = 30;
+const LAST_MEMBER = 'O Time precisa manter pelo menos um Pokémon ativo.';
+const SAVING = 'Salvando a última mudança.';
+
+/**
+ * Primeiro slot livre da Box para ENVIAR À BOX (a mesma regra da TeamPage de antes): Box 1 até a última ocupada
+ * mais uma, slots 1–30, o primeiro par livre; sem nenhum, a Box seguinte à última, slot 1.
+ */
+export function firstFreeBoxTarget(
+  pokemon: readonly Pick<OwnedPokemonView, 'boxNo' | 'storageSlot'>[],
+): TeamBoxTarget {
+  const occupied = new Set(
+    pokemon
+      .filter((item) => item.boxNo !== null && item.storageSlot !== null)
+      .map((item) => `${item.boxNo}:${item.storageSlot}`),
+  );
+  const maxBox = Math.max(1, ...pokemon.map((item) => item.boxNo ?? 0));
+
+  for (let boxNo = 1; boxNo <= maxBox + 1; boxNo += 1) {
+    for (let slotNo = 1; slotNo <= BOX_SLOTS; slotNo += 1) {
+      if (!occupied.has(`${boxNo}:${slotNo}`)) {
+        return { placementKind: 'BOX', boxNo, slotNo };
+      }
+    }
+  }
+
+  return { placementKind: 'BOX', boxNo: maxBox + 1, slotNo: 1 };
+}
+
+/** Cor da barra de HP do protótipo: verde > 1/2, amarelo > 1/5, vermelho; sem HP ou sem máximo, nenhuma. */
+export function hpTone(current: number | null, max: number | null): 'ok' | 'warn' | 'low' | 'none' {
+  if (current === null || max === null || max <= 0) return 'none';
+  const ratio = current / max;
+  return ratio > 0.5 ? 'ok' : ratio > 0.2 ? 'warn' : 'low';
+}
+
+/** Fração da barra de HP (0–1); sem máximo, vazia. */
+export function hpRatio(current: number | null, max: number | null): number {
+  if (current === null || max === null || max <= 0) return 0;
+  return Math.min(1, Math.max(0, current / max));
+}
+
+export type TeamChooseOption = { id: string; label: string; disabled?: boolean; hint: string };
+
+/** Menu de um membro (protótipo party + ENVIAR À BOX): o destino da Box e o motivo do bloqueio vão para o LCD. */
+export function teamMemberOptions(input: {
+  saving: boolean;
+  lastMember: boolean;
+  target: TeamBoxTarget;
+}): TeamChooseOption[] {
+  return [
+    { id: 'RESUMO', label: 'RESUMO', hint: 'Abre a ficha deste Pokémon.' },
+    {
+      id: 'MOVER',
+      label: 'MOVER',
+      disabled: input.saving,
+      hint: input.saving ? SAVING : 'Escolha outro slot do Time para trocar.',
+    },
+    {
+      id: 'ENVIAR',
+      label: 'ENVIAR À BOX',
+      disabled: input.saving || input.lastMember,
+      hint: input.lastMember
+        ? LAST_MEMBER
+        : input.saving
+          ? SAVING
+          : `Vai para Box ${input.target.boxNo} · slot ${input.target.slotNo}.`,
+    },
+    { id: 'CANCELAR', label: 'CANCELAR', hint: 'Fecha este menu.' },
+  ];
+}
+
+/** Menu de um slot vazio: TRAZER DA BOX abre a lista do armazenamento. */
+export function teamEmptyOptions(input: { saving: boolean; storageCount: number }): TeamChooseOption[] {
+  const empty = input.storageCount === 0;
+  return [
+    {
+      id: 'TRAZER',
+      label: 'TRAZER DA BOX',
+      disabled: input.saving || empty,
+      hint: empty ? 'A Box está vazia.' : input.saving ? SAVING : 'Escolha quem entra neste slot.',
+    },
+    { id: 'CANCELAR', label: 'CANCELAR', hint: 'Fecha este menu.' },
+  ];
+}
+
+/** Sucesso de mover para um slot do Time (os textos de antes): troca, ou entrada num slot vazio. */
+export function teamMoveMessage(input: { nick: string; occupant: string | null; slotNo: number }): string {
+  return input.occupant
+    ? `${input.nick} e ${input.occupant} trocaram de posição.`
+    : `${input.nick} entrou no slot ${input.slotNo}.`;
+}
+
+/** Sucesso de ENVIAR À BOX (o texto de antes). */
+export function teamSendMessage(nick: string, target: TeamBoxTarget): string {
+  return `${nick} foi enviado para Box ${target.boxNo} · slot ${target.slotNo}.`;
+}
+
+/** LCD com o cursor num membro: apelido e nível no título; espécie (se diferente), HP e slot no texto. */
+export function teamSlotLcd(input: {
+  nickname: string;
+  species: string;
+  level: number;
+  currentHp: number;
+  maxHp: number | null;
+  slotNo: number;
+}): { title: string; text: string } {
+  const parts = [
+    ...(input.species !== input.nickname ? [input.species] : []),
+    `HP ${input.currentHp}/${input.maxHp ?? '—'}`,
+    `slot ${input.slotNo}`,
+  ];
+  return { title: `${input.nickname.toUpperCase()} Nv${input.level}`, text: parts.join(' · ') };
+}
+
+export type TeamHint = readonly [key: string, action: string];
+
+/** Dicas por estado (protótipo party: "A opções B voltar"; mover: "A trocar aqui B cancelar"). */
+export function teamHints(input: { view: 'list' | 'move' | 'bring' | 'state'; depth: number }): TeamHint[] {
+  const back: TeamHint = input.depth > 0 ? ['B', 'voltar'] : ['START', 'menu'];
+  if (input.view === 'move') return [['✚', 'escolher'], ['A', 'trocar aqui'], ['B', 'cancelar']];
+  if (input.view === 'bring') return [['✚', 'escolher'], ['A', 'trazer'], ['B', 'voltar']];
+  if (input.view === 'state') return [back];
+  return [['✚', 'escolher'], ['A', 'opções'], back];
+}

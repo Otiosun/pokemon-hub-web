@@ -1,0 +1,708 @@
+/*
+ * Time como tela do console (DA §5; protótipo SCREENS.party: .party / .mon / .mon-main / .mon-lv / .hp / .mon.moving
+ * / .choice). Dentro da tela: bordas 3px ink, sombra dura cream-2, zero desfoque, zero degradê.
+ * Cada linha é uma cápsula: a aba do número do slot em ink à esquerda (vermelha com o cursor), o sprite de pixel,
+ * apelido e espécie, Nv, a barra de HP verde/amarela/vermelha e o HP x/y.
+ * A largura é a da própria tela (container `team`); as colunas da lista são as que o cursor usa.
+ */
+
+.team-screen {
+  container: team / inline-size;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 10px 10px 16px;
+  color: var(--ink);
+  font: 15px/1.4 var(--font-game);
+}
+
+/* ================= recado do salvar / trocar ================= */
+.team-feedback {
+  margin-bottom: 10px;
+  padding: 6px 12px;
+  border: 3px solid var(--ink);
+  border-left-width: 8px;
+  border-left-color: var(--teal);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.team-feedback.is-error {
+  border-left-color: var(--red);
+}
+
+.team-feedback p {
+  margin: 0;
+  font: 15px/1.35 var(--font-game);
+}
+
+.team-note {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border: 3px dashed var(--ink-2);
+  border-radius: 6px;
+  color: var(--ink-2);
+  background: var(--paper);
+}
+
+/* ================= linha de contagem: TIME n/6 · BOX n ================= */
+.team-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin: 2px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 3px solid var(--cream-2);
+  color: var(--ink-2);
+  font: 9px/1.3 var(--font-pixel);
+}
+
+.team-status b {
+  color: var(--ink);
+  font-weight: inherit;
+}
+
+/* ================= a lista do Time (protótipo .party) ================= */
+.team-party {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-party > li {
+  display: grid;
+  min-width: 0;
+}
+
+.team-mon {
+  display: grid;
+  min-width: 0;
+  min-height: 64px;
+  box-sizing: border-box;
+  grid-template-columns: 28px 52px minmax(0, 1fr) auto;
+  grid-template-areas:
+    'no img main lv'
+    'no img hp num';
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 3px;
+  padding: 0 10px 0 0;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 24px 8px 8px 24px;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  background: #dff2f4;
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.team-mon:active:not([aria-disabled='true']) {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+/* a aba do número: a ponta arredondada da cápsula */
+.team-mon-no {
+  display: grid;
+  grid-area: no;
+  align-self: stretch;
+  place-items: center;
+  padding-left: 3px;
+  color: var(--cream);
+  font: 10px/1 var(--font-pixel);
+  background: var(--ink);
+}
+
+.team-mon-art {
+  display: grid;
+  grid-area: img;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  overflow: hidden;
+}
+
+.team-mon-main {
+  display: flex;
+  min-width: 0;
+  grid-area: main;
+  align-items: baseline;
+  gap: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.team-mon-main b {
+  overflow: hidden;
+  font: 16px/1.2 var(--font-game);
+  text-overflow: ellipsis;
+}
+
+.team-mon-main small {
+  overflow: hidden;
+  color: var(--ink-2);
+  font: 13px/1.2 var(--font-game);
+  text-overflow: ellipsis;
+}
+
+.team-mon-shiny {
+  flex: none;
+  color: var(--gold);
+  font: 15px/1 var(--font-game);
+  font-style: normal;
+}
+
+.team-mon-lv {
+  grid-area: lv;
+  font: 9px/1 var(--font-pixel);
+}
+
+/* barra de HP do protótipo: rótulo HP em pixel e a régua com a fração (--k) */
+.team-hp {
+  display: flex;
+  min-width: 0;
+  grid-area: hp;
+  align-items: center;
+  gap: 4px;
+}
+
+.team-hp em {
+  flex: none;
+  padding: 1px 3px;
+  border-radius: 2px;
+  color: #ffd75a;
+  font: 9px/1 var(--font-pixel);
+  font-style: normal;
+  background: var(--ink);
+}
+
+.team-hp-bar {
+  flex: 1 1 auto;
+  height: 8px;
+  border: 2px solid var(--ink);
+  background: var(--white);
+}
+
+.team-hp-bar i {
+  display: block;
+  width: calc(var(--k, 1) * 100%);
+  height: 100%;
+  background: #4fc45a;
+}
+
+.team-hp.is-warn .team-hp-bar i {
+  background: #f2c230;
+}
+
+.team-hp.is-low .team-hp-bar i {
+  background: #e2473f;
+}
+
+.team-hp.is-none .team-hp-bar i {
+  width: 0;
+}
+
+.team-mon-hp {
+  grid-area: num;
+  font: 9px/1 var(--font-pixel);
+}
+
+.team-mon.is-shiny {
+  border-color: var(--gold);
+}
+
+.team-mon.is-fainted {
+  background: #f0d6d6;
+}
+
+/* slot vazio: papel tracejado, a aba do número em ink-2 (no modo mover, é destino) */
+.team-mon.is-empty {
+  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-areas: 'no main';
+  border-style: dashed;
+  border-color: var(--ink-2);
+  background: var(--paper);
+  box-shadow: none;
+}
+
+.team-mon.is-empty .team-mon-no {
+  color: var(--paper);
+  background: var(--ink-2);
+}
+
+.team-mon-empty {
+  grid-area: main;
+  justify-self: center;
+  color: var(--ink-2);
+  font: 9px/1 var(--font-pixel);
+}
+
+.team-screen.is-moving .team-mon.is-empty {
+  border-color: var(--ink);
+}
+
+.team-screen.is-moving .team-mon.is-empty .team-mon-empty {
+  color: var(--ink);
+}
+
+/* o membro que está sendo movido: amarelo e sacudindo em 2 degraus (protótipo .mon.moving) */
+.team-mon.is-moving {
+  background: #ffe3a3;
+  animation: team-moving 0.5s steps(2) infinite;
+}
+
+@keyframes team-moving {
+  50% {
+    translate: 4px 0;
+  }
+}
+
+/* o cursor: a linha clareia e a aba do número fica vermelha */
+#console-screen .team-mon[data-cursor]:not(.is-moving):focus-visible,
+#console-screen .team-mon[data-cursor]:not(.is-moving)[data-cursor-on]:focus {
+  background: var(--cursor-soft);
+}
+
+#console-screen .team-mon[data-cursor]:focus-visible .team-mon-no,
+#console-screen .team-mon[data-cursor][data-cursor-on]:focus .team-mon-no {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+/* ================= sprites ================= */
+.team-sprite {
+  display: contents;
+}
+
+.team-mon-art img {
+  width: 56px;
+  height: 56px;
+  max-width: none;
+  flex: none;
+  object-fit: contain;
+}
+
+.team-sprite-missing,
+.team-screen .pokemon-asset-placeholder {
+  display: grid;
+  place-items: center;
+  border: 0;
+  color: var(--ink-2);
+  font: 12px/1 var(--font-pixel);
+  background: none;
+}
+
+/* ================= ABRIR A BOX (o mesmo plástico dos botões da Box) ================= */
+.team-after {
+  display: flex;
+  justify-content: flex-end;
+  margin: 12px 0 0;
+}
+
+.team-link {
+  display: inline-flex;
+  min-height: 44px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 9px/1.2 var(--font-pixel);
+  text-decoration: none;
+  white-space: nowrap;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.team-link:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+#console-screen .team-link[data-cursor]:focus-visible,
+#console-screen .team-link[data-cursor][data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+/* ================= menu de escolha no canto de baixo (protótipo .choice) ================= */
+.team-choose-dock {
+  position: sticky;
+  bottom: 8px;
+  z-index: 3;
+  height: 0;
+}
+
+.team-choose-dock > .cs-choose {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  max-width: min(100%, 260px);
+  margin: 0;
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+/* ================= TRAZER DA BOX: busca + Pokémon do armazenamento ================= */
+.team-search {
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  margin-bottom: 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.team-search:has(> .team-search-field:focus) {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+.team-search-key {
+  flex: none;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 2px 0 0 2px;
+  color: var(--cream);
+  font: 9px/1 var(--font-pixel);
+  background: var(--ink);
+  cursor: pointer;
+}
+
+#console-screen .team-search-key[data-cursor]:focus-visible,
+#console-screen .team-search-key[data-cursor][data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-ui);
+  outline-offset: 5px;
+}
+
+/* 16px em todas as larguras: o iOS não dá zoom no campo */
+.team-search-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: 0 3px 3px 0;
+  color: var(--ink);
+  font: 16px/1 var(--font-game);
+  background: transparent;
+  outline: none;
+  appearance: none;
+}
+
+.team-search-field::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+
+.team-bring-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.team-bring-card {
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 4px 3px 5px;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.team-bring-card.is-shiny {
+  border-color: var(--gold);
+}
+
+.team-bring-card:active:not([aria-disabled='true']) {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+#console-screen .team-bring-card[data-cursor]:focus-visible,
+#console-screen .team-bring-card[data-cursor][data-cursor-on]:focus {
+  background: var(--cursor-soft);
+}
+
+.team-bring-art {
+  display: flex;
+  height: 64px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.team-bring-art img {
+  width: 68px;
+  height: 68px;
+  max-width: none;
+  flex: none;
+  object-fit: contain;
+}
+
+.team-bring-name {
+  overflow: hidden;
+  font: 13px/1.2 var(--font-game);
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.team-bring-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 4px;
+  margin-top: 3px;
+  padding: 0 2px;
+  color: var(--ink-2);
+  font: 9px/1.2 var(--font-pixel);
+}
+
+/* ================= estados ditos pelo Rotom ================= */
+.team-screen.is-state {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.team-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 520px);
+  margin: 18px auto 6px;
+}
+
+.team-state > .cs-rotom {
+  align-self: stretch;
+}
+
+.team-state-plate {
+  margin: 0;
+  padding: 10px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  font: 12px/1.4 var(--font-pixel);
+  text-align: center;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+/* pokébola apagada desenhada com bordas (sem degradê): metade de cima cream-2, faixa ink-2 */
+.team-state-ball {
+  position: relative;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+  place-items: center;
+  overflow: hidden;
+  border: 3px solid var(--ink-2);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 21px 0 var(--cream-2);
+}
+
+.team-state-ball::before {
+  content: '';
+  position: absolute;
+  inset: 18px 0 auto;
+  height: 3px;
+  background: var(--ink-2);
+}
+
+.team-state-ball::after {
+  content: '';
+  position: relative;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 3px solid var(--ink-2);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+/* desmaiado: o sprite em cinza (protótipo .mon.fainted img) */
+.team-mon.is-fainted img {
+  filter: grayscale(1);
+}
+
+@media (pointer: coarse) {
+  .team-search {
+    min-height: 50px;
+  }
+}
+
+/* ================= tela bem estreita (celular de 320–360px) ================= */
+@container team (max-width: 300px) {
+  .team-party {
+    gap: 6px;
+  }
+
+  .team-mon {
+    min-height: 58px;
+    grid-template-columns: 24px 46px minmax(0, 1fr) auto;
+    column-gap: 6px;
+    padding-right: 8px;
+  }
+
+  .team-mon.is-empty {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+
+  .team-mon-art {
+    width: 46px;
+    height: 46px;
+  }
+
+  .team-mon-art img {
+    width: 50px;
+    height: 50px;
+  }
+
+  /* a espécie sai antes de cortar o apelido; o HP x/y fica */
+  .team-mon-main small {
+    display: none;
+  }
+
+  .team-hp em {
+    display: none;
+  }
+
+  .team-status {
+    margin-bottom: 8px;
+  }
+
+  /* cartão de ~76px: só o nível no pé (o lugar na Box está no LCD e no nome lido) */
+  .team-bring-foot {
+    justify-content: center;
+  }
+
+  .team-bring-foot > :last-child {
+    display: none;
+  }
+}
+
+/* ================= tela larga: celular deitado e computador (duas colunas, ordem 1·2 / 3·4 / 5·6) ================= */
+@container team (min-width: 460px) {
+  .team-party {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+  }
+
+  .team-bring-list {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* duas colunas estreitas (celular deitado): o apelido ganha a linha toda; Nv e HP x/y embaixo, a barra no pé */
+@container team (min-width: 460px) and (max-width: 719px) {
+  .team-mon {
+    grid-template-columns: 26px 48px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'no img main main'
+      'no img lv num'
+      'no img hp hp';
+    row-gap: 2px;
+  }
+
+  .team-mon.is-empty {
+    grid-template-columns: 26px minmax(0, 1fr);
+  }
+
+  .team-mon-art {
+    width: 48px;
+    height: 48px;
+  }
+
+  .team-mon-art img {
+    width: 52px;
+    height: 52px;
+  }
+
+  .team-mon-main small,
+  .team-hp em {
+    display: none;
+  }
+}
+
+@container team (min-width: 720px) {
+  .team-screen > * {
+    margin-inline: 4px;
+  }
+
+  .team-screen > .team-state {
+    margin-inline: auto;
+  }
+
+  .team-mon {
+    min-height: 76px;
+    grid-template-columns: 34px 64px minmax(0, 1fr) auto;
+  }
+
+  .team-mon.is-empty {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+
+  .team-mon-no {
+    font-size: 12px;
+  }
+
+  .team-mon-art {
+    width: 64px;
+    height: 64px;
+  }
+
+  .team-mon-art img {
+    width: 72px;
+    height: 72px;
+  }
+
+  .team-bring-list {
+    gap: 10px;
+  }
+
+  .team-bring-art {
+    height: 84px;
+  }
+
+  .team-bring-art img {
+    width: 90px;
+    height: 90px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .team-mon.is-moving {
+    animation: none;
+  }
+
+  .team-mon:active,
+  .team-link:active,
+  .team-bring-card:active {
+    translate: none;
+  }
+}
