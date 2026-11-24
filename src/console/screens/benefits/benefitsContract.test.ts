@@ -128,3 +128,19 @@ describe('servidor falso só no desenvolvimento', () => {
     expect(viteConfig).not.toContain('loadEnv');
   });
 });
+
+describe('rodada 2 do portão (R9)', () => {
+  it('o mini da direita do LCD com conteúdo próprio: TOTAL na Bolsa e nos Benefícios (o que a faixa mostra)', () => {
+    expect(inventoryPage).toContain(
+      'minis: ready ? { left: `ITENS ${rows.length}`, right: `TOTAL ${total}` } : {},',
+    );
+    expect(page).toContain(
+      'minis: ready ? { left: `ATIVOS ${activeCount}`, right: `TOTAL ${counts.total}` } : {},',
+    );
+  });
+
+  it('TENTAR NOVAMENTE com ▶ (o ◀ dizia voltar)', () => {
+    expect(shared).toMatch(/\.cs-screen-state-action::before \{\s*content: "▶";/);
+    expect(shared).not.toContain('content: "◀";');
+  });
+});

@@ -307,4 +307,11 @@ describe('Jornada — rodada 2 do portão', () => {
       /\.journey-edit-dock\.is-accent \.cs-choose-options \{[^}]*padding: 2px 6px 6px;/,
     );
   });
+
+  it('R9: um símbolo só no fluxo do PERFIL (✚: as linhas e o menu de cor são grades)', () => {
+    expect(page).toContain(
+      "const CHOOSE_HINTS = consoleHints(['✚', 'escolher'], ['A', 'confirmar'], ['B', 'voltar']);",
+    );
+    expect(page).not.toContain("consoleHints(['▲▼', 'escolher']");
+  });
 });

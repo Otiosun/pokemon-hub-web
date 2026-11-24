@@ -238,7 +238,8 @@ export function BenefitsPage() {
     green: 'BENEF',
     hints: view === 'list' && hasRows ? LIST_HINTS : canRetry ? RETRY_HINTS : BACK_HINTS,
     lcd: view === 'benefit' && detailLcd ? detailLcd : { title: 'BENEFÍCIOS', text: LCD_TEXT },
-    minis: ready ? { left: `ATIVOS ${activeCount}` } : {},
+    // o mini da direita com o que é da tela (R9): o total registrado da faixa
+    minis: ready ? { left: `ATIVOS ${activeCount}`, right: `TOTAL ${counts.total}` } : {},
     more: moreBelow,
     ...(view === 'benefit' ? { subview: 'benefit' } : {}),
   });

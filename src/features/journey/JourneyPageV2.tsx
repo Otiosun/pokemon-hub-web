@@ -116,7 +116,9 @@ const LCD = { title: 'JORNADA', text: 'Seu Trainer Card, insígnias e benefício
 const BATTLE_HINTS = consoleHints(['B', 'voltar']);
 const EDIT_LCD = { title: 'PERFIL', text: 'Título, cor, foto e dados pessoais.' };
 const EDIT_HINTS = consoleHints(['✚', 'escolher'], ['A', 'mudar'], ['B', 'voltar']);
-const CHOOSE_HINTS = consoleHints(['▲▼', 'escolher'], ['A', 'confirmar'], ['B', 'voltar']);
+// um símbolo só no PERFIL (R9): as linhas e o menu de cor são grades (◀ ▶ também andam), então ✚ em todo o fluxo; os
+// menus de uma coluna da etapa 3 (Box, Time, ficha) continuam com ▲▼
+const CHOOSE_HINTS = consoleHints(['✚', 'escolher'], ['A', 'confirmar'], ['B', 'voltar']);
 const CONFIRM_HINTS = consoleHints(['✚', 'escolher'], ['A', 'confirmar'], ['B', 'não']);
 // digitando, as letras escrevem (G14): com o campo em foco, no computador Enter/Esc, no celular os botões A e B da tela
 const TEXT_HINTS = consoleHints(

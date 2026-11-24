@@ -235,7 +235,8 @@ export function InventoryPage() {
           ? RETRY_HINTS
           : BACK_HINTS,
     lcd: view === 'item' && itemLcd ? itemLcd : { title: 'BOLSA', text: LCD_TEXT },
-    minis: ready ? { left: `ITENS ${rows.length}` } : {},
+    // o mini da direita com o que é da tela (R9): o TOTAL da faixa
+    minis: ready ? { left: `ITENS ${rows.length}`, right: `TOTAL ${total}` } : {},
     more: moreBelow,
     ...(view === 'item' ? { subview: 'item' } : {}),
   });

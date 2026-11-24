@@ -84,8 +84,9 @@
   cursor: pointer;
 }
 
+/* ▶: tentar de novo vai adiante (o ◀ dizia voltar, R9) */
 .cs-screen-state-action::before {
-  content: "◀";
+  content: "▶";
   margin-right: 8px;
   color: var(--red);
 }
