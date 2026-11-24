@@ -15,6 +15,8 @@ export default defineConfig(({ command }) => {
           server: {
             proxy: {
               '/api/hub/player/benefits': `http://127.0.0.1:${process.env.MOCK_PORTAL_PORT ?? '8788'}`,
+              // Trava da loja: o servidor falso responde 503 a qualquer pedido premium (e os conta).
+              '/api/hub/player/premium': `http://127.0.0.1:${process.env.MOCK_PORTAL_PORT ?? '8788'}`,
             },
           },
         }

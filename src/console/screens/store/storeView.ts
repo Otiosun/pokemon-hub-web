@@ -1,0 +1,215 @@
+import {
+  type ChampionStoreCart,
+  championStoreCartCount,
+  championStoreCartTotal,
+} from '../../../features/store/championStoreCartModel';
+import {
+  CHAMPION_STORE_BY_CODE,
+  type ChampionStoreProduct,
+  formatBrl,
+  resolveChampionStoreSku,
+} from '../../../features/store/championStoreCatalog';
+import { STORE_OFFERS, type StoreArt, type StoreOffer } from './storeOffers';
+
+/** Os textos fixos da loja de hoje (carrinho e botão), iguais palavra por palavra. */
+export const STORE_COPY = {
+  checkoutNote:
+    'O carrinho prepara seu pedido para o atendimento. Não cobra, não confirma pagamento nem entrega benefícios automaticamente.',
+  unavailableNote: 'Mecânica ainda não implementada; novas compras não estão disponíveis.',
+  priceChanged:
+    'O catálogo mudou desde que um item foi adicionado. O total abaixo já usa o preço atual.',
+  emptyTitle: 'CARRINHO VAZIO',
+  emptyLine: 'Escolha uma Gamepass ou pacote no catálogo.',
+  copied: 'RESUMO COPIADO',
+  copyFailed: 'NÃO FOI POSSÍVEL COPIAR',
+} as const;
+
+const SUMMARY_HEADER = 'POKÉMON BEYOND — CHAMPION STORE';
+const SUMMARY_FOOTER =
+  'Este resumo não cria nem confirma um pedido. Pagamento e entrega seguem pelo atendimento.';
+
+/** Preço da vitrine: o do catálogo, ou "A partir de {menor}" quando há variantes. */
+export function storeDisplayPrice(product: ChampionStoreProduct): string {
+  if (!product.variants?.length) return formatBrl(product.unitPriceCents);
+  const lowestPrice = Math.min(...product.variants.map((variant) => variant.unitPriceCents));
+  return `A partir de ${formatBrl(lowestPrice)}`;
+}
+
+/** Nome do catálogo; com variante, "{produto} · {variante}". */
+export function storeTitle(product: ChampionStoreProduct, variantCode?: string): string {
+  const variant = variantCode
+    ? product.variants?.find((candidate) => candidate.code === variantCode)
+    : undefined;
+  return variant ? `${product.title} · ${variant.label}` : product.title;
+}
+
+/** "MECÂNICA" → "Mecânica" (para o LCD). */
+function sentenceCase(text: string): string {
+  const lower = text.toLocaleLowerCase('pt-BR');
+  return lower.charAt(0).toLocaleUpperCase('pt-BR') + lower.slice(1);
+}
+
+function unitsOf(cart: ChampionStoreCart, productCode: string): number {
+  return cart.reduce(
+    (total, line) => (line.productCode === productCode ? total + line.quantity : total),
+    0,
+  );
+}
+
+export type StoreCard = {
+  code: string;
+  name: string;
+  category: string;
+  price: string;
+  art: StoreArt | null;
+  inCart: number;
+  lcd: { title: string; text: string };
+};
+
+/** Um cartão por oferta, na ordem do catálogo; `inCart` soma as variantes. */
+export function storeCards(cart: ChampionStoreCart): StoreCard[] {
+  return STORE_OFFERS.flatMap((offer) => {
+    const product = CHAMPION_STORE_BY_CODE.get(offer.code);
+    if (!product) return [];
+    const price = storeDisplayPrice(product);
+    return [
+      {
+        code: offer.code,
+        name: product.title,
+        category: offer.category,
+        price,
+        art: offer.art,
+        inCart: unitsOf(cart, product.code),
+        lcd: { title: product.title, text: `${price} · ${sentenceCase(offer.category)}` },
+      },
+    ];
+  });
+}
+
+export type AddState = {
+  label: 'ADICIONAR AO CARRINHO' | 'NO CARRINHO' | 'INDISPONÍVEL POR ENQUANTO';
+  disabled: boolean;
+  count: number | null;
+  note: string | null;
+};
+
+/** A variante escolhida, ou a primeira (a padrão de hoje). */
+function chosenVariant(
+  product: ChampionStoreProduct,
+  variantCode: string | undefined,
+): string | undefined {
+  return variantCode ?? product.variants?.[0]?.code;
+}
+
+function skuQuantity(cart: ChampionStoreCart, sku: string): number {
+  return cart.find((line) => line.sku === sku)?.quantity ?? 0;
+}
+
+/** As regras do botão de hoje: NO CARRINHO só com máximo 1 cheio; contagem só com máximo > 1. */
+export function addButtonState(
+  product: ChampionStoreProduct,
+  variantCode: string | undefined,
+  cart: ChampionStoreCart,
+): AddState {
+  const resolved = resolveChampionStoreSku(product.code, chosenVariant(product, variantCode));
+  if (!resolved) return { label: 'ADICIONAR AO CARRINHO', disabled: true, count: null, note: null };
+  const quantity = skuQuantity(cart, resolved.sku);
+  const count = quantity > 0 && resolved.maxQuantity > 1 ? quantity : null;
+  if (product.available === false) {
+    return {
+      label: 'INDISPONÍVEL POR ENQUANTO',
+      disabled: true,
+      count,
+      note: STORE_COPY.unavailableNote,
+    };
+  }
+  const full = quantity >= resolved.maxQuantity;
+  return {
+    label: full && resolved.maxQuantity === 1 ? 'NO CARRINHO' : 'ADICIONAR AO CARRINHO',
+    disabled: full,
+    count,
+    note: null,
+  };
+}
+
+/** Os dados da ficha: Preço · Duração (se houver) · No carrinho (se > 0). */
+export function offerFacts(
+  product: ChampionStoreProduct,
+  offer: StoreOffer,
+  variantCode: string | undefined,
+  cart: ChampionStoreCart,
+): { term: string; value: string }[] {
+  const variant = variantCode ? resolveChampionStoreSku(product.code, variantCode) : null;
+  const facts = [
+    {
+      term: 'Preço',
+      value: variant ? formatBrl(variant.unitPriceCents) : storeDisplayPrice(product),
+    },
+  ];
+  if (offer.duration) facts.push({ term: 'Duração', value: offer.duration });
+  const resolved = resolveChampionStoreSku(product.code, chosenVariant(product, variantCode));
+  const quantity = resolved ? skuQuantity(cart, resolved.sku) : 0;
+  if (quantity > 0) facts.push({ term: 'No carrinho', value: String(quantity) });
+  return facts;
+}
+
+export type CartLineView = {
+  sku: string;
+  title: string;
+  unit: string;
+  subtotal: string;
+  quantity: number;
+  single: boolean;
+  canIncrease: boolean;
+  priceWas: string | null;
+};
+
+/** As linhas do carrinho pelo preço atual; `priceWas` quando o catálogo mudou desde que o item entrou. */
+export function cartLineViews(cart: ChampionStoreCart): CartLineView[] {
+  return cart.flatMap((line) => {
+    const resolved = resolveChampionStoreSku(line.productCode, line.variantCode);
+    const product = CHAMPION_STORE_BY_CODE.get(line.productCode);
+    if (!resolved || !product) return [];
+    return [
+      {
+        sku: line.sku,
+        title: storeTitle(product, resolved.variantCode),
+        unit: `${formatBrl(resolved.unitPriceCents)} cada`,
+        subtotal: formatBrl(resolved.unitPriceCents * line.quantity),
+        quantity: line.quantity,
+        single: resolved.maxQuantity === 1,
+        canIncrease: line.quantity < resolved.maxQuantity,
+        priceWas:
+          resolved.unitPriceCents !== line.unitPriceSnapshotCents
+            ? formatBrl(line.unitPriceSnapshotCents)
+            : null,
+      },
+    ];
+  });
+}
+
+/** O resumo para o atendimento, byte a byte o de hoje. */
+export function cartSummary(cart: ChampionStoreCart): string {
+  const lines = cart.flatMap((line) => {
+    const resolved = resolveChampionStoreSku(line.productCode, line.variantCode);
+    if (!resolved) return [];
+    const title = resolved.variantLabel
+      ? `${resolved.productTitle} · ${resolved.variantLabel}`
+      : resolved.productTitle;
+    return [`${line.quantity}× ${title} — ${formatBrl(resolved.unitPriceCents * line.quantity)}`];
+  });
+  return [
+    SUMMARY_HEADER,
+    '',
+    ...lines,
+    '',
+    `TOTAL: ${formatBrl(championStoreCartTotal(cart))}`,
+    SUMMARY_FOOTER,
+  ].join('\n');
+}
+
+/** A fala curta do carrinho para leitores de tela. */
+export function cartAnnouncement(cart: ChampionStoreCart): string {
+  const count = championStoreCartCount(cart);
+  return `Carrinho com ${count} ${count === 1 ? 'item' : 'itens'} · ${formatBrl(championStoreCartTotal(cart))}`;
+}

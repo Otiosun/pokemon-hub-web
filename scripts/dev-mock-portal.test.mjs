@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getOwnBenefits } from '../src/player-api/playerPortalBenefitsClient.ts';
-import { MOCK_SCENARIOS, mockBenefitsResponse } from './devMockPortalData.mjs';
+import { createPending2XpOrder } from '../src/player-api/playerPortalPremiumCheckoutClient.ts';
+import { MOCK_SCENARIOS, mockBenefitsResponse, mockPremiumResponse } from './devMockPortalData.mjs';
 
 const NOW = Date.parse('2026-11-24T12:00:00.000Z');
 
@@ -26,7 +27,9 @@ describe('servidor falso de Benefícios (spec 5.7)', () => {
     expect(list.status === 'authenticated' ? list.benefits.length : -1).toBe(3);
     const empty = await getOwnBenefits(fakeFetcher('empty'));
     expect(empty).toEqual({ status: 'authenticated', benefits: [] });
-    expect(await getOwnBenefits(fakeFetcher('unauthenticated'))).toEqual({ status: 'unauthenticated' });
+    expect(await getOwnBenefits(fakeFetcher('unauthenticated'))).toEqual({
+      status: 'unauthenticated',
+    });
     expect(await getOwnBenefits(fakeFetcher('unavailable'))).toEqual({ status: 'unavailable' });
   });
 
@@ -42,11 +45,29 @@ describe('servidor falso de Benefícios (spec 5.7)', () => {
 
   it('o vencimento do XP pode ser ajustado (para ver EXPIRADO sem recarregar)', async () => {
     const result = await getOwnBenefits(fakeFetcher('list', { xpExpiresAt: NOW + 60_000 }));
-    const xp = result.status === 'authenticated' ? result.benefits.find((b) => b.entitlementKey === 'XP_2X') : null;
+    const xp =
+      result.status === 'authenticated'
+        ? result.benefits.find((b) => b.entitlementKey === 'XP_2X')
+        : null;
     expect(xp?.expiresAt).toBe(new Date(NOW + 60_000).toISOString());
   });
 
   it('cenário desconhecido não finge sessão', () => {
     expect(mockBenefitsResponse('qualquer', NOW).status).toBe(400);
+  });
+});
+
+describe('trava da loja no servidor falso (etapa 5)', () => {
+  it('qualquer pedido premium recebe 503 e o cliente de verdade lê "indisponível"', async () => {
+    expect(mockPremiumResponse()).toEqual({ status: 503, body: { error: 'mock_premium_blocked' } });
+    const fetcher = async () => {
+      const { status, body } = mockPremiumResponse();
+      return new Response(JSON.stringify(body), {
+        status,
+        headers: { 'content-type': 'application/json' },
+      });
+    };
+    const result = await createPending2XpOrder(1, '00000000-0000-4000-8000-0000000000c1', fetcher);
+    expect(result).toEqual({ status: 'unavailable' });
   });
 });

@@ -68,3 +68,11 @@ export function mockBenefitsResponse(scenario, now, options = {}) {
       return { status: 400, body: { error: 'unknown_scenario', scenarios: MOCK_SCENARIOS } };
   }
 }
+
+/**
+ * Trava da Champion Store (etapa 5): a loja não cobra nada e não chama rede. Se algum caminho chamar
+ * `/api/hub/player/premium/**` no desenvolvimento, o servidor falso recusa com 503 — nunca finge um pedido.
+ */
+export function mockPremiumResponse() {
+  return { status: 503, body: { error: 'mock_premium_blocked' } };
+}

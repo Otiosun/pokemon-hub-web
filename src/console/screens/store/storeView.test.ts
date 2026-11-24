@@ -1,0 +1,224 @@
+import { describe, expect, it } from 'vitest';
+import type { ChampionStoreCartLine } from '../../../features/store/championStoreCartModel';
+import {
+  CHAMPION_STORE_BY_CODE,
+  type ChampionStoreProduct,
+} from '../../../features/store/championStoreCatalog';
+import { STORE_OFFERS } from './storeOffers';
+import {
+  addButtonState,
+  cartAnnouncement,
+  cartLineViews,
+  cartSummary,
+  offerFacts,
+  STORE_COPY,
+  storeCards,
+  storeDisplayPrice,
+  storeTitle,
+} from './storeView';
+
+const plain = (text: string) => text.replace(/ /g, ' ');
+
+function product(code: string): ChampionStoreProduct {
+  const found = CHAMPION_STORE_BY_CODE.get(code);
+  if (!found) throw new Error(code);
+  return found;
+}
+
+function line(
+  productCode: string,
+  quantity: number,
+  extra: Partial<ChampionStoreCartLine> = {},
+): ChampionStoreCartLine {
+  const variantCode = extra.variantCode;
+  const base = product(productCode);
+  const price = variantCode
+    ? (base.variants?.find((variant) => variant.code === variantCode)?.unitPriceCents ?? 0)
+    : base.unitPriceCents;
+  return {
+    sku: variantCode ? `${productCode}:${variantCode}` : productCode,
+    productCode,
+    quantity,
+    unitPriceSnapshotCents: price,
+    ...extra,
+  };
+}
+
+describe('preço e título', () => {
+  it('preço canônico (os dois casos do teste antigo)', () => {
+    expect(plain(storeDisplayPrice(product('2XP')))).toBe('R$ 40,00');
+    expect(plain(storeDisplayPrice(product('EGG')))).toBe('A partir de R$ 20,00');
+  });
+
+  it('título do catálogo, com a variante depois de um ponto', () => {
+    expect(storeTitle(product('LUCK'))).toBe('Bênção da Sorte');
+    expect(storeTitle(product('EGG'), 'RARO')).toBe('Ovo Pokémon · Ovo Raro');
+    expect(storeTitle(product('EGG'))).toBe('Ovo Pokémon');
+  });
+});
+
+describe('cartões da grade', () => {
+  it('um por oferta, nome do catálogo, sem código de máquina no texto', () => {
+    const cards = storeCards([]);
+    expect(cards).toHaveLength(23);
+    const first = cards[0];
+    expect(first?.inCart).toBe(0);
+    expect(first?.name).toBe('Terastalização');
+    expect(first?.category).toBe('MECÂNICA');
+    expect(plain(first?.price ?? '')).toBe('R$ 50,00');
+    expect(plain(first?.lcd.text ?? '')).toBe('R$ 50,00 · Mecânica');
+    expect(first?.lcd.title).toBe('Terastalização');
+    for (const card of cards) {
+      const texts = [card.name, card.category, card.price, card.lcd.title, card.lcd.text];
+      if (card.code.length > 2) {
+        for (const text of texts) expect(text, card.code).not.toContain(card.code);
+      }
+    }
+  });
+
+  it('conta as unidades no carrinho, somando as variantes', () => {
+    const cards = storeCards([
+      line('EGG', 2, { variantCode: 'COMUM' }),
+      line('EGG', 1, { variantCode: 'RARO' }),
+    ]);
+    expect(cards.find((card) => card.code === 'EGG')?.inCart).toBe(3);
+  });
+});
+
+describe('botão ADICIONAR', () => {
+  it('item único já no carrinho: NO CARRINHO, desabilitado, sem contagem', () => {
+    expect(addButtonState(product('TERA'), undefined, [line('TERA', 1)])).toEqual({
+      label: 'NO CARRINHO',
+      disabled: true,
+      count: null,
+      note: null,
+    });
+  });
+
+  it('com quantidade: mostra a contagem e para no máximo', () => {
+    expect(addButtonState(product('2XP'), undefined, [line('2XP', 3)])).toEqual({
+      label: 'ADICIONAR AO CARRINHO',
+      disabled: false,
+      count: 3,
+      note: null,
+    });
+    const full = addButtonState(product('2XP'), undefined, [line('2XP', 52)]);
+    expect(full.label).toBe('ADICIONAR AO CARRINHO');
+    expect(full.disabled).toBe(true);
+    expect(full.count).toBe(52);
+  });
+
+  it('carrinho vazio: sem contagem; variante padrão = a primeira', () => {
+    expect(addButtonState(product('2XP'), undefined, []).count).toBeNull();
+    expect(
+      addButtonState(product('EGG'), undefined, [line('EGG', 2, { variantCode: 'COMUM' })]).count,
+    ).toBe(2);
+    expect(
+      addButtonState(product('EGG'), 'RARO', [line('EGG', 2, { variantCode: 'COMUM' })]).count,
+    ).toBeNull();
+  });
+
+  it('indisponível: rótulo e nota', () => {
+    const state = addButtonState({ ...product('GMAX'), available: false }, undefined, []);
+    expect(state.label).toBe('INDISPONÍVEL POR ENQUANTO');
+    expect(state.disabled).toBe(true);
+    expect(state.note).toBe(
+      'Mecânica ainda não implementada; novas compras não estão disponíveis.',
+    );
+    expect(STORE_COPY.unavailableNote).toBe(state.note);
+  });
+});
+
+describe('fatos da ficha', () => {
+  const offer = (code: string) => {
+    const found = STORE_OFFERS.find((candidate) => candidate.code === code);
+    if (!found) throw new Error(code);
+    return found;
+  };
+
+  it('preço, duração e quanto há no carrinho', () => {
+    const facts = offerFacts(product('2XP'), offer('2XP'), undefined, [line('2XP', 2)]);
+    expect(facts.map((fact) => fact.term)).toEqual(['Preço', 'Duração', 'No carrinho']);
+    expect(plain(facts[0]?.value ?? '')).toBe('R$ 40,00');
+    expect(facts[1]?.value).toBe('7 DIAS');
+    expect(facts[2]?.value).toBe('2');
+  });
+
+  it('sem duração nem carrinho: só o preço; variante escolhida dá o preço dela', () => {
+    expect(
+      offerFacts(product('TERA'), offer('TERA'), undefined, []).map((fact) => fact.term),
+    ).toEqual(['Preço']);
+    expect(plain(offerFacts(product('EGG'), offer('EGG'), 'RARO', [])[0]?.value ?? '')).toBe(
+      'R$ 30,00',
+    );
+    expect(plain(offerFacts(product('EGG'), offer('EGG'), undefined, [])[0]?.value ?? '')).toBe(
+      'A partir de R$ 20,00',
+    );
+  });
+});
+
+describe('linhas do carrinho', () => {
+  it('preço mudou desde a entrada: aviso com o antigo, subtotal pelo atual', () => {
+    const [view] = cartLineViews([line('Z', 1, { unitPriceSnapshotCents: 4000 })]);
+    expect(view?.priceWas).not.toBeNull();
+    const [changed] = cartLineViews([line('TERA', 1, { unitPriceSnapshotCents: 3000 })]);
+    expect(plain(changed?.priceWas ?? '')).toBe('R$ 30,00');
+    expect(plain(changed?.subtotal ?? '')).toBe('R$ 50,00');
+    const [again] = cartLineViews([line('2XP', 2, { unitPriceSnapshotCents: 3000 })]);
+    expect(plain(again?.subtotal ?? '')).toBe('R$ 80,00');
+    expect(plain(again?.unit ?? '')).toBe('R$ 40,00 cada');
+  });
+
+  it('single só com máximo 1; canIncrease até o máximo', () => {
+    const views = cartLineViews([line('TERA', 1), line('2XP', 52), line('P-U', 3)]);
+    expect(views.map((view) => view.single)).toEqual([true, false, false]);
+    expect(views.map((view) => view.canIncrease)).toEqual([false, false, true]);
+    expect(views[0]?.priceWas).toBeNull();
+    expect(views[0]?.title).toBe('Terastalização');
+  });
+
+  it('título com a variante', () => {
+    expect(cartLineViews([line('EGG', 1, { variantCode: 'RARO' })])[0]?.title).toBe(
+      'Ovo Pokémon · Ovo Raro',
+    );
+  });
+});
+
+describe('resumo e anúncio', () => {
+  it('resumo igual ao de hoje', () => {
+    const cart = [line('2XP', 2), line('EGG', 1, { variantCode: 'RARO' })];
+    const brl = (cents: number) =>
+      new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
+    expect(cartSummary(cart)).toBe(
+      [
+        'POKÉMON BEYOND — CHAMPION STORE',
+        '',
+        `2× XP em Dobro — ${brl(8000)}`,
+        `1× Ovo Pokémon · Ovo Raro — ${brl(3000)}`,
+        '',
+        `TOTAL: ${brl(11000)}`,
+        'Este resumo não cria nem confirma um pedido. Pagamento e entrega seguem pelo atendimento.',
+      ].join('\n'),
+    );
+    expect(plain(cartSummary(cart))).toContain('2× XP em Dobro — R$ 80,00');
+  });
+
+  it('anúncio com singular e plural', () => {
+    expect(plain(cartAnnouncement([]))).toBe('Carrinho com 0 itens · R$ 0,00');
+    expect(plain(cartAnnouncement([line('TERA', 1)]))).toBe('Carrinho com 1 item · R$ 50,00');
+    expect(plain(cartAnnouncement([line('2XP', 2)]))).toBe('Carrinho com 2 itens · R$ 80,00');
+  });
+
+  it('textos fixos de hoje', () => {
+    expect(STORE_COPY.checkoutNote).toBe(
+      'O carrinho prepara seu pedido para o atendimento. Não cobra, não confirma pagamento nem entrega benefícios automaticamente.',
+    );
+    expect(STORE_COPY.priceChanged).toBe(
+      'O catálogo mudou desde que um item foi adicionado. O total abaixo já usa o preço atual.',
+    );
+    expect(STORE_COPY.emptyTitle).toBe('CARRINHO VAZIO');
+    expect(STORE_COPY.emptyLine).toBe('Escolha uma Gamepass ou pacote no catálogo.');
+    expect(STORE_COPY.copied).toBe('RESUMO COPIADO');
+    expect(STORE_COPY.copyFailed).toBe('NÃO FOI POSSÍVEL COPIAR');
+  });
+});
