@@ -190,8 +190,9 @@ export function stepCursor(
   return current;
 }
 
-/** Docas presas no pé da tela (o menu da Box e do Time). */
-const DIALOG_DOCKS = '.box-choose-dock, .team-choose-dock';
+/** Docas presas na tela (o menu da Box e do Time, os diálogos da edição de perfil): uma só lista, usada aqui e em
+ * `useConsoleDialog`. */
+export const CONSOLE_DIALOG_DOCKS = '.box-choose-dock, .team-choose-dock, .journey-edit-dock';
 
 /**
  * O diálogo ancorado em volta do item (na doca do pé, ou em posição absoluta/fixa ao lado do cartão), ou null.
@@ -200,7 +201,7 @@ const DIALOG_DOCKS = '.box-choose-dock, .team-choose-dock';
 export function anchoredDialogOf(el: HTMLElement): HTMLElement | null {
   const dialog = el.closest<HTMLElement>('[data-console-dialog]');
   if (!dialog) return null;
-  if (dialog.closest(DIALOG_DOCKS)) return dialog;
+  if (dialog.closest(CONSOLE_DIALOG_DOCKS)) return dialog;
   const position = typeof getComputedStyle === 'function' ? getComputedStyle(dialog).position : '';
   return position === 'absolute' || position === 'fixed' ? dialog : null;
 }

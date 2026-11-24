@@ -8,6 +8,7 @@ import {
   hasPokedexRecord,
   journeyActionIcon,
   journeyActions,
+  journeyMessages,
   journeyStrip,
   journeyTabs,
   locationLabel,
@@ -175,5 +176,34 @@ describe('textos de antes', () => {
     expect(hasPokedexRecord('0', '2')).toBe(true);
     expect(hasPokedexRecord('abc', '0')).toBe(false);
     expect(missingTrainerCardLabel('photo')).toBe('foto');
+  });
+});
+
+describe('journeyMessages ("Perfil salvo." não esconde nada)', () => {
+  const base = { error: null, session: null, notice: null, noticeFresh: false, editing: false };
+  it('o aviso novo vai à faixa e ao leitor; velho, só ao leitor', () => {
+    expect(journeyMessages({ ...base, notice: 'Perfil salvo.', noticeFresh: true })).toEqual({
+      strip: 'Perfil salvo.',
+      status: 'Perfil salvo.',
+    });
+    expect(journeyMessages({ ...base, notice: 'Perfil salvo.' })).toEqual({ strip: '', status: 'Perfil salvo.' });
+  });
+
+  it('erro e estado da sessão vencem o aviso', () => {
+    const session = 'INDISPONÍVEL · O Beyond não conseguiu carregar seu registro agora';
+    expect(journeyMessages({ ...base, session, notice: 'Perfil salvo.', noticeFresh: true })).toEqual({
+      strip: session,
+      status: session,
+    });
+    expect(journeyMessages({ ...base, error: 'Use uma imagem de até 8 MB.', session, notice: 'x', noticeFresh: true }).strip).toBe(
+      'Use uma imagem de até 8 MB.',
+    );
+  });
+
+  it('na edição o aviso não aparece', () => {
+    expect(journeyMessages({ ...base, notice: 'Perfil salvo.', noticeFresh: true, editing: true })).toEqual({
+      strip: '',
+      status: '',
+    });
   });
 });

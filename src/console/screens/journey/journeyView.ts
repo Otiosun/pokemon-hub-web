@@ -105,6 +105,24 @@ export function journeyStrip(
   return { ...state, message: `${state.value} · ${state.message}` };
 }
 
+/**
+ * O recado da Jornada: o erro vence; depois o estado da sessão (sem sessão nada o esconde); por último o aviso
+ * "Perfil salvo." (Decisão 10) — na faixa só enquanto é novo (`noticeFresh`), na região do leitor de tela até a
+ * próxima ação. Na edição, o aviso não aparece.
+ */
+export function journeyMessages(input: {
+  error: string | null;
+  session: string | null;
+  notice: string | null;
+  noticeFresh: boolean;
+  editing: boolean;
+}): { strip: string; status: string } {
+  const base = input.error ?? input.session;
+  if (base) return { strip: base, status: base };
+  const notice = input.editing ? null : input.notice;
+  return { strip: notice && input.noticeFresh ? notice : '', status: notice ?? '' };
+}
+
 export type JourneyAction = {
   id: 'card' | 'edit' | 'bag' | 'benefits' | 'moves' | 'battle';
   plate: string;

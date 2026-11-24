@@ -30,6 +30,15 @@ describe('TextEntry: diálogo do console para digitar', () => {
     expect(entry).toContain('preventDefault()');
   });
 
+  it('B com o campo em foco só sai do campo; só OK e Enter aplicam', () => {
+    expect(entry).toContain('document.activeElement === fieldRef.current');
+    expect(entry).toMatch(/data-console-back=""\s*onClick=\{back\}/);
+    // nenhum clique no campo confirma (nem o de programa, detail 0)
+    expect(entry).not.toContain('detail');
+    expect(entry).not.toMatch(/<(input|textarea)\b[^>]*onClick/s);
+    expect(entry).not.toContain('onClick: ');
+  });
+
   it('o campo em Atkinson 16px; a caixa cabe na tela', () => {
     expect(statesCss).toMatch(/\.cs-entry-field\s*\{[^}]*16px\/[\d.]+ var\(--font-work\)/);
     expect(statesCss).toMatch(/\.cs-entry\s*\{[^}]*max-height: var\(--dialog-room/);

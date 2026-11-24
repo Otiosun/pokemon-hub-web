@@ -1,4 +1,4 @@
-import { type ChangeEvent, type ReactNode, useEffect, useState } from 'react';
+import { type ChangeEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { ChooseMenu } from '../../ChooseMenu';
 import { ConfirmBox } from '../../ConfirmBox';
 import { plateFont } from '../../plateFont';
@@ -135,6 +135,13 @@ export function JourneyEdit({
           ? 'choose'
           : 'confirm';
   useEffect(() => onDialog(dialogKind), [dialogKind, onDialog]);
+  // a sub-tela saiu (salvou, a sessão caiu) com um diálogo aberto: a página não fica achando que ele continua
+  useEffect(() => () => onDialog(null), [onDialog]);
+  // os seletores de imagem (escondidos): o botão da linha os abre
+  const fileRefs = useRef<Record<'cover' | 'avatar', HTMLInputElement | null>>({
+    cover: null,
+    avatar: null,
+  });
 
   const ask = (kind: 'save' | 'discard') => {
     const n = askN + 1;
@@ -211,15 +218,15 @@ export function JourneyEdit({
               const url = row === 'cover' ? coverUrl : avatarUrl;
               return (
                 <li key={row}>
-                  {/* o rótulo é o item do cursor (A = clique = abre o seletor); o input é o controle do leitor */}
-                  <label
-                    className="journey-edit-row is-file"
+                  {/* a linha é um botão do cursor (A, clique, Enter) que abre o seletor de imagem escondido ao lado */}
+                  <button
+                    type="button"
+                    className={`journey-edit-row is-file is-${row}`}
                     data-cursor=""
-                    // biome-ignore lint/a11y/noNoninteractiveTabindex: o cursor do console para no rótulo; o A o clica e o clique abre o seletor do input de dentro
-                    tabIndex={0}
                     data-item={row}
                     data-lcd-title={label}
                     data-lcd={ROW_LCD[row]}
+                    onClick={() => fileRefs.current[row]?.click()}
                   >
                     <RowLabel text={label} />
                     <span
@@ -231,17 +238,20 @@ export function JourneyEdit({
                     <span className="journey-edit-go" aria-hidden="true">
                       ▶
                     </span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="cs-sr"
-                      tabIndex={-1}
-                      aria-label={
-                        row === 'cover' ? 'Alterar imagem de capa' : 'Alterar foto de perfil'
-                      }
-                      onChange={pick(row)}
-                    />
-                  </label>
+                  </button>
+                  <input
+                    ref={(el) => {
+                      fileRefs.current[row] = el;
+                    }}
+                    type="file"
+                    accept="image/*"
+                    className="cs-sr"
+                    tabIndex={-1}
+                    aria-label={
+                      row === 'cover' ? 'Alterar imagem de capa' : 'Alterar foto de perfil'
+                    }
+                    onChange={pick(row)}
+                  />
                 </li>
               );
             }

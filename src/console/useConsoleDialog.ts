@@ -1,7 +1,7 @@
 import { type KeyboardEvent, type RefObject, useEffect, useRef } from 'react';
 import { dialogAccepts, trapTab } from './dialogGuard';
 import { stickyHeadsHeight } from './useStickyHeads';
-import { focusCursor } from './useConsoleInput';
+import { CONSOLE_DIALOG_DOCKS, focusCursor } from './useConsoleInput';
 
 /** Respiro entre o diálogo e a borda da tela do console (a moldura do cursor e a sombra cabem). */
 const ROOM_GAP_PX = 20;
@@ -10,7 +10,7 @@ const CEILING_GAP_PX = 4;
 const DOCK_BOTTOM_PX = 8;
 const MIN_CEILING_ROOM_PX = 100;
 /** Docas presas no pé da tela: o diálogo já nasce à vista, a tela não rola. */
-const DOCKS = '.box-choose-dock, .team-choose-dock, .journey-edit-dock';
+const DOCKS = CONSOLE_DIALOG_DOCKS;
 
 /** O diálogo está inteiro dentro da parte visível da área que rola (com 8px de folga para a moldura)? */
 function insideView(dialog: HTMLElement, scroller: HTMLElement): boolean {

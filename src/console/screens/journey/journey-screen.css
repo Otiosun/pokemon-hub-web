@@ -1052,8 +1052,10 @@
   min-width: 0;
 }
 
-/* a prévia: a mesma capa, foto e título da licença, menores, na cor do rascunho */
+/* a prévia: a mesma capa, foto e título da licença, menores, na cor do rascunho — só na tela larga (no celular ela
+   empurraria as linhas para baixo da dobra; as linhas já mostram a cor, o banner e a foto) */
 .journey-edit-preview {
+  display: none;
   min-width: 0;
   overflow: hidden;
   border: 3px solid var(--ink);
@@ -1256,8 +1258,8 @@
   background: var(--cream);
 }
 
-/* o cursor que desce até uma linha não a deixa embaixo do pé preso */
-.journey-edit-row {
+/* o cursor que desce até uma linha não a deixa embaixo do pé preso (vence a folga de 8px do cursor da casca) */
+#console-screen .journey-edit-row {
   scroll-margin-bottom: 76px;
 }
 
@@ -1547,16 +1549,39 @@
   }
 
   /* a edição deitada: a prévia e o Rotom à esquerda; a faixa, as linhas e o pé à direita */
-  /* a coluna da esquerda atravessa a faixa flexível: o tamanho dela não estica a faixa nem as linhas */
+  /* a coluna da esquerda (prévia + Rotom, e o pé embaixo) e a da direita (faixa + linhas) crescem cada uma por si:
+     os dois itens que atravessam linhas passam pela faixa flexível do meio, então nenhum estica a faixa ou o pé */
   .journey-edit {
     grid-template-columns: minmax(260px, 0.75fr) minmax(0, 1.25fr);
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-rows: auto 1fr auto;
     grid-template-areas:
       'side strip'
       'side main'
-      'side foot'
-      'side dock';
+      'foot main';
     column-gap: 16px;
+  }
+
+  /* a prévia só existe na tela larga: no celular as linhas vêm primeiro */
+  .journey-edit-preview {
+    display: block;
+  }
+
+  /* o pé preso no pé da coluna da esquerda, embaixo do Rotom: nunca cobre uma linha */
+  .journey-edit-foot {
+    align-self: end;
+  }
+
+  #console-screen .journey-edit-row {
+    scroll-margin-bottom: 8px;
+  }
+
+  /* menu e perguntas no pé da coluna das linhas */
+  .journey-edit-dock {
+    grid-area: 3 / 2;
+  }
+
+  .journey-edit-dock.is-top {
+    grid-area: strip;
   }
 
   /* a prévia e o Rotom acompanham a rolagem das linhas */

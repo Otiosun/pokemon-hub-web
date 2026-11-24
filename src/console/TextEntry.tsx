@@ -1,11 +1,4 @@
-import {
-  type ChangeEvent,
-  type KeyboardEvent,
-  type MouseEvent,
-  useId,
-  useRef,
-  useState,
-} from 'react';
+import { type ChangeEvent, type KeyboardEvent, useId, useRef, useState } from 'react';
 import { trapTab } from './dialogGuard';
 import { sfx } from './sfx';
 import { useConsoleDialog } from './useConsoleDialog';
@@ -85,10 +78,14 @@ export function TextEntry({
     setText(sanitize ? sanitize(raw) : raw);
   };
 
-  // O A da tela (botão do console) com o campo em foco chega como `click()` de programa (detail 0): vale como OK.
-  // O toque ou clique de verdade no campo (detail ≥ 1) só põe o cursor de texto.
-  const onFieldClick = (event: MouseEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    if (event.detail === 0) done();
+  // O B (do teclado ou da tela) com o campo em foco só sai do campo, para o OK — nada do que foi escrito se perde;
+  // o B seguinte volta sem aplicar. Só o OK e o Enter aplicam (um clique no campo nunca confirma).
+  const back = () => {
+    if (fieldRef.current && document.activeElement === fieldRef.current) {
+      toButtons();
+      return;
+    }
+    cancel(false);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -152,7 +149,6 @@ export function TextEntry({
     autoComplete: 'off',
     spellCheck: multiline,
     onChange,
-    onClick: onFieldClick,
   };
 
   return (
@@ -203,14 +199,9 @@ export function TextEntry({
           </button>
         </div>
       </div>
-      {/* Alvo do B dentro do diálogo: volta sem aplicar, em silêncio (a casca já tocou o back). */}
-      <button
-        type="button"
-        className="cs-sr"
-        tabIndex={-1}
-        data-console-back=""
-        onClick={() => cancel(false)}
-      >
+      {/* Alvo do B dentro do diálogo: com o campo em foco, sai do campo; fora dele, volta sem aplicar, em silêncio
+          (a casca já tocou o back). */}
+      <button type="button" className="cs-sr" tabIndex={-1} data-console-back="" onClick={back}>
         Voltar sem mudar
       </button>
     </div>

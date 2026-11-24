@@ -174,8 +174,14 @@ ${edit}`;
     // a página desenha a ação EDITAR PERFIL (não a filtra mais) e o cartão sem foto abre a edição
     expect(page).not.toContain("action.id !== 'edit'");
     expect(page).not.toContain('[, setEditing]');
-    // o rótulo do arquivo é o item do cursor; o input fica para o leitor de tela
-    expect(edit).toMatch(/<label[^>]*data-cursor=""/s);
-    expect(edit).toMatch(/<input[^>]*type="file"[^>]*className="cs-sr"/s);
+    // banner e foto: um botão do cursor de verdade abre o input escondido (com os aria-label de antes)
+    expect(edit).toMatch(/<button[^>]*className=\{`journey-edit-row is-file[^>]*data-cursor=""/s);
+    expect(edit).toContain('fileRefs.current[row]?.click()');
+    expect(edit).toMatch(/type="file"\s*accept="image\/\*"\s*className="cs-sr"/);
+    expect(edit).not.toContain('tabIndex={0}');
+    expect(edit).not.toContain('<label');
+    expect(edit).not.toContain('biome-ignore');
+    // a sub-tela saindo com um diálogo aberto avisa a página (o ▼ da licença não fica escondido)
+    expect(edit).toContain('() => onDialog(null)');
   });
 });

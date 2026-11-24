@@ -17,6 +17,7 @@ import {
   type JourneyTab,
   journeyActionIcon,
   journeyActions,
+  journeyMessages,
   journeyStrip,
   journeyTabs,
   locationLabel,
@@ -104,12 +105,13 @@ const CONFIRM_HINTS = consoleHints(['✚', 'escolher'], ['A', 'confirmar'], ['B'
 // digitando, as letras escrevem: no computador Enter/Esc, no celular os botões A e B da tela
 const TEXT_HINTS = consoleHints(
   ['A', 'ok', 'touch'],
-  ['B', 'voltar', 'touch'],
+  ['B', 'sai do campo', 'touch'],
   ['Enter', 'ok', 'desk'],
   ['Esc', 'sai do campo', 'desk'],
   ['B', 'voltar', 'desk'],
 );
 const SAVED_NOTICE = 'Perfil salvo.';
+const NOTICE_MS = 4000;
 
 function consoleScreen(): HTMLElement | null {
   return document.getElementById('console-screen');
@@ -202,6 +204,14 @@ export function JourneyPageV2({
   const [saveLatch] = useState(createActionLatch);
   // "Perfil salvo." na faixa e no leitor de tela depois de gravar (Decisão 10).
   const [notice, setNotice] = useState<string | null>(null);
+  // o aviso sai da faixa depois de uns segundos (fica na região do leitor de tela até a próxima ação)
+  const [noticeFresh, setNoticeFresh] = useState(false);
+  useEffect(() => {
+    if (!notice) return;
+    setNoticeFresh(true);
+    const timer = window.setTimeout(() => setNoticeFresh(false), NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   const [showShareCard, setShowShareCard] = useState(false);
   const isZhoulia = profile.originRegion?.trim().toLowerCase() === 'zhoulia';
   const [hasEmittedTrainerCard, setHasEmittedTrainerCard] = useState(() =>
@@ -354,7 +364,14 @@ export function JourneyPageV2({
   const cardError = imageError ?? trainerCardError;
   // Na edição, o erro de gravar vem antes; na licença, "Perfil salvo." cede a qualquer erro.
   const stripError = view === 'edit' ? (profileEditError ?? cardError) : cardError;
-  const stripMessage = stripError ?? (view === 'edit' ? null : notice) ?? strip.message ?? '';
+  const messages = journeyMessages({
+    error: stripError,
+    session: strip.message,
+    notice,
+    noticeFresh,
+    editing: view === 'edit',
+  });
+  const stripMessage = messages.strip;
 
   const chooseTab = (next: JourneyTab, focus: boolean) => {
     setTabChoice(next);
@@ -462,6 +479,8 @@ export function JourneyPageV2({
   };
 
   const onAction = (action: JourneyAction, event: MouseEvent<HTMLElement>) => {
+    // a próxima ação tira o aviso "Perfil salvo."
+    setNotice(null);
     rememberScreenItem(ITEM_MEMORY, action.id);
     if (action.id === 'battle') openBattle(event.currentTarget);
     else if (action.id === 'card') openTrainerCard();
@@ -525,7 +544,7 @@ export function JourneyPageV2({
     >
       {/* Uma só região do leitor de tela, fora dos ramos: o recado da faixa (erro, "Perfil salvo." ou a sessão). */}
       <p className="cs-sr" role="status">
-        {stripMessage}
+        {messages.status}
       </p>
       {view === 'battle' && battle ? (
         <>
