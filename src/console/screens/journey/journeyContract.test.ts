@@ -264,4 +264,13 @@ describe('Jornada — rodada 2 do portão', () => {
     // a regra larga da licença existe, mas só para o painel visível
     expect(css).toContain('#console-screen:not([data-short]) .journey-panel.is-card:not([hidden]) {');
   });
+
+  it('R3: o pé do PERFIL tem a máscara de papel pautado (sem degradê) e a rolagem para acima dele', () => {
+    const foot = /\.journey-edit-foot \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(foot).toContain('padding: 16px 0 10px;');
+    expect(foot).toContain('linear-gradient(var(--paper-rule) 1px, transparent 1px) 0 0 / 100% 3px');
+    expect(css).toMatch(/#console-screen:not\(\[data-short\]\):has\(\.journey-edit-foot\) \{\s*scroll-padding-bottom: 86px;/);
+    // no computador as linhas cabem em quatro fileiras acima do pé
+    expect(css).toContain('grid-template-columns: repeat(12, minmax(0, 1fr));');
+  });
 });

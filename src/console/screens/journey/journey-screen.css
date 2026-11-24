@@ -1461,14 +1461,22 @@
   align-self: start;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 8px;
-  margin-top: -4px;
-  padding: 4px 0 10px;
-  background: var(--cream);
+  /* a máscara de papel (R3): 16px de papel pautado acima dos botões — a linha que passa por baixo some numa borda
+     limpa, nunca uma lasca de texto ou de acento logo acima de SALVAR/DESCARTAR. Chapada, sem degradê. */
+  padding: 16px 0 10px;
+  background:
+    linear-gradient(var(--paper-rule) 1px, transparent 1px) 0 0 / 100% 3px,
+    var(--cream);
 }
 
-/* o cursor que desce até uma linha não a deixa embaixo do pé preso (vence a folga de 8px do cursor da casca) */
+/* o cursor (e a rolagem do navegador) que desce até uma linha não a deixa embaixo do pé preso: a folga é a altura
+   do pé com a máscara (vence a folga de 8px do cursor da casca) */
+#console-screen:not([data-short]):has(.journey-edit-foot) {
+  scroll-padding-bottom: 86px;
+}
+
 #console-screen .journey-edit-row {
-  scroll-margin-bottom: 76px;
+  scroll-margin-bottom: 86px;
 }
 
 #console-screen[data-short] .journey-edit-row {
@@ -1921,6 +1929,8 @@
       "side main"
       ". main"
       "foot foot";
+    /* faixa, quatro fileiras e o pé cabem na tela do computador sem rolar (R3) */
+    row-gap: 8px;
     column-gap: 16px;
   }
 
@@ -1929,10 +1939,23 @@
     display: block;
   }
 
-  /* o pé preso no fim da tela, na largura toda (a pergunta nasce dele, G3) */
+  /* o pé preso no fim da tela, na largura toda (a pergunta nasce dele, G3); as quatro fileiras cabem acima dele,
+     então a máscara fica fina */
   .journey-edit-foot {
     align-self: end;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding: 4px 0 6px;
+  }
+
+  /* miniaturas do banner e da foto na altura de uma linha de texto: a fileira de cor/banner/foto tem a altura das
+     outras (R3) */
+  .journey-edit-thumb {
+    height: 22px;
+  }
+
+  .journey-edit-thumb.is-avatar {
+    width: 22px;
+    height: 22px;
   }
 
   #console-screen .journey-edit-row {
@@ -1969,13 +1992,18 @@
     padding-top: 34px;
   }
 
-  /* as linhas numa grade de 6: textos longos na largura toda, idade e altura em duas, cor, banner e foto em três */
+  /* as linhas numa grade de 12, em quatro fileiras (R3: a coluna inteira cabe acima do pé, nada passa por trás
+     dele no computador): título, idade e altura numa; aparência; descrição; cor, banner e foto */
   .journey-edit-rows {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(12, minmax(0, 1fr));
   }
 
   .journey-edit-rows > li {
-    grid-column: span 2;
+    grid-column: span 4;
+  }
+
+  .journey-edit-rows > li:has(> .is-title) {
+    grid-column: span 6;
   }
 
   .journey-edit-rows > li:has(> .is-age),
@@ -1983,7 +2011,6 @@
     grid-column: span 3;
   }
 
-  .journey-edit-rows > li:has(> .is-title),
   .journey-edit-rows > li:has(> .is-appearance),
   .journey-edit-rows > li:has(> .is-bio) {
     grid-column: 1 / -1;
@@ -1994,7 +2021,7 @@
   }
 
   .journey-edit.is-images .journey-edit-rows > li {
-    grid-column: span 3;
+    grid-column: span 6;
   }
 
   /* a batalha deitada: o campo à esquerda, os golpes e o Rotom à direita */
