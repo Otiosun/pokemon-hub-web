@@ -971,7 +971,7 @@ export function JourneyPageV2({
                   data-item="summary"
                   data-lcd-title={summary.plate}
                   data-lcd={summaryAction.detail}
-                  aria-label={`${summary.plate}: ${summaryAction.detail}`}
+                  aria-label={`${summary.plate} ${summary.text}. ${summaryAction.detail}`}
                   onClick={onSummary}
                 >
                   <SummaryBody plate={summary.plate} text={summary.text} />
@@ -984,7 +984,7 @@ export function JourneyPageV2({
                   data-item="summary"
                   data-lcd-title={summary.plate}
                   data-lcd={summaryAction.detail}
-                  aria-label={`${summary.plate}: ${summaryAction.detail}`}
+                  aria-label={`${summary.plate} ${summary.text}. ${summaryAction.detail}`}
                   onClick={onSummary}
                 >
                   <SummaryBody plate={summary.plate} text={summary.text} />

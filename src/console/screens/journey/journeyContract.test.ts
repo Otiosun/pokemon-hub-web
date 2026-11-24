@@ -314,4 +314,10 @@ describe('Jornada — rodada 2 do portão', () => {
     );
     expect(page).not.toContain("consoleHints(['▲▼', 'escolher']");
   });
+
+  it('X1: o nome da linha-resumo começa pelo texto visível (WCAG 2.5.3)', () => {
+    const label = 'aria-label={`${summary.plate} ${summary.text}. ${summaryAction.detail}`}';
+    expect(page.split(label)).toHaveLength(3);
+    expect(page).not.toContain('aria-label={`${summary.plate}: ${summaryAction.detail}`}');
+  });
 });

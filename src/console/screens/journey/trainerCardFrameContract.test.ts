@@ -168,3 +168,12 @@ describe('Trainer Card — rodada 2 do portão (R5)', () => {
     expect(page).toContain("facts: consoleHints(['▲', 'cartão'], ['B', 'fechar'])");
   });
 });
+
+describe('Trainer Card — status do Zhoulia (X3)', () => {
+  it('"PNG salvo." dura 2 s e o status volta a "Trainer Card emitido."', () => {
+    expect(zhoulia).toContain('const timer = window.setTimeout(() => setSaved(0), 2000);');
+    expect(zhoulia).toMatch(
+      /const status = result\s*\?\s*saved\s*\?\s*'PNG salvo\.'\s*:\s*'Trainer Card emitido\.'/,
+    );
+  });
+});
