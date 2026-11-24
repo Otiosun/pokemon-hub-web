@@ -47,9 +47,23 @@ export function boxCardLcd(input: BoxCardInput): { title: string; text: string }
   return { title: `${input.nickname.toUpperCase()} Nv${input.level}`, text: parts.join(' · ') };
 }
 
-/** O mesmo texto do cartão de antes: "Abrir {apelido}, {espécie}, nível {n}, {sexo}". */
-export function boxCardAria(input: BoxCardInput & { sex: BoxSex }): string {
-  return `Abrir ${input.nickname}, ${input.species}, nível ${input.level}, ${sexLabel(input.sex)}`;
+/**
+ * O que o leitor de tela ouve de um Pokémon da Box (X2): o cartão abre o menu de opções, então "Opções de {apelido}",
+ * e depois espécie, nível, sexo, onde ele está (no Time, posição N, ou na Box N), PS atual/máximo, brilhante e caído.
+ */
+export function boxCardAria(
+  input: BoxCardInput & { sex: BoxSex; currentHp: number; maxHp: number | null; fainted: boolean },
+): string {
+  return [
+    `Opções de ${input.nickname}`,
+    input.species,
+    `nível ${input.level}`,
+    sexLabel(input.sex),
+    input.teamSlot !== null ? `no Time, posição ${input.teamSlot}` : `na ${input.box.replace(/^BOX/, 'Box')}`,
+    input.maxHp === null ? `PS ${input.currentHp}` : `PS ${input.currentHp} de ${input.maxHp}`,
+    ...(input.shiny ? ['brilhante'] : []),
+    ...(input.fainted ? ['caído'] : []),
+  ].join(', ');
 }
 
 export type MoveTarget = { kind: 'TEAM' | 'BOX'; boxNo: number | null; slotNo: number };
@@ -79,11 +93,20 @@ export function boxNoOfTab(tab: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
-/** ◀ ▶ na linha de abas: anda uma aba, dando a volta; uma aba que sumiu recomeça do começo. */
-export function tabFromStep(tabs: readonly string[], current: string, step: 1 | -1): string {
-  const at = tabs.indexOf(current);
-  if (at < 0) return tabs[0] ?? current;
-  return tabs[(at + step + tabs.length) % tabs.length] ?? current;
+/**
+ * ◀ ▶ na linha de abas: anda uma aba, dando a volta; uma aba que sumiu recomeça do começo. As abas desabilitadas
+ * (TODOS durante o MOVER, M3) ficam na faixa mas o passo as pula.
+ */
+export function tabFromStep(
+  tabs: readonly string[],
+  current: string,
+  step: 1 | -1,
+  disabled: readonly string[] = [],
+): string {
+  const open = tabs.filter((tab) => !disabled.includes(tab));
+  const at = open.indexOf(current);
+  if (at < 0) return open[0] ?? current;
+  return open[(at + step + open.length) % open.length] ?? current;
 }
 
 /**
@@ -101,15 +124,23 @@ export function tabChangeClearsMessage(input: {
 
 export type BoxHint = readonly [key: string, action: string, only?: 'touch'];
 
+/** Com o menu de escolha aberto (M5): ▲▼ escolhem, A confirma, B volta. */
+const CHOOSE: readonly BoxHint[] = [
+  ['▲▼', 'escolher'],
+  ['A', 'confirmar'],
+  ['B', 'voltar'],
+];
+
 function back(depth: number): BoxHint {
   return depth > 0 ? ['B', 'voltar'] : ['START', 'menu'];
 }
 
 /** Dicas da Box por estado (protótipo party: "A opções B voltar"; mover: "A trocar aqui B cancelar"). */
 export function boxHints(input: {
-  view: 'grid' | 'move' | 'filters' | 'state' | 'empty';
+  view: 'grid' | 'move' | 'filters' | 'state' | 'empty' | 'choose';
   depth: number;
 }): BoxHint[] {
+  if (input.view === 'choose') return [...CHOOSE];
   if (input.view === 'move') return [['✚', 'escolher'], ['A', 'trocar aqui'], ['B', 'cancelar']];
   if (input.view === 'filters') return [['◀ ▶', 'mudar'], ['B', 'ver resultados'], ['A', 'mudar', 'touch']];
   if (input.view === 'state') return [back(input.depth)];

@@ -5,6 +5,7 @@ import {
   hpTone,
   teamEmptyOptions,
   teamHints,
+  teamMemberLabel,
   teamMemberOptions,
   teamMoveMessage,
   teamSendMessage,
@@ -99,7 +100,7 @@ describe('menus do Time', () => {
     expect(options.map((option) => option.label)).toEqual([
       'RESUMO',
       'MOVER',
-      'TROCAR COM DA BOX',
+      'TROCAR COM A BOX',
       'ENVIAR À BOX',
       'CANCELAR',
     ]);
@@ -133,7 +134,7 @@ describe('menus do Time', () => {
     ]);
   });
 
-  it('TROCAR COM DA BOX: a Box vazia não tem com quem trocar (o último membro pode trocar)', () => {
+  it('TROCAR COM A BOX: a Box vazia não tem com quem trocar (o último membro pode trocar)', () => {
     const swap = (storageCount: number, lastMember = false) =>
       teamMemberOptions({
         saving: false,
@@ -173,10 +174,10 @@ describe('textos do Time (os mesmos de antes)', () => {
   it('LCD do slot: apelido e nível; espécie e HP', () => {
     expect(
       teamSlotLcd({ nickname: 'Volt', species: 'Pikachu', level: 54, currentHp: 40, maxHp: 50, slotNo: 2 }),
-    ).toEqual({ title: 'VOLT Nv54', text: 'Pikachu · HP 40/50 · slot 2' });
+    ).toEqual({ title: 'VOLT Nv54', text: 'Pikachu · PS 40/50 · slot 2' });
     expect(
       teamSlotLcd({ nickname: 'Charizard', species: 'Charizard', level: 78, currentHp: 10, maxHp: null, slotNo: 1 }),
-    ).toEqual({ title: 'CHARIZARD Nv78', text: 'HP 10/— · slot 1' });
+    ).toEqual({ title: 'CHARIZARD Nv78', text: 'PS 10/— · slot 1' });
   });
 });
 
@@ -199,5 +200,26 @@ describe('dicas do Time (protótipo party)', () => {
       ['B', 'voltar'],
     ]);
     expect(teamHints({ view: 'state', depth: 1 })).toEqual([['B', 'voltar']]);
+  });
+
+  it('com o menu de escolha aberto: ▲▼ escolher · A confirmar · B voltar (M5)', () => {
+    expect(teamHints({ view: 'choose', depth: 0 })).toEqual([
+      ['▲▼', 'escolher'],
+      ['A', 'confirmar'],
+      ['B', 'voltar'],
+    ]);
+  });
+});
+
+describe('rótulo do membro para o leitor de tela (X2)', () => {
+  const base = { nickname: 'Brasa', species: 'Charizard', level: 78, currentHp: 189, maxHp: 196, shiny: false, fainted: false };
+  it('apelido, espécie, nível, posição no Time e PS atual/máximo', () => {
+    expect(teamMemberLabel(base, 1)).toBe('Brasa, Charizard, nível 78, no Time, posição 1, PS 189 de 196');
+  });
+  it('brilhante e caído entram; sem apelido, o nome uma vez só', () => {
+    expect(teamMemberLabel({ ...base, nickname: 'Charizard', shiny: true, fainted: true, currentHp: 0 }, 6)).toBe(
+      'Charizard, nível 78, no Time, posição 6, PS 0 de 196, brilhante, caído',
+    );
+    expect(teamMemberLabel({ ...base, maxHp: null }, 2)).toBe('Brasa, Charizard, nível 78, no Time, posição 2, PS 189');
   });
 });

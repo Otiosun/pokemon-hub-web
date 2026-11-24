@@ -1,25 +1,18 @@
-import {
-  type CSSProperties,
-  type KeyboardEvent,
-  type MouseEvent,
-  type SyntheticEvent,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { createActionLatch } from '../../console/actionLatch';
 import { ChooseMenu } from '../../console/ChooseMenu';
 import { useConsoleChrome, useConsoleDepth, useConsoleRoute } from '../../console/ConsoleContext';
 import { consoleHints } from '../../console/consoleHints';
 import { screenTransition, shrinkTo } from '../../console/consoleTransition';
 import { RotomDialog } from '../../console/RotomDialog';
 import { readScreenItem, readScreenScroll, rememberScreenItem, rememberScreenScroll } from '../../console/screenMemory';
+import { OwnedSprite } from '../../console/screens/collection/OwnedSprite';
+import { TeamEmptyBody, TeamMonBody } from '../../console/screens/team/TeamMon';
 import {
   firstFreeBoxTarget,
-  hpRatio,
-  hpTone,
   teamEmptyOptions,
   teamHints,
+  teamMemberLabel,
   teamMemberOptions,
   teamMoveMessage,
   teamSendMessage,
@@ -28,12 +21,12 @@ import {
 } from '../../console/screens/team/teamView';
 import { sfx } from '../../console/sfx';
 import { focusCursor } from '../../console/useConsoleInput';
+import { useWideScreen } from '../../console/useWideScreen';
 import type { PlayerPortalBrowserSessionState } from '../../player-api/playerPortalBrowserSession';
 import {
   movePlayerPortalPokemon,
   type PlayerPortalRosterPlacement,
 } from '../../player-api/playerPortalRosterClient';
-import { OwnedPokemonImage } from '../../visual-assets/PokemonPreviewImage';
 import { blocksLastTeamMemberBoxMove } from '../collection/collectionOrganizerRules';
 import { createOwnedPokemonView, type OwnedPokemonView } from '../collection/ownedPokemonView';
 import { useOwnedPokemonCollection } from '../collection/useOwnedPokemonCollection';
@@ -46,6 +39,8 @@ type TeamPageProps = {
 /** Memória da tela (screenMemory): o membro aberto e a rolagem ficam em 'team'. */
 const SCREEN = 'team';
 const TEAM_SLOTS = [1, 2, 3, 4, 5, 6] as const;
+/** Quanto tempo o lugar onde o Pokémon chegou fica marcado (o pouso dura 0,36s; sem movimento, a borda teal). */
+const LANDED_MS = 1500;
 
 type ScreenView = 'list' | 'bring';
 /** Um item já desenhado, ou seletores do próximo desenho (o primeiro que existir). */
@@ -73,83 +68,6 @@ function consoleScreen(): HTMLElement | null {
 /** Clique que abre aqui mesmo (sem nova aba): só esse vira menu de escolha. */
 function isPlainClick(event: MouseEvent) {
   return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
-}
-
-/** Sprite de pixel do Pokémon do jogador, respeitando a forma; sem sprite (ou sem catálogo), o "?" de reserva. */
-function TeamSprite({ pokemon, eager = false }: { pokemon: OwnedPokemonView; eager?: boolean }) {
-  const [failed, setFailed] = useState(false);
-  if (pokemon.dex === null || failed) {
-    return (
-      <span className="team-sprite-missing" aria-hidden="true">
-        ?
-      </span>
-    );
-  }
-  const onErrorCapture = (event: SyntheticEvent<HTMLElement>) => {
-    const target = event.target;
-    if (target instanceof HTMLImageElement && target.dataset.assetRole === 'pixel') setFailed(true);
-  };
-  return (
-    <span className="team-sprite" onErrorCapture={onErrorCapture}>
-      <OwnedPokemonImage
-        dex={pokemon.dex}
-        assetRole="pixel"
-        shiny={pokemon.shiny}
-        formSlug={pokemon.formSlug}
-        speciesSlug={pokemon.speciesSlug}
-        alt=""
-        aria-hidden="true"
-        loading={eager ? 'eager' : 'lazy'}
-        decoding="async"
-        fallbackLabel="?"
-      />
-    </span>
-  );
-}
-
-/** Uma linha do Time no material do protótipo (.mon): número do slot, sprite, apelido, Nv e barra de HP. */
-function MonBody({ pokemon, slot }: { pokemon: OwnedPokemonView; slot: number }) {
-  const tone = hpTone(pokemon.currentHp, pokemon.maxHp);
-  return (
-    <>
-      <span className="team-mon-no" aria-hidden="true">
-        {slot}
-      </span>
-      <span className="team-mon-art" aria-hidden="true">
-        <TeamSprite pokemon={pokemon} eager />
-      </span>
-      <span className="team-mon-main" aria-hidden="true">
-        <b>{pokemon.nickname}</b>
-        {pokemon.nickname !== pokemon.species ? <small>{pokemon.species}</small> : null}
-        {pokemon.shiny ? <i className="team-mon-shiny">✦</i> : null}
-      </span>
-      <span className="team-mon-lv" aria-hidden="true">
-        Nv{pokemon.level}
-      </span>
-      <span className={`team-hp is-${tone}`} aria-hidden="true">
-        <em>HP</em>
-        <span className="team-hp-bar">
-          <i style={{ '--k': hpRatio(pokemon.currentHp, pokemon.maxHp) } as CSSProperties} />
-        </span>
-      </span>
-      <span className="team-mon-hp" aria-hidden="true">
-        {pokemon.currentHp}/{pokemon.maxHp ?? '—'}
-      </span>
-    </>
-  );
-}
-
-function EmptyBody({ slot }: { slot: number }) {
-  return (
-    <>
-      <span className="team-mon-no" aria-hidden="true">
-        {slot}
-      </span>
-      <span className="team-mon-empty" aria-hidden="true">
-        VAZIO
-      </span>
-    </>
-  );
 }
 
 /**
@@ -180,6 +98,14 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
   const [organizingStatus, setOrganizingStatus] = useState<'idle' | 'saving'>('idle');
   const [organizingMessage, setOrganizingMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [boxQuery, setBoxQuery] = useState('');
+  // Onde o Pokémon acabou de chegar (e de onde saiu o da troca): pousa em 3 degraus (M4).
+  const [landed, setLanded] = useState<{ keys: readonly string[]; n: number } | null>(null);
+  // Trava de mover/trazer/enviar (C5): A + clique + Enter no mesmo tick fazem uma requisição só.
+  const [latch] = useState(createActionLatch);
+  // Tela larga ou estreita (só o booleano): o título do mover encurta na estreita (A11).
+  const wide = useWideScreen();
+  // A contagem da busca do TRAZER/TROCAR, lida depois que a busca assenta (X5).
+  const [announced, setAnnounced] = useState('');
   const depth = useConsoleDepth();
   const route = useConsoleRoute();
 
@@ -266,8 +192,17 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
     };
   }, []);
 
-  // Volta da ficha: a rolagem e o cursor voltam ao membro aberto e a ficha encolhe até a linha dele.
-  // Um quadro depois: a casca volta a tela ao topo no efeito da troca de rota.
+  useEffect(() => {
+    if (!landed) return;
+    const timer = window.setTimeout(() => setLanded(null), LANDED_MS);
+    return () => window.clearTimeout(timer);
+  }, [landed]);
+  const land = (keys: readonly string[]) => setLanded((current) => ({ keys, n: (current?.n ?? 0) + 1 }));
+  const landedClass = (key: string) => (landed?.keys.includes(key) ? ' is-landed' : '');
+
+  // Volta da ficha: a rolagem e o cursor voltam ao membro aberto e a ficha encolhe até a linha dele. Entrando
+  // pela primeira vez, o cursor começa no 1º membro (A8). Um quadro depois: a casca volta a tela ao topo no efeito
+  // da troca de rota.
   const onTeamRoute = isTeamRoute(route);
   useEffect(() => {
     if (!onTeamRoute || !ready || restoredRef.current) return;
@@ -284,6 +219,10 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
         : null;
       if (!row) {
         shrinkTo(null);
+        const first =
+          sectionRef.current?.querySelector<HTMLElement>('.team-party [data-instance]') ??
+          sectionRef.current?.querySelector<HTMLElement>('.team-party [data-cursor]');
+        if (first) focusCursor(screen, first, { scroll: false });
         return;
       }
       focusCursor(screen, row);
@@ -318,31 +257,42 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
     target,
     successMessage,
     focus,
+    landing = [],
   }: {
     pokemonInstanceId: string;
     target: PlayerPortalRosterPlacement;
     successMessage: string;
     focus: readonly string[];
+    /** Os slots que pousam no sucesso (o destino e, na troca, a origem). */
+    landing?: readonly string[];
   }): Promise<boolean> => {
     if (organizingStatus === 'saving') return false;
+    if (!latch.enter()) return false;
     setOrganizingStatus('saving');
     say('Salvando formação oficial…');
 
     try {
       const result = await movePlayerPortalPokemon({ pokemonInstanceId, target });
       if (result.status === 'unauthenticated') {
+        sfx.play('error');
         say('Sua sessão expirou. Abra o Hub novamente pelo acesso oficial.', true);
+        // o cursor volta para o slot (também no erro, C4)
+        pendingFocusRef.current = focus;
         return false;
       }
       collection.replacePokemon(result.pokemon);
       setMovingId('');
       say(successMessage);
       pendingFocusRef.current = focus;
+      if (landing.length > 0) land(landing);
       return true;
     } catch {
+      sfx.play('error');
       say('Não foi possível alterar a formação agora.', true);
+      pendingFocusRef.current = focus;
       return false;
     } finally {
+      latch.leave();
       setOrganizingStatus('idle');
     }
   };
@@ -410,7 +360,12 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
       cancelMove();
       return;
     }
+    if (latch.busy) {
+      sfx.play('error');
+      return;
+    }
     const occupant = teamBySlot.get(slotNo) ?? null;
+    const from = movingPokemon.teamSlot;
     sfx.play('select');
     void persistMove({
       pokemonInstanceId: movingPokemon.instanceId,
@@ -421,6 +376,7 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
         slotNo,
       }),
       focus: [`[data-slot="team-${slotNo}"]`],
+      landing: [`team-${slotNo}`, ...(occupant && from !== null ? [`team-${from}`] : [])],
     });
   };
 
@@ -434,12 +390,18 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
       pendingFocusRef.current = [`[data-slot="team-${slot}"]`];
       return;
     }
+    if (latch.busy) {
+      sfx.play('error');
+      return;
+    }
     const target = firstFreeBoxTarget(pokemon);
+    sfx.play('select');
     void persistMove({
       pokemonInstanceId: member.instanceId,
       target,
       successMessage: teamSendMessage(member.nickname, target),
       focus: [`[data-slot="team-${slot}"]`],
+      landing: [`team-${slot}`],
     });
   };
 
@@ -447,6 +409,8 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
     setChoose(null);
     if (saving) return;
     listTopRef.current = consoleScreen()?.scrollTop ?? 0;
+    // o recado da lista não segue para a sub-tela (lá a faixa diz para onde vai quem vier da Box)
+    setOrganizingMessage(null);
     setBringSlot(slot);
     setBoxQuery('');
     setView('bring');
@@ -463,12 +427,12 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
   const bring = async (candidate: OwnedPokemonView) => {
     const slot = bringSlot;
     if (slot === null) return;
-    if (saving) {
+    if (saving || latch.busy) {
       sfx.play('error');
       return;
     }
     sfx.play('select');
-    // Slot ocupado = TROCAR COM DA BOX (o mesmo mover de antes: quem vem da Box entra no slot do membro).
+    // Slot ocupado = TROCAR COM A BOX (o mesmo mover de antes: quem vem da Box entra no slot do membro).
     const occupant = teamBySlot.get(slot) ?? null;
     const done = await persistMove({
       pokemonInstanceId: candidate.instanceId,
@@ -477,6 +441,7 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
         ? teamSwapMessage(candidate.nickname, occupant.nickname)
         : teamMoveMessage({ nick: candidate.nickname, occupant: null, slotNo: slot }),
       focus: [`[data-slot="team-${slot}"]`],
+      landing: [`team-${slot}`],
     });
     if (done) {
       // O pedido de cursor do salvar pode ter sido gasto no desenho da sub-tela: pede de novo para a lista.
@@ -507,26 +472,53 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
         ? 'Sincronizando a formação oficial do treinador.'
         : 'O time oficial não está disponível nesta sessão.';
 
-  // Na sub-tela da Box: o membro que sai (TROCAR COM DA BOX) ou nenhum (TRAZER DA BOX para um vazio).
+  // Na sub-tela da Box: o membro que sai (TROCAR COM A BOX) ou nenhum (TRAZER DA BOX para um vazio).
   const replaced = view === 'bring' && bringSlot !== null ? (teamBySlot.get(bringSlot) ?? null) : null;
-  const hintView = !ready ? 'state' : view === 'bring' ? 'bring' : movingPokemon ? 'move' : 'list';
+  const hintView = !ready
+    ? 'state'
+    : choose
+      ? 'choose'
+      : view === 'bring'
+        ? 'bring'
+        : movingPokemon
+          ? 'move'
+          : 'list';
   const hints = useMemo(() => consoleHints(...teamHints({ view: hintView, depth })), [hintView, depth]);
   const lcd =
     view === 'bring' && bringSlot !== null
       ? replaced
-        ? { title: 'TROCAR COM DA BOX', text: `Escolha quem entra no lugar de ${replaced.nickname}.` }
+        ? { title: 'TROCAR COM A BOX', text: `Escolha quem entra no lugar de ${replaced.nickname}.` }
         : { title: 'TRAZER DA BOX', text: `Escolha quem entra no slot ${bringSlot}.` }
       : movingPokemon
         ? { title: 'MOVER', text: `Escolha o novo slot de ${movingPokemon.nickname}.` }
         : { title: 'TIME', text: sessionCopy };
   useConsoleChrome({
-    // 'TRAZER' / 'TROCAR' cabem na barra da tela de 320px (o LCD diz o resto).
-    title: view === 'bring' ? (replaced ? 'TROCAR' : 'TRAZER') : movingPokemon ? 'MOVER PARA ONDE?' : 'TIME',
+    // 'TRAZER' / 'TROCAR' / 'PARA ONDE?' cabem na barra da tela estreita (o LCD diz o resto, A11).
+    title:
+      view === 'bring'
+        ? replaced
+          ? 'TROCAR'
+          : 'TRAZER'
+        : movingPokemon
+          ? wide
+            ? 'MOVER PARA ONDE?'
+            : 'PARA ONDE?'
+          : 'TIME',
+    // a telinha verde diz onde estou: o Time (A3)
+    green: 'TIME',
     hints,
     lcd,
     minis: ready ? { left: `TIME ${team.length}/6` } : {},
     ...(view === 'bring' ? { subview: 'bring' } : {}),
   });
+
+  // TRAZER/TROCAR: o leitor de tela ouve "N na Box" depois que a busca assenta (X5).
+  const countText = ready && view === 'bring' ? `${visibleStorage.length} na Box` : '';
+  useEffect(() => {
+    if (!countText) return;
+    const timer = window.setTimeout(() => setAnnounced(countText), 400);
+    return () => window.clearTimeout(timer);
+  }, [countText]);
 
   if (!ready) {
     return (
@@ -540,33 +532,46 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
     );
   }
 
-  const feedback = organizingMessage ? (
-    <div className={`team-feedback${organizingMessage.error ? ' is-error' : ''}`}>
-      <p role="status">{organizingMessage.text}</p>
+  // A faixa de recado tem altura reservada (M3): parada, mostra a contagem; com recado, o recado (vermelho no erro
+  // e no bloqueio, A9). Nada embaixo dela pula quando um recado aparece ou some.
+  const strip = (count: ReactNode) => (
+    <div
+      className={`team-strip${organizingMessage ? ' has-message' : ''}${organizingMessage?.error ? ' is-error' : ''}`}
+    >
+      <p className="team-strip-text" role="status">
+        {organizingMessage?.text ?? ''}
+      </p>
+      {organizingMessage ? null : <p className="team-status">{count}</p>}
     </div>
-  ) : (
-    <p className="cs-sr" role="status" />
   );
+
+  /** O slot ou membro que abriu o menu fica marcado enquanto o menu está aberto (M6). */
+  const choosingClass = (slot: number) => (choose?.slot === slot ? ' is-choosing' : '');
 
   if (view === 'bring' && bringSlot !== null) {
     return (
-      <section ref={sectionRef} className="team-screen is-bring" aria-label={replaced ? 'Trocar com da Box' : 'Trazer da Box'}>
+      <section ref={sectionRef} className="team-screen is-bring" aria-label={replaced ? 'Trocar com a Box' : 'Trazer da Box'}>
         <h1 className="cs-sr">Meu Time</h1>
-        {feedback}
-        <p className="team-status">
-          {replaced ? (
+        {strip(
+          <>
+            {replaced ? (
+              // placa curta + a frase em DotGothic (A5)
+              <span>
+                <span className="team-status-plate">TROCAR</span>{' '}
+                <span className="team-status-phrase">
+                  no lugar de <b>{replaced.nickname}</b>
+                </span>
+              </span>
+            ) : (
+              <span>
+                PARA O SLOT <b>{bringSlot}</b>
+              </span>
+            )}
             <span>
-              NO LUGAR DE <b>{replaced.nickname}</b>
+              <b>{visibleStorage.length}</b> NA BOX
             </span>
-          ) : (
-            <span>
-              PARA O SLOT <b>{bringSlot}</b>
-            </span>
-          )}
-          <span>
-            <b>{visibleStorage.length}</b> NA BOX
-          </span>
-        </p>
+          </>,
+        )}
         <div className="team-search">
           <button
             ref={searchKeyRef}
@@ -586,38 +591,46 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
             value={boxQuery}
             onChange={(event) => setBoxQuery(event.target.value)}
             onKeyDown={onSearchKeyDown}
-            placeholder="Nome ou espécie"
+            placeholder={wide ? 'Nome ou espécie' : 'Nome'}
             inputMode="search"
             enterKeyHint="search"
             autoComplete="off"
             spellCheck={false}
           />
         </div>
+        {/* a contagem da busca, lida depois que ela assenta (X5) */}
+        <p className="cs-sr" role="status">
+          {announced}
+        </p>
         {visibleStorage.length === 0 ? (
           <p className="team-note">Nenhum Pokémon da Box corresponde à busca.</p>
         ) : (
-          <div className="team-bring-list" data-cursor-cols="3" aria-busy={saving}>
+          <div className="mon-cards" data-cursor-cols="3" aria-busy={saving}>
             {visibleStorage.map((candidate) => (
               <button
                 key={candidate.instanceId}
                 type="button"
-                className={`team-bring-card${candidate.shiny ? ' is-shiny' : ''}`}
+                className={`mon-card${candidate.shiny ? ' is-shiny' : ''}`}
                 data-cursor=""
                 data-sfx=""
                 data-instance={candidate.instanceId}
                 data-lcd-title={`${candidate.nickname.toUpperCase()} Nv${candidate.level}`}
                 data-lcd={`${candidate.box} · slot ${candidate.storageSlot ?? '—'} → Time · slot ${bringSlot}`}
-                aria-label={`Trazer ${candidate.nickname}, ${candidate.species}, nível ${candidate.level}, de ${candidate.box}`}
+                aria-label={`${replaced ? `Trocar ${replaced.nickname} por` : 'Trazer'} ${candidate.nickname}, ${candidate.species}, nível ${candidate.level}, da ${candidate.box}${candidate.shiny ? ', brilhante' : ''}${candidate.fainted ? ', caído' : ''}`}
                 aria-disabled={saving || undefined}
                 onClick={() => void bring(candidate)}
               >
-                <span className="team-bring-art" aria-hidden="true">
-                  <TeamSprite pokemon={candidate} />
+                <span className="mon-card-top" aria-hidden="true">
+                  <span>#{candidate.dex === null ? '---' : String(candidate.dex).padStart(3, '0')}</span>
+                  {candidate.shiny ? <span className="mon-card-shiny">✦</span> : null}
                 </span>
-                <span className="team-bring-name" aria-hidden="true">
+                <span className="mon-card-art" aria-hidden="true">
+                  <OwnedSprite pokemon={candidate} />
+                </span>
+                <span className="mon-card-name" aria-hidden="true">
                   {candidate.nickname}
                 </span>
-                <span className="team-bring-foot" aria-hidden="true">
+                <span className="mon-card-foot" aria-hidden="true">
                   <span>Nv{candidate.level}</span>
                   <span>
                     {candidate.boxNo === null ? '—' : `B${candidate.boxNo}`}·{candidate.storageSlot ?? '—'}
@@ -638,6 +651,7 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
   /** Um slot do Time: link para a ficha (A abre o menu), vazio (A traz da Box) ou, no modo mover, destino. */
   const teamSlot = (slot: number) => {
     const member = teamBySlot.get(slot) ?? null;
+    const key = `team-${slot}`;
     if (movingPokemon) {
       const isSource = member?.instanceId === movingPokemon.instanceId;
       const label = isSource
@@ -649,18 +663,24 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
         <li key={slot}>
           <button
             type="button"
-            className={`team-mon${member ? '' : ' is-empty'}${isSource ? ' is-moving' : ''}${member?.fainted ? ' is-fainted' : ''}`}
+            className={`team-mon${member ? '' : ' is-empty'}${isSource ? ' is-moving' : ''}${member?.fainted ? ' is-fainted' : ''}${member?.shiny ? ' is-shiny' : ''}${landedClass(key)}`}
             data-cursor=""
             data-sfx=""
-            data-slot={`team-${slot}`}
+            data-slot={key}
             data-instance={member?.instanceId}
             data-lcd-title={`TIME · SLOT ${slot}`}
             data-lcd={label}
-            aria-label={label}
+            aria-label={
+              isSource
+                ? `${teamMemberLabel(member as OwnedPokemonView, slot)}, local atual. A cancela.`
+                : member
+                  ? `Trocar com ${teamMemberLabel(member, slot)}`
+                  : `Slot ${slot} do Time vazio`
+            }
             aria-disabled={saving || undefined}
             onClick={() => moveTo(slot)}
           >
-            {member ? <MonBody pokemon={member} slot={slot} /> : <EmptyBody slot={slot} />}
+            {member ? <TeamMonBody pokemon={member} slot={slot} /> : <TeamEmptyBody slot={slot} target />}
           </button>
         </li>
       );
@@ -670,15 +690,16 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
         <li key={slot}>
           <button
             type="button"
-            className="team-mon is-empty"
+            className={`team-mon is-empty${choosingClass(slot)}${landedClass(key)}`}
             data-cursor=""
-            data-slot={`team-${slot}`}
+            data-slot={key}
             data-lcd-title={`TIME · SLOT ${slot}`}
             data-lcd="Vazio. A traz um Pokémon da Box."
-            aria-label={`Slot ${slot} vazio`}
+            aria-label={`Opções do slot ${slot} do Time, vazio`}
+            aria-haspopup="dialog"
             onClick={(event) => onEmptyClick(event, slot)}
           >
-            <EmptyBody slot={slot} />
+            <TeamEmptyBody slot={slot} />
           </button>
         </li>
       );
@@ -694,17 +715,18 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
     return (
       <li key={slot}>
         <a
-          className={`team-mon${member.fainted ? ' is-fainted' : ''}${member.shiny ? ' is-shiny' : ''}`}
+          className={`team-mon${member.fainted ? ' is-fainted' : ''}${member.shiny ? ' is-shiny' : ''}${choosingClass(slot)}${landedClass(key)}`}
           href={`/pokemon/${member.instanceId}`}
           data-cursor=""
-          data-slot={`team-${slot}`}
+          data-slot={key}
           data-instance={member.instanceId}
           data-lcd-title={lcd.title}
           data-lcd={lcd.text}
-          aria-label={`Abrir registro de ${member.nickname}, slot ${slot}, nível ${member.level}, HP ${member.currentHp} de ${member.maxHp ?? '—'}`}
+          aria-label={`Opções de ${teamMemberLabel(member, slot)}`}
+          aria-haspopup="dialog"
           onClick={(event) => onMemberClick(event, slot)}
         >
-          <MonBody pokemon={member} slot={slot} />
+          <TeamMonBody pokemon={member} slot={slot} />
         </a>
       </li>
     );
@@ -715,15 +737,16 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
   return (
     <section ref={sectionRef} className={`team-screen${movingPokemon ? ' is-moving' : ''}`} aria-label="Time">
       <h1 className="cs-sr">Meu Time</h1>
-      {feedback}
-      <p className="team-status">
-        <span>
-          TIME <b>{team.length}/6</b>
-        </span>
-        <span>
-          BOX <b>{storage.length}</b>
-        </span>
-      </p>
+      {strip(
+        <>
+          <span>
+            TIME <b>{team.length}/6</b>
+          </span>
+          <span>
+            BOX <b>{storage.length}</b>
+          </span>
+        </>,
+      )}
       {team.length === 0 ? (
         <p className="team-note">Nenhum Pokémon está equipado no time ativo deste treinador.</p>
       ) : null}
@@ -766,16 +789,23 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
                 else if (id === 'ENVIAR') sendToBox(chooseMember);
                 else closeChoose(true);
               }}
+              // opção bloqueada (o último membro, a Box vazia): o motivo também na faixa, em tom de erro (A9)
+              onBlocked={(option) => {
+                if (option.hint) say(option.hint, true);
+              }}
               onCancel={() => closeChoose(true)}
             />
           ) : choose.kind === 'empty' ? (
             <ChooseMenu
               key={choose.n}
-              title={`SLOT ${choose.slot}`}
+              title={`Slot ${choose.slot} vazio`}
               options={teamEmptyOptions({ saving, storageCount: storage.length })}
               onPick={(id) => {
                 if (id === 'TRAZER') openBring(choose.slot);
                 else closeChoose(true);
+              }}
+              onBlocked={(option) => {
+                if (option.hint) say(option.hint, true);
               }}
               onCancel={() => closeChoose(true)}
             />

@@ -28,7 +28,8 @@
   border: 3px solid var(--ink);
   border-radius: 6px;
   color: var(--ink);
-  font: 9px/1.2 var(--font-pixel);
+  /* 10px: o acento das maiúsculas aparece no pixel (VER TODA A COLEÇÃO) */
+  font: 10px/1.2 var(--font-pixel);
   text-decoration: none;
   white-space: nowrap;
   background: var(--white);
@@ -70,16 +71,25 @@
   background: var(--red-ui);
 }
 
-/* ================= recado de mover / desfazer ================= */
-.box-feedback {
+/* ================= faixa de recado: altura reservada, nada pula quando um recado aparece (M3) ================= */
+/* parada, mostra a contagem (TIME 3/6, BOX 1 12/30, N RESULTADOS); com recado, o recado e o DESFAZER */
+.box-strip {
   display: flex;
-  flex-wrap: wrap;
+  min-height: 54px;
+  box-sizing: border-box;
+  align-items: flex-end;
+  gap: 8px 10px;
+  margin: 4px 0 10px;
+  padding: 0 0 6px;
+  border: 3px solid transparent;
+  border-bottom-color: var(--cream-2);
+  border-radius: 6px 6px 0 0;
+}
+
+.box-strip.has-message {
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  margin-bottom: 10px;
-  padding: 6px 6px 6px 12px;
-  border: 3px solid var(--ink);
+  padding: 4px 6px 4px 10px;
+  border-color: var(--ink);
   border-left-width: 8px;
   border-left-color: var(--teal);
   border-radius: 6px;
@@ -87,14 +97,24 @@
   box-shadow: 3px 3px 0 var(--cream-2);
 }
 
-.box-feedback.is-error {
+/* bloqueio (último membro), local atual e erros: tom de erro, nunca de sucesso (A9) */
+.box-strip.is-error {
   border-left-color: var(--red);
 }
 
-.box-feedback p {
-  flex: 1 1 12em;
+.box-strip-text {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
-  font: 15px/1.35 var(--font-game);
+  font: 15px/1.3 var(--font-game);
+}
+
+.box-strip:not(.has-message) .box-strip-text {
+  display: none;
+}
+
+.box-strip > .box-button {
+  flex: none;
 }
 
 /* ================= abas: TIME / BOX n / TODOS (◀ ▶ trocam com o cursor na linha) ================= */
@@ -118,8 +138,11 @@
   cursor: pointer;
 }
 
-/* a faixa rola de lado sozinha (sem barra); o respiro de 6px deixa a moldura do cursor inteira */
+/* a faixa rola de lado sozinha (sem barra); o respiro de 6px deixa a moldura do cursor inteira.
+   Cada aba ocupa 1/k da faixa e a rolagem para no começo de uma aba: só abas inteiras à vista (A1) — k cresce
+   com a largura (cabe "TODOS"/"BOX 10" em 9px em cada uma). */
 .box-tab-strip {
+  --tabs-k: 2;
   position: relative;
   display: flex;
   min-width: 0;
@@ -129,6 +152,8 @@
   padding: 6px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 6px;
   scrollbar-width: none;
 }
 
@@ -137,10 +162,12 @@
 }
 
 .box-tab {
-  flex: none;
+  flex: 0 0 calc((100% - (var(--tabs-k) - 1) * 6px) / var(--tabs-k));
+  min-width: 0;
   min-height: 44px;
   box-sizing: border-box;
-  padding: 0 10px;
+  padding: 0 2px;
+  scroll-snap-align: start;
   border: 3px solid var(--ink);
   border-radius: 6px;
   color: var(--ink);
@@ -151,9 +178,55 @@
   cursor: pointer;
 }
 
-/* TODOS fica um passo afastado: é a lista, não um lugar */
+/* TODOS é a lista, não um lugar: papel creme */
 .box-tab.is-all {
-  margin-left: 8px;
+  background: var(--cream-hi);
+}
+
+/* durante o MOVER, TODOS continua na faixa, apagada (M3) */
+.box-tab[aria-disabled='true'] {
+  border-style: dashed;
+  border-color: var(--ink-2);
+  color: var(--ink-2);
+  background: var(--paper);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+@container box (min-width: 289px) {
+  .box-tab-strip {
+    --tabs-k: 3;
+  }
+}
+
+@container box (min-width: 350px) {
+  .box-tab-strip {
+    --tabs-k: 4;
+  }
+}
+
+@container box (min-width: 411px) {
+  .box-tab-strip {
+    --tabs-k: 5;
+  }
+}
+
+@container box (min-width: 472px) {
+  .box-tab-strip {
+    --tabs-k: 6;
+  }
+}
+
+@container box (min-width: 533px) {
+  .box-tab-strip {
+    --tabs-k: 7;
+  }
+}
+
+@container box (min-width: 600px) {
+  .box-tab-strip {
+    --tabs-k: 8;
+  }
 }
 
 .box-tab.is-active {
@@ -174,9 +247,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px 12px;
-  margin: 12px 0 10px;
-  padding-bottom: 6px;
-  border-bottom: 3px solid var(--cream-2);
+  margin: 0;
   color: var(--ink-2);
   font: 9px/1.3 var(--font-pixel);
 }
@@ -186,7 +257,7 @@
   font-weight: inherit;
 }
 
-/* ================= aba TIME: o material .mon do protótipo ================= */
+/* ================= aba TIME: a cápsula do Time (.team-mon, team-screen.css), a mesma da tela do Time (A4) ======== */
 /* VER TIME depois da lista: o time aparece primeiro na tela pequena */
 .box-after {
   display: flex;
@@ -194,139 +265,10 @@
   margin: 12px 0 0;
 }
 
-.box-party {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.box-party > li {
-  display: grid;
-  min-width: 0;
-}
-
-.box-mon {
-  display: grid;
-  min-width: 0;
-  min-height: 62px;
-  box-sizing: border-box;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
-  grid-template-areas:
-    'img main lv'
-    'img hp num';
-  align-items: center;
-  column-gap: 8px;
-  row-gap: 2px;
-  padding: 4px 10px 4px 4px;
-  border: 3px solid var(--ink);
-  border-radius: 24px 8px 8px 24px;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  background: #dff2f4;
-  box-shadow: 3px 3px 0 var(--cream-2);
-  cursor: pointer;
-}
-
-.box-mon-art {
-  display: grid;
-  grid-area: img;
-  width: 52px;
-  height: 52px;
-  place-items: center;
-  overflow: hidden;
-}
-
-.box-mon-main {
-  display: flex;
-  min-width: 0;
-  grid-area: main;
-  align-items: baseline;
-  gap: 6px;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.box-mon-main b {
-  overflow: hidden;
-  font: 16px/1.2 var(--font-game);
-  text-overflow: ellipsis;
-}
-
-.box-mon-main small {
-  overflow: hidden;
-  color: var(--ink-2);
-  font: 13px/1.2 var(--font-game);
-  text-overflow: ellipsis;
-}
-
-.box-mon-lv {
-  grid-area: lv;
-  font: 9px/1 var(--font-pixel);
-}
-
-.box-hp {
-  grid-area: hp;
-  height: 8px;
-  border: 2px solid var(--ink);
-  background: var(--white);
-}
-
-.box-hp i {
-  display: block;
-  width: calc(var(--k, 1) * 100%);
-  height: 100%;
-  background: #4fc45a;
-}
-
-.box-hp.is-mid i {
-  background: #f2c230;
-}
-
-.box-hp.is-low i {
-  background: #e2473f;
-}
-
-.box-mon-hp {
-  grid-area: num;
-  font: 9px/1 var(--font-pixel);
-}
-
-.box-mon.is-fainted {
-  background: #f0d6d6;
-}
-
-.box-mon.is-fainted img {
-  filter: grayscale(1);
-}
-
-/* slot vazio do Time: papel tracejado (no modo mover, é destino) */
-.box-mon.is-empty {
-  display: grid;
-  grid-template-columns: 1fr;
-  grid-template-areas: 'main';
-  place-items: center;
-  border-style: dashed;
-  border-color: var(--ink-2);
-  background: var(--paper);
-  box-shadow: none;
-}
-
-.box-mon-empty {
-  grid-area: main;
-  color: var(--ink-2);
-  font: 9px/1 var(--font-pixel);
-}
-
-/* o Pokémon que está sendo movido: amarelo e sacudindo em 2 degraus (protótipo .mon.moving) */
-.box-mon.is-moving,
+/* ================= o Pokémon sendo movido: amarelo e sacudindo em 2 degraus, no ritmo do cursor (M9) ======== */
 .box-slot.is-moving {
-  background: #ffe3a3;
-  animation: box-moving 0.5s steps(2) infinite;
+  background: var(--moving);
+  animation: box-moving 0.6s steps(2, jump-none) infinite;
 }
 
 @keyframes box-moving {
@@ -335,36 +277,18 @@
   }
 }
 
-#console-screen .box-mon[data-cursor]:not(.is-moving):focus-visible,
-#console-screen .box-mon[data-cursor]:not(.is-moving)[data-cursor-on]:focus,
+/* o que abriu o menu fica com o cursor vermelho parado enquanto o menu está aberto (M6) */
+#console-screen .box-slot.is-choosing,
+#console-screen .team-mon.is-choosing,
+#console-screen .mon-card.is-choosing {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
 #console-screen .box-slot[data-cursor]:not(.is-moving):focus-visible,
 #console-screen .box-slot[data-cursor]:not(.is-moving)[data-cursor-on]:focus,
-#console-screen .box-card[data-cursor]:focus-visible,
-#console-screen .box-card[data-cursor][data-cursor-on]:focus {
+#console-screen .box-slot.is-choosing {
   background: var(--cursor-soft);
-}
-
-/* ================= sprites ================= */
-.box-sprite {
-  display: contents;
-}
-
-.box-mon-art img {
-  width: 56px;
-  height: 56px;
-  max-width: none;
-  flex: none;
-  object-fit: contain;
-}
-
-.box-sprite-missing,
-.box-screen .pokemon-asset-placeholder {
-  display: grid;
-  place-items: center;
-  border: 0;
-  color: var(--ink-2);
-  font: 12px/1 var(--font-pixel);
-  background: none;
 }
 
 /* ================= aba BOX n: a grade 6 × 5 ================= */
@@ -393,12 +317,17 @@
   cursor: pointer;
 }
 
-.box-slot img {
+/* o sprite assentado ocupa o slot (pés no fundo, nada vaza) */
+.box-slot > .owned-sprite,
+.box-slot > .owned-sprite-missing {
   width: 100%;
   height: 100%;
-  max-width: 96px;
-  max-height: 96px;
-  object-fit: contain;
+  box-sizing: border-box;
+  padding: 2px 2px 3px;
+}
+
+.box-slot.is-fainted img {
+  filter: grayscale(1);
 }
 
 .box-slot.is-shiny {
@@ -410,41 +339,33 @@
   top: 1px;
   right: 3px;
   color: var(--gold);
-  font: 13px/1 var(--font-game);
+  font: 15px/1 var(--font-game);
 }
 
+/* vazio: papel tracejado, sem glifo (A12) */
 .box-slot.is-empty {
   border: 2px dashed var(--sand);
   color: var(--ink-2);
-  font: 10px/1 var(--font-pixel);
   background: var(--paper);
   box-shadow: none;
   cursor: default;
 }
 
-/* mover: os slots vazios viram destino (tracejado teal); bloqueado pelo último membro fica ink-2 */
+/* mover: os slots vazios viram destino (tracejado teal com ▼); bloqueado pelo último membro fica ink-2, sem ▼ */
 .box-screen.is-moving .box-slot.is-empty {
   border-color: var(--teal);
   color: var(--teal);
   cursor: pointer;
 }
 
-.box-screen.is-moving .box-mon.is-empty {
-  border-color: var(--teal);
-}
-
-.box-screen.is-moving .box-mon.is-empty .box-mon-empty {
-  color: var(--teal);
+.box-slot-drop {
+  font: 10px/1 var(--font-pixel);
 }
 
 .box-screen.is-moving .box-slot.is-blocked {
   border-color: var(--ink-2);
   color: var(--ink-2);
   cursor: not-allowed;
-}
-
-.box-slot.is-blocked > span {
-  text-decoration: line-through;
 }
 
 /* ================= aba TODOS: contexto, busca, filtros e cartões ================= */
@@ -470,11 +391,11 @@
 
 .box-context span {
   color: var(--red-ui);
-  font: 9px/1.2 var(--font-pixel);
+  font: 10px/1.2 var(--font-pixel);
 }
 
 .box-context strong {
-  font: 16px/1.2 var(--font-game);
+  font: 17px/1.2 var(--font-game);
 }
 
 .box-tools {
@@ -538,96 +459,8 @@
   opacity: 1;
 }
 
-.box-cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.box-card {
-  display: flex;
-  min-width: 0;
-  box-sizing: border-box;
-  flex-direction: column;
-  align-items: stretch;
-  padding: 4px 3px 5px;
-  border: 3px solid var(--ink);
-  border-radius: 6px;
-  color: var(--ink);
-  text-decoration: none;
-  background: var(--white);
-  box-shadow: 3px 3px 0 var(--cream-2);
-}
-
-.box-card.is-shiny {
-  border-color: var(--gold);
-}
-
-.box-card-top {
-  display: flex;
-  min-height: 12px;
-  align-items: center;
-  gap: 4px;
-  padding: 0 2px;
-  color: var(--ink-2);
-  font: 9px/1 var(--font-pixel);
-}
-
-.box-card-team {
-  margin-left: auto;
-  padding: 2px 3px;
-  border-radius: 2px;
-  color: var(--cream);
-  background: var(--ink);
-}
-
-.box-card-shiny {
-  color: var(--gold);
-  font: 15px/1 var(--font-game);
-}
-
-.box-card-team + .box-card-shiny {
-  margin-left: 0;
-}
-
-.box-card-top > :first-child + .box-card-shiny {
-  margin-left: auto;
-}
-
-.box-card-art {
-  display: flex;
-  height: 72px;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.box-card-art img {
-  width: 76px;
-  height: 76px;
-  max-width: none;
-  flex: none;
-  object-fit: contain;
-}
-
-.box-card-name {
-  overflow: hidden;
-  font: 13px/1.2 var(--font-game);
-  text-align: center;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.box-card-foot {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 3px;
-  padding: 0 2px;
-  color: var(--ink-2);
-  font: 9px/1.2 var(--font-pixel);
-}
-
 /* ================= menu RESUMO · MOVER · CANCELAR no canto de baixo (protótipo .choice) ================= */
+/* preso no pé da tela, cresce para cima e nunca passa da tela (--dialog-room, M2) */
 .box-choose-dock {
   position: sticky;
   bottom: 8px;
@@ -750,10 +583,6 @@
     gap: 4px;
   }
 
-  .box-tab {
-    padding: 0 7px;
-  }
-
   .box-tools {
     gap: 6px;
   }
@@ -762,29 +591,15 @@
     padding: 0 6px;
   }
 
-  .box-status {
-    margin: 8px 0 6px;
-    padding-bottom: 4px;
+  .box-strip {
+    margin: 8px 0;
   }
 
-  .box-party {
-    gap: 6px;
-  }
-
-  .box-mon {
-    min-height: 56px;
-    column-gap: 6px;
-    padding-right: 8px;
-  }
-
-  /* 6 colunas numa tela de ~259px: a grade avança 4px sobre a margem e o vão cai para 2px, ~39px por slot
-     (44px não cabem: 6 × 44 + 5 × 2 = 274px > 259px) */
+  /* coluna estreita: a altura fica nos 44px do toque, sem esticar a largura */
   .box-grid {
     gap: 2px;
-    margin-inline: -4px;
   }
 
-  /* coluna de ~39px: a altura fica nos 44px do toque, sem esticar a largura */
   .box-slot {
     height: 44px;
     aspect-ratio: auto;
@@ -793,81 +608,50 @@
   }
 }
 
-/* ================= tela larga: celular deitado e computador ================= */
-@container box (min-width: 440px) {
-  .box-party {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .box-cards {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
+/* só no celular de 320px (tela de ~259px): 6 colunas pedem os 4px da margem, ~39,5px por slot (Ruling 2;
+   44px não cabem: 6 × 44 + 5 × 2 = 274px > 259px). No de 360px a grade fica na coluna (A7). */
+@container box (max-width: 270px) {
   .box-grid {
-    gap: 6px;
+    margin-inline: -4px;
   }
 }
 
-/* ================= tela grande (computador): a Box não passa de 6 × ~96px ================= */
+/* ================= tela larga: celular deitado e computador ================= */
+@container box (min-width: 440px) {
+  .box-grid {
+    gap: 6px;
+  }
+
+  .box-strip {
+    min-height: 52px;
+  }
+}
+
+/* ================= tela grande (computador): uma coluna só, com tudo alinhado a ela (A7) ================= */
 @container box (min-width: 720px) {
   .box-screen > * {
-    margin-inline: 4px;
-  }
-
-  .box-screen > .box-state {
+    max-width: 760px;
     margin-inline: auto;
-  }
-
-  .box-party {
-    gap: 10px 14px;
-  }
-
-  .box-mon {
-    min-height: 72px;
-    grid-template-columns: 64px minmax(0, 1fr) auto;
-  }
-
-  .box-mon-art {
-    width: 64px;
-    height: 64px;
-  }
-
-  .box-mon-art img {
-    width: 72px;
-    height: 72px;
   }
 
   .box-grid {
-    max-width: 640px;
-    margin-inline: auto;
     gap: 8px;
   }
 
   .box-slot {
     aspect-ratio: 5 / 4;
   }
-
-  .box-cards {
-    gap: 10px;
-  }
-
-  .box-card-art {
-    height: 90px;
-  }
-
-  .box-card-art img {
-    width: 96px;
-    height: 96px;
-  }
-
-  .box-card-name {
-    font: 9px/1.4 var(--font-pixel);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .box-mon.is-moving,
   .box-slot.is-moving {
     animation: none;
+  }
+
+  .box-button:active,
+  .box-link:active,
+  .box-tab:active,
+  .box-tab-arrow:active {
+    translate: none;
   }
 }

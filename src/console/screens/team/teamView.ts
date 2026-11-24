@@ -72,7 +72,7 @@ export function teamMemberOptions(input: {
     },
     {
       id: 'TROCAR',
-      label: 'TROCAR COM DA BOX',
+      label: 'TROCAR COM A BOX',
       disabled: input.saving || emptyBox,
       hint: emptyBox ? 'A Box está vazia.' : input.saving ? SAVING : 'Escolha da Box quem entra no lugar dele.',
     },
@@ -132,7 +132,7 @@ export function teamSlotLcd(input: {
 }): { title: string; text: string } {
   const parts = [
     ...(input.species !== input.nickname ? [input.species] : []),
-    `HP ${input.currentHp}/${input.maxHp ?? '—'}`,
+    `PS ${input.currentHp}/${input.maxHp ?? '—'}`,
     `slot ${input.slotNo}`,
   ];
   return { title: `${input.nickname.toUpperCase()} Nv${input.level}`, text: parts.join(' · ') };
@@ -140,8 +140,34 @@ export function teamSlotLcd(input: {
 
 export type TeamHint = readonly [key: string, action: string];
 
+/** Com um menu de escolha aberto (Box e Time, M5): ▲▼ escolhem, A confirma, B volta. */
+export const CHOOSE_HINTS: readonly TeamHint[] = [
+  ['▲▼', 'escolher'],
+  ['A', 'confirmar'],
+  ['B', 'voltar'],
+];
+
+/**
+ * O que o leitor de tela ouve de um membro do Time (X2): apelido, espécie, nível, posição no Time, PS atual/máximo,
+ * brilhante e caído.
+ */
+export function teamMemberLabel(
+  pokemon: Pick<OwnedPokemonView, 'nickname' | 'species' | 'level' | 'currentHp' | 'maxHp' | 'shiny' | 'fainted'>,
+  slot: number,
+): string {
+  return [
+    pokemon.nickname === pokemon.species ? pokemon.nickname : `${pokemon.nickname}, ${pokemon.species}`,
+    `nível ${pokemon.level}`,
+    `no Time, posição ${slot}`,
+    pokemon.maxHp === null ? `PS ${pokemon.currentHp}` : `PS ${pokemon.currentHp} de ${pokemon.maxHp}`,
+    ...(pokemon.shiny ? ['brilhante'] : []),
+    ...(pokemon.fainted ? ['caído'] : []),
+  ].join(', ');
+}
+
 /** Dicas por estado (protótipo party: "A opções B voltar"; mover: "A trocar aqui B cancelar"). */
-export function teamHints(input: { view: 'list' | 'move' | 'bring' | 'state'; depth: number }): TeamHint[] {
+export function teamHints(input: { view: 'list' | 'move' | 'bring' | 'state' | 'choose'; depth: number }): TeamHint[] {
+  if (input.view === 'choose') return [...CHOOSE_HINTS];
   const back: TeamHint = input.depth > 0 ? ['B', 'voltar'] : ['START', 'menu'];
   if (input.view === 'move') return [['✚', 'escolher'], ['A', 'trocar aqui'], ['B', 'cancelar']];
   if (input.view === 'bring') return [['✚', 'escolher'], ['A', 'trazer'], ['B', 'voltar']];

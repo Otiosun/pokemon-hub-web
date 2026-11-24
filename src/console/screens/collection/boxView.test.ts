@@ -40,9 +40,17 @@ describe('mensagens de mover (os mesmos textos de antes)', () => {
 
 describe('cartão da Box: leitor de tela e LCD', () => {
   it('aria igual ao texto de hoje', () => {
-    expect(boxCardAria({ ...volt, sex: 'M' })).toBe('Abrir Volt, Pikachu, nível 54, Macho');
-    expect(boxCardAria({ ...volt, sex: 'F' })).toBe('Abrir Volt, Pikachu, nível 54, Fêmea');
-    expect(boxCardAria({ ...volt, sex: '—' })).toBe('Abrir Volt, Pikachu, nível 54, Sem sexo registrado');
+    const hp = { currentHp: 40, maxHp: 50, fainted: false };
+    expect(boxCardAria({ ...volt, ...hp, sex: 'M' })).toContain('Opções de Volt, Pikachu, nível 54, Macho');
+    expect(boxCardAria({ ...volt, ...hp, sex: 'F' })).toContain('Fêmea');
+    expect(boxCardAria({ ...volt, ...hp, sex: '—' })).toContain('Sem sexo registrado');
+    // X2: onde ele está, PS atual/máximo, brilhante e caído
+    expect(boxCardAria({ ...volt, ...hp, sex: 'M', teamSlot: 2 })).toContain('no Time, posição 2, PS 40 de 50');
+    expect(boxCardAria({ ...volt, ...hp, sex: 'M', teamSlot: null, box: 'BOX 3' })).toContain('na Box 3');
+    expect(boxCardAria({ ...volt, ...hp, sex: 'M', shiny: true, fainted: true, currentHp: 0 })).toMatch(
+      /PS 0 de 50, brilhante, caído$/,
+    );
+    expect(boxCardAria({ ...volt, ...hp, sex: 'M' })).not.toContain('Abrir');
   });
   it('LCD: apelido e nível no título; espécie, lugar e shiny no texto', () => {
     expect(boxCardLcd(volt)).toEqual({ title: 'VOLT Nv54', text: 'Pikachu · BOX 1' });
@@ -77,6 +85,11 @@ describe('abas da Box', () => {
     expect(tabFromStep(tabs, 'TODOS', 1)).toBe('TIME');
     expect(tabFromStep(tabs, 'BOX 9', 1)).toBe('TIME');
   });
+  it('durante o MOVER, TODOS fica na faixa (desabilitada) e o passo a pula (M3)', () => {
+    const tabs = ['TIME', 'BOX 1', 'TODOS'];
+    expect(tabFromStep(tabs, 'TIME', -1, ['TODOS'])).toBe('BOX 1');
+    expect(tabFromStep(tabs, tabs.at(-2) ?? '', 1, ['TODOS'])).toBe('TIME');
+  });
 });
 
 describe('dicas e HP', () => {
@@ -86,6 +99,7 @@ describe('dicas e HP', () => {
     expect(boxHints({ view: 'move', depth: 1 })).toEqual([['✚', 'escolher'], ['A', 'trocar aqui'], ['B', 'cancelar']]);
     expect(boxHints({ view: 'filters', depth: 1 })[1]).toEqual(['B', 'ver resultados']);
     expect(boxHints({ view: 'state', depth: 1 })).toEqual([['B', 'voltar']]);
+    expect(boxHints({ view: 'choose', depth: 0 })).toEqual([['▲▼', 'escolher'], ['A', 'confirmar'], ['B', 'voltar']]);
   });
   it('barra de HP: fração e cor (verde > 1/2, amarelo > 1/5, vermelho)', () => {
     expect(hpGauge(100, 100)).toEqual({ ratio: 1, tone: 'ok' });

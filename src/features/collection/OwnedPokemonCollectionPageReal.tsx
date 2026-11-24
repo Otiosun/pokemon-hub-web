@@ -1,13 +1,5 @@
-import {
-  type CSSProperties,
-  type KeyboardEvent,
-  type MouseEvent,
-  type SyntheticEvent,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { createActionLatch } from '../../console/actionLatch';
 import { ChooseMenu } from '../../console/ChooseMenu';
 import { useConsoleChrome, useConsoleDepth, useConsoleRoute } from '../../console/ConsoleContext';
 import { consoleHints } from '../../console/consoleHints';
@@ -21,21 +13,23 @@ import {
   boxHints,
   boxNoOfTab,
   boxTabs,
-  hpGauge,
   moveOutcomeMessage,
   sexGlyph,
   sexLabel,
   tabChangeClearsMessage,
   tabFromStep,
 } from '../../console/screens/collection/boxView';
+import { OwnedSprite } from '../../console/screens/collection/OwnedSprite';
+import { TeamEmptyBody, TeamMonBody } from '../../console/screens/team/TeamMon';
+import { teamMemberLabel } from '../../console/screens/team/teamView';
 import { sfx } from '../../console/sfx';
 import { focusCursor } from '../../console/useConsoleInput';
+import { useWideScreen } from '../../console/useWideScreen';
 import { rememberHubDestination } from '../../navigation/hubNavigationSession';
 import {
   movePlayerPortalPokemon,
   type PlayerPortalRosterPlacement,
 } from '../../player-api/playerPortalRosterClient';
-import { OwnedPokemonImage } from '../../visual-assets/PokemonPreviewImage';
 import {
   applyCollectionFilters,
   type CollectionFilterState,
@@ -54,6 +48,8 @@ const ALL_TAB = 'TODOS';
 const TEAM_SLOTS = [1, 2, 3, 4, 5, 6] as const;
 const BOX_SLOTS = Array.from({ length: 30 }, (_, index) => index + 1);
 const COUNT_ANNOUNCE_MS = 400;
+/** Quanto tempo o lugar onde o Pokémon chegou fica marcado (o pouso dura 0,36s; sem movimento, a borda teal). */
+const LANDED_MS = 1500;
 
 type ScreenView = 'grid' | 'filters';
 /** Um item já desenhado, ou seletores do próximo desenho (o primeiro que existir). */
@@ -92,6 +88,13 @@ function tabOf(pokemon: OwnedPokemonView): string {
   return pokemon.teamSlot !== null ? 'TIME' : `BOX ${pokemon.boxNo ?? 1}`;
 }
 
+/** Chave do lugar (o `data-slot` do slot): onde o pouso (is-landed) acontece. */
+function placeKey(placement: PlayerPortalRosterPlacement): string {
+  return placement.placementKind === 'TEAM'
+    ? `team-${placement.slotNo}`
+    : `box-${placement.boxNo ?? 1}-${placement.slotNo}`;
+}
+
 function cardInput(pokemon: OwnedPokemonView) {
   return {
     nickname: pokemon.nickname,
@@ -104,41 +107,20 @@ function cardInput(pokemon: OwnedPokemonView) {
   };
 }
 
+/** O que o leitor de tela ouve de um Pokémon da Box (X2). */
+function cardAria(pokemon: OwnedPokemonView): string {
+  return boxCardAria({
+    ...cardInput(pokemon),
+    sex: pokemon.sex,
+    currentHp: pokemon.currentHp,
+    maxHp: pokemon.maxHp,
+    fainted: pokemon.fainted,
+  });
+}
+
 /** Clique que abre aqui mesmo (sem nova aba): só esse vira menu de escolha. */
 function isPlainClick(event: MouseEvent) {
   return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
-}
-
-/** Sprite de pixel do Pokémon do jogador, respeitando a forma; sem sprite (ou sem catálogo), o "?" de reserva. */
-function BoxSprite({ pokemon }: { pokemon: OwnedPokemonView }) {
-  const [failed, setFailed] = useState(false);
-  if (pokemon.dex === null || failed) {
-    return (
-      <span className="box-sprite-missing" aria-hidden="true">
-        ?
-      </span>
-    );
-  }
-  const onErrorCapture = (event: SyntheticEvent<HTMLElement>) => {
-    const target = event.target;
-    if (target instanceof HTMLImageElement && target.dataset.assetRole === 'pixel') setFailed(true);
-  };
-  return (
-    <span className="box-sprite" onErrorCapture={onErrorCapture}>
-      <OwnedPokemonImage
-        dex={pokemon.dex}
-        assetRole="pixel"
-        shiny={pokemon.shiny}
-        formSlug={pokemon.formSlug}
-        speciesSlug={pokemon.speciesSlug}
-        alt=""
-        aria-hidden="true"
-        loading="lazy"
-        decoding="async"
-        fallbackLabel="?"
-      />
-    </span>
-  );
 }
 
 /**
@@ -160,31 +142,6 @@ function BoxState({ plate, line, mark }: { plate: string; line: string; mark: 'b
 
 function BoxHeading() {
   return <h1 className="cs-sr">Box — Time e coleção</h1>;
-}
-
-/** Conteúdo de um slot do Time no material do protótipo (.mon): sprite, apelido, Nv e barra de HP. */
-function MonBody({ pokemon }: { pokemon: OwnedPokemonView }) {
-  const gauge = hpGauge(pokemon.currentHp, pokemon.maxHp);
-  return (
-    <>
-      <span className="box-mon-art" aria-hidden="true">
-        <BoxSprite pokemon={pokemon} />
-      </span>
-      <span className="box-mon-main" aria-hidden="true">
-        <b>{pokemon.nickname}</b>
-        {pokemon.nickname !== pokemon.species ? <small>{pokemon.species}</small> : null}
-      </span>
-      <span className="box-mon-lv" aria-hidden="true">
-        Nv{pokemon.level}
-      </span>
-      <span className={`box-hp is-${gauge.tone}`} aria-hidden="true">
-        <i style={{ '--k': gauge.ratio } as CSSProperties} />
-      </span>
-      <span className="box-mon-hp" aria-hidden="true">
-        {pokemon.currentHp}/{pokemon.maxHp ?? '—'}
-      </span>
-    </>
-  );
 }
 
 /** Box como tela do console (DA §5): abas TIME / BOX n / TODOS, A abre RESUMO · MOVER · CANCELAR. */
@@ -214,6 +171,10 @@ export function OwnedPokemonCollectionPage() {
   const [movingId, setMovingId] = useState('');
   const [organizerStatus, setOrganizerStatus] = useState<'idle' | 'saving' | 'error'>('idle');
   const [organizerMessage, setOrganizerMessage] = useState('');
+  // Tom do recado (A9): o bloqueio do último membro e os erros são vermelhos, nunca de sucesso.
+  const [organizerTone, setOrganizerTone] = useState<'ok' | 'error'>('ok');
+  // Onde o Pokémon acabou de chegar (e de onde saiu o da troca): pousa em 3 degraus (M4).
+  const [landed, setLanded] = useState<{ keys: readonly string[]; n: number } | null>(null);
   const [lastMove, setLastMove] = useState<{
     pokemonInstanceId: string;
     previous: PlayerPortalRosterPlacement;
@@ -222,16 +183,17 @@ export function OwnedPokemonCollectionPage() {
   const [announced, setAnnounced] = useState('');
   const depth = useConsoleDepth();
   const route = useConsoleRoute();
-  // Largura da tela do console: o placeholder da busca encurta na tela estreita.
-  const [screenWidth, setScreenWidth] = useState(0);
+  // Tela larga ou estreita (só o booleano, X6): o placeholder da busca e o título do mover encurtam na estreita.
+  const wide = useWideScreen();
+  // Trava de mover/desfazer (C5): A + clique + Enter no mesmo tick fazem uma requisição só.
+  const [latch] = useState(createActionLatch);
   useEffect(() => {
-    const screen = consoleScreen();
-    if (!screen || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => setScreenWidth(screen.clientWidth));
-    observer.observe(screen);
-    setScreenWidth(screen.clientWidth);
-    return () => observer.disconnect();
-  }, []);
+    if (!landed) return;
+    const timer = window.setTimeout(() => setLanded(null), LANDED_MS);
+    return () => window.clearTimeout(timer);
+  }, [landed]);
+  const land = (keys: readonly string[]) => setLanded((current) => ({ keys, n: (current?.n ?? 0) + 1 }));
+  const landedClass = (key: string) => (landed?.keys.includes(key) ? ' is-landed' : '');
 
   const sectionRef = useRef<HTMLElement>(null);
   const searchKeyRef = useRef<HTMLButtonElement>(null);
@@ -257,11 +219,10 @@ export function OwnedPokemonCollectionPage() {
     () => pokemon.flatMap((item) => (item.boxNo !== null && item.teamSlot === null ? [item.boxNo] : [])),
     [pokemon],
   );
-  const tabs = useMemo(
-    () => [...boxTabs(boxNos), ...(movingId ? [] : [ALL_TAB])],
-    [boxNos, movingId],
-  );
-  const activeTab = tabs.includes(tab) ? tab : 'TIME';
+  // TODOS fica na faixa durante o MOVER, desabilitada (não some: nada pula na faixa, M3).
+  const tabs = useMemo(() => [...boxTabs(boxNos), ALL_TAB], [boxNos]);
+  const disabledTabs = useMemo(() => (movingId ? [ALL_TAB] : []), [movingId]);
+  const activeTab = tabs.includes(tab) && !disabledTabs.includes(tab) ? tab : 'TIME';
   const activeBoxNo = boxNoOfTab(activeTab);
 
   const visible = useMemo(() => {
@@ -306,17 +267,21 @@ export function OwnedPokemonCollectionPage() {
     if (target?.isConnected) focusCursor(screen, target);
   });
 
-  // A aba aberta fica à vista na faixa de abas (que rola de lado na tela estreita).
+  // A aba aberta fica à vista na faixa de abas (que rola de lado na tela estreita): a faixa mostra k abas inteiras
+  // (A1) e para sempre no começo de uma aba — a janela de k abas que deixa a aberta no meio (ou na ponta).
   // biome-ignore lint/correctness/useExhaustiveDependencies: a faixa é redesenhada quando as abas, a coleção ou a sub-tela mudam
   useEffect(() => {
     const tabEl = sectionRef.current?.querySelector<HTMLElement>(`[data-box-tab="${activeTab}"]`);
     const strip = tabEl?.parentElement;
     if (!tabEl || !strip) return;
-    const left = tabEl.offsetLeft;
-    const right = left + tabEl.offsetWidth;
-    if (left < strip.scrollLeft || right > strip.scrollLeft + strip.clientWidth) {
-      strip.scrollLeft = Math.max(0, left - (strip.clientWidth - tabEl.offsetWidth) / 2);
-    }
+    const all = Array.from(strip.querySelectorAll<HTMLElement>('[data-box-tab]'));
+    const at = all.indexOf(tabEl);
+    const pad = Number.parseFloat(getComputedStyle(strip).paddingLeft) || 0;
+    const step = tabEl.offsetWidth + 6;
+    const k = Math.max(1, Math.round((strip.clientWidth - 2 * pad + 6) / step));
+    const start = Math.min(Math.max(0, at - Math.floor((k - 1) / 2)), Math.max(0, all.length - k));
+    const first = all[start];
+    if (first) strip.scrollLeft = Math.max(0, first.offsetLeft - pad);
   }, [activeTab, tabs.length, collection.status, view]);
 
   // Grava a rolagem de #console-screen (um quadro por vez), só na grade e depois da restauração.
@@ -405,6 +370,10 @@ export function OwnedPokemonCollectionPage() {
   };
 
   const chooseTab = (next: string, { focus = true, keepMessage = false } = {}) => {
+    if (disabledTabs.includes(next)) {
+      sfx.play('error');
+      return;
+    }
     setTab(next);
     rememberScreenItem(TAB_MEMORY, next);
     // Um recado sem DESFAZER (cancelado, bloqueado) não segue para a outra aba.
@@ -425,7 +394,7 @@ export function OwnedPokemonCollectionPage() {
 
   const stepTab = (step: 1 | -1) => {
     sfx.play('cursor');
-    chooseTab(tabFromStep(tabs, activeTab, step));
+    chooseTab(tabFromStep(tabs, activeTab, step, disabledTabs));
   };
 
   // A linha de abas fica com ◀ ▶ (data-cursor-adjust): a tecla vira troca de aba, não cursor.
@@ -486,6 +455,7 @@ export function OwnedPokemonCollectionPage() {
     // A aba muda antes do recado: a troca de aba não apaga o "selecionado".
     if (activeTab === ALL_TAB) chooseTab(tabOf(candidate), { focus: false, keepMessage: true });
     setOrganizerMessage(`${candidate.nickname} selecionado. Agora toque no slot de destino.`);
+    setOrganizerTone('ok');
     setOrganizerStatus('idle');
     pendingFocusRef.current = [`[data-instance="${candidate.instanceId}"]`];
   };
@@ -494,13 +464,14 @@ export function OwnedPokemonCollectionPage() {
     const id = movingId;
     setMovingId('');
     setOrganizerMessage('Seleção cancelada.');
+    setOrganizerTone('ok');
     // O Pokémon pode estar noutra aba: o cursor fica então na aba aberta.
     pendingFocusRef.current = [`[data-instance="${id}"]`, `[data-box-tab="${activeTab}"]`];
   };
 
   const moveSelectedPokemon = async (target: PlayerPortalRosterPlacement) => {
     const selectedOrganizerPokemon = movingPokemon;
-    if (!selectedOrganizerPokemon || organizerStatus === 'saving') return;
+    if (!selectedOrganizerPokemon || organizerStatus === 'saving' || latch.busy) return;
 
     const targetOccupant =
       target.placementKind === 'TEAM'
@@ -517,6 +488,7 @@ export function OwnedPokemonCollectionPage() {
     ) {
       sfx.play('error');
       setOrganizerMessage('O Time precisa manter pelo menos um Pokémon ativo.');
+      setOrganizerTone('error');
       return;
     }
 
@@ -528,12 +500,15 @@ export function OwnedPokemonCollectionPage() {
     ) {
       sfx.play('error');
       setOrganizerMessage('Esse já é o local atual do Pokémon.');
+      setOrganizerTone('error');
       return;
     }
 
+    if (!latch.enter()) return;
     sfx.play('select');
     setOrganizerStatus('saving');
     setOrganizerMessage('Salvando nova posição…');
+    setOrganizerTone('ok');
 
     try {
       const result = await movePlayerPortalPokemon({
@@ -542,8 +517,10 @@ export function OwnedPokemonCollectionPage() {
       });
 
       if (result.status === 'unauthenticated') {
+        sfx.play('error');
         setOrganizerStatus('error');
         setOrganizerMessage('Sua sessão expirou. Abra o Hub novamente pelo acesso oficial.');
+        setOrganizerTone('error');
         return;
       }
 
@@ -562,18 +539,32 @@ export function OwnedPokemonCollectionPage() {
           target: { kind: target.placementKind, boxNo: target.boxNo, slotNo: target.slotNo },
         }),
       );
-      // O cursor fica no slot de destino (agora com o Pokémon movido).
+      // O cursor fica no slot de destino (agora com o Pokémon movido); o destino pousa (e a origem, na troca).
       pendingFocusRef.current = [`[data-instance="${selectedOrganizerPokemon.instanceId}"]`];
+      land([placeKey(target), ...(targetOccupant ? [placeKey(current)] : [])]);
     } catch {
+      sfx.play('error');
       setOrganizerStatus('error');
       setOrganizerMessage('Não foi possível salvar a posição agora. A coleção não foi alterada.');
+      setOrganizerTone('error');
+    } finally {
+      latch.leave();
     }
   };
 
   const undoLastMove = async () => {
     if (!lastMove || organizerStatus === 'saving') return;
+    if (!latch.enter()) return;
+    // Onde ele está agora e quem ocupa o lugar de antes (troca de volta: os dois pousam).
+    const moved = pokemon.find((item) => item.instanceId === lastMove.pokemonInstanceId) ?? null;
+    const previous = lastMove.previous;
+    const occupantBack =
+      previous.placementKind === 'TEAM'
+        ? (teamBySlot.get(previous.slotNo) ?? null)
+        : (pokemon.find((item) => item.boxNo === previous.boxNo && item.storageSlot === previous.slotNo) ?? null);
     setOrganizerStatus('saving');
     setOrganizerMessage(`Desfazendo a última mudança de ${lastMove.label}…`);
+    setOrganizerTone('ok');
 
     try {
       const result = await movePlayerPortalPokemon({
@@ -581,8 +572,10 @@ export function OwnedPokemonCollectionPage() {
         target: lastMove.previous,
       });
       if (result.status === 'unauthenticated') {
+        sfx.play('error');
         setOrganizerStatus('error');
         setOrganizerMessage('Sua sessão expirou. Abra o Hub novamente pelo acesso oficial.');
+        setOrganizerTone('error');
         return;
       }
       collection.replacePokemon(result.pokemon);
@@ -593,9 +586,15 @@ export function OwnedPokemonCollectionPage() {
       setLastMove(null);
       setOrganizerStatus('idle');
       setOrganizerMessage('Última mudança desfeita.');
+      setOrganizerTone('ok');
+      land([placeKey(previous), ...(occupantBack && moved ? [placeKey(placementForPokemon(moved))] : [])]);
     } catch {
+      sfx.play('error');
       setOrganizerStatus('error');
       setOrganizerMessage('Não foi possível desfazer a última mudança.');
+      setOrganizerTone('error');
+    } finally {
+      latch.leave();
     }
   };
 
@@ -609,7 +608,7 @@ export function OwnedPokemonCollectionPage() {
     if (event.key !== 'Escape' && event.key !== 'Enter') return;
     event.preventDefault();
     const screen = consoleScreen();
-    const firstCard = sectionRef.current?.querySelector<HTMLElement>('.box-cards [data-cursor]');
+    const firstCard = sectionRef.current?.querySelector<HTMLElement>('.mon-cards [data-cursor]');
     const target = event.key === 'Enter' && firstCard ? firstCard : searchKeyRef.current;
     if (screen && target) focusCursor(screen, target);
     else event.currentTarget.blur();
@@ -622,7 +621,9 @@ export function OwnedPokemonCollectionPage() {
       ? 'filters'
       : stateScreen
         ? 'state'
-        : movingId
+        : choose
+          ? 'choose'
+          : movingId
           ? 'move'
           : activeTab === ALL_TAB && visible.length === 0
             ? 'empty'
@@ -639,7 +640,8 @@ export function OwnedPokemonCollectionPage() {
             ? { title: 'MOVER', text: `Escolha o destino de ${movingPokemon.nickname}.` }
             : { title: 'BOX', text: `${pokemon.length} Pokémon · Time ${team.length}/6.` };
   useConsoleChrome({
-    title: view === 'filters' ? 'FILTROS' : movingPokemon ? 'MOVER PARA ONDE?' : 'BOX',
+    // a placa longa não cabe na barra estreita (A11): lá, só PARA ONDE? (o LCD diz quem está sendo movido)
+    title: view === 'filters' ? 'FILTROS' : movingPokemon ? (wide ? 'MOVER PARA ONDE?' : 'PARA ONDE?') : 'BOX',
     hints,
     lcd,
     minis: ready ? { left: `${pokemon.length} POKÉ` } : {},
@@ -693,28 +695,36 @@ export function OwnedPokemonCollectionPage() {
   }
 
   const saving = organizerStatus === 'saving';
+  /** O cartão ou slot que abriu o menu fica marcado enquanto o menu está aberto (M6). */
+  const choosingClass = (item: OwnedPokemonView) => (choose?.id === item.instanceId ? ' is-choosing' : '');
 
-  /** Slot do Time: link para a ficha (A abre o menu) ou, no modo mover, destino. */
+  /** Slot do Time (a mesma cápsula da tela do Time, A4): link para a ficha (A abre o menu) ou, no mover, destino. */
   const teamSlot = (slot: number) => {
     const occupant = teamBySlot.get(slot) ?? null;
+    const key = `team-${slot}`;
     if (movingPokemon) {
       const isSource = occupant?.instanceId === movingPokemon.instanceId;
+      const label = isSource
+        ? `${occupant?.nickname}, local atual`
+        : occupant
+          ? `Trocar com ${teamMemberLabel(occupant, slot)}`
+          : `Slot ${slot} do Time vazio`;
       return (
         <li key={slot}>
           <button
             type="button"
-            className={`box-mon${occupant ? '' : ' is-empty'}${isSource ? ' is-moving' : ''}${occupant?.fainted ? ' is-fainted' : ''}`}
+            className={`team-mon${occupant ? '' : ' is-empty'}${isSource ? ' is-moving' : ''}${occupant?.fainted ? ' is-fainted' : ''}${occupant?.shiny ? ' is-shiny' : ''}${landedClass(key)}`}
             data-cursor=""
             data-sfx=""
-            data-slot={`team-${slot}`}
+            data-slot={key}
             data-instance={occupant?.instanceId}
             data-lcd-title={`TIME · SLOT ${slot}`}
             data-lcd={isSource ? 'Local atual.' : occupant ? `Trocar com ${occupant.nickname}` : `Slot ${slot} vazio`}
-            aria-label={isSource ? `${occupant?.nickname}, local atual` : occupant ? `Trocar com ${occupant.nickname}` : `Slot ${slot} vazio`}
+            aria-label={label}
             aria-disabled={saving || undefined}
             onClick={() => void moveSelectedPokemon({ placementKind: 'TEAM', boxNo: null, slotNo: slot })}
           >
-            {occupant ? <MonBody pokemon={occupant} /> : <span className="box-mon-empty">VAZIO</span>}
+            {occupant ? <TeamMonBody pokemon={occupant} slot={slot} /> : <TeamEmptyBody slot={slot} target />}
           </button>
         </li>
       );
@@ -724,17 +734,17 @@ export function OwnedPokemonCollectionPage() {
         <li key={slot}>
           <button
             type="button"
-            className="box-mon is-empty"
+            className={`team-mon is-empty${landedClass(key)}`}
             data-cursor=""
             data-sfx=""
-            data-slot={`team-${slot}`}
+            data-slot={key}
             data-lcd-title={`TIME · SLOT ${slot}`}
             data-lcd="Vazio. Use MOVER num Pokémon da Box."
-            aria-label={`Slot ${slot} vazio`}
+            aria-label={`Slot ${slot} do Time vazio`}
             aria-disabled="true"
             onClick={() => sfx.play('error')}
           >
-            <span className="box-mon-empty">VAZIO</span>
+            <TeamEmptyBody slot={slot} />
           </button>
         </li>
       );
@@ -743,23 +753,24 @@ export function OwnedPokemonCollectionPage() {
     return (
       <li key={slot}>
         <a
-          className={`box-mon${occupant.fainted ? ' is-fainted' : ''}`}
+          className={`team-mon${occupant.fainted ? ' is-fainted' : ''}${occupant.shiny ? ' is-shiny' : ''}${choosingClass(occupant)}${landedClass(key)}`}
           href={`/pokemon/${occupant.instanceId}`}
           data-cursor=""
-          data-slot={`team-${slot}`}
+          data-slot={key}
           data-instance={occupant.instanceId}
           data-lcd-title={lcd.title}
           data-lcd={lcd.text}
-          aria-label={`Abrir ${occupant.nickname}, slot ${slot}`}
+          aria-label={`Opções de ${teamMemberLabel(occupant, slot)}`}
+          aria-haspopup="dialog"
           onClick={(event) => onPokemonClick(event, occupant)}
         >
-          <MonBody pokemon={occupant} />
+          <TeamMonBody pokemon={occupant} slot={slot} />
         </a>
       </li>
     );
   };
 
-  /** Slot de uma Box: sprite (ou "+" vazio); no modo mover, todo slot é destino (o último membro bloqueia). */
+  /** Slot de uma Box: sprite (vazio sem glifo); no mover, todo slot é destino (o último membro bloqueia). */
   const boxSlot = (boxNo: number, slot: number) => {
     const occupant = boxBySlot.get(slot) ?? null;
     const key = `box-${boxNo}-${slot}`;
@@ -781,7 +792,7 @@ export function OwnedPokemonCollectionPage() {
         <button
           key={key}
           type="button"
-          className={`box-slot${occupant ? '' : ' is-empty'}${occupant?.shiny ? ' is-shiny' : ''}${isSource ? ' is-moving' : ''}${blocked ? ' is-blocked' : ''}`}
+          className={`box-slot${occupant ? '' : ' is-empty'}${occupant?.shiny ? ' is-shiny' : ''}${isSource ? ' is-moving' : ''}${blocked ? ' is-blocked' : ''}${landedClass(key)}`}
           data-cursor=""
           data-sfx=""
           data-slot={key}
@@ -789,11 +800,18 @@ export function OwnedPokemonCollectionPage() {
           data-lcd-title={`BOX ${boxNo} · SLOT ${slot}`}
           data-lcd={label}
           title={label}
-          aria-label={label}
+          aria-label={occupant && !isSource && !blocked ? `Trocar com ${cardAria(occupant).replace(/^Opções de /, '')}` : label}
           aria-disabled={blocked || saving || undefined}
           onClick={() => void moveSelectedPokemon({ placementKind: 'BOX', boxNo, slotNo: slot })}
         >
-          {occupant ? <BoxSprite pokemon={occupant} /> : <span aria-hidden="true">+</span>}
+          {occupant ? (
+            <OwnedSprite pokemon={occupant} />
+          ) : (
+            // destino livre: o ▼ diz "aqui" (A12); bloqueado, nada
+            <span className="box-slot-drop" aria-hidden="true">
+              {blocked ? '' : '▼'}
+            </span>
+          )}
         </button>
       );
     }
@@ -802,7 +820,7 @@ export function OwnedPokemonCollectionPage() {
         <button
           key={key}
           type="button"
-          className="box-slot is-empty"
+          className={`box-slot is-empty${landedClass(key)}`}
           data-cursor=""
           data-sfx=""
           data-slot={key}
@@ -811,26 +829,25 @@ export function OwnedPokemonCollectionPage() {
           aria-label={`Slot ${slot} vazio`}
           aria-disabled="true"
           onClick={() => sfx.play('error')}
-        >
-          <span aria-hidden="true">+</span>
-        </button>
+        />
       );
     }
     const lcd = boxCardLcd(cardInput(occupant));
     return (
       <a
         key={key}
-        className={`box-slot${occupant.shiny ? ' is-shiny' : ''}`}
+        className={`box-slot${occupant.shiny ? ' is-shiny' : ''}${occupant.fainted ? ' is-fainted' : ''}${choosingClass(occupant)}${landedClass(key)}`}
         href={`/pokemon/${occupant.instanceId}`}
         data-cursor=""
         data-slot={key}
         data-instance={occupant.instanceId}
         data-lcd-title={lcd.title}
         data-lcd={lcd.text}
-        aria-label={boxCardAria({ ...cardInput(occupant), sex: occupant.sex })}
+        aria-label={cardAria(occupant)}
+        aria-haspopup="dialog"
         onClick={(event) => onPokemonClick(event, occupant)}
       >
-        <BoxSprite pokemon={occupant} />
+        <OwnedSprite pokemon={occupant} />
         {occupant.shiny ? (
           <span className="box-slot-shiny" aria-hidden="true">
             ✦
@@ -840,10 +857,17 @@ export function OwnedPokemonCollectionPage() {
     );
   };
 
-  const feedback = organizerMessage ? (
-    <div className={`box-feedback${organizerStatus === 'error' ? ' is-error' : ''}`}>
-      <p role="status">{organizerMessage}</p>
-      {lastMove && !saving ? (
+  // A faixa de recado tem altura reservada (M3): parada, mostra a contagem; com recado, o recado (e o DESFAZER).
+  // Nada embaixo dela pula quando um recado aparece ou some.
+  const strip = (count: ReactNode) => (
+    <div
+      className={`box-strip${organizerMessage ? ' has-message' : ''}${organizerMessage && organizerTone === 'error' ? ' is-error' : ''}`}
+    >
+      <p className="box-strip-text" role="status">
+        {organizerMessage}
+      </p>
+      {organizerMessage ? null : <p className="box-status">{count}</p>}
+      {organizerMessage && lastMove && !saving ? (
         <button
           type="button"
           className="box-button"
@@ -855,14 +879,11 @@ export function OwnedPokemonCollectionPage() {
         </button>
       ) : null}
     </div>
-  ) : (
-    <p className="cs-sr" role="status" />
   );
 
   return (
     <section ref={sectionRef} className={`box-screen${movingPokemon ? ' is-moving' : ''}`} aria-label="Box">
       <BoxHeading />
-      {feedback}
 
       <div className="box-tabs">
         <button
@@ -878,6 +899,7 @@ export function OwnedPokemonCollectionPage() {
         <fieldset className="box-tab-strip" aria-label="Time e Boxes">
           {tabs.map((item) => {
             const active = item === activeTab;
+            const off = disabledTabs.includes(item);
             return (
               <button
                 key={item}
@@ -886,13 +908,18 @@ export function OwnedPokemonCollectionPage() {
                 data-box-tab={item}
                 data-cursor={active ? '' : undefined}
                 data-cursor-adjust="x"
-                data-sfx=""
+                data-sfx={off ? '' : undefined}
                 data-lcd-title={item}
-                data-lcd="◀ ▶ trocam a aba."
+                data-lcd={off ? 'Volte da escolha do destino para ver todos.' : '◀ ▶ trocam a aba.'}
                 aria-pressed={active}
+                aria-disabled={off || undefined}
                 tabIndex={active ? 0 : -1}
                 onKeyDown={onTabKeyDown}
                 onClick={() => {
+                  if (off) {
+                    sfx.play('error');
+                    return;
+                  }
                   sfx.play('cursor');
                   chooseTab(item);
                 }}
@@ -916,14 +943,16 @@ export function OwnedPokemonCollectionPage() {
 
       {activeTab === 'TIME' ? (
         <>
-          <p className="box-status">
+          {strip(
             <span>
               TIME <b>{team.length}/6</b>
-            </span>
-          </p>
-          <ul className="box-party" data-cursor-cols="2" aria-busy={saving}>
-            {TEAM_SLOTS.map(teamSlot)}
-          </ul>
+            </span>,
+          )}
+          <div className="team-party-host">
+            <ul className="team-party" data-cursor-cols="2" aria-busy={saving}>
+              {TEAM_SLOTS.map(teamSlot)}
+            </ul>
+          </div>
           {movingPokemon ? null : (
             <p className="box-after">
               <a className="box-link" href="/team" data-cursor="" data-lcd="A tela do seu time ativo.">
@@ -934,11 +963,11 @@ export function OwnedPokemonCollectionPage() {
         </>
       ) : activeBoxNo !== null ? (
         <>
-          <p className="box-status">
+          {strip(
             <span>
               BOX {activeBoxNo} <b>{boxBySlot.size}/30</b>
-            </span>
-          </p>
+            </span>,
+          )}
           <div className="box-grid" data-cursor-cols="6" aria-busy={saving}>
             {BOX_SLOTS.map((slot) => boxSlot(activeBoxNo, slot))}
           </div>
@@ -994,7 +1023,7 @@ export function OwnedPokemonCollectionPage() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={onSearchKeyDown}
-                placeholder={screenWidth >= 440 ? 'Nome ou espécie' : 'Nome'}
+                placeholder={wide ? 'Nome ou espécie' : 'Nome'}
                 inputMode="search"
                 enterKeyHint="search"
                 autoComplete="off"
@@ -1002,11 +1031,11 @@ export function OwnedPokemonCollectionPage() {
               />
             </div>
           </div>
-          <p className="box-status">
+          {strip(
             <span>
               <b>{visible.length}</b> RESULTADO{visible.length === 1 ? '' : 'S'}
-            </span>
-          </p>
+            </span>,
+          )}
           <p className="cs-sr" aria-live="polite">
             {announced}
           </p>
@@ -1017,33 +1046,34 @@ export function OwnedPokemonCollectionPage() {
               line="Nenhum Pokémon encontrado. Ajuste a busca ou os filtros da coleção."
             />
           ) : (
-            <div className="box-cards" data-cursor-cols="3">
+            <div className="mon-cards" data-cursor-cols="3">
               {visible.map((item) => {
                 const lcd = boxCardLcd(cardInput(item));
                 return (
                   <a
                     key={item.instanceId}
-                    className={`box-card${item.shiny ? ' is-shiny' : ''}`}
+                    className={`mon-card${item.shiny ? ' is-shiny' : ''}${choosingClass(item)}`}
                     href={`/pokemon/${item.instanceId}`}
                     data-cursor=""
                     data-instance={item.instanceId}
                     data-lcd-title={lcd.title}
                     data-lcd={lcd.text}
-                    aria-label={boxCardAria({ ...cardInput(item), sex: item.sex })}
+                    aria-label={cardAria(item)}
+                    aria-haspopup="dialog"
                     onClick={(event) => onPokemonClick(event, item)}
                   >
-                    <span className="box-card-top" aria-hidden="true">
+                    <span className="mon-card-top" aria-hidden="true">
                       <span>#{item.dex === null ? '---' : padDex(item.dex)}</span>
-                      {item.teamSlot !== null ? <span className="box-card-team">T{item.teamSlot}</span> : null}
-                      {item.shiny ? <span className="box-card-shiny">✦</span> : null}
+                      {item.teamSlot !== null ? <span className="mon-card-team">T{item.teamSlot}</span> : null}
+                      {item.shiny ? <span className="mon-card-shiny">✦</span> : null}
                     </span>
-                    <span className="box-card-art" aria-hidden="true">
-                      <BoxSprite pokemon={item} />
+                    <span className="mon-card-art" aria-hidden="true">
+                      <OwnedSprite pokemon={item} />
                     </span>
-                    <span className="box-card-name">
+                    <span className="mon-card-name">
                       {item.nickname}
                     </span>
-                    <span className="box-card-foot" aria-hidden="true">
+                    <span className="mon-card-foot" aria-hidden="true">
                       <span>Nv{item.level}</span>
                       <span title={sexLabel(item.sex)}>{sexGlyph(item.sex)}</span>
                     </span>

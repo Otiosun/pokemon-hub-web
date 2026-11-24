@@ -3,6 +3,7 @@ import reexport from '../../../features/collection/OwnedPokemonCollectionPage.ts
 import page from '../../../features/collection/OwnedPokemonCollectionPageReal.tsx?raw';
 import main from '../../../main.tsx?raw';
 import filters from './BoxFilters.tsx?raw';
+import sprite from './OwnedSprite.tsx?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade
 // (vite.config.ts: test.css.include cobre estes CSS).
@@ -113,7 +114,8 @@ describe('Box como tela do console', () => {
     expect(page).toContain("kind: 'grow'");
     expect(page).toContain('data-cursor-adjust="x"');
     expect(page).toContain('type="search"');
-    expect(page).toContain('assetRole="pixel"');
+    expect(page).toContain('<OwnedSprite');
+    expect(sprite).toContain('assetRole="pixel"');
     expect(page).toContain('POKÉ`');
     expect(page).not.toContain('window.scrollY');
     expect(page).not.toContain('window.scrollTo');
@@ -135,6 +137,41 @@ describe('Box como tela do console', () => {
     expect(page).toContain('tabChangeClearsMessage(');
     expect(page).toMatch(/const clearSpeciesContext[\s\S]*?pendingFocusRef\.current = \['\.box-filters-key'/);
     expect(page).toMatch(/view === 'filters'\) \{\s*return \(\s*<section ref=\{sectionRef\}/);
+  });
+
+  it('gate 1: trava, pouso, faixa reservada, TODOS desabilitada, cartão comum, rótulos', () => {
+    // C5: trava por ref no mover e no desfazer
+    expect(page).toContain('createActionLatch');
+    expect(page).toMatch(/const moveSelectedPokemon[\s\S]*?if \(!latch\.enter\(\)\) return;[\s\S]*?latch\.leave\(\)/);
+    expect(page).toMatch(/const undoLastMove[\s\S]*?if \(!latch\.enter\(\)\) return;[\s\S]*?latch\.leave\(\)/);
+    // M7: erro toca o som de erro
+    expect(page).toMatch(/catch \{\s*sfx\.play\('error'\);/);
+    // A9: o bloqueio do último membro é tom de erro
+    expect(page).toMatch(/O Time precisa manter pelo menos um Pokémon ativo\.'\);\s*setOrganizerTone\('error'\);/);
+    // M4: pouso no destino
+    expect(page).toContain("' is-landed'");
+    // M3: TODOS fica na faixa (desabilitada) durante o MOVER; a faixa de recado tem altura reservada
+    expect(page).toContain('const tabs = useMemo(() => [...boxTabs(boxNos), ALL_TAB], [boxNos]);');
+    expect(page).toContain('aria-disabled={off || undefined}');
+    expect(css).toMatch(/\.box-strip\s*\{[^}]*min-height: 54px/);
+    // A4: a aba TIME usa a cápsula do Time; os cartões, o mini-cartão comum
+    expect(page).toContain('<TeamMonBody');
+    expect(page).toContain('className="team-party"');
+    expect(page).toContain('mon-card');
+    // A12: vazio sem "+", ▼ no destino do mover
+    expect(page).not.toMatch(/>\+</);
+    expect(page).toContain("{blocked ? '' : '▼'}");
+    // X2: "Opções de" e aria-haspopup
+    expect(page).toContain('aria-haspopup="dialog"');
+    // X6: só o booleano de largura
+    expect(page).toContain('useWideScreen()');
+    expect(page).not.toContain('setScreenWidth');
+    // A1: abas inteiras (1/k da faixa, rolagem que para no começo de uma aba)
+    expect(css).toMatch(/\.box-tab-strip\s*\{[^}]*scroll-snap-type: x mandatory/);
+    expect(css).toMatch(/\.box-tab\s*\{[^}]*scroll-snap-align: start/);
+    // A7: a margem negativa da grade só no celular de 320px
+    expect(css).toMatch(/@container box \(max-width: 270px\) \{\s*\.box-grid \{\s*margin-inline: -4px;/);
+    expect(css).not.toMatch(/\.box-grid\s*\{[^}]*margin-inline: auto/);
   });
 
   it('apaga o CSS antigo da Box e ninguém mais importa esses arquivos', () => {
@@ -159,7 +196,9 @@ describe('Box como tela do console', () => {
       expect(Number(match[1]) * 16, match[0]).toBeGreaterThanOrEqual(9);
     }
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
-    expect(css).toContain('#ffe3a3');
+    // cores fora da paleta viram tokens definidos uma vez em tokens.css (A10)
+    expect(css).toContain('var(--moving)');
+    expect(css).not.toMatch(/#[0-9a-f]{3,6}\b/i);
     expect(css).toMatch(/steps\(/);
     expect(css).toMatch(/\.box-search-field\s*\{[^}]*font: 16px/);
   });

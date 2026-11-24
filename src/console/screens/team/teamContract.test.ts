@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import page from '../../../features/team/TeamPage.tsx?raw';
+import sprite from '../collection/OwnedSprite.tsx?raw';
+import mon from './TeamMon.tsx?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade
 // (vite.config.ts: test.css.include cobre os CSS de src/console).
@@ -88,9 +90,13 @@ describe('Time como tela do console', () => {
     expect(page).toContain("kind: 'grow'");
     expect(page).toContain('shrinkTo(');
     expect(page).toContain('data-console-back');
-    expect(page).toContain('<OwnedPokemonImage');
-    expect(page).toContain('formSlug={pokemon.formSlug}');
-    expect(page).toContain('assetRole="pixel"');
+    // o sprite do Time é a peça comum (A4): pixel, respeitando a forma, assentado na caixa
+    expect(page).toContain('<OwnedSprite');
+    expect(page).toContain('<TeamMonBody');
+    expect(mon).toContain('<OwnedSprite');
+    expect(sprite).toContain('<OwnedPokemonImage');
+    expect(sprite).toContain('formSlug={pokemon.formSlug}');
+    expect(sprite).toContain('assetRole="pixel"');
     expect(page).toContain('<h1 className="cs-sr">Meu Time</h1>');
     expect(page).not.toContain('<dialog');
     expect(page).not.toContain('aria-modal');
@@ -110,10 +116,36 @@ describe('Time como tela do console', () => {
       'CARREGANDO TIME',
       'TIME INDISPONÍVEL',
       'Nenhum Pokémon da Box corresponde à busca.',
-      'VAZIO',
     ]) {
       expect(page).toContain(text);
     }
+    expect(mon).toContain('VAZIO');
+  });
+
+  it('gate 1: trava, cursor no erro, sons, pouso, tela verde, rótulos e contagem da busca', () => {
+    // C5: A + clique + Enter no mesmo tick = uma requisição
+    expect(page).toContain('createActionLatch');
+    expect(page).toMatch(/const persistMove[\s\S]*?if \(!latch\.enter\(\)\) return false;[\s\S]*?latch\.leave\(\)/);
+    // C4 + M7: no erro, o cursor volta ao slot e toca o erro
+    expect(page).toMatch(/catch \{\s*sfx\.play\('error'\);[\s\S]*?pendingFocusRef\.current = focus;/);
+    // M7: ENVIAR toca a seleção
+    expect(page).toMatch(/const sendToBox[\s\S]*?sfx\.play\('select'\);[\s\S]*?persistMove/);
+    // M4: o destino (e a origem da troca) pousa
+    expect(page).toContain("' is-landed'");
+    // A3: a telinha verde diz TIME
+    expect(page).toContain("green: 'TIME'");
+    // A6: TROCAR COM A BOX
+    expect(page).toContain("'TROCAR COM A BOX'");
+    expect(page).not.toContain('COM DA BOX');
+    // X2: rótulo completo e "Opções de"
+    expect(page).toContain('Opções de $' + '{teamMemberLabel(member, slot)}');
+    expect(page).toContain('aria-haspopup="dialog"');
+    // X5: a contagem da busca é anunciada
+    expect(page).toMatch(/<p className="cs-sr" role="status">\s*\{announced\}/);
+    // M5: com o menu aberto, as dicas são do menu
+    expect(page).toMatch(/choose\s*\?\s*'choose'/);
+    // A8: entrando, o cursor começa no 1º membro
+    expect(page).toContain("'.team-party [data-instance]'");
   });
 
   it('a busca tira acentos com o escape visível', () => {
@@ -138,6 +170,11 @@ describe('Time como tela do console', () => {
     expect(css).toMatch(/\.team-mon\s*\{[^}]*border:\s*3px solid var\(--ink\)/s);
     expect(css).toMatch(/\.team-mon\s*\{[^}]*min-height:\s*(4[4-9]|[5-9]\d)px/s);
     expect(css).toContain('.team-hp.is-warn');
+    // A10: cores fora da paleta viram tokens
+    expect(css).not.toMatch(/#[0-9a-f]{3,6}\b/i);
+    for (const token of ['--hp-ok', '--hp-warn', '--hp-low', '--party-tint', '--moving']) {
+      expect(css).toContain(`var(${token})`);
+    }
     expect(css).toContain('.team-hp.is-low');
     expect(css).toContain('.team-mon.is-moving');
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
