@@ -1,0 +1,57 @@
+import { type KeyboardEvent, type RefObject, useEffect, useRef } from 'react';
+import { dialogAccepts, trapTab } from './dialogGuard';
+import { focusCursor } from './useConsoleInput';
+
+/** Respiro entre o diálogo e a borda da tela do console (a moldura do cursor e a sombra cabem). */
+const ROOM_GAP_PX = 20;
+
+/**
+ * O que todo diálogo da tela faz (X1, M1, M2): ao abrir, guarda quem o abriu, cabe na tela (`--dialog-room`, com
+ * rolagem interna), entra à vista e põe o cursor no item pedido; Tab fica preso dentro; ao fechar, o cursor volta
+ * a quem abriu (se ninguém o levou a outro lugar). `accepts()` recusa a resposta do mesmo toque que abriu.
+ */
+export function useConsoleDialog(
+  dialogRef: RefObject<HTMLElement | null>,
+  initialFocus: () => HTMLElement | null | undefined,
+): { accepts: () => boolean; onKeyDown: (event: KeyboardEvent<HTMLElement>) => void } {
+  const openedAtRef = useRef(Number.NEGATIVE_INFINITY);
+  const initial = useRef(initialFocus);
+  initial.current = initialFocus;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    openedAtRef.current = performance.now();
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const screen = dialog.closest<HTMLElement>('#console-screen');
+    if (screen) dialog.style.setProperty('--dialog-room', `${Math.max(140, screen.clientHeight - ROOM_GAP_PX)}px`);
+    const first = initial.current();
+    if (first) focusCursor(screen ?? dialog, first);
+    dialog.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    return () => {
+      const active = document.activeElement;
+      const lost = !active || active === document.body || !active.isConnected || dialog.contains(active);
+      if (!lost || !opener?.isConnected) return;
+      const home = opener.closest<HTMLElement>('#console-screen');
+      if (home) focusCursor(home, opener, { scroll: false });
+      else opener.focus({ preventScroll: true });
+    };
+  }, [dialogRef]);
+
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'Tab') return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const items = Array.from(dialog.querySelectorAll<HTMLElement>('[data-cursor]'));
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    const next = trapTab({ count: items.length, index, shift: event.shiftKey });
+    if (next === null) return;
+    const target = items[next];
+    if (!target) return;
+    event.preventDefault();
+    const screen = dialog.closest<HTMLElement>('#console-screen') ?? dialog;
+    focusCursor(screen, target);
+  };
+
+  return { accepts: () => dialogAccepts(openedAtRef.current, performance.now()), onKeyDown };
+}
