@@ -148,12 +148,25 @@ describe('Box como tela do console', () => {
     expect(page).toMatch(/catch \{\s*sfx\.play\('error'\);/);
     // A9: o bloqueio do último membro é tom de erro
     expect(page).toMatch(/O Time precisa manter pelo menos um Pokémon ativo\.'\);\s*setOrganizerTone\('error'\);/);
-    // M4: pouso no destino
-    expect(page).toContain("' is-landed'");
+    // M4 + D6: pouso no destino, recomeçando a cada pouso
+    expect(page).toContain('` is-landed is-landed-$' + '{landed.n % 2}`');
+    // D4: uma só região do leitor de tela, fora dos ramos de aba; a faixa visual sem role
+    expect(page.match(/role="status"/g)).toHaveLength(1);
+    expect(page).toContain('{organizerMessage || announced}');
+    // D5: tocar enquanto salva dá erro
+    expect(page).toMatch(/if \(organizerStatus === 'saving' \|\| latch\.busy\) \{\s*sfx\.play\('error'\);/);
+    // D1 + D3: abas presas no topo; faixa de 60px, recado em 2 linhas e preso abaixo das abas
+    expect(css).toMatch(/\.box-tabs\s*\{[^}]*position: sticky;[^}]*top: 0/);
+    expect(css).toMatch(/\.box-strip\.has-message\s*\{[^}]*position: sticky/);
+    expect(css).toMatch(/\.box-strip-text\s*\{[^}]*line-clamp: 2/);
+    // R4: slot bloqueado mantém a identidade
+    expect(page).toContain('vazio, bloqueado: o Time precisa manter pelo menos um Pokémon ativo');
+    // arte r2 9: ▼ de canto quando há mais embaixo
+    expect(page).toContain('className="cs-more"');
     // M3: TODOS fica na faixa (desabilitada) durante o MOVER; a faixa de recado tem altura reservada
     expect(page).toContain('const tabs = useMemo(() => [...boxTabs(boxNos), ALL_TAB], [boxNos]);');
     expect(page).toContain('aria-disabled={off || undefined}');
-    expect(css).toMatch(/\.box-strip\s*\{[^}]*min-height: 54px/);
+    expect(css).toMatch(/\.box-strip\s*\{[^}]*min-height: 60px/);
     // A4: a aba TIME usa a cápsula do Time; os cartões, o mini-cartão comum
     expect(page).toContain('<TeamMonBody');
     expect(page).toContain('className="team-party"');

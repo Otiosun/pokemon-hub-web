@@ -19,18 +19,20 @@
 /* parada, mostra a contagem (TIME n/6 · BOX n); com recado, o recado (vermelho no erro e no bloqueio, A9) */
 .team-strip {
   display: flex;
-  min-height: 54px;
+  min-height: 60px;
   box-sizing: border-box;
-  align-items: flex-end;
+  align-items: center;
   margin: 0 0 10px;
-  padding-bottom: 6px;
   border: 3px solid transparent;
   border-bottom-color: var(--cream-2);
   border-radius: 6px 6px 0 0;
 }
 
+/* com recado, presa no topo: depois de uma troca a 320px o recado continua à vista (interação r2 item 7) */
 .team-strip.has-message {
-  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 3;
   padding: 4px 10px;
   border-color: var(--ink);
   border-left-width: 8px;
@@ -49,6 +51,16 @@
   min-width: 0;
   margin: 0;
   font: 15px/1.3 var(--font-game);
+}
+
+
+/* recado longo: duas linhas à vista (o texto inteiro está na região do leitor de tela e no title, D3) */
+.team-strip-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .team-strip:not(.has-message) .team-strip-text {
@@ -438,6 +450,11 @@
   appearance: none;
 }
 
+/* o × do navegador (16px) sai: Esc ou apagar limpam a busca (R7) */
+.team-search-field::-webkit-search-cancel-button {
+  display: none;
+}
+
 .team-search-field::placeholder {
   color: var(--ink-2);
   opacity: 1;
@@ -541,18 +558,11 @@
     height: 46px;
   }
 
-  /* a espécie sai antes de cortar o apelido; o HP x/y fica */
+  /* a espécie sai antes de cortar o apelido; o selo PS e o PS x/y ficam */
   .team-mon-main small {
     display: none;
   }
 
-  .team-hp em {
-    display: none;
-  }
-
-  .team-strip {
-    min-height: 60px;
-  }
 }
 
 /* ================= tela larga: celular deitado e computador (duas colunas, ordem 1·2 / 3·4 / 5·6) ================= */
@@ -563,15 +573,11 @@
   }
 }
 
-/* duas colunas estreitas (celular deitado): o apelido ganha a linha toda; Nv e HP x/y embaixo, a barra no pé */
+/* duas colunas estreitas (celular deitado): a mesma cápsula (apelido e Nv em cima, selo PS + barra e o PS x/y
+   embaixo), só menor; a espécie sai */
 @container team (min-width: 460px) and (max-width: 719px) {
   .team-mon {
     grid-template-columns: 26px 48px minmax(0, 1fr) auto;
-    grid-template-areas:
-      'no img main main'
-      'no img lv num'
-      'no img hp hp';
-    row-gap: 2px;
   }
 
   .team-mon.is-empty {
@@ -583,8 +589,7 @@
     height: 48px;
   }
 
-  .team-mon-main small,
-  .team-hp em {
+  .team-mon-main small {
     display: none;
   }
 }

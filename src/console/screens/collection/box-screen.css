@@ -71,23 +71,27 @@
   background: var(--red-ui);
 }
 
-/* ================= faixa de recado: altura reservada, nada pula quando um recado aparece (M3) ================= */
-/* parada, mostra a contagem (TIME 3/6, BOX 1 12/30, N RESULTADOS); com recado, o recado e o DESFAZER */
+/* ================= faixa de recado: altura reservada, nada pula quando um recado aparece (M3, D3) ================= */
+/* parada: régua de cabeçalho com a contagem centrada (TIME 3/6, BOX 1 12/30, N RESULTADOS), da altura de um recado
+   de 2 linhas com o DESFAZER (60px); com recado, o recado e o DESFAZER, presa logo abaixo das abas (à vista depois
+   da troca) */
 .box-strip {
   display: flex;
-  min-height: 54px;
+  min-height: 60px;
   box-sizing: border-box;
-  align-items: flex-end;
+  align-items: center;
   gap: 8px 10px;
   margin: 4px 0 10px;
-  padding: 0 0 6px;
+  padding: 0;
   border: 3px solid transparent;
   border-bottom-color: var(--cream-2);
   border-radius: 6px 6px 0 0;
 }
 
 .box-strip.has-message {
-  align-items: center;
+  position: sticky;
+  top: 56px;
+  z-index: 3;
   padding: 4px 6px 4px 10px;
   border-color: var(--ink);
   border-left-width: 8px;
@@ -109,6 +113,16 @@
   font: 15px/1.3 var(--font-game);
 }
 
+
+/* recado longo: duas linhas à vista (o texto inteiro está na região do leitor de tela e no title, D3) */
+.box-strip-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
 .box-strip:not(.has-message) .box-strip-text {
   display: none;
 }
@@ -118,11 +132,18 @@
 }
 
 /* ================= abas: TIME / BOX n / TODOS (◀ ▶ trocam com o cursor na linha) ================= */
+/* presas no topo da tela (D1): abrir um menu ou um recado nunca as deixa fatiadas sob a barra */
 .box-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 4;
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
   gap: 6px;
+  margin: -10px 0 0;
+  padding: 10px 0 6px;
+  background: var(--cream);
 }
 
 .box-tab-arrow {
@@ -146,7 +167,7 @@
   position: relative;
   display: flex;
   min-width: 0;
-  gap: 6px;
+  gap: 8px;
   margin: -6px 0;
   border: 0;
   padding: 6px;
@@ -162,7 +183,7 @@
 }
 
 .box-tab {
-  flex: 0 0 calc((100% - (var(--tabs-k) - 1) * 6px) / var(--tabs-k));
+  flex: 0 0 calc((100% - (var(--tabs-k) - 1) * 8px) / var(--tabs-k));
   min-width: 0;
   min-height: 44px;
   box-sizing: border-box;
@@ -174,7 +195,7 @@
   font: 9px/1 var(--font-pixel);
   white-space: nowrap;
   background: var(--white);
-  box-shadow: 3px 3px 0 var(--cream-2);
+  /* sem sombra: na ponta da faixa nenhum fio da aba vizinha aparece (arte r2 item 10) */
   cursor: pointer;
 }
 
@@ -199,31 +220,31 @@
   }
 }
 
-@container box (min-width: 350px) {
+@container box (min-width: 400px) {
   .box-tab-strip {
     --tabs-k: 4;
   }
 }
 
-@container box (min-width: 411px) {
+@container box (min-width: 474px) {
   .box-tab-strip {
     --tabs-k: 5;
   }
 }
 
-@container box (min-width: 472px) {
+@container box (min-width: 548px) {
   .box-tab-strip {
     --tabs-k: 6;
   }
 }
 
-@container box (min-width: 533px) {
+@container box (min-width: 622px) {
   .box-tab-strip {
     --tabs-k: 7;
   }
 }
 
-@container box (min-width: 600px) {
+@container box (min-width: 696px) {
   .box-tab-strip {
     --tabs-k: 8;
   }
@@ -452,6 +473,11 @@
   background: transparent;
   outline: none;
   appearance: none;
+}
+
+/* o × do navegador (16px) sai: Esc ou apagar limpam a busca (R7) */
+.box-search-field::-webkit-search-cancel-button {
+  display: none;
 }
 
 .box-search-field::placeholder {

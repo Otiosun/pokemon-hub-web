@@ -128,10 +128,18 @@ describe('Time como tela do console', () => {
     expect(page).toMatch(/const persistMove[\s\S]*?if \(!latch\.enter\(\)\) return false;[\s\S]*?latch\.leave\(\)/);
     // C4 + M7: no erro, o cursor volta ao slot e toca o erro
     expect(page).toMatch(/catch \{\s*sfx\.play\('error'\);[\s\S]*?pendingFocusRef\.current = focus;/);
-    // M7: ENVIAR toca a seleção
-    expect(page).toMatch(/const sendToBox[\s\S]*?sfx\.play\('select'\);[\s\S]*?persistMove/);
-    // M4: o destino (e a origem da troca) pousa
-    expect(page).toContain("' is-landed'");
+    // D5: o ENVIAR não toca select de novo (o menu já tocou)
+    const send = page.slice(page.indexOf('const sendToBox'), page.indexOf('const openBring'));
+    expect(send).not.toContain("sfx.play('select')");
+    // M4 + D6: o destino (e a origem da troca) pousa, e cada pouso recomeça; o ENVIAR não faz pousar o vazio
+    expect(page).toContain('` is-landed is-landed-$' + '{landed.n % 2}`');
+    expect(send).not.toContain('landing:');
+    // D4: uma só região do leitor de tela por vista; a faixa visual sem role
+    expect(page).not.toMatch(/team-strip-text" role=/);
+    // P3: a rolagem é gravada depois que para
+    expect(page).toContain('SCROLL_SAVE_MS');
+    // R3: nada de "A cancela" no rótulo
+    expect(page).not.toContain('A cancela');
     // A3: a telinha verde diz TIME
     expect(page).toContain("green: 'TIME'");
     // A6: TROCAR COM A BOX
@@ -141,7 +149,7 @@ describe('Time como tela do console', () => {
     expect(page).toContain('Opções de $' + '{teamMemberLabel(member, slot)}');
     expect(page).toContain('aria-haspopup="dialog"');
     // X5: a contagem da busca é anunciada
-    expect(page).toMatch(/<p className="cs-sr" role="status">\s*\{announced\}/);
+    expect(page).toContain("{organizingMessage?.text || announced}");
     // M5: com o menu aberto, as dicas são do menu
     expect(page).toMatch(/choose\s*\?\s*'choose'/);
     // A8: entrando, o cursor começa no 1º membro

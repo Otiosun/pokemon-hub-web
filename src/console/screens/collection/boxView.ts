@@ -141,11 +141,11 @@ export function boxHints(input: {
   depth: number;
 }): BoxHint[] {
   if (input.view === 'choose') return [...CHOOSE];
-  if (input.view === 'move') return [['✚', 'escolher'], ['A', 'trocar aqui'], ['B', 'cancelar']];
+  if (input.view === 'move') return [['✚', 'navegar'], ['A', 'trocar aqui'], ['B', 'cancelar']];
   if (input.view === 'filters') return [['◀ ▶', 'mudar'], ['B', 'ver resultados'], ['A', 'mudar', 'touch']];
   if (input.view === 'state') return [back(input.depth)];
-  if (input.view === 'empty') return [['✚', 'escolher'], back(input.depth)];
-  return [['✚', 'escolher'], ['A', 'opções'], back(input.depth)];
+  if (input.view === 'empty') return [['✚', 'navegar'], back(input.depth)];
+  return [['✚', 'navegar'], ['A', 'opções'], back(input.depth)];
 }
 
 /** Barra de HP do protótipo: fração e cor (verde > 1/2, amarelo > 1/5, vermelho). Sem HP máximo: cheia. */

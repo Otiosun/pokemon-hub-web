@@ -184,18 +184,18 @@ describe('textos do Time (os mesmos de antes)', () => {
 describe('dicas do Time (protótipo party)', () => {
   it('lista, mover, trazer e estado', () => {
     expect(teamHints({ view: 'list', depth: 1 })).toEqual([
-      ['✚', 'escolher'],
+      ['✚', 'navegar'],
       ['A', 'opções'],
       ['B', 'voltar'],
     ]);
     expect(teamHints({ view: 'list', depth: 0 }).at(-1)).toEqual(['START', 'menu']);
     expect(teamHints({ view: 'move', depth: 1 })).toEqual([
-      ['✚', 'escolher'],
+      ['✚', 'navegar'],
       ['A', 'trocar aqui'],
       ['B', 'cancelar'],
     ]);
     expect(teamHints({ view: 'bring', depth: 1 })).toEqual([
-      ['✚', 'escolher'],
+      ['✚', 'navegar'],
       ['A', 'trazer'],
       ['B', 'voltar'],
     ]);
@@ -212,14 +212,23 @@ describe('dicas do Time (protótipo party)', () => {
 });
 
 describe('rótulo do membro para o leitor de tela (X2)', () => {
-  const base = { nickname: 'Brasa', species: 'Charizard', level: 78, currentHp: 189, maxHp: 196, shiny: false, fainted: false };
+  const base = {
+    nickname: 'Brasa',
+    species: 'Charizard',
+    level: 78,
+    currentHp: 189,
+    maxHp: 196,
+    shiny: false,
+    fainted: false,
+    sex: 'F' as const,
+  };
   it('apelido, espécie, nível, posição no Time e PS atual/máximo', () => {
-    expect(teamMemberLabel(base, 1)).toBe('Brasa, Charizard, nível 78, no Time, posição 1, PS 189 de 196');
+    expect(teamMemberLabel(base, 1)).toBe('Brasa, Charizard, nível 78, Fêmea, no Time, posição 1, PS 189 de 196');
   });
   it('brilhante e caído entram; sem apelido, o nome uma vez só', () => {
     expect(teamMemberLabel({ ...base, nickname: 'Charizard', shiny: true, fainted: true, currentHp: 0 }, 6)).toBe(
-      'Charizard, nível 78, no Time, posição 6, PS 0 de 196, brilhante, caído',
+      'Charizard, nível 78, Fêmea, no Time, posição 6, PS 0 de 196, brilhante, caído',
     );
-    expect(teamMemberLabel({ ...base, maxHp: null }, 2)).toBe('Brasa, Charizard, nível 78, no Time, posição 2, PS 189');
+    expect(teamMemberLabel({ ...base, maxHp: null }, 2)).toBe('Brasa, Charizard, nível 78, Fêmea, no Time, posição 2, PS 189');
   });
 });

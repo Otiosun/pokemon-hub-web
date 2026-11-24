@@ -94,9 +94,9 @@ describe('abas da Box', () => {
 
 describe('dicas e HP', () => {
   it('dicas por estado (mover diz trocar aqui / cancelar, como o protótipo)', () => {
-    expect(boxHints({ view: 'grid', depth: 1 })).toEqual([['✚', 'escolher'], ['A', 'opções'], ['B', 'voltar']]);
-    expect(boxHints({ view: 'grid', depth: 0 })).toEqual([['✚', 'escolher'], ['A', 'opções'], ['START', 'menu']]);
-    expect(boxHints({ view: 'move', depth: 1 })).toEqual([['✚', 'escolher'], ['A', 'trocar aqui'], ['B', 'cancelar']]);
+    expect(boxHints({ view: 'grid', depth: 1 })).toEqual([['✚', 'navegar'], ['A', 'opções'], ['B', 'voltar']]);
+    expect(boxHints({ view: 'grid', depth: 0 })).toEqual([['✚', 'navegar'], ['A', 'opções'], ['START', 'menu']]);
+    expect(boxHints({ view: 'move', depth: 1 })).toEqual([['✚', 'navegar'], ['A', 'trocar aqui'], ['B', 'cancelar']]);
     expect(boxHints({ view: 'filters', depth: 1 })[1]).toEqual(['B', 'ver resultados']);
     expect(boxHints({ view: 'state', depth: 1 })).toEqual([['B', 'voltar']]);
     expect(boxHints({ view: 'choose', depth: 0 })).toEqual([['▲▼', 'escolher'], ['A', 'confirmar'], ['B', 'voltar']]);

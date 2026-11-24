@@ -24,6 +24,7 @@ import { TeamEmptyBody, TeamMonBody } from '../../console/screens/team/TeamMon';
 import { teamMemberLabel } from '../../console/screens/team/teamView';
 import { sfx } from '../../console/sfx';
 import { focusCursor } from '../../console/useConsoleInput';
+import { useScreenMore } from '../../console/useScreenMore';
 import { useWideScreen } from '../../console/useWideScreen';
 import { rememberHubDestination } from '../../navigation/hubNavigationSession';
 import {
@@ -50,6 +51,8 @@ const BOX_SLOTS = Array.from({ length: 30 }, (_, index) => index + 1);
 const COUNT_ANNOUNCE_MS = 400;
 /** Quanto tempo o lugar onde o Pokémon chegou fica marcado (o pouso dura 0,36s; sem movimento, a borda teal). */
 const LANDED_MS = 1500;
+/** A rolagem da tela é gravada só depois que ela para (P3). */
+const SCROLL_SAVE_MS = 150;
 
 type ScreenView = 'grid' | 'filters';
 /** Um item já desenhado, ou seletores do próximo desenho (o primeiro que existir). */
@@ -193,7 +196,9 @@ export function OwnedPokemonCollectionPage() {
     return () => window.clearTimeout(timer);
   }, [landed]);
   const land = (keys: readonly string[]) => setLanded((current) => ({ keys, n: (current?.n ?? 0) + 1 }));
-  const landedClass = (key: string) => (landed?.keys.includes(key) ? ' is-landed' : '');
+  // Cada pouso alterna o nome da animação (is-landed-0/1): um DESFAZER logo depois pousa de novo (D6).
+  const landedClass = (key: string) =>
+    landed?.keys.includes(key) ? ` is-landed is-landed-${landed.n % 2}` : '';
 
   const sectionRef = useRef<HTMLElement>(null);
   const searchKeyRef = useRef<HTMLButtonElement>(null);
@@ -276,29 +281,30 @@ export function OwnedPokemonCollectionPage() {
     if (!tabEl || !strip) return;
     const all = Array.from(strip.querySelectorAll<HTMLElement>('[data-box-tab]'));
     const at = all.indexOf(tabEl);
-    const pad = Number.parseFloat(getComputedStyle(strip).paddingLeft) || 0;
-    const step = tabEl.offsetWidth + 6;
-    const k = Math.max(1, Math.round((strip.clientWidth - 2 * pad + 6) / step));
+    const styles = getComputedStyle(strip);
+    const pad = Number.parseFloat(styles.paddingLeft) || 0;
+    const gap = Number.parseFloat(styles.columnGap) || 0;
+    const step = tabEl.offsetWidth + gap;
+    const k = Math.max(1, Math.round((strip.clientWidth - 2 * pad + gap) / step));
     const start = Math.min(Math.max(0, at - Math.floor((k - 1) / 2)), Math.max(0, all.length - k));
     const first = all[start];
     if (first) strip.scrollLeft = Math.max(0, first.offsetLeft - pad);
   }, [activeTab, tabs.length, collection.status, view]);
 
-  // Grava a rolagem de #console-screen (um quadro por vez), só na grade e depois da restauração.
+  // Grava a rolagem de #console-screen 150ms depois que ela para (P3), só na grade e depois da restauração.
   useEffect(() => {
     const screen = consoleScreen();
     if (!screen) return;
-    let frame = 0;
+    let timer = 0;
     const onScroll = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
         if (recordingRef.current && !quietRef.current) rememberScreenScroll(SCREEN, screen.scrollTop);
-      });
+      }, SCROLL_SAVE_MS);
     };
     screen.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
       screen.removeEventListener('scroll', onScroll);
     };
   }, []);
@@ -634,6 +640,10 @@ export function OwnedPokemonCollectionPage() {
             ? 'empty'
             : 'grid';
   const hints = useMemo(() => consoleHints(...boxHints({ view: hintView, depth })), [hintView, depth]);
+  const moreBelow = useScreenMore(
+    sectionRef,
+    `${activeTab}|${view}|${collection.status}|${visible.length}|${movingId}`,
+  );
   const lcd =
     view === 'filters'
       ? { title: 'FILTROS', text: 'Local, shiny e ordem da lista.' }
@@ -787,7 +797,7 @@ export function OwnedPokemonCollectionPage() {
         targetOccupied: occupant !== null,
       });
       const label = blocked
-        ? 'O Time precisa manter pelo menos um Pokémon ativo'
+        ? `Slot ${slot} vazio, bloqueado: o Time precisa manter pelo menos um Pokémon ativo`
         : isSource
           ? 'Local atual.'
           : occupant
@@ -862,13 +872,13 @@ export function OwnedPokemonCollectionPage() {
     );
   };
 
-  // A faixa de recado tem altura reservada (M3): parada, mostra a contagem; com recado, o recado (e o DESFAZER).
-  // Nada embaixo dela pula quando um recado aparece ou some.
+  // A faixa de recado tem altura reservada (M3, D3): parada, a contagem centrada; com recado, o recado (até 2
+  // linhas à vista; o texto inteiro vai à região do leitor de tela) e o DESFAZER. Nada embaixo pula.
   const strip = (count: ReactNode) => (
     <div
       className={`box-strip${organizerMessage ? ' has-message' : ''}${organizerMessage && organizerTone === 'error' ? ' is-error' : ''}`}
     >
-      <p className="box-strip-text" role="status">
+      <p className="box-strip-text" title={organizerMessage || undefined}>
         {organizerMessage}
       </p>
       {organizerMessage ? null : <p className="box-status">{count}</p>}
@@ -889,6 +899,10 @@ export function OwnedPokemonCollectionPage() {
   return (
     <section ref={sectionRef} className={`box-screen${movingPokemon ? ' is-moving' : ''}`} aria-label="Box">
       <BoxHeading />
+      {/* Uma só região do leitor de tela por tela (D4): o recado, ou a contagem da busca em TODOS. */}
+      <p className="cs-sr" role="status">
+        {organizerMessage || announced}
+      </p>
 
       <div className="box-tabs">
         <button
@@ -1041,9 +1055,6 @@ export function OwnedPokemonCollectionPage() {
               <b>{visible.length}</b> RESULTADO{visible.length === 1 ? '' : 'S'}
             </span>,
           )}
-          <p className="cs-sr" aria-live="polite">
-            {announced}
-          </p>
           {visible.length === 0 ? (
             <BoxState
               mark="question"
@@ -1095,6 +1106,13 @@ export function OwnedPokemonCollectionPage() {
         <button type="button" className="cs-sr" tabIndex={-1} data-console-back="" onClick={cancelMove}>
           Cancelar mover
         </button>
+      ) : null}
+
+      {/* ▼ no canto: há mais embaixo do rodapé de dicas (sai com o menu aberto) */}
+      {moreBelow && !choose ? (
+        <i className="cs-more" aria-hidden="true">
+          ▼
+        </i>
       ) : null}
 
       {choose && choosePokemon ? (

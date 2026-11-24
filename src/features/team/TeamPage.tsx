@@ -21,6 +21,7 @@ import {
 } from '../../console/screens/team/teamView';
 import { sfx } from '../../console/sfx';
 import { focusCursor } from '../../console/useConsoleInput';
+import { useScreenMore } from '../../console/useScreenMore';
 import { useWideScreen } from '../../console/useWideScreen';
 import type { PlayerPortalBrowserSessionState } from '../../player-api/playerPortalBrowserSession';
 import {
@@ -41,6 +42,8 @@ const SCREEN = 'team';
 const TEAM_SLOTS = [1, 2, 3, 4, 5, 6] as const;
 /** Quanto tempo o lugar onde o Pokémon chegou fica marcado (o pouso dura 0,36s; sem movimento, a borda teal). */
 const LANDED_MS = 1500;
+/** A rolagem da tela é gravada só depois que ela para (P3). */
+const SCROLL_SAVE_MS = 150;
 
 type ScreenView = 'list' | 'bring';
 /** Um item já desenhado, ou seletores do próximo desenho (o primeiro que existir). */
@@ -177,17 +180,16 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
   useEffect(() => {
     const screen = consoleScreen();
     if (!screen) return;
-    let frame = 0;
+    let timer = 0;
     const onScroll = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
         if (recordingRef.current && !quietRef.current) rememberScreenScroll(SCREEN, screen.scrollTop);
-      });
+      }, SCROLL_SAVE_MS);
     };
     screen.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
       screen.removeEventListener('scroll', onScroll);
     };
   }, []);
@@ -198,7 +200,9 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
     return () => window.clearTimeout(timer);
   }, [landed]);
   const land = (keys: readonly string[]) => setLanded((current) => ({ keys, n: (current?.n ?? 0) + 1 }));
-  const landedClass = (key: string) => (landed?.keys.includes(key) ? ' is-landed' : '');
+  // Cada pouso alterna o nome da animação (is-landed-0/1): pousos seguidos repetem (D6).
+  const landedClass = (key: string) =>
+    landed?.keys.includes(key) ? ` is-landed is-landed-${landed.n % 2}` : '';
 
   // Volta da ficha: a rolagem e o cursor voltam ao membro aberto e a ficha encolhe até a linha dele. Entrando
   // pela primeira vez, o cursor começa no 1º membro (A8). Um quadro depois: a casca volta a tela ao topo no efeito
@@ -400,8 +404,8 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
       pokemonInstanceId: member.instanceId,
       target,
       successMessage: teamSendMessage(member.nickname, target),
+      // sem pouso: o slot fica vazio, nada chegou nele (D6)
       focus: [`[data-slot="team-${slot}"]`],
-      landing: [`team-${slot}`],
     });
   };
 
@@ -514,6 +518,7 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
 
   // TRAZER/TROCAR: o leitor de tela ouve "N na Box" depois que a busca assenta (X5).
   const countText = ready && view === 'bring' ? `${visibleStorage.length} na Box` : '';
+  const moreBelow = useScreenMore(sectionRef, `${view}|${ready}|${team.length}|${movingId}`);
   useEffect(() => {
     if (!countText) return;
     const timer = window.setTimeout(() => setAnnounced(countText), 400);
@@ -532,13 +537,13 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
     );
   }
 
-  // A faixa de recado tem altura reservada (M3): parada, mostra a contagem; com recado, o recado (vermelho no erro
-  // e no bloqueio, A9). Nada embaixo dela pula quando um recado aparece ou some.
+  // A faixa de recado tem altura reservada (M3, D3): parada, a contagem centrada; com recado, o recado (até 2
+  // linhas à vista, vermelho no erro e no bloqueio, A9). O texto inteiro vai à região do leitor de tela (D4).
   const strip = (count: ReactNode) => (
     <div
       className={`team-strip${organizingMessage ? ' has-message' : ''}${organizingMessage?.error ? ' is-error' : ''}`}
     >
-      <p className="team-strip-text" role="status">
+      <p className="team-strip-text" title={organizingMessage?.text}>
         {organizingMessage?.text ?? ''}
       </p>
       {organizingMessage ? null : <p className="team-status">{count}</p>}
@@ -552,6 +557,10 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
     return (
       <section ref={sectionRef} className="team-screen is-bring" aria-label={replaced ? 'Trocar com a Box' : 'Trazer da Box'}>
         <h1 className="cs-sr">Meu Time</h1>
+        {/* Uma só região do leitor de tela (D4): o recado, ou a contagem da busca depois que ela assenta (X5). */}
+        <p className="cs-sr" role="status">
+          {organizingMessage?.text || announced}
+        </p>
         {strip(
           <>
             {replaced ? (
@@ -598,10 +607,6 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
             spellCheck={false}
           />
         </div>
-        {/* a contagem da busca, lida depois que ela assenta (X5) */}
-        <p className="cs-sr" role="status">
-          {announced}
-        </p>
         {visibleStorage.length === 0 ? (
           <p className="team-note">Nenhum Pokémon da Box corresponde à busca.</p>
         ) : (
@@ -655,7 +660,7 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
     if (movingPokemon) {
       const isSource = member?.instanceId === movingPokemon.instanceId;
       const label = isSource
-        ? `${member?.nickname}, local atual. A cancela.`
+        ? `${member?.nickname}, local atual; escolha de novo para cancelar.`
         : member
           ? `Trocar com ${member.nickname}`
           : `Slot ${slot} vazio`;
@@ -672,7 +677,7 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
             data-lcd={label}
             aria-label={
               isSource
-                ? `${teamMemberLabel(member as OwnedPokemonView, slot)}, local atual. A cancela.`
+                ? `${teamMemberLabel(member as OwnedPokemonView, slot)}, local atual; escolha de novo para cancelar.`
                 : member
                   ? `Trocar com ${teamMemberLabel(member, slot)}`
                   : `Slot ${slot} do Time vazio`
@@ -737,6 +742,9 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
   return (
     <section ref={sectionRef} className={`team-screen${movingPokemon ? ' is-moving' : ''}`} aria-label="Time">
       <h1 className="cs-sr">Meu Time</h1>
+      <p className="cs-sr" role="status">
+        {organizingMessage?.text ?? ''}
+      </p>
       {strip(
         <>
           <span>
@@ -765,6 +773,12 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
           </a>
         </p>
       )}
+
+      {moreBelow && !choose ? (
+        <i className="cs-more" aria-hidden="true">
+          ▼
+        </i>
+      ) : null}
 
       {choose ? (
         <div className="team-choose-dock">

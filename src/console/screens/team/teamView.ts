@@ -4,6 +4,7 @@
  * que a tela diz e o destino de ENVIAR À BOX (a mesma regra da TeamPage de antes).
  */
 import type { OwnedPokemonView } from '../../../features/collection/ownedPokemonView';
+import { type BoxSex, sexLabel } from '../collection/boxView';
 
 export type TeamBoxTarget = { placementKind: 'BOX'; boxNo: number; slotNo: number };
 
@@ -148,16 +149,19 @@ export const CHOOSE_HINTS: readonly TeamHint[] = [
 ];
 
 /**
- * O que o leitor de tela ouve de um membro do Time (X2): apelido, espécie, nível, posição no Time, PS atual/máximo,
+ * O que o leitor de tela ouve de um membro do Time (X2, R5): apelido, espécie, nível, sexo, posição no Time, PS atual/máximo,
  * brilhante e caído.
  */
 export function teamMemberLabel(
-  pokemon: Pick<OwnedPokemonView, 'nickname' | 'species' | 'level' | 'currentHp' | 'maxHp' | 'shiny' | 'fainted'>,
+  pokemon: Pick<OwnedPokemonView, 'nickname' | 'species' | 'level' | 'currentHp' | 'maxHp' | 'shiny' | 'fainted'> & {
+    sex: BoxSex;
+  },
   slot: number,
 ): string {
   return [
     pokemon.nickname === pokemon.species ? pokemon.nickname : `${pokemon.nickname}, ${pokemon.species}`,
     `nível ${pokemon.level}`,
+    sexLabel(pokemon.sex),
     `no Time, posição ${slot}`,
     pokemon.maxHp === null ? `PS ${pokemon.currentHp}` : `PS ${pokemon.currentHp} de ${pokemon.maxHp}`,
     ...(pokemon.shiny ? ['brilhante'] : []),
@@ -169,8 +173,8 @@ export function teamMemberLabel(
 export function teamHints(input: { view: 'list' | 'move' | 'bring' | 'state' | 'choose'; depth: number }): TeamHint[] {
   if (input.view === 'choose') return [...CHOOSE_HINTS];
   const back: TeamHint = input.depth > 0 ? ['B', 'voltar'] : ['START', 'menu'];
-  if (input.view === 'move') return [['✚', 'escolher'], ['A', 'trocar aqui'], ['B', 'cancelar']];
-  if (input.view === 'bring') return [['✚', 'escolher'], ['A', 'trazer'], ['B', 'voltar']];
+  if (input.view === 'move') return [['✚', 'navegar'], ['A', 'trocar aqui'], ['B', 'cancelar']];
+  if (input.view === 'bring') return [['✚', 'navegar'], ['A', 'trazer'], ['B', 'voltar']];
   if (input.view === 'state') return [back];
-  return [['✚', 'escolher'], ['A', 'opções'], back];
+  return [['✚', 'navegar'], ['A', 'opções'], back];
 }
