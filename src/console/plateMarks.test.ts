@@ -31,6 +31,13 @@ describe('plateParts (G6: acento desenhado em pixel sobre o Press Start)', () =>
     expect(plateParts('POKéMON LEAGUE')).toEqual(['POKéMON LEAGUE']);
   });
 
+  it('K2: a marca POKÉ (POKÉDEX, POKÉMON BEYOND) fica com o glifo da fonte, como a etapa 1 aprovou', () => {
+    expect(plateParts('POKÉDEX')).toEqual(['POKÉDEX']);
+    expect(plateParts('POKÉMON BEYOND')).toEqual(['POKÉMON BEYOND']);
+    // o resto da placa continua desenhado
+    expect(plateParts('POKÉMON NÃO')).toEqual(['POKÉMON N', { base: 'A', mark: 'tilde' }, 'O']);
+  });
+
   it('× e ÷ não são letras', () => {
     expect(plateParts('2×4÷2')).toEqual(['2×4÷2']);
   });

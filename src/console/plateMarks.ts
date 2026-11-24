@@ -25,12 +25,18 @@ function markOf(char: string): { base: string; mark: PlateMark } | null {
   return { base, mark };
 }
 
+/**
+ * A marca "POKÉ" (POKÉDEX, POKÉMON BEYOND) fica com o glifo da própria fonte: é a forma que o dono aprovou na
+ * etapa 1 (K2). Só o É logo depois de "POK".
+ */
+const BRAND = /POK$/;
+
 /** O texto da placa em pedaços: texto comum e letras com marca. Sem acento, um pedaço só (o texto inteiro). */
 export function plateParts(text: string): PlatePart[] {
   const out: PlatePart[] = [];
   let run = '';
   for (const char of text) {
-    const marked = markOf(char);
+    const marked = char === 'É' && BRAND.test(run) ? null : markOf(char);
     if (!marked) {
       run += char;
       continue;
