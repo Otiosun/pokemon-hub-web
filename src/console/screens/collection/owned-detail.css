@@ -99,6 +99,10 @@
   .odt-screen .pds-model-plate {
     display: none;
   }
+  /* o "? FORMA" anda para a esquerda, fora da pílula */
+  .odt-screen .odt-form-mark {
+    translate: calc(-50% - 24px) 0;
+  }
 }
 
 /* ================= cabeçalho: lugar, nome, identidade, tipos, HP ================= */
