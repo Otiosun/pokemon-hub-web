@@ -252,6 +252,9 @@ export function TrainerCardFrame({
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
     observer?.observe(frame);
     for (const child of Array.from(dialog.children)) observer?.observe(child);
+    // a ficha mora num grupo `display: contents` (sem caixa para observar): ela própria é observada (code-r4 M3)
+    const factsEl = dialog.querySelector('.cs-card-frame-facts');
+    if (factsEl) observer?.observe(factsEl);
     // o Zhoulia ganha as ações (e o PNG) depois: os filhos novos também são medidos
     const mutations =
       typeof MutationObserver !== 'undefined'

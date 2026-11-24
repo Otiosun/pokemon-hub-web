@@ -292,3 +292,10 @@ describe('Trainer Card — rodada 4 do portão (D5, D10)', () => {
     expect(frame).toContain('Node.DOCUMENT_POSITION_FOLLOWING');
   });
 });
+
+describe('Trainer Card — code-r4', () => {
+  it('M3: o ResizeObserver vê a ficha (o grupo dela é display: contents)', () => {
+    expect(frame).toContain("const factsEl = dialog.querySelector('.cs-card-frame-facts');");
+    expect(frame).toContain('if (factsEl) observer?.observe(factsEl);');
+  });
+});

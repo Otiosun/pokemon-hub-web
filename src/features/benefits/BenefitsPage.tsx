@@ -69,15 +69,15 @@ function rowLcd(row: BenefitRow): string {
   return `${row.statusLabel} · ${row.state === 'active' ? row.remaining : row.modelLabel}`;
 }
 
-/**
- * A arte do benefício: a da Champion Store ou o Lucky Egg de pixel. Na linha, a miniatura leve de 88 × 88 (G21);
- * no detalhe, a arte inteira (carregada só quando o detalhe abre).
- */
 /** A arte da Champion Store (faixa) — a outra, em .png, é o ovo genérico de pixel. */
 function isBannerArt(src: string): boolean {
   return !src.endsWith('.png');
 }
 
+/**
+ * A arte do benefício: a da Champion Store ou o Lucky Egg de pixel. Na linha, a miniatura leve de 88 × 88 (G21);
+ * no detalhe, a arte inteira (carregada só quando o detalhe abre).
+ */
 function BenefitArt({ row, detail = false }: { row: BenefitRow; detail?: boolean }) {
   const src = detail ? row.art : row.thumb;
   const banner = isBannerArt(src);
