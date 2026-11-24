@@ -706,7 +706,7 @@
   margin: 0;
 }
 
-/* ================= o carrinho (até a Task 3): a tela de estado sobre a noite ================= */
+/* ================= o CARRINHO ================= */
 .store-screen.is-cart {
   display: flex;
   flex-direction: column;
@@ -714,14 +714,413 @@
 
 .store-cart {
   display: flex;
-  width: min(100%, 560px);
+  width: min(100%, 720px);
   flex: 1 0 auto;
   flex-direction: column;
   margin-inline: auto;
 }
 
+/* vazio: a tela de estado sobre a noite (bola, placa, VER GAMEPASSES e a fala do Rotom) */
 .store-cart > .cs-screen-state {
   flex: 1 0 auto;
+}
+
+/* a placa CARRINHO VAZIO no cartão da loja (roxo fundo, borda neon, sombra dura ink) */
+.store-cart .cs-plate {
+  border-color: var(--neon);
+  color: var(--white);
+  background: var(--store-deep);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.store-cart .cs-screen-state-action {
+  border-color: var(--neon-soft);
+  color: var(--store-night);
+  background: var(--neon-soft);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.store-cart .cs-screen-state-action::before {
+  color: var(--store-night);
+}
+
+#console-screen .store-cart .cs-screen-state-action[data-cursor]:focus-visible,
+#console-screen .store-cart .cs-screen-state-action[data-cursor][data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--store-deep);
+}
+
+#console-screen .store-cart .cs-screen-state-action[data-cursor]:focus-visible::before,
+#console-screen .store-cart .cs-screen-state-action[data-cursor][data-cursor-on]:focus::before {
+  color: var(--white);
+}
+
+.store-cart-body {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+/* a faixa da cópia: o recado no roxo fundo, letra branca (o filete vira o vermelho no erro) */
+.store-strip-msg {
+  color: var(--white);
+  background: var(--store-deep);
+  box-shadow:
+    -8px 0 0 var(--strip-edge),
+    0 3px 0 var(--neon),
+    3px 0 0 var(--neon),
+    3px 3px 0 var(--neon),
+    -8px 3px 0 var(--neon),
+    6px 6px 0 var(--ink);
+}
+
+.cs-strip.store-strip.is-error {
+  --strip-edge: var(--red);
+}
+
+/* com o recado, a faixa presa fica 8px abaixo da barra de título (nunca encostada nela: parecia fatiada, lição do
+   PERFIL) e passa por cima do pé solto da tela baixa; a noite lisa tapa o que rola por cima dela, de borda a borda */
+.store-cart-body > .cs-strip.has-message {
+  top: 8px;
+  z-index: 5;
+  /* os cantos arredondados não deixam ver o que rola por trás (2px de noite em volta, sob a borda) */
+  box-shadow:
+    3px 3px 0 var(--ink),
+    0 0 0 2px var(--store-night);
+}
+
+/* o cursor que sobe nunca para embaixo da faixa presa (8px + a faixa + 8px de folga; a baixa tem 52px) */
+#console-screen:has(.store-cart-body > .cs-strip.has-message) {
+  scroll-padding-top: 76px;
+}
+
+#console-screen[data-short]:has(.store-cart-body > .cs-strip.has-message) {
+  scroll-padding-top: 68px;
+}
+
+.store-cart-body > .cs-strip.has-message::before {
+  content: "";
+  position: absolute;
+  right: -13px;
+  bottom: calc(100% + 3px);
+  left: -18px;
+  height: 8px;
+  background: var(--store-night);
+}
+
+/* as linhas: um cartão por item — título, preço de cada e subtotal, o aviso da linha, e os controles embaixo */
+.store-cart-lines {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.store-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title title"
+    "unit sub"
+    "was was"
+    "ctl ctl";
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 8px 10px 10px;
+  border: 3px solid var(--neon);
+  border-radius: 6px;
+  background: var(--store-deep);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.store-line-title {
+  grid-area: title;
+  font: 17px / 1.3 var(--font-game);
+  overflow-wrap: anywhere;
+}
+
+.store-line-unit {
+  grid-area: unit;
+  color: var(--neon-soft);
+  font: 15px / 1.4 var(--font-game);
+}
+
+/* o subtotal: a regra de todo preço da loja (placa Press Start 10, neon claro) */
+.store-line-subtotal {
+  grid-area: sub;
+  color: var(--neon-soft);
+  font: 10px / 1.4 var(--font-pixel);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* PREÇO ATUALIZADO · antes {valor}: a placa curta e o valor de antes em DotGothic */
+.store-line-was {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: was;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 2px 0 0;
+  color: var(--white);
+  font: 15px / 1.3 var(--font-game);
+}
+
+.store-line-was-plate {
+  padding: 3px 6px 2px;
+  border-radius: 3px;
+  color: var(--store-night);
+  font: 9px / 1.4 var(--font-pixel);
+  white-space: nowrap;
+  background: var(--neon-soft);
+}
+
+/* − n + à esquerda, REMOVER na ponta; o cursor que chega a um controle mostra a linha inteira (a cabeça dela acima
+   e o pé preso abaixo) */
+.store-line-controls {
+  display: flex;
+  min-width: 0;
+  grid-area: ctl;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+/* embaixo, o fim do cartão (o respiro de 10px, a borda e a sombra de 3px) fica inteiro acima do pé */
+#console-screen .store-line-controls > button {
+  scroll-margin-top: 96px;
+  scroll-margin-bottom: 17px;
+}
+
+#console-screen .store-line:has(.store-line-was) .store-line-controls > button {
+  scroll-margin-top: 140px;
+}
+
+.store-step,
+.store-line-remove {
+  display: inline-grid;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+  place-items: center;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+}
+
+.store-step {
+  width: 44px;
+  padding: 0;
+  color: var(--store-night);
+  background: var(--neon-soft);
+}
+
+.store-step-icon {
+  display: block;
+}
+
+/* + no máximo: apagado e tracejado (continua no cursor; a tela recusa o toque com o som de erro) */
+.store-step.is-off {
+  border-style: dashed;
+  border-color: var(--neon-soft);
+  color: var(--neon-soft);
+  background: var(--store-night);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.store-line-qty,
+.store-line-single {
+  min-width: 28px;
+  color: var(--white);
+  font: 14px / 1 var(--font-pixel);
+  font-weight: 400;
+  text-align: center;
+}
+
+.store-line-single {
+  min-width: 0;
+  padding-right: 4px;
+}
+
+.store-line-remove {
+  margin-left: auto;
+  padding: 0 8px;
+  border-color: var(--neon);
+  color: var(--white);
+  font: 9px / 1.2 var(--font-pixel);
+  background: var(--store-night);
+}
+
+.store-step:active:not([aria-disabled="true"]),
+.store-line-remove:active,
+.store-cart-actions > .store-cart-action:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+#console-screen .store-step[data-cursor]:focus-visible:not(.is-off),
+#console-screen .store-step[data-cursor][data-cursor-on]:focus:not(.is-off) {
+  color: var(--white);
+  background: var(--store-night);
+}
+
+#console-screen .store-line-remove[data-cursor]:focus-visible,
+#console-screen .store-line-remove[data-cursor][data-cursor-on]:focus {
+  background: var(--store-deep);
+}
+
+/* o pé preso (o padrão do PERFIL): aviso global, TOTAL ATUAL, COPIAR RESUMO e ESVAZIAR. A máscara é a noite lisa
+   (16px acima do pé, de borda a borda da tela): a linha que passa por baixo some numa borda limpa. */
+.store-cart-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: grid;
+  gap: 8px;
+  margin: 10px -10px 0;
+  padding: 16px 10px 10px;
+  background: var(--store-night);
+}
+
+/* a tela guarda embaixo a altura do pé (99px; 182px com o aviso de três linhas): o cursor que desce até uma linha a
+   deixa inteira logo acima dele, e a seguinte começa 12px abaixo do alto do pé (nada dela aparece) */
+#console-screen:not([data-short]):has(.store-cart-foot) {
+  scroll-padding-bottom: 101px;
+}
+
+#console-screen:not([data-short]):has(.store-cart-warn) {
+  scroll-padding-bottom: 184px;
+}
+
+/* três linhas sempre (no celular em pé o aviso cabe nelas): o pé preso tem altura de desenho, a mesma folga embaixo */
+.store-cart-warn {
+  min-height: calc(3 * 1.3em + 16px);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 5px 8px;
+  border: 3px dashed var(--neon-soft);
+  border-radius: 6px;
+  color: var(--white);
+  font: 15px / 1.3 var(--font-game);
+}
+
+.store-cart-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.store-cart-total-plate {
+  color: var(--neon-soft);
+  font: 10px / 1.4 var(--font-pixel);
+}
+
+.store-cart-total-value {
+  color: var(--white);
+  font: 14px / 1.2 var(--font-pixel);
+  font-weight: 400;
+}
+
+.store-cart-actions {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  scroll-margin-bottom: 10px;
+}
+
+.store-cart-actions > .store-cart-action {
+  position: relative;
+  z-index: 6;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  font: 10px / 1.4 var(--font-pixel);
+  text-align: center;
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+  scroll-margin: 10px;
+}
+
+.store-cart-copy {
+  color: var(--store-night);
+  background: var(--neon-soft);
+}
+
+.store-cart-copy.is-copied {
+  color: var(--white);
+  background: var(--store-deep);
+}
+
+.store-cart-copy.is-failed {
+  border-color: var(--red);
+  color: var(--white);
+  background: var(--store-night);
+}
+
+.store-cart-actions > .store-cart-clear {
+  padding-inline: 14px;
+  border-color: var(--neon);
+  color: var(--white);
+  background: var(--store-deep);
+}
+
+#console-screen .store-cart-actions > .store-cart-action[data-cursor]:focus-visible,
+#console-screen .store-cart-actions > .store-cart-action[data-cursor][data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--store-night);
+}
+
+/* a nota do atendimento, abaixo das ações (com o pé preso, ela aparece no fim da rolagem) */
+.store-cart-note {
+  margin: 10px 0 0;
+  color: var(--neon-soft);
+  font: 15px / 1.4 var(--font-game);
+}
+
+/* ESVAZIAR? — o véu da noite cobre a tela inteira atrás da pergunta (acima e abaixo das ações), a tela não rola; a
+   pergunta nasce logo acima das ações, na largura delas */
+#console-screen:has(.store-cart-veil) {
+  overflow: hidden;
+}
+
+.store-cart-veil {
+  position: absolute;
+  z-index: 5;
+  top: -200vh;
+  right: -100vw;
+  bottom: -200vh;
+  left: -100vw;
+  background: var(--store-night);
+}
+
+/* a caixa da pergunta continua branca, com a letra ink (a loja escreve em branco) */
+.store-screen .cs-confirm-question {
+  color: var(--ink);
+}
+
+.store-cart-actions > .cs-confirm {
+  position: absolute;
+  z-index: 7;
+  right: 0;
+  bottom: calc(100% + 8px);
+  left: 0;
+  margin: 0;
+}
+
+.store-cart-body.is-asking > .store-cart-foot {
+  z-index: 8;
 }
 
 /* ================= tela larga (celular deitado, computador): o cartão deita; 3 colunas a partir de 560 ========= */
@@ -996,6 +1395,75 @@
   padding-right: 8px;
 }
 
+/* tela baixa: o pé deixa de ficar preso (ele tomaria a tela toda); vem depois das linhas, e o ▼ avisa que há mais */
+#console-screen[data-short] .store-cart-foot {
+  position: relative;
+  margin-inline: 0;
+  padding: 8px 0 0;
+}
+
+#console-screen[data-short] .store-line-controls > button {
+  scroll-margin-bottom: 8px;
+}
+
+/* ================= o CARRINHO no computador: as linhas à esquerda, o resumo preso no alto à direita ============ */
+@container store (min-width: 720px) {
+  .store-cart {
+    width: min(100%, 1040px);
+  }
+
+  .store-cart-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 0.62fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      "strip strip"
+      "lines foot"
+      "lines note"
+      "lines .";
+    align-items: start;
+    column-gap: 16px;
+  }
+
+  .store-cart-body > .cs-strip {
+    grid-area: strip;
+  }
+
+  .store-cart-lines {
+    grid-area: lines;
+  }
+
+  /* o resumo é um cartão da loja, preso no alto da coluna (nada passa por trás dele) */
+  .store-cart-foot {
+    top: 0;
+    bottom: auto;
+    grid-area: foot;
+    margin: 0;
+    padding: 12px;
+    border: 3px solid var(--neon);
+    border-radius: 6px;
+    background: var(--store-deep);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  #console-screen[data-short] .store-cart-foot {
+    padding: 12px;
+  }
+
+  .store-cart-note {
+    grid-area: note;
+    margin-top: 12px;
+  }
+}
+
+/* o pé preso só existe no celular em pé: no computador o resumo fica ao lado */
+@media (min-width: 900px) {
+  #console-screen:not([data-short]):has(.store-cart-foot),
+  #console-screen:not([data-short]):has(.store-cart-warn) {
+    scroll-padding-bottom: 8px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #console-screen .store-screen [data-cursor]:not(.cs-rotom):focus-visible,
   #console-screen .store-screen [data-cursor]:not(.cs-rotom)[data-cursor-on]:focus {
@@ -1005,6 +1473,9 @@
   .pass:active,
   .store-about:active,
   .store-cart-link:active,
+  .store-step:active:not([aria-disabled="true"]),
+  .store-line-remove:active,
+  .store-cart-actions > .store-cart-action:active,
   .store-add:active:not([aria-disabled="true"]),
   .store-to-cart:active {
     translate: none;

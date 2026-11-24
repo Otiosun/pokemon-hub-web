@@ -8,6 +8,7 @@ import { readScreenItem, rememberScreenItem } from '../../console/screenMemory';
 import { GoIcon, StatusStrip, StripCount } from '../../console/screens/collection/StatusStrip';
 import { indexHints } from '../../console/screens/pokedex/pokedexIndexView';
 import { ScreenState } from '../../console/screens/ScreenState';
+import { StoreCart } from '../../console/screens/store/StoreCart';
 import { StoreOfferDetail, StorePixelBall } from '../../console/screens/store/StoreOfferDetail';
 import { STORE_INTRO, STORE_OFFERS } from '../../console/screens/store/storeOffers';
 import {
@@ -46,7 +47,10 @@ const LIST_LCD = {
 const ABOUT_LCD = 'O que são as Gamepasses e como elas funcionam.';
 const PASS_HINTS = consoleHints(['✚', 'escolher'], ['A', 'escolher'], ['B', 'voltar']);
 const ABOUT_HINTS = consoleHints(['✚', 'ler'], ['B', 'voltar']);
-const BACK_HINTS = consoleHints(['B', 'voltar']);
+const CART_HINTS = consoleHints(['✚', 'escolher'], ['A', 'escolher'], ['B', 'voltar']);
+/** As dicas da pergunta ESVAZIAR (as da ConfirmBox, como no PERFIL). */
+const CONFIRM_HINTS = consoleHints(['✚', 'escolher'], ['A', 'confirmar'], ['B', 'não']);
+const EMPTY_LCD = 'Volta para o catálogo das Gamepasses.';
 /** Quanto do primeiro bloco de leitura aparece ao abrir uma sub-tela, quando ele começa abaixo da borda. */
 const PEEK_PX = 72;
 /** O tamanho das 3 artes de abertura (a página não pula quando elas chegam). */
@@ -115,13 +119,19 @@ function CardArt({ card }: { card: StoreCard }) {
  * e B encolhe de volta, com o cursor no cartão. O carrinho é o de hoje (localStorage), sem rede: a loja não cobra.
  */
 export function ChampionStorePage() {
-  const { cart, add } = useStoreCart();
+  const { cart, add, setQuantity, remove, clear } = useStoreCart();
   const [view, setView] = useState<StoreView>({ kind: 'list' });
   const [variant, setVariant] = useState<string | undefined>(undefined);
   // A última adição da ficha: a região do leitor de tela diz o carrinho novo (e não o nome da Gamepass).
   const [added, setAdded] = useState(false);
   // De onde o carrinho abriu: B volta à ficha (o código) ou à lista (null).
   const [cartFrom, setCartFrom] = useState<string | null>(null);
+  // O que o carrinho disse por último ao leitor de tela (a mudança ou a cópia); null = o carrinho como está.
+  const [cartStatus, setCartStatus] = useState<string | null>(null);
+  // A pergunta ESVAZIAR aberta: as dicas viram as dela.
+  const [cartAsking, setCartAsking] = useState(false);
+  // Voltando do carrinho à ficha: o cursor volta ao VER CARRINHO dela (e a peça encolhe até ele).
+  const toPassCartRef = useRef(false);
   const route = useConsoleRoute();
   const depth = useConsoleDepth();
   // o TOTAL na faixa só na tela larga (≥ WIDE_SCREEN_PX): no celular em pé ele fica no mini do LCD
@@ -181,6 +191,23 @@ export function ChampionStorePage() {
     previousViewRef.current = viewKey;
     const screen = consoleScreen();
     if (!screen) return;
+    if (viewKey !== 'list' && toPassCartRef.current) {
+      toPassCartRef.current = false;
+      const button = sectionRef.current?.querySelector<HTMLElement>('.store-to-cart');
+      if (button) {
+        focusCursor(screen, button);
+        requestAnimationFrame(() => shrinkTo(button.getBoundingClientRect()));
+        return;
+      }
+    }
+    if (viewKey === 'cart') {
+      // o carrinho abre no topo (a faixa inteira) com o cursor no primeiro controle: rola só se ele não couber
+      screen.scrollTop = 0;
+      const first = sectionRef.current?.querySelector<HTMLElement>('.store-sub [data-cursor]');
+      if (first) focusCursor(screen, first);
+      else screen.focus({ preventScroll: true });
+      return;
+    }
     if (viewKey !== 'list') {
       screen.scrollTop = 0;
       const first = sectionRef.current?.querySelector<HTMLElement>('.store-sub [data-cursor]');
@@ -215,12 +242,16 @@ export function ChampionStorePage() {
     screenTransition.request({ kind: 'grow', from: anchor.getBoundingClientRect() }, Date.now());
     setAdded(false);
     setVariant(undefined);
+    setCartStatus(null);
     setView(next);
   };
 
   const backToList = () => {
-    const key = view.kind === 'pass' ? view.code : view.kind === 'about' ? ABOUT : CART;
+    // o carrinho aberto da ficha volta ao cartão daquela Gamepass (VER GAMEPASSES do carrinho vazio)
+    const key =
+      view.kind === 'pass' ? view.code : view.kind === 'about' ? ABOUT : (cartFrom ?? CART);
     returningRef.current = key;
+    setCartFrom(null);
     screenTransition.request({ kind: 'shrink' }, Date.now());
     setAdded(false);
     setView({ kind: 'list' });
@@ -233,13 +264,20 @@ export function ChampionStorePage() {
 
   const openCartFromPass = () => {
     if (view.kind !== 'pass') return;
+    const button = sectionRef.current?.querySelector<HTMLElement>('.store-to-cart');
+    if (button) {
+      screenTransition.request({ kind: 'grow', from: button.getBoundingClientRect() }, Date.now());
+    }
     setCartFrom(view.code);
     setAdded(false);
+    setCartStatus(null);
     setView({ kind: 'cart' });
   };
 
   const back = () => {
     if (view.kind === 'cart' && cartFrom) {
+      toPassCartRef.current = true;
+      screenTransition.request({ kind: 'shrink' }, Date.now());
       setView({ kind: 'pass', code: cartFrom });
       setCartFrom(null);
       return;
@@ -263,7 +301,22 @@ export function ChampionStorePage() {
     setAdded(true);
   };
 
-  const moreBelow = useScreenMore(sectionRef, `${viewKey}|${cards.length}`);
+  // O carrinho esvaziou com ele aberto (SIM no ESVAZIAR, − ou REMOVER na última linha, outra aba): o cursor vai ao
+  // VER GAMEPASSES da tela vazia.
+  const cartEmpty = cart.length === 0;
+  const wasEmptyRef = useRef(cartEmpty);
+  useLayoutEffect(() => {
+    const was = wasEmptyRef.current;
+    wasEmptyRef.current = cartEmpty;
+    if (view.kind !== 'cart' || !cartEmpty || was) return;
+    const screen = consoleScreen();
+    const action = sectionRef.current?.querySelector<HTMLElement>('.store-cart [data-cursor]');
+    if (!screen || !action) return;
+    screen.scrollTop = 0;
+    focusCursor(screen, action);
+  }, [cartEmpty, view.kind]);
+
+  const moreBelow = useScreenMore(sectionRef, `${viewKey}|${cards.length}|${cart.length}`);
   const listHints = useMemo(
     () => consoleHints(['✚', 'escolher'], ['A', 'ver'], ...indexHints({ view: 'state', depth })),
     [depth],
@@ -286,7 +339,9 @@ export function ChampionStorePage() {
           ? PASS_HINTS
           : view.kind === 'about'
             ? ABOUT_HINTS
-            : BACK_HINTS,
+            : cartAsking && !cartEmpty
+              ? CONFIRM_HINTS
+              : CART_HINTS,
     lcd:
       view.kind === 'pass' && passLcd
         ? passLcd
@@ -310,7 +365,9 @@ export function ChampionStorePage() {
       : view.kind === 'about'
         ? 'Sobre as Gamepasses.'
         : view.kind === 'cart'
-          ? cartAnnouncement(cart)
+          ? cartEmpty
+            ? cartAnnouncement(cart)
+            : (cartStatus ?? cartAnnouncement(cart))
           : `${cards.length} Gamepasses. ${cartAnnouncement(cart)}`;
 
   return (
@@ -486,8 +543,24 @@ export function ChampionStorePage() {
             </div>
           ) : null}
           {view.kind === 'cart' ? (
-            <div className="store-sub store-cart">
-              <ScreenState plate="CARRINHO" mark="ball" lines={[STORE_COPY.checkoutNote]} />
+            <div className={`store-sub store-cart${cartEmpty ? ' is-empty' : ''}`}>
+              {cartEmpty ? (
+                <ScreenState
+                  plate={STORE_COPY.emptyTitle}
+                  mark="ball"
+                  lines={[STORE_COPY.emptyLine]}
+                  action={{ label: 'VER GAMEPASSES', lcd: EMPTY_LCD, onPress: backToList }}
+                />
+              ) : (
+                <StoreCart
+                  cart={cart}
+                  onQuantity={setQuantity}
+                  onRemove={remove}
+                  onClear={clear}
+                  onStatus={setCartStatus}
+                  onAsking={setCartAsking}
+                />
+              )}
             </div>
           ) : null}
           {/* Alvo do B na sub-tela: volta à ficha ou encolhe de volta ao cartão (só o leitor de tela o vê). */}

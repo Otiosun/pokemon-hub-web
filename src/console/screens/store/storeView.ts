@@ -222,3 +222,39 @@ export function cartAnnouncement(cart: ChampionStoreCart): string {
   const count = championStoreCartCount(cart);
   return `Carrinho com ${count} ${count === 1 ? 'item' : 'itens'} · ${formatBrl(championStoreCartTotal(cart))}`;
 }
+
+/**
+ * O cursor numa linha que sumiu do carrinho (outra aba, REMOVER, − até zero): a linha seguinte que ficou, senão a
+ * anterior que ficou, senão null (o cursor vai para COPIAR RESUMO, ou para o VER GAMEPASSES do vazio). A linha que
+ * continua lá fica com o cursor.
+ */
+export function nextCursorSku(
+  before: readonly string[],
+  after: readonly string[],
+  at: string,
+): string | null {
+  const kept = new Set(after);
+  if (kept.has(at)) return at;
+  const index = before.indexOf(at);
+  if (index < 0) return after[0] ?? null;
+  for (let next = index + 1; next < before.length; next += 1) {
+    const sku = before[next];
+    if (sku !== undefined && kept.has(sku)) return sku;
+  }
+  for (let previous = index - 1; previous >= 0; previous -= 1) {
+    const sku = before[previous];
+    if (sku !== undefined && kept.has(sku)) return sku;
+  }
+  return null;
+}
+
+export type CopyState = 'idle' | 'copied' | 'failed';
+
+/** O rótulo de COPIAR RESUMO (os textos de hoje): copiado volta ao normal em 2,2 s. */
+export function copyLabel(
+  state: CopyState,
+): 'COPIAR RESUMO' | 'RESUMO COPIADO' | 'NÃO FOI POSSÍVEL COPIAR' {
+  if (state === 'copied') return STORE_COPY.copied;
+  if (state === 'failed') return STORE_COPY.copyFailed;
+  return 'COPIAR RESUMO';
+}

@@ -5,6 +5,8 @@ import page from '../../../features/store/ChampionStorePage.tsx?raw';
 import main from '../../../main.tsx?raw';
 import statusStrip from '../collection/StatusStrip.tsx?raw';
 import detailCard from '../DetailCard.tsx?raw';
+import storeCart from './StoreCart.tsx?raw';
+import { STORE_COPY } from './storeView';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade
 // (vite.config.ts: test.css.include cobre os CSS do console e os tokens).
@@ -37,6 +39,7 @@ const deletedFiles = import.meta.glob([
   '../../../features/store/ChampionStoreCanonicalDisplaySync.tsx',
   '../../../features/store/champion-store-cart-layer.css',
   '../../../styles/player-portal-uat-polish.css',
+  '../../../features/store/champion-store-cart.css',
 ]);
 
 /** Os blocos `seletor { … }` do CSS (sem os @container/@media de fora: o corpo de cada regra). */
@@ -129,6 +132,58 @@ describe('CHAMPION STORE: contrato da página', () => {
     expect(detailCard).toContain('children?: ReactNode');
     expect(detailCard).toMatch(/tone === 'store' \? 'dt is-store' : 'dt'/);
     expect(detailCard.match(/is-store/g) ?? []).toHaveLength(1);
+  });
+});
+
+describe('CHAMPION STORE: o CARRINHO (Task 3)', () => {
+  it('quantidades, resumo e esvaziar com confirmação, sem rede', () => {
+    for (const word of [
+      'ConfirmBox',
+      'defaultNo',
+      'Esvaziar o carrinho?',
+      'navigator.clipboard',
+      'cartSummary',
+      'createActionLatch',
+      'Diminuir quantidade',
+      'Aumentar quantidade',
+      'REMOVER',
+      'TOTAL ATUAL',
+      'STORE_COPY.priceChanged',
+      'championStoreCartHasPriceChanges',
+      'nextCursorSku',
+      'copyLabel',
+      'data-cursor-cols="reading"',
+      'STORE_COPY.checkoutNote',
+    ]) {
+      expect(storeCart, word).toContain(word);
+    }
+    for (const word of [
+      'window.confirm',
+      'setTimeout(() => setConfirmClear',
+      'fetch(',
+      'Premium2XpCartCheckout',
+      'role="status"',
+    ]) {
+      expect(storeCart, word).not.toContain(word);
+    }
+  });
+
+  it('a página monta o carrinho de verdade (uma só região de status, na página)', () => {
+    expect(page).toContain('<StoreCart');
+    expect(page).toContain('STORE_COPY.emptyTitle');
+    expect(page).toContain('STORE_COPY.emptyLine');
+    expect(page).toContain('VER GAMEPASSES');
+    expect(page.match(/role="status"/g) ?? []).toHaveLength(1);
+  });
+
+  it('o aviso global é o texto de hoje', () => {
+    expect(STORE_COPY.priceChanged).toBe(
+      'O catálogo mudou desde que um item foi adicionado. O total abaixo já usa o preço atual.',
+    );
+  });
+
+  it('o pé preso: a tela do carrinho guarda a altura dele embaixo (nenhuma linha passa fatiada por trás)', () => {
+    expect(css).toMatch(/:has\(\.store-cart-foot\)[^{]*\{[^}]*scroll-padding-bottom/);
   });
 });
 
