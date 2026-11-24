@@ -439,7 +439,14 @@
   place-items: center;
 }
 
-.journey-badge > img {
+/* a marca da insígnia (role="img" dentro do item da lista) */
+.journey-badge-mark {
+  display: block;
+  width: 100%;
+}
+
+.journey-badge-mark > img {
+  display: block;
   width: 100%;
   height: auto;
 }

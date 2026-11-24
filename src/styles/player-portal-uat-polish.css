@@ -1,23 +1,6 @@
 /* Final unauthenticated visual pass for Pokémon Beyond Player Portal.
    This is intentionally presentational: no gameplay, API or auth behavior changes. */
 
-/* JOURNEY --------------------------------------------------------------- */
-.journey-license:not(:has(.journey-share-action)) .journey-license-footer::before {
-  min-height: 48px;
-  padding: 8px 12px;
-  border-style: solid;
-  border-color: rgba(157, 67, 53, 0.22);
-  background:
-    linear-gradient(90deg, rgba(168, 45, 40, 0.045), transparent 62%),
-    rgba(255, 255, 255, 0.08);
-  color: rgba(96, 75, 62, 0.66);
-  letter-spacing: 0.055em;
-}
-
-.journey-league-seal {
-  color: rgba(92, 68, 43, 0.27);
-}
-
 /* CHAMPION STORE -------------------------------------------------------- */
 .champion-store-page {
   --store-neon: #b026ff;

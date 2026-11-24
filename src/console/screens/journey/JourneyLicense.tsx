@@ -44,18 +44,19 @@ function Badges({ badges }: { badges: readonly JourneyBadgePreview[] }) {
       </h2>
       <ul className="journey-badge-row">
         {badges.map((badge) => (
-          <li
-            key={badge.key}
-            className={`journey-badge${badge.earned ? ' is-earned' : ''}`}
-            role="img"
-            aria-label={`${badge.name}: ${badge.earned ? 'conquistada' : 'não conquistada'}`}
-            title={badge.name}
-          >
-            {badge.assetUrl ? (
-              <img src={badge.assetUrl} alt="" width={28} height={28} decoding="async" />
-            ) : (
-              <span className={`journey-badge-shape badge-${badge.key}`} aria-hidden="true" />
-            )}
+          <li key={badge.key} className={`journey-badge${badge.earned ? ' is-earned' : ''}`}>
+            <span
+              className="journey-badge-mark"
+              role="img"
+              aria-label={`${badge.name}: ${badge.earned ? 'conquistada' : 'não conquistada'}`}
+              title={badge.name}
+            >
+              {badge.assetUrl ? (
+                <img src={badge.assetUrl} alt="" width={28} height={28} decoding="async" />
+              ) : (
+                <span className={`journey-badge-shape badge-${badge.key}`} aria-hidden="true" />
+              )}
+            </span>
           </li>
         ))}
       </ul>

@@ -91,13 +91,18 @@ const SESSION_STRIP: Record<Exclude<SessionStatus, 'authenticated'>, { label: st
   },
 };
 
-/** A faixa da Jornada (Decisão 9): autenticado, NV/{nível} sem recado; sem sessão, o subtítulo de estado como recado. */
+/**
+ * A faixa da Jornada (Decisão 9): autenticado, NV/{nível} sem recado; sem sessão, o recado é o rótulo e o subtítulo de
+ * estado de antes (`LINK INVÁLIDO · Este link expirou…`), que vão à faixa e ao leitor de tela.
+ */
 export function journeyStrip(
   session: SessionStatus,
   level: number | null,
 ): { label: string; value: string; message: string | null } {
   if (session === 'authenticated') return { label: 'NV', value: level === null ? '--' : String(level), message: null };
-  return { ...SESSION_STRIP[session] };
+  // a faixa com recado troca os contadores pelo recado: o rótulo de estado de antes (LINK INVÁLIDO…) vai junto
+  const state = SESSION_STRIP[session];
+  return { ...state, message: `${state.value} · ${state.message}` };
 }
 
 export type JourneyAction = {

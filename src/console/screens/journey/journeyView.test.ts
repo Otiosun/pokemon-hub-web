@@ -50,11 +50,25 @@ describe('journeyStrip', () => {
   });
 
   it('sem sessão: o subtítulo de estado de antes vira recado', () => {
-    expect(journeyStrip('invalid_ticket', null).message).toBe('Este link expirou ou já foi utilizado');
-    expect(journeyStrip('loading', null).message).toBe('Conectando registro...');
-    expect(journeyStrip('unauthenticated', null).message).toBe('Abra seu link do Beyond enviado pelo Rotom');
-    expect(journeyStrip('ineligible', null).message).toBe('Seu registro ainda não pode acessar o Beyond');
-    expect(journeyStrip('unavailable', null).message).toBe('O Beyond não conseguiu carregar seu registro agora');
+    expect(journeyStrip('invalid_ticket', null).message).toContain('Este link expirou ou já foi utilizado');
+    expect(journeyStrip('loading', null).message).toBe('CONECTANDO · Conectando registro...');
+    expect(journeyStrip('unauthenticated', null).message).toBe(
+      'NÃO CONECTADO · Abra seu link do Beyond enviado pelo Rotom',
+    );
+    expect(journeyStrip('ineligible', null).message).toBe(
+      'INDISPONÍVEL · Seu registro ainda não pode acessar o Beyond',
+    );
+    expect(journeyStrip('unavailable', null).message).toBe(
+      'INDISPONÍVEL · O Beyond não conseguiu carregar seu registro agora',
+    );
+  });
+
+  it('o rótulo de estado de antes chega à faixa e ao leitor de tela (vai no recado)', () => {
+    expect(journeyStrip('invalid_ticket', null)).toMatchObject({
+      label: 'ACESSO',
+      value: 'LINK INVÁLIDO',
+      message: 'LINK INVÁLIDO · Este link expirou ou já foi utilizado',
+    });
   });
 });
 

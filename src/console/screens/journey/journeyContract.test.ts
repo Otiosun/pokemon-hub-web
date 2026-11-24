@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { journeyActions } from './journeyView';
 import page from '../../../features/journey/JourneyPageV2.tsx?raw';
 import license from './JourneyLicense.tsx?raw';
 import battle from './JourneyBattle.tsx?raw';
@@ -60,13 +61,27 @@ describe('Jornada: contrato da página', () => {
     expect(screen).toContain('/jornada/inventario');
     expect(screen).toContain('/jornada/beneficios');
     expect(page).toContain('data-hub-parent={action.parent}');
-    expect(screen).toContain("'/jornada'");
+    const actions = journeyActions({
+      cardLabel: null,
+      isZhoulia: false,
+      canEditProfile: false,
+      pending: { count: 1, pokemon: 'Pikachu', move: 'Surf', instanceId: 'p1', blocked: false },
+      battle: null,
+    });
+    const byId = Object.fromEntries(actions.map((action) => [action.id, action]));
+    expect(byId.moves).toMatchObject({ href: '/pokemon/p1?focus=moves', parent: '/jornada' });
+    expect(byId.benefits).toMatchObject({ href: '/jornada/beneficios', parent: '/jornada' });
+    expect(byId.bag).toMatchObject({ href: '/jornada/inventario' });
+    expect(byId.bag?.parent).toBeUndefined();
     expect(screen).toContain('?focus=moves');
   });
 
   it('uma só região do leitor de tela, na página', () => {
     expect(page.match(/role="status"/g) ?? []).toHaveLength(1);
     expect(license).not.toContain('role="status"');
+    // a insígnia é uma imagem DENTRO do item da lista (axe: list só aceita <li> como filho)
+    expect(license).not.toMatch(/<li[^>]*role="img"/s);
+    expect(license).toContain('className="journey-badge-mark"');
     expect(battle).not.toContain('role="status"');
   });
 
