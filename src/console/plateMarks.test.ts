@@ -66,4 +66,10 @@ describe('plate-text.css em cores forçadas (X2)', () => {
       /@media \(forced-colors: active\) \{\s*\.pt-mark::before \{\s*forced-color-adjust: none;\s*color: CanvasText;/,
     );
   });
+
+  it('dentro de botão o acento acompanha a letra do botão (ButtonText), não a do papel (r3, a11y 1)', () => {
+    expect(css).toMatch(/button \.pt-mark::before \{\s*color: ButtonText;/);
+    // o foco do console não usa Highlight (o anel é o contorno do sistema): nada de HighlightText solto
+    expect(css).not.toContain('HighlightText');
+  });
 });

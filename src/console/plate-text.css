@@ -76,4 +76,9 @@
     forced-color-adjust: none;
     color: CanvasText;
   }
+
+  /* no botão a letra é ButtonText (pode não ser a do papel): o acento acompanha (r3, a11y 1) */
+  button .pt-mark::before {
+    color: ButtonText;
+  }
 }
