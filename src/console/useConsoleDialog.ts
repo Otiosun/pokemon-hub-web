@@ -5,6 +5,15 @@ import { focusCursor } from './useConsoleInput';
 /** Respiro entre o diálogo e a borda da tela do console (a moldura do cursor e a sombra cabem). */
 const ROOM_GAP_PX = 20;
 
+/** O rolável mais próximo do diálogo dentro da tela (overflow-y auto/scroll), ou a tela. */
+function scrollArea(dialog: HTMLElement, screen: HTMLElement | null): HTMLElement | null {
+  for (let node = dialog.parentElement; node && node !== screen; node = node.parentElement) {
+    const overflow = getComputedStyle(node).overflowY;
+    if (overflow === 'auto' || overflow === 'scroll') return node;
+  }
+  return screen;
+}
+
 /**
  * O que todo diálogo da tela faz (X1, M1, M2): ao abrir, guarda quem o abriu, cabe na tela (`--dialog-room`, com
  * rolagem interna), entra à vista e põe o cursor no item pedido; Tab fica preso dentro; ao fechar, o cursor volta
@@ -24,7 +33,9 @@ export function useConsoleDialog(
     openedAtRef.current = performance.now();
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const screen = dialog.closest<HTMLElement>('#console-screen');
-    if (screen) dialog.style.setProperty('--dialog-room', `${Math.max(140, screen.clientHeight - ROOM_GAP_PX)}px`);
+    // A área que rola em volta do diálogo (a coluna de dados da ficha deitada, ou a própria tela): ele cabe nela.
+    const scroller = scrollArea(dialog, screen);
+    if (scroller) dialog.style.setProperty('--dialog-room', `${Math.max(140, scroller.clientHeight - ROOM_GAP_PX)}px`);
     const first = initial.current();
     if (first) focusCursor(screen ?? dialog, first);
     dialog.scrollIntoView({ block: 'nearest', inline: 'nearest' });
