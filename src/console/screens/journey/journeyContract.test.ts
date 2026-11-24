@@ -438,3 +438,14 @@ describe('Jornada — rodada 4b do portão (batalha)', () => {
     );
   });
 });
+
+describe('Jornada — rodada 5 do portão', () => {
+  it('E3: no computador a frase curta do erro de IDADE fica numa linha só (passa por baixo do ▶)', () => {
+    expect(css).toMatch(
+      /\.journey-edit-row\.is-age\.is-invalid \{\s*grid-template-areas:\s*"label go"\s*"value go"\s*"error error";/,
+    );
+    expect(css).toMatch(
+      /\.journey-edit-row\.is-age\.is-invalid \.journey-edit-error \{\s*white-space: nowrap;/,
+    );
+  });
+});

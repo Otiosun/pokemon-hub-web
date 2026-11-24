@@ -2108,6 +2108,18 @@
     grid-column: span 3;
   }
 
+  /* r5 E3: a frase curta do erro numa linha só — ela passa por baixo do ▶ e a fileira cresce uma linha, não duas */
+  .journey-edit-row.is-age.is-invalid {
+    grid-template-areas:
+      "label go"
+      "value go"
+      "error error";
+  }
+
+  .journey-edit-row.is-age.is-invalid .journey-edit-error {
+    white-space: nowrap;
+  }
+
   .journey-edit-rows > li:has(> .is-appearance),
   .journey-edit-rows > li:has(> .is-bio) {
     grid-column: 1 / -1;
