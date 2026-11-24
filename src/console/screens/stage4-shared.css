@@ -239,14 +239,16 @@
     width: min(100%, 620px);
   }
 
+  /* o item (sem pílula): a arte sozinha à esquerda; categoria e nome no alto da direita, nunca sob a arte nem em duas
+     linhas (R7) */
   .cs-detail .dt {
     grid-template-columns: 132px minmax(0, 1fr);
     grid-template-areas:
-      "cat facts"
+      "art cat"
+      "art name"
       "art facts"
-      "art talk"
-      "name talk";
-    grid-template-rows: auto auto 1fr auto;
+      "art talk";
+    grid-template-rows: auto auto auto 1fr;
     align-items: start;
     column-gap: 16px;
   }
@@ -261,6 +263,13 @@
 
   .cs-detail .dt-name {
     grid-area: name;
+  }
+
+  /* o item: categoria e nome na coluna da direita, alinhados com os fatos */
+  .cs-detail .dt:not(:has(> .dt-pill)) > .dt-category,
+  .cs-detail .dt:not(:has(> .dt-pill)) > .dt-name {
+    justify-self: start;
+    text-align: left;
   }
 
   .cs-detail .dt-facts {
@@ -376,13 +385,16 @@
   #console-screen:not([data-short]) .cs-detail .dt:has(> .dt-pill) {
     flex: 1 1 auto;
     grid-template-columns: minmax(0, 45%) minmax(0, 1fr);
-    grid-template-rows: auto auto auto 1fr auto;
+    /* os dados e o Rotom juntos, centrados na altura do palco: nada de vão entre os fatos e a fala (R7) */
+    grid-template-rows: 1fr auto auto auto auto auto 1fr;
     grid-template-areas:
+      "art ."
       "art cat"
       "art name"
       "art pill"
       "art facts"
-      "art talk";
+      "art talk"
+      "art .";
     align-items: start;
     justify-items: start;
     gap: 8px 22px;
@@ -456,6 +468,7 @@
   }
 
   #console-screen:not([data-short]) .cs-detail .dt-talk {
-    align-self: end;
+    align-self: start;
+    margin-top: 10px;
   }
 }

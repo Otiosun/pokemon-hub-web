@@ -90,3 +90,29 @@ describe('BOLSA: contrato da página', () => {
     );
   });
 });
+
+const sharedCss =
+  (
+    import.meta.glob(['../stage4-shared.css'], {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    }) as Record<string, string>
+  )['../stage4-shared.css'] ?? '';
+
+describe('ficha do item — rodada 2 do portão (R7)', () => {
+  it('a categoria com a mesma regra do benefício (DotGothic, sem a placa MAIÚSCULA)', () => {
+    expect(page).toContain("category={openRow.category ?? 'Item'}");
+    expect(page).not.toContain('openRow.category.toUpperCase()');
+  });
+
+  it('o saquinho genérico no máximo 4× no computador, em pé na sombra do chão', () => {
+    expect(css).toMatch(/\.bag-detail \.dt-art > \.bag-sack \{[^}]*bottom: calc\(22% \+ 19px\);[^}]*scale: 2;/);
+    expect(css).not.toMatch(/scale: 5;/);
+  });
+
+  it('no computador os dados e o Rotom ficam juntos, centrados na altura do palco', () => {
+    expect(sharedCss).toContain('grid-template-rows: 1fr auto auto auto auto auto 1fr;');
+    expect(sharedCss).toMatch(/"art \."\s*"art cat"\s*"art name"\s*"art pill"\s*"art facts"\s*"art talk"\s*"art \."/);
+  });
+});

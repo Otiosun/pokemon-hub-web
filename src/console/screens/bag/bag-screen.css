@@ -402,8 +402,19 @@
     height: 240px;
   }
 
+  /* o saquinho genérico (o item sem PNG local) no máximo 4× (pixel de 4px, R7): ele marca o lugar, não é a estrela
+     do palco; a sombra do chão acompanha o tamanho */
   #console-screen:not([data-short]) .bag-detail .dt-art > .bag-sack {
-    scale: 5;
+    position: absolute;
+    bottom: calc(22% + 19px);
+    left: 50%;
+    translate: -50% 0;
+    scale: 2;
+  }
+
+  #console-screen:not([data-short]) .bag-detail .dt-art:has(> .bag-sack)::after {
+    width: 80px;
+    height: 12px;
   }
 }
 

@@ -264,7 +264,8 @@ export function InventoryPage() {
             {/* com o cursor na fala, o LCD nomeia o item (e não "A completa a fala.") */}
             <DetailCard
               lcd={itemLcd}
-              category={openRow.category ? openRow.category.toUpperCase() : 'ITEM'}
+              // a categoria com a mesma letra do benefício (DotGothic, R7): "Remédio", nunca a placa MAIÚSCULA
+              category={openRow.category ?? 'Item'}
               art={<BagArt row={openRow} lazy />}
               name={openRow.name}
               facts={[{ term: 'Quantidade', value: `×${openRow.quantity}` }]}
