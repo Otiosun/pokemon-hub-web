@@ -772,6 +772,12 @@
   display: block;
 }
 
+/* com um diálogo aberto (menu do golpe, SIM/NÃO) ele usa a tela inteira: as máscaras saem e nunca cobrem a moldura */
+.odt-screen:has([data-console-dialog])::before,
+.odt-screen:has([data-console-dialog])::after {
+  display: none;
+}
+
 /* o cursor e os diálogos rolados até a vista param fora das faixas (a moldura inteira, nunca sob a máscara) */
 .odt-screen,
 .odt-screen .odt-info {
@@ -797,6 +803,11 @@
   .odt-screen .odt-info[data-edge-top]::before,
   .odt-screen .odt-info[data-edge-bottom]::after {
     display: block;
+  }
+
+  .odt-screen .odt-info:has([data-console-dialog])::before,
+  .odt-screen .odt-info:has([data-console-dialog])::after {
+    display: none;
   }
 }
 
