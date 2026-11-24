@@ -1482,7 +1482,8 @@
 /* o que a dobra cortaria (o topo do pé preso, ou o fim da tela baixa) sai da vista até a rolagem mostrá-lo
    inteiro: nenhum cartão sem base sobre a máscara, nenhuma lasca sob a barra de dicas (useFoldClip, r3 arte 3) */
 .journey-edit [data-fold-cut],
-.journey-battle [data-fold-cut] {
+.journey-battle [data-fold-cut],
+.journey-license [data-fold-cut] {
   opacity: 0;
   pointer-events: none;
 }

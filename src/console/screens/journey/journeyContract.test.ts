@@ -341,11 +341,12 @@ describe('Jornada — rodada 3 do portão (arte)', () => {
       /#console-screen:not\(\[data-short\]\) \.journey-edit-foot \{\s*--foot-bleed: 10px;\s*margin-inline: calc\(-1 \* var\(--foot-bleed\)\);\s*padding-inline: var\(--foot-bleed\);/,
     );
     expect(css).toMatch(
-      /\.journey-edit \[data-fold-cut\],\s*\.journey-battle \[data-fold-cut\] \{\s*opacity: 0;/,
+      /\.journey-edit \[data-fold-cut\],\s*\.journey-battle \[data-fold-cut\],\s*\.journey-license \[data-fold-cut\] \{\s*opacity: 0;/,
     );
     // opacidade (não visibility): a linha cortada continua focável quando o cursor desce até ela
     expect(css).not.toMatch(/\[data-fold-cut\][^{]*\{[^}]*visibility: hidden/);
     expect(edit).toContain('useFoldClip(editRef, FOLD_ITEMS);');
+    expect(license).toContain('useFoldClip(licenseRef, LICENSE_FOLD_ITEMS);');
     expect(edit).toContain('data-fold-foot=""');
     expect(battle).toContain("useFoldClip(battleRef, '.journey-vs');");
     expect(battle).toMatch(/<i className="journey-vs" aria-hidden="true">\s*VS\s*<\/i>/);
@@ -369,5 +370,11 @@ describe('Jornada — rodada 3 do portão (arte)', () => {
 
   it('F14 (code-r3 M2): o [hidden] de um painel de aba vence qualquer regra de display, de qualquer CSS', () => {
     expect(css).toMatch(/\.journey-panel\[hidden\] \{\s*display: none !important;/);
+  });
+
+  it('F15: ▲▼ do teclado na aba aberta andam o cursor (a aba é tablist: o console não pega as setas dela)', () => {
+    expect(license).toMatch(/event\.key === 'ArrowUp' \|\| event\.key === 'ArrowDown'/);
+    expect(license).toContain('stepCursor(screen, cursorItems(screen), current,');
+    expect(license).toContain('focusCursor(screen, next);');
   });
 });

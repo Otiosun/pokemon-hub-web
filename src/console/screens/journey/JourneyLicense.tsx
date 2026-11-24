@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent } from 'react';
+import { type KeyboardEvent, type MouseEvent, useRef } from 'react';
 import type {
   JourneyBadgePreview,
   JourneyProfilePreview,
@@ -6,9 +6,14 @@ import type {
 import { PlateText } from '../../PlateText';
 import { plateFont } from '../../plateFont';
 import { sfx } from '../../sfx';
+import { cursorItems, focusCursor, stepCursor } from '../../useConsoleInput';
 import { OwnedSprite } from '../collection/OwnedSprite';
+import { useFoldClip } from './foldClip';
 import { displayValue, type JourneyTab } from './journeyView';
 import { type BadgeInk, badgeLayerPath, badgePixels } from './kantoBadges';
+
+/** As linhas da licença que a dobra pode cortar (fatos, ficha do verso, rotas): só linhas inteiras à vista (r3). */
+const LICENSE_FOLD_ITEMS = '.journey-panel dl > div, .journey-routes li';
 
 /** O que o LCD diz de cada aba da licença (o cursor numa aba). */
 const TAB_LCD: Record<JourneyTab, string> = {
@@ -141,6 +146,24 @@ export function JourneyLicense({
 
   // A aba aberta fica com ◀ ▶ (data-cursor-adjust): a tecla troca a página, não anda o cursor.
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    // ▲▼ andam o cursor (para a linha-resumo, o parceiro): a aba é tablist, e o console deixa as setas dela com
+    // ela — sem isto o teclado ficava preso na aba (o direcional da tela já andava; r3)
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      const current = event.currentTarget;
+      const screen = current.closest<HTMLElement>('#console-screen');
+      if (!screen) return;
+      event.preventDefault();
+      const next = stepCursor(
+        screen,
+        cursorItems(screen),
+        current,
+        event.key === 'ArrowUp' ? 'up' : 'down',
+      );
+      if (next === current) return;
+      sfx.play('cursor');
+      focusCursor(screen, next);
+      return;
+    }
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
     event.stopPropagation();
@@ -155,9 +178,12 @@ export function JourneyLicense({
     ['Time', profile.teamSize],
   ].filter((entry): entry is [string, number] => entry[1] !== null);
   const personal = profile.personal;
+  const licenseRef = useRef<HTMLElement>(null);
+  useFoldClip(licenseRef, LICENSE_FOLD_ITEMS);
 
   return (
     <section
+      ref={licenseRef}
       className="journey-license"
       data-profile-accent={profile.accent}
       aria-labelledby="journey-trainer-name"
