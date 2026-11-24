@@ -511,8 +511,7 @@ export function JourneyPageV2({
     const frame = document.querySelector<HTMLElement>('#console-screen > .cs-card-frame');
     if (!frame) return;
     let tick = 0;
-    const check = () =>
-      setCardMore(frame.scrollTop + frame.clientHeight < frame.scrollHeight - 8);
+    const check = () => setCardMore(frame.scrollTop + frame.clientHeight < frame.scrollHeight - 8);
     const schedule = () => {
       cancelAnimationFrame(tick);
       tick = requestAnimationFrame(check);

@@ -147,10 +147,16 @@ describe('Trainer Card — rodada 2 do portão (R5)', () => {
   });
 
   it('a ficha em texto: item de leitura do cursor, num grupo de uma coluna; à direita do cartão no computador', () => {
-    expect(frame).toMatch(/<dl\s+className="cs-card-frame-facts"[^>]*data-cursor=""[^>]*data-card-facts=""/s);
-    expect(frame.match(/className="cs-card-frame-group" data-cursor-cols="1"/g) ?? []).toHaveLength(2);
+    expect(frame).toMatch(
+      /<dl\s+className="cs-card-frame-facts"[^>]*data-cursor=""[^>]*data-card-facts=""/s,
+    );
+    expect(frame.match(/className="cs-card-frame-group" data-cursor-cols="1"/g) ?? []).toHaveLength(
+      2,
+    );
     expect(frameCss).toMatch(/\.cs-card-frame-group \{\s*display: contents;/);
-    expect(frameCss).toContain('@container card-frame (min-aspect-ratio: 8 / 5) and (min-height: 340px)');
+    expect(frameCss).toContain(
+      '@container card-frame (min-aspect-ratio: 8 / 5) and (min-height: 340px)',
+    );
     expect(frameCss).toMatch(/"card facts facts"/);
     expect(frameCss).toMatch(/"stage facts facts"/);
   });
