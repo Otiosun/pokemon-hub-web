@@ -320,4 +320,11 @@ describe('Jornada — rodada 2 do portão', () => {
     expect(page.split(label)).toHaveLength(3);
     expect(page).not.toContain('aria-label={`${summary.plate}: ${summaryAction.detail}`}');
   });
+
+  it('R3: a idade recusada no computador não empurra a última fileira para trás do pé', () => {
+    expect(css).toMatch(
+      /\.journey-edit-rows:has\(\.is-age\.is-invalid\) > li:has\(> \.is-age\) \{\s*grid-column: span 5;/,
+    );
+    expect(css).toMatch(/\.journey-edit:has\(\.is-age\.is-invalid\) \{\s*row-gap: 4px;/);
+  });
 });
