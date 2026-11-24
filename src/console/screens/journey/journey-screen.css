@@ -1583,6 +1583,12 @@
   z-index: 6;
 }
 
+/* com o menu de cor aberto, a sub-tela ganha um respiro embaixo (escondido pelo véu): a linha COR sobe ao alto da
+   tela e o menu cabe embaixo dela */
+.journey-edit.is-accent {
+  padding-bottom: 100vh;
+}
+
 /* o menu de cor: embaixo da linha COR, à direita dela, do tamanho que sobra até o fim da tela */
 .journey-edit-rows > li.is-anchor {
   position: relative;
@@ -2046,4 +2052,41 @@
   margin-right: 8px;
   vertical-align: -2px;
   fill: var(--teal);
+}
+
+/* celular baixo em pé (320×568, 360×640): o menu nasce por cima da própria linha COR (a linha cresce e vira o
+   menu, com o título no lugar do rótulo) — só assim as 5 cores cabem inteiras */
+@container journey (max-width: 439px) {
+  #console-screen[data-short] .journey-edit-dock.is-accent {
+    top: 0;
+    right: 0;
+    left: 0;
+  }
+
+  #console-screen[data-short] .journey-edit-dock.is-accent > .cs-choose {
+    width: 100%;
+    /* nasce no alto da linha, que está no alto da tela: cabe na tela inteira */
+    max-height: var(--dialog-room, 100vh);
+  }
+
+  /* duas colunas estreitas: nome e amostra numa linha só (9px, a seta ▶ mais perto) */
+  #console-screen[data-short] .journey-edit-dock.is-accent .cs-choose-option {
+    padding: 6px 4px 6px 18px;
+    font-size: 9px;
+    white-space: nowrap;
+  }
+
+  #console-screen[data-short] .journey-edit-dock.is-accent .cs-choose-option::before {
+    left: 4px;
+  }
+
+  #console-screen[data-short] .journey-edit-dock.is-accent .journey-edit-swatch {
+    margin-right: 6px;
+  }
+}
+
+/* tela baixa: as 5 cores em duas colunas, todas inteiras à vista (sem rolar dentro do menu) */
+#console-screen[data-short] .journey-edit-dock.is-accent .cs-choose-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }

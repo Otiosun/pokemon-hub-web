@@ -419,21 +419,29 @@
   overflow-wrap: anywhere;
 }
 
-@container card-frame (max-aspect-ratio: 1 / 1) {
+/* celular em pé e telas estreitas (320, 360): a ficha em texto embaixo do cartão; o que não couber rola na moldura */
+@container card-frame (max-aspect-ratio: 1 / 1) or (max-width: 440px) {
   .cs-card-frame-facts {
     display: block;
   }
 
-  /* em pé, a plaquinha do Kanto vai para o pé do cartão, à direita (no alto ela cobriria o nome da Liga); a ficha
-     desce para ela caber */
-  .cs-card-frame .journey-card-v2-dialog > .cs-card-frame-tag {
-    align-self: end;
-    justify-self: end;
-    margin: 0 16px -17px 0;
+  /* aqui a plaquinha LICENÇA OFICIAL é a etiqueta da ficha em texto (como a do ROTOM na caixa dele): no cartão
+     pequeno ela cobriria o nome da Liga ou as insígnias */
+  .cs-card-frame .journey-card-v2-dialog > .cs-card-frame-tag,
+  .cs-card-frame .journey-zhoulia-card-dialog > .cs-card-frame-tag {
+    grid-area: facts;
+    margin: -11px 0 0 14px;
   }
 
-  .cs-card-frame .journey-card-v2-dialog > .cs-card-frame-facts {
-    margin-top: 12px;
+  .cs-card-frame
+    .journey-zhoulia-card-dialog:not(:has(.journey-zhoulia-card-png))
+    > .cs-card-frame-tag {
+    display: block;
+  }
+
+  .cs-card-frame-facts {
+    margin-top: 10px;
+    padding-top: 16px;
   }
 
   .cs-card-frame .journey-card-v2-dialog {

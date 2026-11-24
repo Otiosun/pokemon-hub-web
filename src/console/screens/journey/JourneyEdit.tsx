@@ -210,6 +210,17 @@ export function JourneyEdit({
   const [anchor, setAnchor] = useState<{ room: number; up: boolean } | null>(null);
   const dialogOpen = dialog !== null;
   const textOpen = dialog?.kind === 'text';
+  // O menu de cor nasce embaixo da linha COR: a sub-tela ganha um respiro embaixo (escondido pelo véu) para a linha
+  // subir ao alto da tela; ao fechar, a rolagem volta à de antes (depois da do diálogo, que já devolveu a dele).
+  const accentOpen = dialog?.kind === 'accent';
+  const accentTopRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (accentOpen || accentTopRef.current === null) return;
+    const screen = editRef.current?.closest<HTMLElement>('#console-screen');
+    if (screen) screen.scrollTop = accentTopRef.current;
+    accentTopRef.current = null;
+  }, [accentOpen]);
+
   useLayoutEffect(() => {
     if (!dialogOpen) {
       setVeil(null);
@@ -217,6 +228,8 @@ export function JourneyEdit({
     }
     const edit = editRef.current;
     const screen = edit?.closest<HTMLElement>('#console-screen');
+    if (accentOpen && screen)
+      accentRowRef.current?.scrollIntoView({ block: 'start', inline: 'nearest' });
     if (!edit || !screen) return;
     const measure = () => {
       const box = edit.getBoundingClientRect();
@@ -225,7 +238,7 @@ export function JourneyEdit({
       const viewBottom = viewTop + screen.clientHeight;
       // a faixa (contadores ou recado) fica à vista: o véu começa embaixo dela
       const stripEl = edit.querySelector<HTMLElement>(':scope > .cs-strip');
-      const stripBottom = stripEl ? stripEl.getBoundingClientRect().bottom + 6 : viewTop;
+      const stripBottom = stripEl ? stripEl.getBoundingClientRect().bottom : viewTop;
       const top = Math.max(viewTop, Math.min(stripBottom, viewBottom - 120));
       let bottom = viewBottom;
       let left = view.left + screen.clientLeft - box.left;
@@ -238,7 +251,8 @@ export function JourneyEdit({
         const column = main.getBoundingClientRect();
         left = column.left - box.left - 4;
         width = column.width + 8;
-        if (foot) bottom = Math.min(bottom, foot.getBoundingClientRect().top - 2);
+        // o véu encosta no pé (cobre o respiro de 4px dele): nenhuma linha aparece entre os dois
+        if (foot) bottom = Math.min(bottom, foot.getBoundingClientRect().top + 4);
       }
       setVeil({
         top: Math.round(top - box.top),
@@ -260,7 +274,7 @@ export function JourneyEdit({
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     observer?.observe(screen);
     return () => observer?.disconnect();
-  }, [dialogOpen, textOpen]);
+  }, [dialogOpen, textOpen, accentOpen]);
 
   const ask = (kind: 'save' | 'discard') => {
     // a pergunta nasce do pé: o pé vai ao fim da parte visível (na tela baixa ele não fica preso)
@@ -297,8 +311,9 @@ export function JourneyEdit({
       setOnButtons(false);
       setDialog({ kind: 'text', row });
     } else if (row === 'accent') {
-      // o menu nasce embaixo da linha COR: a linha sobe para o alto da parte visível (abaixo da faixa presa)
-      accentRowRef.current?.scrollIntoView({ block: 'start', inline: 'nearest' });
+      // a rolagem de antes do menu (volta ao fechar)
+      accentTopRef.current =
+        editRef.current?.closest<HTMLElement>('#console-screen')?.scrollTop ?? null;
       setDialog({ kind: 'accent' });
     }
   };
@@ -473,7 +488,6 @@ export function JourneyEdit({
                         id: accent.id,
                         label: accent.label,
                         mark: <Swatch accent={accent.id} />,
-                        ...(accent.id === draft.accent ? { detail: 'Cor atual' } : {}),
                         hint: `A licença na cor ${accent.label.toLowerCase()}.`,
                       }))}
                       onPick={(id) => {

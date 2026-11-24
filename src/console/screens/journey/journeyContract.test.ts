@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { journeyActions } from './journeyView';
 import page from '../../../features/journey/JourneyPageV2.tsx?raw';
-import license from './JourneyLicense.tsx?raw';
 import battle from './JourneyBattle.tsx?raw';
 import edit from './JourneyEdit.tsx?raw';
+import license from './JourneyLicense.tsx?raw';
+import { journeyActions } from './journeyView';
 import view from './journeyView.ts?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
@@ -183,5 +183,56 @@ ${edit}`;
     expect(edit).not.toContain('biome-ignore');
     // a sub-tela saindo com um diálogo aberto avisa a página (o ▼ da licença não fica escondido)
     expect(edit).toContain('() => onDialog(null)');
+  });
+});
+
+describe('Jornada: portão r1 (G1–G20)', () => {
+  it('G1: a faixa da Jornada cresce com o recado (sem prolongamento por cima das abas) e mede de novo', () => {
+    expect(page).toContain('grow');
+    expect(page).toContain('<JourneyCounters counters={strip.counters} />');
+    expect(css).toMatch(/\.cs-strip\.journey-strip\.is-grow\s*\{[^}]*height: auto;/);
+    expect(css).toMatch(/\.journey-strip\.is-grow \.strip-msg\s*\{[^}]*position: static;/);
+    expect(page).toContain('useStickyHeads(sectionRef');
+  });
+
+  it('G2: a linha-resumo existe só no celular e o cursor começa à vista', () => {
+    expect(page).toContain('journeySummary(actions)');
+    expect(page).toContain('data-item="summary"');
+    expect(css).toMatch(/\.journey-layout > \.journey-summary\s*\{\s*display: none;/);
+    expect(page).toContain('firstCursor(sectionRef.current)');
+  });
+
+  it('G3: diálogos do PERFIL com véu, pergunta no pé, menu na linha COR, entrada no alto do véu', () => {
+    expect(edit).toContain('className="journey-edit-veil"');
+    expect(edit).toContain('journey-edit-dock is-confirm');
+    expect(edit).toContain('journey-edit-dock is-accent');
+    expect(edit).toContain('journey-edit-dock is-text');
+    expect(edit).toContain('onInput: setLiveTitle');
+    expect(css).toMatch(/#console-screen:has\(\.journey-edit-veil\)\s*\{\s*overflow: hidden;/);
+    // a idade recusada fica no cartão IDADE (A10)
+    expect(edit).toContain('aria-describedby={invalid ? AGE_HINT_ID : undefined}');
+    expect(edit).toContain('invalid: AGE_HINT');
+  });
+
+  it('G11/G18: a batalha fala logo abaixo do TURNO, tem a linha do leitor por lado, e só consulta com sessão', () => {
+    expect(battle.indexOf('journey-battle-talk')).toBeLessThan(battle.indexOf('journey-field'));
+    expect(battle).toContain('<p className="cs-sr">{spoken}</p>');
+    expect(page).toContain('{watchBattle ? <BattleWatch onState={onBattleState} /> : null}');
+    expect(page).toContain("const watchBattle = playerPortalSession.status === 'authenticated';");
+  });
+
+  it('G12/G13: som de página nas abas, erro com som e faixa piscando, a batalha que termina avisa', () => {
+    expect(license).toContain("sfx.play('page')");
+    expect(page).toContain("sfx.play('error')");
+    expect(page).toContain("'A batalha terminou.'");
+  });
+
+  it('G20: um h1 por tela, igual ao título; o nome do treinador é h2', () => {
+    expect(page).toMatch(
+      /<h1 className="cs-sr">\s*\{view === 'battle' \? 'BATALHA' : view === 'edit' \? 'PERFIL' : 'JORNADA'\}\s*<\/h1>/,
+    );
+    expect(page.match(/<h1[\s>]/g) ?? []).toHaveLength(1);
+    expect(license).toContain('<h2 className="journey-name" id="journey-trainer-name">');
+    expect(license).toContain('Parceiro: ${lead.nickname}, Nv ${lead.level}');
   });
 });
