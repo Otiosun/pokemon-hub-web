@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { type CSSProperties, useRef } from 'react';
 import type {
   PlayerPortalBattle,
   PlayerPortalBattleCombatant,
@@ -7,6 +7,7 @@ import { PlateText } from '../../PlateText';
 import { RotomDialog } from '../../RotomDialog';
 import { hpRatio, hpTone } from '../team/teamView';
 import { battleSide, battleStatusLabel, battleTypeLabel } from './journeyView';
+import { useRestFit } from './restFit';
 
 /** Uma placa de combatente (o HUD dos jogos de bolso): nome, Nv, barra de PS com a cor do Time, PS e condições. */
 function SidePlate({
@@ -61,13 +62,21 @@ function SidePlate({
  * o seu Pokémon embaixo à esquerda, os golpes 2 × 2 com PP e o Rotom lembrando que a batalha continua no WhatsApp.
  * Sem sprites (Decisão 6): o motor manda só nome, nível, PS, condições e golpes.
  */
+/** r5 E4: a primeira tela da batalha acaba na borda da tela (não há pé preso). */
+function screenFold(screen: HTMLElement): number {
+  return screen.clientHeight;
+}
+
 export function JourneyBattle({ battle }: { battle: PlayerPortalBattle }) {
+  const battleRef = useRef<HTMLElement>(null);
+  // r5 E4: os golpes fatiados pela borda na abertura descem para baixo dela (vãos repartidos acima)
+  useRestFit(battleRef, screenFold);
   const mine = battle.combatants.find((c) => c.playerSide && c.active);
   const foe = battle.combatants.find((c) => !c.playerSide && c.active);
   const moves = mine?.moves ?? [];
   const head = `TURNO ${battle.turnNumber} · ${battleTypeLabel(battle.battleType)}`;
   return (
-    <article className="journey-battle" aria-label={`Batalha ativa, ${head}`}>
+    <article ref={battleRef} className="journey-battle" aria-label={`Batalha ativa, ${head}`}>
       <header className="journey-battle-head">
         <b>{head}</b>
         <span className="journey-battle-status">

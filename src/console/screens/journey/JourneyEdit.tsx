@@ -26,6 +26,7 @@ import {
   profileRowValue,
   sanitizeAge,
 } from './profileDraft';
+import { useRestFit } from './restFit';
 
 type TextRow = 'title' | 'age' | 'height' | 'appearance' | 'bio';
 
@@ -69,6 +70,13 @@ const ROW_LCD: Record<ProfileRowId, string> = {
 /** O erro curto escrito no próprio cartão IDADE (A10); a frase inteira vai à região do leitor de tela. */
 export const AGE_HINT = 'Use 1 a 150, ou deixe vazio.';
 const AGE_HINT_ID = 'journey-edit-age-hint';
+
+/** r5 E4: a primeira tela do PERFIL acaba na máscara do pé preso (ou na borda da tela, quando o pé não fica preso). */
+function perfilFold(screen: HTMLElement): number {
+  const foot = screen.querySelector<HTMLElement>('.journey-edit-foot');
+  if (!foot || getComputedStyle(foot).position !== 'sticky') return screen.clientHeight;
+  return foot.getBoundingClientRect().top - (screen.getBoundingClientRect().top + screen.clientTop);
+}
 
 function isTextRow(row: ProfileRowId): row is TextRow {
   return row in TEXT_ROWS;
@@ -210,6 +218,9 @@ export function JourneyEdit({
   const footRef = useRef<HTMLDivElement>(null);
   const accentRowRef = useRef<HTMLButtonElement>(null);
   const ageRowRef = useRef<HTMLButtonElement>(null);
+  const rowsRef = useRef<HTMLUListElement>(null);
+  // r5 E4: a linha fatiada pela máscara do pé na abertura desce para baixo dela (vãos repartidos acima)
+  useRestFit(rowsRef, perfilFold);
 
   // A idade recusada (A10): o cursor vai ao cartão IDADE, que pisca com o erro escrito nele.
   const [ageBlink, setAgeBlink] = useState(0);
@@ -422,6 +433,7 @@ export function JourneyEdit({
 
       <div className="journey-edit-main">
         <ul
+          ref={rowsRef}
           className="journey-edit-rows"
           data-cursor-cols="reading"
           aria-label="Personalizar perfil"

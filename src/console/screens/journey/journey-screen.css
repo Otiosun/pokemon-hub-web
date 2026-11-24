@@ -1230,6 +1230,13 @@
   margin: 0;
 }
 
+/* r5 E4: na abertura, o item fatiado pela borda de baixo (os golpes; a linha sob a máscara do pé do PERFIL) desce
+   para baixo dela — os vãos acima dele crescem por igual (restFit.ts mede e marca; a rolagem livre segue normal) */
+.journey-battle > [data-rest-fit],
+.journey-edit-rows > [data-rest-fit] {
+  margin-top: var(--rest-gap, 0px);
+}
+
 /* ================= editar perfil (sub-tela PERFIL) ================= */
 /* faixa, prévia da licença com o rascunho, Rotom, linhas com cursor e o pé SALVAR / DESCARTAR; os diálogos ficam em
    docas presas (a entrada de texto no alto, onde o teclado do celular não chega; menu e perguntas no pé) */
@@ -1952,6 +1959,26 @@
 #console-screen[data-short] .journey-field {
   gap: 10px;
   padding: 8px;
+}
+
+/* deitado (tela baixa e larga, r5 E4): os dois lados do campo lado a lado, o VS no meio entre eles — o campo inteiro
+   cabe na primeira tela (empilhado, ele passava da borda com o VS cortado ao meio) */
+@container journey (min-width: 440px) and (max-width: 719.98px) {
+  #console-screen[data-short] .journey-battle .journey-field {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: center;
+    column-gap: 60px;
+    padding-block: 6px;
+  }
+
+  #console-screen[data-short] .journey-battle {
+    row-gap: 6px;
+  }
+
+  #console-screen[data-short] .journey-battle .journey-side {
+    width: 100%;
+    align-self: end;
+  }
 }
 
 /* ================= tela larga: licença à esquerda, ações à direita ================= */

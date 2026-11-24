@@ -413,7 +413,9 @@ describe('Jornada — rodada 4 do portão (D6)', () => {
 
 describe('Jornada — rodada 4b do portão', () => {
   it('PERFIL: ▲▼ visitam toda linha na ordem de leitura (a grade de 12 trilhas do pc não faz o cursor pular)', () => {
-    expect(edit).toMatch(/<ul\s+className="journey-edit-rows"\s+data-cursor-cols="reading"/);
+    expect(edit).toMatch(
+      /<ul\s+ref=\{rowsRef\}\s+className="journey-edit-rows"\s+data-cursor-cols="reading"/,
+    );
     expect(shellInput).toMatch(/group\.dataset\.cursorCols === 'reading'/);
     expect(shellInput).toContain('readingStep(at, direction, visualRows(');
   });
@@ -446,6 +448,22 @@ describe('Jornada — rodada 5 do portão', () => {
     );
     expect(css).toMatch(
       /\.journey-edit-row\.is-age\.is-invalid \.journey-edit-error \{\s*white-space: nowrap;/,
+    );
+  });
+});
+
+describe('Jornada — rodada 5 do portão (E4: primeira tela em item inteiro ou papel)', () => {
+  it('a batalha e as linhas do PERFIL usam o restFit; os vãos marcados crescem por --rest-gap', () => {
+    expect(battle).toContain('useRestFit(battleRef, screenFold);');
+    expect(edit).toContain('useRestFit(rowsRef, perfilFold);');
+    expect(css).toMatch(
+      /\.journey-battle > \[data-rest-fit\],\s*\.journey-edit-rows > \[data-rest-fit\] \{\s*margin-top: var\(--rest-gap, 0px\);/,
+    );
+  });
+
+  it('deitado (tela baixa e larga): os dois lados do campo lado a lado, com o VS no meio — o campo inteiro na primeira tela', () => {
+    expect(css).toMatch(
+      /@container journey \(min-width: 440px\) and \(max-width: 719\.98px\) \{\s*#console-screen\[data-short\] \.journey-battle \.journey-field \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/,
     );
   });
 });
