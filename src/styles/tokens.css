@@ -10,6 +10,8 @@
   --red-ui: #c83c38;
   --red-dark: #a92f2c;
   --teal: #187c8d;
+  /* o azul dos botões A (DA §3), usado nas telas da etapa 4 */
+  --accent-blue: #2b9be0;
   --gold: #9a7621;
   /* fundo de texto branco no dourado (SHINY ativo): 5,9:1 com branco */
   --gold-ui: #7d5f17;

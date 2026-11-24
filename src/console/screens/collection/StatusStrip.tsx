@@ -57,8 +57,10 @@ export function StripLink({
   );
 }
 
+export type StripKind = 'box' | 'team' | 'bag' | 'benefits' | 'journey';
+
 /**
- * Faixa de recado da Box e do Time (M3, E3, F1): uma superfície desenhada de altura FIXA em cada tela — parada e com
+ * Faixa de recado da Box, do Time e das telas da etapa 4 (Bolsa, Benefícios, Jornada) (M3, E3, F1): uma superfície desenhada de altura FIXA em cada tela — parada e com
  * recado iguais, nada empurra nada. Parada: os contadores à esquerda e `aside` (VER TIME, ABRIR A BOX) à direita.
  * Com recado: o recado no lugar dos contadores, `aside` (e o DESFAZER) continua à direita; as primeiras linhas
  * cabem na faixa e, se o recado precisar de mais (até 3 linhas; o erro sempre inteiro), o resto aparece num
@@ -73,7 +75,7 @@ export function StatusStrip({
   aside,
   dockCeiling = false,
 }: {
-  kind: 'box' | 'team';
+  kind: StripKind;
   message: string;
   error: boolean;
   counters: ReactNode;
@@ -114,20 +116,20 @@ export function StatusStrip({
   return (
     <div
       ref={stripRef}
-      className={`${kind}-strip${message ? ' has-message' : ''}${message && error ? ' is-error' : ''}`}
+      className={`cs-strip ${kind}-strip${message ? ' has-message' : ''}${message && error ? ' is-error' : ''}`}
       data-sticky-head={message ? '' : undefined}
       data-dock-ceiling={dockCeiling ? '' : undefined}
     >
       {message ? (
         <div ref={msgRef} className={`strip-msg ${kind}-strip-msg`} data-sticky-overhang="">
           {aside ? <span className="strip-aside">{aside}</span> : null}
-          <span ref={textRef} className={`${kind}-strip-text`} aria-hidden="true">
+          <span ref={textRef} className={`strip-text ${kind}-strip-text`} aria-hidden="true">
             {message}
           </span>
         </div>
       ) : (
         <>
-          <p className={`${kind}-status`}>{counters}</p>
+          <p className={`strip-status ${kind}-status`}>{counters}</p>
           {aside ? <span className="strip-aside">{aside}</span> : null}
         </>
       )}

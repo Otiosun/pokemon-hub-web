@@ -45,12 +45,12 @@
    empurra nada. Parada, os contadores do console à esquerda e o VER TIME / ABRIR A BOX à direita; com recado, o
    recado (o texto inteiro está na região do leitor de tela), o DESFAZER e o mesmo link. Com recado, presa no topo
    (o `top` vem medido antes da pintura, useStickyHeads). Alturas: 60px larga, 74px estreita, 52px na tela baixa. */
-.box-strip,
-.team-strip {
+.cs-strip {
   --strip-h: 60px;
   --strip-edge: var(--teal);
   position: relative;
   display: flex;
+  min-height: var(--strip-h);
   height: var(--strip-h);
   box-sizing: border-box;
   align-items: center;
@@ -68,21 +68,18 @@
   margin-top: 0;
 }
 
-.box-strip.has-message,
-.team-strip.has-message {
+.cs-strip.has-message {
   position: sticky;
   top: 0;
   z-index: 3;
 }
 
 /* bloqueio (último membro), local atual e erros: tom de erro, nunca de sucesso (A9) */
-.box-strip.is-error,
-.team-strip.is-error {
+.cs-strip.is-error {
   --strip-edge: var(--red);
 }
 
-.box-strip > .box-status,
-.team-strip > .team-status {
+.cs-strip > .strip-status {
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -150,8 +147,7 @@
   margin: calc(-1 * var(--strip-pad)) 0 0 10px;
 }
 
-.box-strip-text,
-.team-strip-text {
+.strip-text {
   margin: 0;
 }
 
@@ -178,8 +174,7 @@
 /* tela estreita (celular em pé): faixa de 74px (3 linhas de recado + bordas, code-r4) e o DESFAZER vira o ícone
    de 44px — nenhum verbo some a 320/360 */
 @container (max-width: 439px) {
-  .box-strip,
-  .team-strip {
+  .cs-strip {
     --strip-h: 74px;
   }
 
@@ -223,8 +218,7 @@
 /* tela baixa (altura útil da tela do console < 360px, medida nela: 320×568, 360×640, deitado — F1): a faixa de
    52px cabe o ↶ de 44px com 1px de folga em cima e embaixo, parada e com recado (sem o pulo de 6px); parada, a
    contagem numa linha só */
-#console-screen[data-short] .box-strip,
-#console-screen[data-short] .team-strip {
+#console-screen[data-short] .cs-strip {
   --strip-h: 52px;
   padding-block: 0;
   padding-right: 0;

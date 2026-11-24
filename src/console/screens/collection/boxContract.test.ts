@@ -165,7 +165,7 @@ describe('Box como tela do console', () => {
     expect(page).toMatch(/if \(organizerStatus === 'saving' \|\| latch\.busy\) \{\s*sfx\.play\('error'\);/);
     // D1 + D3: abas presas no topo; faixa de 60px, recado em 2 linhas e preso abaixo das abas
     expect(css).toMatch(/\.box-tabs\s*\{[^}]*position: sticky;[^}]*top: 0/);
-    expect(parts).toMatch(/\.box-strip\.has-message,\s*\.team-strip\.has-message\s*\{[^}]*position: sticky/);
+    expect(parts).toMatch(/\.cs-strip\.has-message\s*\{[^}]*position: sticky/);
     // F1: o recado longo cresce num prolongamento por cima da grade (até 3 linhas; o erro inteiro), sem empurrar
     // G1/code-r5: nenhum recado corta (nem o de sucesso) e nada esconde a moldura do cursor nos botões ao lado
     expect(parts).toMatch(/\.strip-msg\s*\{[^}]*position: absolute;[^}]*display: flow-root;/);
@@ -190,17 +190,17 @@ describe('Box como tela do console', () => {
     expect(page).toContain('const tabs = useMemo(() => [...boxTabs(boxNos), ALL_TAB], [boxNos]);');
     expect(page).toContain('aria-disabled={off || undefined}');
     // E3: superfície desenhada, mesma altura parada e com recado; 3 linhas e ícone ↶ na tela estreita
-    expect(parts).toMatch(/\.box-strip,\s*\.team-strip\s*\{[^}]*--strip-h: 60px;[^}]*height: var\(--strip-h\);[^}]*background: var\(--white\)/);
+    expect(parts).toMatch(/\.cs-strip\s*\{[^}]*--strip-h: 60px;[^}]*height: var\(--strip-h\);[^}]*background: var\(--white\)/);
     expect(css).not.toContain('.box-strip');
     expect(parts).toMatch(/@container \(max-width: 439px\) \{[\s\S]*?--strip-h: 74px;[\s\S]*?\.box-undo-text \{\s*display: none;/);
     // F1: tela baixa medida na tela do console (data-short), nunca a janela — faixa fixa de 52px com o ↶ de 44px
     expect(parts).not.toContain('@media (max-height: 519px)');
-    expect(parts).toMatch(/#console-screen\[data-short\] \.box-strip,\s*#console-screen\[data-short\] \.team-strip\s*\{\s*--strip-h: 52px;\s*padding-block: 0;/);
+    expect(parts).toMatch(/#console-screen\[data-short\] \.cs-strip\s*\{\s*--strip-h: 52px;\s*padding-block: 0;/);
     expect(parts).toMatch(/\.strip-count > b\s*\{[^}]*font: 16px\/1 var\(--font-pixel\)/);
     expect(page).toContain('aria-label="Desfazer"');
     expect(page).toContain('<StatusStrip');
     expect(page).toContain('kind="box"');
-    expect(statusStrip).toContain('className={`$' + '{kind}-strip-text`} aria-hidden="true"');
+    expect(statusStrip).toContain('className={`strip-text $' + '{kind}-strip-text`} aria-hidden="true"');
     // F1: o VER TIME fica ao lado do recado (aside nos dois estados); contadores do console
     expect(page).toContain('<StripCount label="TIME" value={`$' + '{team.length}/6`} />');
     // F2: presos medidos antes da pintura e de novo antes do cursor pendente
