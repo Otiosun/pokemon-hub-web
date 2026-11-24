@@ -8,6 +8,7 @@ import {
 } from './consoleInput';
 import {
   effectiveColumns,
+  geometryStep,
   isCursorDisabled,
   nextCursorIndex,
   readingStep,
@@ -182,10 +183,24 @@ export function stepCursor(
   const members = items.filter((el) => groupOf(el, screen) === group);
   const at = members.indexOf(current);
   // r4b: a lista em ordem de leitura (o PERFIL do pc, itens de larguras diferentes) anda um item por ▲▼
+  const mode = group.dataset.cursorCols;
+  // r5 E7: a lista em geometria (a batalha do pc) anda pela coluna/fileira desenhada; sem ninguém, fica (a ponta)
+  const geometric =
+    mode === 'geometry'
+      ? geometryStep(
+          members.map((el) => el.getBoundingClientRect()),
+          at,
+          direction,
+        )
+      : -1;
   const index =
-    group.dataset.cursorCols === 'reading'
+    mode === 'reading'
       ? readingStep(at, direction, visualRows(members.map((el) => el.getBoundingClientRect().top)))
-      : nextCursorIndex(at, direction, members.length, columnsOf(group));
+      : mode === 'geometry'
+        ? geometric < 0
+          ? at
+          : geometric
+        : nextCursorIndex(at, direction, members.length, columnsOf(group));
   const next = members[index];
   if (next && next !== current) return next;
   if (direction === 'down') {

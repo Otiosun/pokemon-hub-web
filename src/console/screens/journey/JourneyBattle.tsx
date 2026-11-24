@@ -76,7 +76,14 @@ export function JourneyBattle({ battle }: { battle: PlayerPortalBattle }) {
   const moves = mine?.moves ?? [];
   const head = `TURNO ${battle.turnNumber} · ${battleTypeLabel(battle.battleType)}`;
   return (
-    <article ref={battleRef} className="journey-battle" aria-label={`Batalha ativa, ${head}`}>
+    // r5 E7: o cursor anda pela geometria — no pc ▲▼ seguem a coluna da direita (Rotom ↔ golpes) e ◀ leva ao campo;
+    // no celular (uma coluna) é a ordem de antes
+    <article
+      ref={battleRef}
+      className="journey-battle"
+      aria-label={`Batalha ativa, ${head}`}
+      data-cursor-cols="geometry"
+    >
       <header className="journey-battle-head">
         <b>{head}</b>
         <span className="journey-battle-status">

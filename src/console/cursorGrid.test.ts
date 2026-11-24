@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   effectiveColumns,
+  geometryStep,
   isCursorDisabled,
   nextCursorIndex,
   readingStep,
@@ -96,5 +97,42 @@ describe('readingStep / visualRows (r4b: o PERFIL do pc, grade de 12 trilhas com
     expect(readingStep(2, 'right', rows)).toBe(2);
     expect(readingStep(3, 'left', rows)).toBe(3);
     expect(readingStep(6, 'left', rows)).toBe(5);
+  });
+});
+
+describe('geometryStep (r5 E7: a batalha do pc anda pela coluna)', () => {
+  // pc: o campo à esquerda na altura toda; à direita os golpes no alto e o Rotom no pé (ordem do documento: Rotom,
+  // campo, golpes)
+  const pc = [
+    { top: 260, bottom: 348, left: 600, right: 1000 }, // Rotom
+    { top: 48, bottom: 381, left: 12, right: 580 }, // campo
+    { top: 48, bottom: 250, left: 600, right: 1000 }, // golpes
+  ];
+
+  it('▲▼ seguem a coluna da direita: Rotom ↔ golpes; o campo não tem ninguém acima nem abaixo', () => {
+    expect(geometryStep(pc, 0, 'up')).toBe(2);
+    expect(geometryStep(pc, 2, 'down')).toBe(0);
+    expect(geometryStep(pc, 0, 'down')).toBe(-1);
+    expect(geometryStep(pc, 1, 'down')).toBe(-1);
+  });
+
+  it('◀ da direita vai ao campo; ▶ do campo vai ao de cima da direita (os golpes)', () => {
+    expect(geometryStep(pc, 0, 'left')).toBe(1);
+    expect(geometryStep(pc, 2, 'left')).toBe(1);
+    expect(geometryStep(pc, 1, 'right')).toBe(2);
+    expect(geometryStep(pc, 2, 'right')).toBe(-1);
+  });
+
+  it('em coluna única (o celular) é a ordem do documento, e ◀▶ não andam', () => {
+    const phone = [
+      { top: 68, bottom: 164, left: 12, right: 300 },
+      { top: 174, bottom: 443, left: 12, right: 300 },
+      { top: 453, bottom: 547, left: 12, right: 300 },
+    ];
+    expect(geometryStep(phone, 0, 'down')).toBe(1);
+    expect(geometryStep(phone, 1, 'down')).toBe(2);
+    expect(geometryStep(phone, 2, 'up')).toBe(1);
+    expect(geometryStep(phone, 1, 'left')).toBe(-1);
+    expect(geometryStep(phone, 1, 'right')).toBe(-1);
   });
 });

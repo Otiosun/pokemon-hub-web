@@ -416,7 +416,8 @@ describe('Jornada — rodada 4b do portão', () => {
     expect(edit).toMatch(
       /<ul\s+ref=\{rowsRef\}\s+className="journey-edit-rows"\s+data-cursor-cols="reading"/,
     );
-    expect(shellInput).toMatch(/group\.dataset\.cursorCols === 'reading'/);
+    expect(shellInput).toContain('const mode = group.dataset.cursorCols;');
+    expect(shellInput).toContain("mode === 'reading'");
     expect(shellInput).toContain('readingStep(at, direction, visualRows(');
   });
 });
@@ -478,5 +479,13 @@ describe('Jornada — rodada 5 do portão (E6, E10: o recado preso)', () => {
 
   it('E6: embaixo do recado preso, uma tira de papel pautado (a 1ª linha do que rola por baixo não aparece fatiada)', () => {
     expect(css).toMatch(/\.cs-strip\.journey-strip\.has-message::after \{[^}]*height: 7px;/);
+  });
+});
+
+describe('Jornada — rodada 5 do portão (E7: batalha no pc)', () => {
+  it('a batalha é uma lista em geometria: ▲▼ seguem a coluna desenhada, ◀▶ a fileira', () => {
+    expect(battle).toMatch(/className="journey-battle"[^>]*data-cursor-cols="geometry"/s);
+    expect(shellInput).toContain("mode === 'geometry'");
+    expect(shellInput).toContain('geometryStep(');
   });
 });

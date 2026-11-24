@@ -97,3 +97,46 @@ export function readingStep(
   if ((action === 'left' || action === 'right') && rows[to] !== rows[at]) return at;
   return to;
 }
+
+type CursorRect = { top: number; bottom: number; left: number; right: number };
+
+/**
+ * r5 E7: a lista em geometria (`data-cursor-cols="geometry"`, a batalha do pc: o campo à esquerda na altura toda, os
+ * golpes e o Rotom na coluna da direita). ▲▼ vão ao item mais perto acima/abaixo que divide a coluna com o atual; ◀▶
+ * ao mais perto à esquerda/direita que divide a fileira (empate: o de cima). Em coluna única é a ordem do documento,
+ * e ◀▶ não andam. Devolve -1 quando não há ninguém naquela direção (a casca passa à lista vizinha).
+ */
+export function geometryStep(
+  rects: readonly CursorRect[],
+  current: number,
+  action: 'up' | 'down' | 'left' | 'right',
+): number {
+  const from = rects[current];
+  if (!from) return -1;
+  const vertical = action === 'up' || action === 'down';
+  let best = -1;
+  let bestKey = Number.POSITIVE_INFINITY;
+  rects.forEach((rect, index) => {
+    if (index === current) return;
+    const overlap = vertical
+      ? Math.min(rect.right, from.right) - Math.max(rect.left, from.left)
+      : Math.min(rect.bottom, from.bottom) - Math.max(rect.top, from.top);
+    if (overlap <= 0) return;
+    const gap =
+      action === 'down'
+        ? rect.top - from.bottom
+        : action === 'up'
+          ? from.top - rect.bottom
+          : action === 'right'
+            ? rect.left - from.right
+            : from.left - rect.right;
+    // 1px de tolerância (bordas que se tocam)
+    if (gap < -1) return;
+    const key = gap * 100000 + (vertical ? rect.left : rect.top);
+    if (key < bestKey) {
+      bestKey = key;
+      best = index;
+    }
+  });
+  return best;
+}
