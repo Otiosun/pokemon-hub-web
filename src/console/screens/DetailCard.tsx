@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { RotomDialog } from '../RotomDialog';
+import { plateFont } from '../plateFont';
 import './stage4-shared.css';
 
 /**
@@ -23,7 +24,7 @@ export function DetailCard({
 }) {
   return (
     <article className="dt" aria-label={name}>
-      <p className="dt-category">{category}</p>
+      <p className={`dt-category${plateFont(category) === 'game' ? ' is-game' : ''}`}>{category}</p>
       <div className="dt-art">{art}</div>
       <h2 className="dt-name">{name}</h2>
       {pill ? <span className={`dt-pill is-${pill.tone}`}>{pill.label}</span> : null}

@@ -3,7 +3,7 @@
  * "POKé" é a única exceção (o é minúsculo da marca está no Press Start).
  */
 export function plateFont(text: string): 'pixel' | 'game' {
-  return /[\u00c0-\u00ff]/.test(text.replaceAll('POKé', 'POKE')) ? 'game' : 'pixel';
+  return /[\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff]/.test(text.replaceAll('POKé', 'POKE')) ? 'game' : 'pixel';
 }
 
 /** Classe da placa do console: `cs-plate` (Press Start) ou `cs-plate is-game` (DotGothic). */

@@ -40,6 +40,14 @@ describe('etapa 4: peças compartilhadas', () => {
     expect(screenState).toMatch(/<button[^>]*data-cursor=""[^>]*data-lcd=/s);
   });
 
+  it('rótulo da ação e categoria passam por plateFont (acento vira DotGothic 15px)', () => {
+    expect(screenState).toContain("plateFont(action.label) === 'game'");
+    expect(detailCard).toContain("plateFont(category) === 'game'");
+    expect(shared).toMatch(/\.cs-screen-state-action\.is-game\s*\{[^}]*15px\/1\.2 var\(--font-game\)/);
+    expect(shared).toMatch(/\.dt-category\.is-game\s*\{[^}]*15px\/1\.3 var\(--font-game\)/);
+    expect(shared).toContain("img[src*='.png?']");
+  });
+
   it('o cartão de detalhe: fatos em <dl>, pixelado só para .png', () => {
     expect(detailCard).toContain('<dl');
     expect(shared).toMatch(/\.dt-art[^{}]*\{[^{}]*\}/);

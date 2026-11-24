@@ -1,5 +1,5 @@
 import { RotomDialog } from '../RotomDialog';
-import { plateClass } from '../plateFont';
+import { plateClass, plateFont } from '../plateFont';
 import './stage4-shared.css';
 
 /** Poké Bola em pixel (8 × 8, 2px por pixel): metade de cima vermelha, de baixo branca, botão no meio. */
@@ -52,7 +52,7 @@ export function ScreenState({
         {action ? (
           <button
             type="button"
-            className="cs-screen-state-action"
+            className={`cs-screen-state-action${plateFont(action.label) === 'game' ? ' is-game' : ''}`}
             data-cursor=""
             data-lcd={action.lcd}
             onClick={action.onPress}
