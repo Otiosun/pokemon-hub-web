@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import page from '../../../features/inventory/InventoryPage.tsx?raw';
+
+// Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade
+// (vite.config.ts: test.css.include cobre os CSS de src/console).
+const ownCss = import.meta.glob(['./bag-screen.css'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+const css = ownCss['./bag-screen.css'] ?? '';
+
+// Todos os .ts/.tsx de src como texto: ninguém importa o CSS apagado do Inventário.
+const sources = import.meta.glob(['../../../**/*.{ts,tsx}', '!../../../**/*.test.{ts,tsx}'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+// Sem `eager`, o glob só lista os arquivos que existem.
+const deletedFiles = import.meta.glob(['../../../features/inventory/inventory-page.css']);
+
+describe('BOLSA: contrato da página', () => {
+  it('o motor continua o mesmo: carga e recarga ao focar', () => {
+    expect(page).toContain('getPlayerPortalInventory');
+    expect(page).toContain('visibilitychange');
+    expect(page).toContain("window.addEventListener('focus'");
+    expect(page).toContain('export function InventoryPage()');
+  });
+
+  it('voltar à Jornada é o alvo do B', () => {
+    expect(page).toContain('href="/jornada"');
+    expect(page).toContain('data-nav-mode="up"');
+    expect(page).toMatch(/<a\s+href="\/jornada"[^>]*data-console-back/s);
+    expect(page).toContain('VOLTAR À JORNADA');
+  });
+
+  it('uma só região do leitor de tela', () => {
+    expect(page.match(/role="status"/g) ?? []).toHaveLength(1);
+  });
+
+  it('sai o cabeçalho de site e o CSS antigo', () => {
+    expect(page).not.toContain('HubModuleHeader');
+    expect(page).not.toContain('inventory-page.css');
+    expect(Object.keys(deletedFiles)).toEqual([]);
+    for (const [path, source] of Object.entries(sources)) {
+      expect(source, path).not.toContain('inventory-page.css');
+    }
+  });
+
+  it('peças do console: faixa, estado, detalhe e a sub-tela que cresce e volta', () => {
+    expect(page).toContain('kind="bag"');
+    expect(page).toContain('<ScreenState');
+    expect(page).toContain('<DetailCard');
+    expect(page).toContain("subview: 'item'");
+    expect(page).toContain("screenTransition.request({ kind: 'grow'");
+    expect(page).toContain("screenTransition.request({ kind: 'shrink' }");
+    expect(page).toContain('shrinkTo(');
+    expect(page).toContain("green: 'BOLSA'");
+    expect(page).toContain('data-cursor-cols="1"');
+    expect(page).toContain('Itens e quantidades sincronizados com o estado oficial do RPG.');
+    expect(page).toContain('<h1 className="cs-sr">Inventário</h1>');
+  });
+
+  it('nome longo sem espaço não estoura', () => {
+    expect(css).toMatch(/\.bag-row-name\s*\{[^}]*overflow-wrap:\s*anywhere/);
+  });
+
+  it('duas colunas só a partir de 720px de contêiner', () => {
+    expect(css).toMatch(
+      /@container bag \(min-width: 720px\)\s*\{[^@]*\.bag-list\s*\{[^}]*repeat\(2/,
+    );
+  });
+});
