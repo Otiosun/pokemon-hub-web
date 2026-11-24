@@ -395,10 +395,8 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
       pendingFocusRef.current = [`[data-slot="team-${slot}"]`];
       return;
     }
-    if (latch.busy) {
-      sfx.play('error');
-      return;
-    }
+    // trava ocupada: o menu já tocou o som desta escolha, não toca outro (K9)
+    if (latch.busy) return;
     const target = firstFreeBoxTarget(pokemon);
     // o select já tocou no menu (ChooseMenu toca na escolha): um som por ação (D5)
     void persistMove({
@@ -548,10 +546,13 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
       className={`team-strip${organizingMessage ? ' has-message' : ''}${organizingMessage?.error ? ' is-error' : ''}`}
       data-sticky-head={organizingMessage ? '' : undefined}
     >
-      <p className="team-strip-text" title={organizingMessage?.text}>
-        {organizingMessage?.text ?? ''}
-      </p>
-      {organizingMessage ? null : <p className="team-status">{count}</p>}
+      {organizingMessage ? (
+        <p className="team-strip-text" aria-hidden="true">
+          {organizingMessage.text}
+        </p>
+      ) : (
+        <p className="team-status">{count}</p>
+      )}
     </div>
   );
 

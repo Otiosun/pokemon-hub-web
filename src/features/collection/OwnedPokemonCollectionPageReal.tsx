@@ -20,6 +20,7 @@ import {
   tabFromStep,
 } from '../../console/screens/collection/boxView';
 import { OwnedSprite } from '../../console/screens/collection/OwnedSprite';
+import { UndoIcon } from '../../console/screens/collection/UndoIcon';
 import { TeamEmptyBody, TeamMonBody } from '../../console/screens/team/TeamMon';
 import { teamMemberLabel } from '../../console/screens/team/teamView';
 import { sfx } from '../../console/sfx';
@@ -185,6 +186,9 @@ export function OwnedPokemonCollectionPage() {
     label: string;
   } | null>(null);
   const [announced, setAnnounced] = useState('');
+  // O que a região do leitor de tela diz; um recado repetido é limpo e reposto, para ser lido de novo (E10).
+  const [srText, setSrText] = useState('');
+  const [sayAgain, setSayAgain] = useState(0);
   const depth = useConsoleDepth();
   const route = useConsoleRoute();
   // Tela larga ou estreita (só o booleano, X6): o placeholder da busca e o título do mover encurtam na estreita.
@@ -501,6 +505,7 @@ export function OwnedPokemonCollectionPage() {
       sfx.play('error');
       setOrganizerMessage('O Time precisa manter pelo menos um Pokémon ativo.');
       setOrganizerTone('error');
+      setSayAgain((n) => n + 1);
       return;
     }
 
@@ -513,6 +518,7 @@ export function OwnedPokemonCollectionPage() {
       sfx.play('error');
       setOrganizerMessage('Esse já é o local atual do Pokémon.');
       setOrganizerTone('error');
+      setSayAgain((n) => n + 1);
       return;
     }
 
@@ -641,6 +647,12 @@ export function OwnedPokemonCollectionPage() {
             ? 'empty'
             : 'grid';
   const hints = useMemo(() => consoleHints(...boxHints({ view: hintView, depth })), [hintView, depth]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sayAgain é o gatilho do recado repetido
+  useEffect(() => {
+    setSrText('');
+    const frame = requestAnimationFrame(() => setSrText(organizerMessage || announced));
+    return () => cancelAnimationFrame(frame);
+  }, [organizerMessage, announced, sayAgain]);
   const moreBelow = useScreenMore(
     sectionRef,
     `${activeTab}|${view}|${collection.status}|${visible.length}|${movingId}`,
@@ -725,7 +737,7 @@ export function OwnedPokemonCollectionPage() {
     if (movingPokemon) {
       const isSource = occupant?.instanceId === movingPokemon.instanceId;
       const label = isSource
-        ? `${occupant?.nickname}, local atual`
+        ? `${occupant?.nickname}, Time slot ${slot}, local atual`
         : occupant
           ? `Trocar com ${teamMemberLabel(occupant, slot)}`
           : `Slot ${slot} do Time vazio`;
@@ -804,7 +816,7 @@ export function OwnedPokemonCollectionPage() {
       const label = blocked
         ? `Slot ${slot} vazio, bloqueado: o Time precisa manter pelo menos um Pokémon ativo`
         : isSource
-          ? 'Local atual.'
+          ? `${occupant?.nickname}, Box ${boxNo} slot ${slot}, local atual`
           : occupant
             ? `Trocar com ${occupant.nickname}`
             : `Slot ${slot} vazio`;
@@ -877,37 +889,49 @@ export function OwnedPokemonCollectionPage() {
     );
   };
 
-  // A faixa de recado tem altura reservada (M3, D3): parada, a contagem centrada; com recado, o recado (até 2
-  // linhas à vista; o texto inteiro vai à região do leitor de tela) e o DESFAZER. Nada embaixo pula.
-  const strip = (count: ReactNode) => (
+  // A faixa de recado (M3, E3): uma superfície desenhada com a mesma altura parada e com recado. Parada, a contagem
+  // à esquerda e o total (ou o VER TIME) à direita; com recado, o recado (até 3 linhas no celular, o texto inteiro na
+  // região do leitor de tela) e o DESFAZER — ícone de 44px na tela estreita.
+  const strip = (count: ReactNode, aside: ReactNode) => (
     <div
       className={`box-strip${organizerMessage ? ' has-message' : ''}${organizerMessage && organizerTone === 'error' ? ' is-error' : ''}`}
       data-sticky-head={organizerMessage ? '' : undefined}
     >
-      <p className="box-strip-text" title={organizerMessage || undefined}>
-        {organizerMessage}
-      </p>
-      {organizerMessage ? null : <p className="box-status">{count}</p>}
+      {organizerMessage ? (
+        <p className="box-strip-text" aria-hidden="true">
+          {organizerMessage}
+        </p>
+      ) : (
+        <p className="box-status">
+          {count}
+          {aside}
+        </p>
+      )}
       {organizerMessage && lastMove && !saving ? (
         <button
           type="button"
-          className="box-button"
+          className="box-button box-undo"
           data-cursor=""
           data-lcd={`Devolve ${lastMove.label} ao lugar de antes.`}
+          aria-label="Desfazer"
           onClick={() => void undoLastMove()}
         >
-          DESFAZER
+          <span className="box-undo-text" aria-hidden="true">
+            DESFAZER
+          </span>
+          <UndoIcon />
         </button>
       ) : null}
     </div>
   );
+  const total = <span>TOTAL <b>{pokemon.length}</b></span>;
 
   return (
     <section ref={sectionRef} className={`box-screen${movingPokemon ? ' is-moving' : ''}`} aria-label="Box">
       <BoxHeading />
       {/* Uma só região do leitor de tela por tela (D4): o recado, ou a contagem da busca em TODOS. */}
       <p className="cs-sr" role="status">
-        {organizerMessage || announced}
+        {srText}
       </p>
 
       <div className="box-tabs" data-sticky-head="">
@@ -972,19 +996,18 @@ export function OwnedPokemonCollectionPage() {
             <span>
               TIME <b>{team.length}/6</b>
             </span>,
+            // o VER TIME mora na faixa: nada fatiado no pé da tela (E9)
+            movingPokemon ? null : (
+              <a className="box-link" href="/team" data-cursor="" data-lcd="A tela do seu time ativo.">
+                VER TIME <span aria-hidden="true">→</span>
+              </a>
+            ),
           )}
           <div className="team-party-host">
             <ul className="team-party" data-cursor-cols="2" aria-busy={saving}>
               {TEAM_SLOTS.map(teamSlot)}
             </ul>
           </div>
-          {movingPokemon ? null : (
-            <p className="box-after">
-              <a className="box-link" href="/team" data-cursor="" data-lcd="A tela do seu time ativo.">
-                VER TIME <span aria-hidden="true">→</span>
-              </a>
-            </p>
-          )}
         </>
       ) : activeBoxNo !== null ? (
         <>
@@ -992,6 +1015,7 @@ export function OwnedPokemonCollectionPage() {
             <span>
               BOX {activeBoxNo} <b>{boxBySlot.size}/30</b>
             </span>,
+            total,
           )}
           <div className="box-grid" data-cursor-cols="6" aria-busy={saving}>
             {BOX_SLOTS.map((slot) => boxSlot(activeBoxNo, slot))}
@@ -1060,6 +1084,7 @@ export function OwnedPokemonCollectionPage() {
             <span>
               <b>{visible.length}</b> RESULTADO{visible.length === 1 ? '' : 'S'}
             </span>,
+            total,
           )}
           {visible.length === 0 ? (
             <BoxState

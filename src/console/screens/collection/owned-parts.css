@@ -40,6 +40,126 @@
   inset: 0;
 }
 
+/* ================= faixa de recado da Box e do Time (M3, E3; um bloco só, K11) ================= */
+/* uma superfície desenhada (quadro branco, filete teal), da mesma altura parada e com recado em cada largura:
+   parada, a contagem à esquerda e o total à direita; com recado, o recado (o texto inteiro está na região do
+   leitor de tela) e, na Box, o DESFAZER. Com recado, presa no topo (o `top` vem medido, useStickyHeads). */
+.box-strip,
+.team-strip {
+  display: flex;
+  min-height: 60px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 4px 0 10px;
+  padding: 4px 6px 4px 10px;
+  border: 3px solid var(--ink);
+  border-left: 8px solid var(--teal);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.team-strip {
+  margin-top: 0;
+}
+
+.box-strip.has-message,
+.team-strip.has-message {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+/* bloqueio (último membro), local atual e erros: tom de erro, nunca de sucesso (A9) */
+.box-strip.is-error,
+.team-strip.is-error {
+  border-left-color: var(--red);
+}
+
+.box-strip > .box-status,
+.team-strip > .team-status {
+  flex: 1 1 auto;
+}
+
+/* recado: até 2 linhas à vista na tela larga */
+.box-strip-text,
+.team-strip-text {
+  display: -webkit-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font: 15px/1.3 var(--font-game);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.box-undo {
+  flex: none;
+  min-width: 44px;
+}
+
+.box-undo-icon {
+  display: none;
+}
+
+/* tela estreita (celular em pé): o DESFAZER vira o ícone de 44px e o recado ganha a largura e até 3 linhas —
+   nenhum verbo some a 320/360 */
+@container (max-width: 439px) {
+  .box-strip,
+  .team-strip {
+    min-height: 72px;
+  }
+
+  .box-strip-text,
+  .team-strip-text {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  .box-undo {
+    width: 44px;
+    padding: 0;
+  }
+
+  .box-undo-text {
+    display: none;
+  }
+
+  .box-undo-icon {
+    display: block;
+  }
+}
+
+/* tela baixa (celular deitado): a menor faixa que cabe uma linha e o ícone */
+@media (max-height: 519px) {
+  .box-strip,
+  .team-strip {
+    min-height: 52px;
+  }
+
+  .box-strip-text,
+  .team-strip-text {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+
+  .box-undo {
+    width: 44px;
+    padding: 0;
+  }
+
+  .box-undo-text {
+    display: none;
+  }
+
+  .box-undo-icon {
+    display: block;
+  }
+}
+
 /* ================= mini-cartão (cartão da Pokédex): TODOS da Box e TRAZER/TROCAR do Time ================= */
 .mon-cards {
   display: grid;

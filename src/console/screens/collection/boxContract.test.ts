@@ -13,6 +13,12 @@ const ownCss = import.meta.glob(['./box-screen.css'], {
   eager: true,
 }) as Record<string, string>;
 const css = ownCss['./box-screen.css'] ?? '';
+const partsFiles = import.meta.glob(['./owned-parts.css'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+const parts = partsFiles['./owned-parts.css'] ?? '';
 
 const uatCss = import.meta.glob(['../../../styles/player-portal-uat-polish.css'], {
   query: '?raw',
@@ -152,13 +158,13 @@ describe('Box como tela do console', () => {
     expect(page).toContain('` is-landed is-landed-$' + '{landed.n % 2}`');
     // D4: uma só região do leitor de tela, fora dos ramos de aba; a faixa visual sem role
     expect(page.match(/role="status"/g)).toHaveLength(1);
-    expect(page).toContain('{organizerMessage || announced}');
+    expect(page).toContain('setSrText(organizerMessage || announced)');
     // D5: tocar enquanto salva dá erro
     expect(page).toMatch(/if \(organizerStatus === 'saving' \|\| latch\.busy\) \{\s*sfx\.play\('error'\);/);
     // D1 + D3: abas presas no topo; faixa de 60px, recado em 2 linhas e preso abaixo das abas
     expect(css).toMatch(/\.box-tabs\s*\{[^}]*position: sticky;[^}]*top: 0/);
-    expect(css).toMatch(/\.box-strip\.has-message\s*\{[^}]*position: sticky/);
-    expect(css).toMatch(/\.box-strip-text\s*\{[^}]*line-clamp: 2/);
+    expect(parts).toMatch(/\.box-strip\.has-message,\s*\.team-strip\.has-message\s*\{[^}]*position: sticky/);
+    expect(parts).toMatch(/\.box-strip-text,\s*\.team-strip-text\s*\{[^}]*line-clamp: 2/);
     // R4: slot bloqueado mantém a identidade
     expect(page).toContain('vazio, bloqueado: o Time precisa manter pelo menos um Pokémon ativo');
     // E1: o ▼ "tem mais" vai à barra de dicas da casca; E4: cabeçalhos presos medidos
@@ -169,7 +175,17 @@ describe('Box como tela do console', () => {
     // M3: TODOS fica na faixa (desabilitada) durante o MOVER; a faixa de recado tem altura reservada
     expect(page).toContain('const tabs = useMemo(() => [...boxTabs(boxNos), ALL_TAB], [boxNos]);');
     expect(page).toContain('aria-disabled={off || undefined}');
-    expect(css).toMatch(/\.box-strip\s*\{[^}]*min-height: 60px/);
+    // E3: superfície desenhada, mesma altura parada e com recado; 3 linhas e ícone ↶ na tela estreita
+    expect(parts).toMatch(/\.box-strip,\s*\.team-strip\s*\{[^}]*min-height: 60px;[^}]*background: var\(--white\)/);
+    expect(css).not.toContain('.box-strip');
+    expect(parts).toMatch(/@container \(max-width: 439px\) \{[\s\S]*?min-height: 72px;[\s\S]*?line-clamp: 3;[\s\S]*?\.box-undo-text \{\s*display: none;/);
+    expect(page).toContain('aria-label="Desfazer"');
+    expect(page).toMatch(/<p className="box-strip-text" aria-hidden="true">/);
+    // E9: o VER TIME mora na faixa (nada fatiado no pé)
+    expect(page).not.toContain('box-after');
+    // E10: origem do mover com o lugar; recado repetido lido de novo
+    expect(page).toContain('Box $' + '{boxNo} slot $' + '{slot}, local atual');
+    expect(page).toContain('setSayAgain((n) => n + 1);');
     // A4: a aba TIME usa a cápsula do Time; os cartões, o mini-cartão comum
     expect(page).toContain('<TeamMonBody');
     expect(page).toContain('className="team-party"');

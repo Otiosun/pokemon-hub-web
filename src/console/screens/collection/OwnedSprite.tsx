@@ -12,6 +12,26 @@ type SpriteProps = {
   eager?: boolean;
 };
 
+/**
+ * Um só ResizeObserver para todos os sprites da tela (uma Box tem 30): cada caixa registra o que fazer quando muda
+ * de tamanho.
+ */
+const resizeHandlers = new Map<Element, () => void>();
+let sharedObserver: ResizeObserver | null = null;
+
+function watchResize(box: Element, handler: () => void): () => void {
+  if (typeof ResizeObserver === 'undefined') return () => undefined;
+  sharedObserver ??= new ResizeObserver((entries) => {
+    for (const entry of entries) resizeHandlers.get(entry.target)?.();
+  });
+  resizeHandlers.set(box, handler);
+  sharedObserver.observe(box);
+  return () => {
+    resizeHandlers.delete(box);
+    sharedObserver?.unobserve(box);
+  };
+}
+
 /** Se o recorte visível não chega a tempo (sem CORS, rede lenta), o sprite aparece em 1× assim mesmo (P2). */
 const FALLBACK_MS = 300;
 
@@ -68,13 +88,11 @@ function SeatedSprite({ pokemon, max = 1, eager = false }: SpriteProps) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: o observador é ligado uma vez por peça
   useEffect(() => {
     const box = boxRef.current;
-    if (!box || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => {
+    if (!box) return;
+    return watchResize(box, () => {
       const img = box.querySelector('img');
       if (img?.complete && img.naturalWidth) measure(img);
     });
-    observer.observe(box);
-    return () => observer.disconnect();
   }, []);
 
   if (pokemon.dex === null || failed || !hasOwnSprite(pokemon.formSlug, pokemon.speciesSlug)) {
