@@ -47,7 +47,7 @@ export function useRestFit(
     const box = ref.current;
     const screen = box?.closest<HTMLElement>('#console-screen');
     if (!box || !screen) return;
-    const fit = () => {
+    const refit = () => {
       const children = Array.from(box.children) as HTMLElement[];
       for (const child of children) child.removeAttribute('data-rest-fit');
       box.style.removeProperty('--rest-gap');
@@ -62,12 +62,12 @@ export function useRestFit(
       box.style.setProperty('--rest-gap', `${result.gap}px`);
       for (const el of items.slice(1, result.index + 1)) el.setAttribute('data-rest-fit', '');
     };
-    fit();
+    refit();
     let live = true;
     void document.fonts?.ready.then(() => {
-      if (live) fit();
+      if (live) refit();
     });
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(refit) : null;
     observer?.observe(screen);
     return () => {
       live = false;
