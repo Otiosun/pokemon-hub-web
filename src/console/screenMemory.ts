@@ -23,3 +23,15 @@ export function rememberScreenItem(screen: string, id: string | null): void {
 export function readScreenItem(screen: string): string | null {
   return items.get(screen) ?? null;
 }
+
+/** O nível do treinador que a Jornada já leu da sessão (os minis do LCD das outras telas mostram o conhecido). */
+let trainerLevel: number | null = null;
+
+export function rememberTrainerLevel(level: number | null): void {
+  trainerLevel = level;
+}
+
+/** O mini da direita fora da Jornada (G8): o nível conhecido, ou nada (nunca "Nv--"). */
+export function knownLevelMini(): string {
+  return trainerLevel === null ? '' : `Nv${trainerLevel}`;
+}

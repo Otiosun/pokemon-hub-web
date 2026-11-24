@@ -7,7 +7,8 @@ const el = (value: string | null) => ({ getAttribute: (_name: string) => value }
 
 describe('adjustAxisFor', () => {
   it('sem o atributo, o cursor sempre se move', () => {
-    for (const a of ['up', 'down', 'left', 'right'] as const) expect(adjustAxisFor(el(null), a)).toBe('move');
+    for (const a of ['up', 'down', 'left', 'right'] as const)
+      expect(adjustAxisFor(el(null), a)).toBe('move');
   });
 
   it('x (ou vazio): esquerda/direita viram tecla sintética, cima/baixo movem', () => {
@@ -20,7 +21,8 @@ describe('adjustAxisFor', () => {
   });
 
   it('xy: os quatro sentidos viram tecla sintética', () => {
-    for (const a of ['up', 'down', 'left', 'right'] as const) expect(adjustAxisFor(el('xy'), a)).toBe('synthetic');
+    for (const a of ['up', 'down', 'left', 'right'] as const)
+      expect(adjustAxisFor(el('xy'), a)).toBe('synthetic');
   });
 
   it('x+up (palco da ficha): ◀ ▶ e ▲ viram tecla sintética; ▼ move o cursor para os dados', () => {
@@ -35,7 +37,9 @@ describe('contadores do LCD por tela', () => {
   it('a casca lê minis e o texto fixo aparece só como valor padrão', () => {
     expect(shellSource).toContain('minis');
     expect(shellSource.split('---/386').length - 1).toBe(1);
-    expect(shellSource.split('Nv--').length - 1).toBe(1);
+    // o nível: o conhecido ou nada, nunca "Nv--" (G8)
+    expect(shellSource).not.toContain("'Nv--'");
+    expect(shellSource).toContain('knownLevelMini()');
   });
 
   it('o contexto declara minis e compara por valor', () => {

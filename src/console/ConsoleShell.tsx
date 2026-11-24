@@ -37,6 +37,9 @@ import { prefersReducedMotion } from './reducedMotion';
 import { isShortScreen, moreShouldBlink } from './shortScreen';
 import { swallowBackAfterMenuClose } from './screens/menuView';
 import { TitleScreen, useTitleBoot } from './screens/TitleScreen';
+import { PlateText } from './PlateText';
+import { plateFont } from './plateFont';
+import { knownLevelMini } from './screenMemory';
 import { isAudioActivation, sfx } from './sfx';
 import { readItemLcd } from './consoleLcd';
 import {
@@ -280,7 +283,7 @@ const hoverQuery = () => (typeof window.matchMedia === 'function' ? window.match
  * trocam quando a rota realmente troca (o App muda a URL antes e a tela depois, numa transição).
  */
 /** Contadores padrão das telinhas quando a tela não declara `minis`. */
-const MINIS_DEFAULT = { left: '---/386', right: 'Nv--' } as const;
+const MINIS_DEFAULT = { left: '---/386' } as const;
 
 /**
  * ▼ "tem mais embaixo" na ponta da barra de dicas (E1): pisca 3 vezes na primeira vez em cada tela e depois só
@@ -296,6 +299,14 @@ function HintsMore({ screenKey, seen }: { screenKey: string; seen: Set<string> }
       ▼
     </i>
   );
+}
+
+/**
+ * O título do LCD é placa (Press Start) quando é MAIÚSCULO; um nome com minúsculas (item, benefício) sai em DotGothic
+ * (G7). "Nv78" é o nível do jogo, como o "POKé" da marca: continua placa (o LCD da ficha da etapa 3 fica igual).
+ */
+function lcdTitleGame(title: string): boolean {
+  return plateFont(title.replace(/Nv(?=\d)/g, 'NV')) === 'game';
 }
 
 export function ConsoleShell({
@@ -936,7 +947,9 @@ export function ConsoleShell({
               <div className="cs-glass" ref={glassRef}>
                 <div className={titleOn ? 'cs-screen is-title' : 'cs-screen'}>
                   <div className="cs-bar">
-                    <span className="cs-bar-title">{title}</span>
+                    <span className="cs-bar-title">
+                      <PlateText text={title} />
+                    </span>
                     <span className="cs-bar-right">
                       <time className="cs-clock" dateTime={clock}>
                         {clock}
@@ -1122,12 +1135,16 @@ export function ConsoleShell({
               })}
             </nav>
             <div className={`cs-info${blinkClass}`} key={`lcd-${blink}`}>
-              <b>{lcd.title}</b>
+              {/* placa MAIÚSCULA em Press Start (acento desenhado); com minúscula, DotGothic (G7) */}
+              <b className={lcdTitleGame(lcd.title) ? 'is-game' : undefined}>
+                {lcdTitleGame(lcd.title) ? lcd.title : <PlateText text={lcd.title} />}
+              </b>
               <span>{lcd.text}</span>
             </div>
             <div className="cs-minis" aria-hidden="true">
               <i>{minis.left ?? MINIS_DEFAULT.left}</i>
-              <i>{minis.right ?? MINIS_DEFAULT.right}</i>
+              {/* o nível conhecido (a Jornada o leu da sessão) ou nada — nunca "Nv--" (G8) */}
+              <i>{minis.right ?? knownLevelMini()}</i>
             </div>
           </div>
 

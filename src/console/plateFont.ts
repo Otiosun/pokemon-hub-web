@@ -1,12 +1,14 @@
 /**
- * Fonte da placa (lição E7/F5): Press Start 2P não tem as letras acentuadas (À–ÿ). Placa com acento sai em DotGothic;
- * "POKé" é a única exceção (o é minúsculo da marca está no Press Start).
+ * Fonte da placa: Press Start 2P para placa curta MAIÚSCULA — com acento também (G6: a letra base no Press Start e o
+ * acento desenhado em pixel, `PlateText`). Texto com minúscula não é placa: sai em DotGothic. "POKé" é a exceção da
+ * marca (o é minúsculo do Press Start).
  */
 export function plateFont(text: string): 'pixel' | 'game' {
-  return /[\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff]/.test(text.replaceAll('POKé', 'POKE')) ? 'game' : 'pixel';
+  const plain = text.replaceAll('POKé', 'POKE');
+  return plain !== plain.toUpperCase() ? 'game' : 'pixel';
 }
 
-/** Classe da placa do console: `cs-plate` (Press Start) ou `cs-plate is-game` (DotGothic). */
+/** Classe da placa do console: `cs-plate` (Press Start) ou `cs-plate is-game` (DotGothic, texto com minúscula). */
 export function plateClass(text: string): string {
   return plateFont(text) === 'game' ? 'cs-plate is-game' : 'cs-plate';
 }

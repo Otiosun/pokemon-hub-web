@@ -15,7 +15,7 @@
   min-height: 100svh;
   color: var(--ink);
   background:
-    linear-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px) 0 0 / 100% 3px,
+    linear-gradient(var(--paper-rule) 1px, transparent 1px) 0 0 / 100% 3px,
     var(--cream);
 }
 
@@ -672,34 +672,55 @@
   margin-left: auto;
 }
 
+/* OK / VOLTAR: botões do console, como SALVAR / DESCARTAR (G3) — OK em ink, VOLTAR no papel; o cursor os pinta de
+   vermelho */
+.cs-entry-choices {
+  gap: 8px;
+}
+
 .cs-entry-choices button {
   position: relative;
   min-width: 96px;
   min-height: 44px;
-  padding: 6px 12px 6px 26px;
-  border: 0;
-  border-radius: 4px;
+  box-sizing: border-box;
+  padding: 8px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
   color: var(--ink);
-  font: 10px/1.2 var(--font-pixel);
-  text-align: left;
-  background: transparent;
+  font: 10px/1.3 var(--font-pixel);
+  text-align: center;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
   cursor: pointer;
 }
 
-.cs-entry-choices button:focus-visible::before,
-.cs-entry-choices button[data-cursor-on]:focus::before {
-  content: '▶';
-  position: absolute;
-  left: 8px;
-  color: var(--white);
+.cs-entry-choices button.is-ok {
+  color: var(--cream);
+  background: var(--ink);
+}
+
+.cs-entry-choices button:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
 }
 
 #console-screen .cs-entry-choices button[data-cursor]:focus-visible,
 #console-screen .cs-entry-choices button[data-cursor][data-cursor-on]:focus {
-  outline: none;
   color: var(--white);
   background: var(--red-ui);
-  animation: none;
+}
+
+/* o rótulo da entrada é a placa da linha (Press Start 10px) */
+.cs-entry-label.is-plate {
+  color: var(--red-dark);
+  font: 10px/1.8 var(--font-pixel);
+}
+
+/* o valor recusado (A10): a frase curta em vermelho, logo abaixo do rótulo */
+.cs-entry-invalid {
+  margin: 0;
+  color: var(--red-dark);
+  font: 15px/1.3 var(--font-game);
 }
 
 #console-screen[data-short] .cs-entry {
@@ -707,7 +728,7 @@
   padding: 4px 8px 6px;
 }
 
-#console-screen[data-short] .cs-entry-label {
+#console-screen[data-short] .cs-entry-label:not(.is-plate) {
   padding-bottom: 4px;
   font-size: 15px;
   line-height: 1.2;
@@ -731,5 +752,36 @@
   }
   .cs-loading-dots {
     display: block;
+  }
+}
+
+/* A na fala única que já terminou (G12): o ▼ aparece e pisca duas vezes, depois some (reduzido: aparece parado e
+   some junto) */
+.cs-rotom.is-done .cs-rotom-next.is-nudge {
+  animation: cs-rotom-nudge 0.34s steps(2, jump-none) 2 forwards;
+}
+
+@keyframes cs-rotom-nudge {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-rotom.is-done .cs-rotom-next.is-nudge {
+    animation: cs-rotom-nudge-still 0.68s steps(1, end) forwards;
+  }
+
+  @keyframes cs-rotom-nudge-still {
+    to {
+      opacity: 0;
+    }
+  }
+}
+
+/* a cor do texto do botão OK em movimento reduzido não anda (o botão não afunda) */
+@media (prefers-reduced-motion: reduce) {
+  .cs-entry-choices button:active {
+    translate: none;
   }
 }

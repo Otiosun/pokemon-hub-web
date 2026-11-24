@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { PlateText } from './PlateText';
 import { sfx } from './sfx';
 import { useConsoleDialog } from './useConsoleDialog';
 import './screens/states.css';
@@ -13,6 +14,8 @@ export type ChooseOption = {
   disabled?: boolean;
   /** Frase do LCD com o cursor na opção (numa desabilitada, diz por quê). */
   hint?: string;
+  /** Uma marca antes da placa (a amostra da cor do perfil, A9). */
+  mark?: ReactNode;
 };
 
 /** O mesmo corte do CSS em que o motivo da opção desabilitada sai da opção (states.css). */
@@ -177,7 +180,8 @@ export function ChooseMenu({
             aria-describedby={desk && option.disabled && option.hint ? `${titleId}-${option.id}-why` : undefined}
             onClick={() => choose(option)}
           >
-            {option.label}
+            {option.mark ?? null}
+            <PlateText text={option.label} />
             {option.detail ? <span className="cs-choose-detail">{option.detail}</span> : null}
             {/* Sem LCD (celular), o motivo da opção desabilitada fica escrito nela (no computador o LCD diz). */}
             {option.disabled && option.hint ? (

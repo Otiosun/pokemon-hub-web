@@ -1,5 +1,6 @@
-import { RotomDialog } from '../RotomDialog';
+import { PlateText } from '../PlateText';
 import { plateClass, plateFont } from '../plateFont';
+import { RotomDialog } from '../RotomDialog';
 import './stage4-shared.css';
 
 /** Poké Bola em pixel (8 × 8, 2px por pixel): metade de cima vermelha, de baixo branca, botão no meio. */
@@ -25,7 +26,9 @@ function BallMark() {
 
 /**
  * Estado de tela do console (carregando, sem sessão, indisponível, vazio): bola ou ? em pixel, a placa, a fala do
- * Rotom e, se houver, uma ação (botão do cursor). A placa com acento sai em DotGothic (`plateClass`).
+ * Rotom e, se houver, uma ação (botão do cursor). A placa é Press Start com os acentos desenhados (`PlateText`, G6);
+ * ela não é título (o h1 é o da página, G20). Quem fala ao leitor de tela é a região única da página (G16): a fala
+ * do Rotom aqui não tem região viva própria.
  */
 export function ScreenState({
   plate,
@@ -48,7 +51,9 @@ export function ScreenState({
             ?
           </span>
         )}
-        <h1 className={plateClass(plate)}>{plate}</h1>
+        <p className={plateClass(plate)}>
+          <PlateText text={plate} />
+        </p>
         {action ? (
           <button
             type="button"
@@ -57,12 +62,12 @@ export function ScreenState({
             data-lcd={action.lcd}
             onClick={action.onPress}
           >
-            {action.label}
+            <PlateText text={action.label} />
           </button>
         ) : null}
       </div>
       <div className="cs-screen-state-talk">
-        <RotomDialog lines={lines} />
+        <RotomDialog lines={lines} announce={false} />
       </div>
     </section>
   );

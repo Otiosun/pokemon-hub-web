@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { RotomDialog } from '../RotomDialog';
+import { PlateText } from '../PlateText';
 import { plateFont } from '../plateFont';
+import { RotomDialog } from '../RotomDialog';
 import './stage4-shared.css';
 
 /**
@@ -25,14 +26,20 @@ export function DetailCard({
   /** O LCD com o cursor na fala: o nome do item/benefício aberto e o resumo dele. */
   lcd?: { title: string; text: string };
 }) {
-  // Press Start só em placa curta MAIÚSCULA sem acento (DA): com acento ou com minúsculas, DotGothic 15px
-  const gameFont = plateFont(category) === 'game' || category !== category.toUpperCase();
+  // Press Start só em placa curta MAIÚSCULA (o acento desenhado, G6); com minúsculas, DotGothic 15px
+  const gameFont = plateFont(category) === 'game';
   return (
     <article className="dt" aria-label={name}>
-      <p className={`dt-category${gameFont ? ' is-game' : ''}`}>{category}</p>
+      <p className={`dt-category${gameFont ? ' is-game' : ''}`}>
+        {gameFont ? category : <PlateText text={category} />}
+      </p>
       <div className="dt-art">{art}</div>
       <h2 className="dt-name">{name}</h2>
-      {pill ? <span className={`dt-pill is-${pill.tone}`}>{pill.label}</span> : null}
+      {pill ? (
+        <span className={`dt-pill is-${pill.tone}`}>
+          <PlateText text={pill.label} />
+        </span>
+      ) : null}
       <dl className="dt-facts">
         {facts.map((fact) => (
           <div key={fact.term} className="dt-fact">

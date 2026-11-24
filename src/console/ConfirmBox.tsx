@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useEffect, useId, useRef } from 'react';
+import { PlateText } from './PlateText';
 import { sfx } from './sfx';
 import { useConsoleDialog } from './useConsoleDialog';
 import { focusCursor } from './useConsoleInput';
@@ -90,7 +91,7 @@ export function ConfirmBox({
           data-lcd={question}
           onClick={() => answer(true, 'select')}
         >
-          {yes}
+          <PlateText text={yes} />
         </button>
         <button
           ref={noRef}
@@ -102,7 +103,7 @@ export function ConfirmBox({
           data-lcd={question}
           onClick={() => answer(false, 'back')}
         >
-          {no}
+          <PlateText text={no} />
         </button>
       </div>
       {/* Alvo do B: responde NÃO em silêncio (a casca já tocou o back); só o leitor de tela o vê. */}

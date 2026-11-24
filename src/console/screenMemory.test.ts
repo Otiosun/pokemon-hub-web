@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  knownLevelMini,
   readScreenItem,
   readScreenScroll,
   rememberScreenItem,
   rememberScreenScroll,
+  rememberTrainerLevel,
 } from './screenMemory';
 import pokedexScroll from './screens/pokedex/pokedexScreenScroll.ts?raw';
 
@@ -41,5 +43,15 @@ describe('memória de tela (rolagem + item por tela, só de view)', () => {
     ]) {
       expect(pokedexScroll).toContain(`export function ${name}(`);
     }
+  });
+});
+
+describe('nível conhecido nos minis (G8)', () => {
+  it('sem nível lido: nada; com nível: Nv{n}', () => {
+    rememberTrainerLevel(null);
+    expect(knownLevelMini()).toBe('');
+    rememberTrainerLevel(73);
+    expect(knownLevelMini()).toBe('Nv73');
+    rememberTrainerLevel(null);
   });
 });

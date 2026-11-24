@@ -12,13 +12,30 @@
   --teal: #187c8d;
   /* o azul dos botões A (DA §3), usado nas telas da etapa 4 */
   --accent-blue: #2b9be0;
+  /* o azul escuro da tarja da licença: fundo de texto branco (PKM), 5,4:1 com branco (G9) */
+  --accent-blue-ui: #1f6fa3;
   --gold: #9a7621;
   /* fundo de texto branco no dourado (SHINY ativo): 5,9:1 com branco */
   --gold-ui: #7d5f17;
   /* papéis do creme: cartão apagado (desconhecido, esqueleto), item com cursor e botão com filtro ativo */
   --paper: #fbf6ea;
+  /* a pauta do papel (linhas de 1px a cada 3px sobre o creme) */
+  --paper-rule: rgba(0, 0, 0, 0.035);
   --cursor-soft: #fff1d6;
   --cream-hi: #fff7e3;
+  /* o palco das fichas (céu e grama, como o da Pokédex) e a sombra do item no chão */
+  --stage-sky: #cdeef0;
+  --stage-grass: #a9d482;
+  --stage-shade: #8fbd68;
+  /* as 8 insígnias de Kanto em pixel (G10) */
+  --badge-boulder: #9aa0a6;
+  --badge-cascade: #4aa8e8;
+  --badge-thunder: #f2c230;
+  --badge-rainbow: #7cc46a;
+  --badge-soul: #e889b5;
+  --badge-marsh: #d4a72c;
+  --badge-volcano: #e8603c;
+  --badge-earth: #5fae6a;
   /* areia: chão do palco desconhecido */
   --sand: #c9b48d;
   --neon: #b026ff;
@@ -43,7 +60,7 @@
   --mint: #7fd6c8;
 
   /* fontes */
-  --font-pixel: 'Press Start 2P', monospace;
-  --font-game: 'DotGothic16', sans-serif;
-  --font-work: 'Atkinson Hyperlegible', sans-serif;
+  --font-pixel: "Press Start 2P", monospace;
+  --font-game: "DotGothic16", sans-serif;
+  --font-work: "Atkinson Hyperlegible", sans-serif;
 }

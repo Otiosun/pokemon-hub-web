@@ -1,0 +1,70 @@
+/*
+ * Acentos de pixel sobre o Press Start 2P (G6). O glifo do Press Start ocupa 8 × 8 pixels de fonte (1 pixel =
+ * 0,125em) com o topo da maiúscula no topo da caixa da letra: cada marca é um quadrado de 0,125em repetido por
+ * box-shadow (sempre da cor do texto), 1 pixel acima da letra (ou abaixo, a cedilha). Cresce com a placa (9–16px).
+ */
+.pt-mark {
+  position: relative;
+}
+
+.pt-mark::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0.125em;
+  height: 0.125em;
+  content: "";
+  pointer-events: none;
+}
+
+/* agudo: dois pixels na diagonal, pendendo à direita */
+.pt-mark[data-mark="acute"]::before {
+  box-shadow:
+    0.5em -0.375em,
+    0.375em -0.25em;
+}
+
+/* grave: o espelho do agudo */
+.pt-mark[data-mark="grave"]::before {
+  box-shadow:
+    0.25em -0.375em,
+    0.375em -0.25em;
+}
+
+/* circunflexo: o telhado de três pixels */
+.pt-mark[data-mark="circ"]::before {
+  box-shadow:
+    0.375em -0.375em,
+    0.25em -0.25em,
+    0.5em -0.25em;
+}
+
+/* til: a onda de seis pixels */
+.pt-mark[data-mark="tilde"]::before {
+  box-shadow:
+    0.25em -0.375em,
+    0.375em -0.375em,
+    0.625em -0.375em,
+    0.125em -0.25em,
+    0.375em -0.25em,
+    0.5em -0.25em;
+}
+
+/* cedilha: o gancho embaixo da letra */
+.pt-mark[data-mark="cedilla"]::before {
+  box-shadow:
+    0.375em 0.875em,
+    0.375em 1em,
+    0.25em 1.125em;
+}
+
+/* a palavra inteira, normal, para o leitor de tela */
+.pt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

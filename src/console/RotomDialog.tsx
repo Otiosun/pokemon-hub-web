@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useConsoleTalking } from './ConsoleContext';
 import { prefersReducedMotion } from './reducedMotion';
 import { dialogPress, dialogStart, dialogTick, LETTER_MS, lineDone, splitShown } from './rotomLines';
@@ -28,6 +28,7 @@ export function RotomDialog({
   cursorStart = false,
   speaker = 'ROTOM',
   lcd,
+  announce = true,
 }: {
   lines: readonly string[];
   onDone?: () => void;
@@ -38,11 +39,16 @@ export function RotomDialog({
   speaker?: string;
   /** O que o LCD diz com o cursor na fala (o item ou benefício aberto); sem ele, o LCD explica o A. */
   lcd?: { title: string; text: string } | undefined;
+  /** A fala vai à região viva própria. `false` quando a página já diz o mesmo na região única dela (G16). */
+  announce?: boolean;
 }) {
+  const textId = useId();
   const boxRef = useRef<HTMLButtonElement>(null);
   const linesRef = useRef(lines);
   linesRef.current = lines;
   const [state, setState] = useState(() => dialogStart(lines, prefersReducedMotion()));
+  // A na fala única que já terminou: um som baixo e o ▼ pisca (o A nunca fica sem resposta, G12)
+  const [nudge, setNudge] = useState(0);
 
   // Outras falas (mesma caixa, texto novo): recomeça do começo.
   const key = lines.join('\u0000');
@@ -50,6 +56,7 @@ export function RotomDialog({
   if (shownKey !== key) {
     setShownKey(key);
     setState(dialogStart(lines, prefersReducedMotion()));
+    setNudge(0);
   }
 
   const text = lines[state.line] ?? '';
@@ -101,7 +108,10 @@ export function RotomDialog({
     if (lines.length > 1) {
       sfx.play('page');
       setState(dialogStart(lines, reduced));
+      return;
     }
+    sfx.play('cursor');
+    setNudge((n) => n + 1);
   };
 
   const many = lines.length > 1;
@@ -110,7 +120,13 @@ export function RotomDialog({
   return (
     <>
     {/* Cada fala nova é anunciada inteira uma vez (o botão escrevendo letra a letra não é lido). */}
-    <span className="cs-sr" aria-live="polite">
+    {announce ? (
+      <span className="cs-sr" aria-live="polite">
+        {text}
+      </span>
+    ) : null}
+    {/* A fala inteira descreve o botão (G17): quem chega nele com o leitor de tela ouve o que o Rotom diz. */}
+    <span className="cs-sr" id={textId}>
       {text}
     </span>
     <button
@@ -122,8 +138,15 @@ export function RotomDialog({
       data-cursor-start={cursorStart ? '' : undefined}
       data-lcd-title={lcd?.title}
       data-lcd={lcd ? lcd.text : next ? 'A completa a fala e passa para a próxima.' : 'A completa a fala.'}
-      // nome fixo do botão; o texto da fala só na região viva (sem leitura dupla)
-      aria-label={many ? `${speaker}, fala ${state.line + 1} de ${lines.length}. A continua` : `${speaker}. A continua`}
+      // nome fixo do botão; a fala é a descrição (aria-describedby), nunca repetida no nome
+      aria-label={
+        many
+          ? `${speaker} diz, fala ${state.line + 1} de ${lines.length}. A continua`
+          : next
+            ? `${speaker} diz. A continua`
+            : `${speaker} diz:`
+      }
+      aria-describedby={textId}
       onClick={advance}
     >
       <b className="cs-rotom-who" aria-hidden="true">
@@ -141,6 +164,10 @@ export function RotomDialog({
       ) : null}
       {next ? (
         <i className="cs-rotom-next" aria-hidden="true">
+          ▼
+        </i>
+      ) : nudge > 0 ? (
+        <i key={nudge} className="cs-rotom-next is-nudge" aria-hidden="true">
           ▼
         </i>
       ) : null}
