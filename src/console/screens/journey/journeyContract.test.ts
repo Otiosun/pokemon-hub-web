@@ -366,4 +366,8 @@ describe('Jornada — rodada 3 do portão (arte)', () => {
       /\[data-short\] \.journey-edit-dock\.is-accent \.cs-choose-option \{\s*padding: 6px 2px 6px 14px;/,
     );
   });
+
+  it('F14 (code-r3 M2): o [hidden] de um painel de aba vence qualquer regra de display, de qualquer CSS', () => {
+    expect(css).toMatch(/\.journey-panel\[hidden\] \{\s*display: none !important;/);
+  });
 });

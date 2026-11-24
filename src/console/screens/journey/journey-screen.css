@@ -360,8 +360,10 @@
   font: 9px / 1.4 var(--font-pixel);
 }
 
+/* o painel fechado some sempre: nenhuma regra larga (deste ou de outro CSS, por classe ou id) o traz de volta
+   (R1; code-r3 M2) */
 .journey-panel[hidden] {
-  display: none;
+  display: none !important;
 }
 
 /* ---------- CARD ---------- */
@@ -2172,7 +2174,6 @@
   }
 }
 
-/* o ✔ de pixel do "Perfil salvo." (G12) */
 /* a placa do recado sem sessão (R2): Press Start com o acento desenhado, a frase curta segue em DotGothic e desce
    inteira para a segunda linha quando não cabe ao lado (o texto dela não quebra) */
 .journey-strip-plate {
@@ -2183,6 +2184,7 @@
   white-space: nowrap;
 }
 
+/* o ✔ de pixel do "Perfil salvo." (G12) */
 .journey-check {
   display: inline-block;
   width: 16px;
