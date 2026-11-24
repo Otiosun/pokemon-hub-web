@@ -34,6 +34,7 @@ import { adjustAxisFor } from './cursorGrid';
 import { hubDepth, recordHubNavigation, setHubDepth, subscribeHubDepth } from './hubDepth';
 import { isEditableTarget } from './consoleInput';
 import { prefersReducedMotion } from './reducedMotion';
+import { isShortScreen, moreShouldBlink } from './shortScreen';
 import { swallowBackAfterMenuClose } from './screens/menuView';
 import { TitleScreen, useTitleBoot } from './screens/TitleScreen';
 import { isAudioActivation, sfx } from './sfx';
@@ -281,6 +282,22 @@ const hoverQuery = () => (typeof window.matchMedia === 'function' ? window.match
 /** Contadores padrão das telinhas quando a tela não declara `minis`. */
 const MINIS_DEFAULT = { left: '---/386', right: 'Nv--' } as const;
 
+/**
+ * ▼ "tem mais embaixo" na ponta da barra de dicas (E1): pisca 3 vezes na primeira vez em cada tela e depois só
+ * aparece parado (F7). A decisão é tomada ao montar; a tela fica marcada depois de mostrada.
+ */
+function HintsMore({ screenKey, seen }: { screenKey: string; seen: Set<string> }) {
+  const [blink] = useState(() => moreShouldBlink(seen, screenKey));
+  useEffect(() => {
+    seen.add(screenKey);
+  }, [seen, screenKey]);
+  return (
+    <i className={`cs-hints-more${blink ? '' : ' is-still'}`} aria-hidden="true">
+      ▼
+    </i>
+  );
+}
+
 export function ConsoleShell({
   section,
   path,
@@ -337,6 +354,21 @@ export function ConsoleShell({
   // Computador: a tampa abre na dobradiça só na primeira entrada (quando a tela-título aparece).
   // Movimento reduzido: a tampa já está aberta (sem animationend, a perspective ficaria presa).
   const [lidOpening, setLidOpening] = useState(() => titleOn && !prefersReducedMotion());
+
+  // Tela baixa (F1): a altura útil da tela do console, medida nela (nunca na janela), vira `data-short` — antes da
+  // pintura e de novo a cada mudança de tamanho (girar o celular).
+  useLayoutEffect(() => {
+    const screen = screenRef.current;
+    if (!screen) return;
+    const mark = () => {
+      if (isShortScreen(screen.clientHeight)) screen.setAttribute('data-short', '');
+      else screen.removeAttribute('data-short');
+    };
+    mark();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(mark);
+    observer?.observe(screen);
+    return () => observer?.disconnect();
+  }, []);
 
   // A página inteira não rola enquanto o console está montado; só a tela do console rola.
   useEffect(() => {
@@ -793,6 +825,9 @@ export function ConsoleShell({
   const title = menuChrome?.title ?? chrome?.title ?? info.title;
   const hints = menuChrome?.hints ?? chrome?.hints ?? (depth > 0 ? DEFAULT_HINTS : ROOT_HINTS);
   const showMore = !titleOn && !menuChrome && chrome?.more === true;
+  // O ▼ pisca 3× só na primeira vez em cada tela (rota + sub-tela, F7); depois aparece parado.
+  const moreKey = `${path.split(/[?#]/)[0]}|${chrome?.subview ?? ''}`;
+  const moreSeenRef = useRef(new Set<string>());
   const green = titleOn
     ? TITLE_CHROME.green
     : noBack
@@ -916,12 +951,9 @@ export function ConsoleShell({
                   </div>
                   {/* ▼ "tem mais embaixo" na ponta da barra de dicas (E1): fora do conteúdo, nunca cobre nada */}
                   <div className={`cs-hints${showMore ? ' has-more' : ''}`}>
-                    {hints}
-                    {showMore ? (
-                      <i className="cs-hints-more" aria-hidden="true">
-                        ▼
-                      </i>
-                    ) : null}
+                    {/* as dicas cortam antes do ▼ (a linha tem a própria borda): nada encosta nele (F7) */}
+                    <span className="cs-hints-row">{hints}</span>
+                    {showMore ? <HintsMore key={moreKey} screenKey={moreKey} seen={moreSeenRef.current} /> : null}
                   </div>
                 </div>
                 {/* A cortina cobre a tela inteira (barra, área e dicas), como no protótipo; é irmã

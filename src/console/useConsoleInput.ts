@@ -190,12 +190,45 @@ export function stepCursor(
   return current;
 }
 
-/** Leva o cursor (o foco) até o item, rolando só a tela do console (o mouse passando não rola). */
+/** Docas presas no pé da tela (o menu da Box e do Time). */
+const DIALOG_DOCKS = '.box-choose-dock, .team-choose-dock';
+
+/**
+ * O diálogo ancorado em volta do item (na doca do pé, ou em posição absoluta/fixa ao lado do cartão), ou null.
+ * Ancorado, ele já nasce no lugar: o cursor anda só dentro dele.
+ */
+export function anchoredDialogOf(el: HTMLElement): HTMLElement | null {
+  const dialog = el.closest<HTMLElement>('[data-console-dialog]');
+  if (!dialog) return null;
+  if (dialog.closest(DIALOG_DOCKS)) return dialog;
+  const position = typeof getComputedStyle === 'function' ? getComputedStyle(dialog).position : '';
+  return position === 'absolute' || position === 'fixed' ? dialog : null;
+}
+
+/** Rola só `list` (a lista de opções do diálogo) até `el` ficar inteiro à vista — nada em volta se mexe (F3). */
+export function scrollWithin(list: HTMLElement, el: HTMLElement): void {
+  const view = list.getBoundingClientRect();
+  const box = el.getBoundingClientRect();
+  if (box.top < view.top) list.scrollTop -= view.top - box.top;
+  else if (box.bottom > view.bottom) list.scrollTop += box.bottom - view.bottom;
+}
+
+/**
+ * Leva o cursor (o foco) até o item, rolando só a tela do console (o mouse passando não rola). Dentro de um diálogo
+ * ancorado (doca, menu ao lado do cartão), ▲▼ rolam só a lista de opções: a tela de trás não se mexe (F3).
+ */
 export function focusCursor(screen: HTMLElement, el: HTMLElement, opts: { scroll?: boolean } = {}): void {
   for (const marked of screen.querySelectorAll('[data-cursor-on]')) {
     if (marked !== el) marked.removeAttribute('data-cursor-on');
   }
   el.setAttribute('data-cursor-on', '');
   el.focus({ preventScroll: true });
-  if (opts.scroll !== false) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (opts.scroll === false) return;
+  const anchored = anchoredDialogOf(el);
+  if (anchored) {
+    const list = el.closest<HTMLElement>('.cs-choose-options');
+    if (list && anchored.contains(list)) scrollWithin(list, el);
+    return;
+  }
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }

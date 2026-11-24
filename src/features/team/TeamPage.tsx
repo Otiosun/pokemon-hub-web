@@ -7,6 +7,7 @@ import { screenTransition, shrinkTo } from '../../console/consoleTransition';
 import { RotomDialog } from '../../console/RotomDialog';
 import { readScreenItem, readScreenScroll, rememberScreenItem, rememberScreenScroll } from '../../console/screenMemory';
 import { OwnedSprite } from '../../console/screens/collection/OwnedSprite';
+import { StatusStrip, StripCount } from '../../console/screens/collection/StatusStrip';
 import { TeamEmptyBody, TeamMonBody } from '../../console/screens/team/TeamMon';
 import {
   firstFreeBoxTarget,
@@ -22,7 +23,7 @@ import {
 import { sfx } from '../../console/sfx';
 import { focusCursor } from '../../console/useConsoleInput';
 import { useScreenMore } from '../../console/useScreenMore';
-import { useStickyHeads } from '../../console/useStickyHeads';
+import { measureStickyHeads, useStickyHeads } from '../../console/useStickyHeads';
 import { useWideScreen } from '../../console/useWideScreen';
 import type { PlayerPortalBrowserSessionState } from '../../player-api/playerPortalBrowserSession';
 import {
@@ -100,7 +101,12 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
   const [movingId, setMovingId] = useState('');
   const [bringSlot, setBringSlot] = useState<number | null>(null);
   const [organizingStatus, setOrganizingStatus] = useState<'idle' | 'saving'>('idle');
-  const [organizingMessage, setOrganizingMessage] = useState<{ text: string; error: boolean } | null>(null);
+  // `n` sobe a cada recado: o mesmo recado repetido é limpo e reposto na região do leitor de tela (sayAgain, E10).
+  const [organizingMessage, setOrganizingMessage] = useState<{ text: string; error: boolean; n: number } | null>(
+    null,
+  );
+  // O que a região do leitor de tela diz (o recado, ou a contagem da busca do TRAZER/TROCAR).
+  const [srText, setSrText] = useState('');
   const [boxQuery, setBoxQuery] = useState('');
   // Onde o Pokémon acabou de chegar (e de onde saiu o da troca): pousa em 3 degraus (M4).
   const [landed, setLanded] = useState<{ keys: readonly string[]; n: number } | null>(null);
@@ -174,7 +180,11 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
             .map((selector) => sectionRef.current?.querySelector<HTMLElement>(selector) ?? null)
             .find((found) => found !== null);
     pendingFocusRef.current = null;
-    if (target?.isConnected) focusCursor(screen, target);
+    if (!target?.isConnected) return;
+    // a faixa com recado acabou de aparecer (ou mudar de tamanho): a folga dos presos é medida agora, antes do
+    // scrollIntoView — o Pokémon escolhido ou o que pousou nunca para embaixo da faixa (F2)
+    measureStickyHeads(sectionRef.current);
+    focusCursor(screen, target);
   });
 
   // Grava a rolagem de #console-screen (um quadro por vez), só na lista e depois da restauração.
@@ -255,7 +265,8 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
     screen.scrollTop = listTopRef.current;
   }, [view]);
 
-  const say = (text: string, error = false) => setOrganizingMessage({ text, error });
+  const say = (text: string, error = false) =>
+    setOrganizingMessage((current) => ({ text, error, n: (current?.n ?? 0) + 1 }));
 
   const persistMove = async ({
     pokemonInstanceId,
@@ -526,6 +537,16 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
     const timer = window.setTimeout(() => setAnnounced(countText), 400);
     return () => window.clearTimeout(timer);
   }, [countText]);
+  // Um recado repetido (o mesmo bloqueio duas vezes) é limpo e reposto: o leitor de tela lê de novo (sayAgain).
+  const srMessage = organizingMessage?.text ?? '';
+  const srAgain = organizingMessage?.n ?? 0;
+  const srCount = view === 'bring' ? announced : '';
+  // biome-ignore lint/correctness/useExhaustiveDependencies: srAgain é o gatilho do recado repetido
+  useEffect(() => {
+    setSrText('');
+    const frame = requestAnimationFrame(() => setSrText(srMessage || srCount));
+    return () => cancelAnimationFrame(frame);
+  }, [srMessage, srCount, srAgain]);
 
   if (!ready) {
     return (
@@ -539,21 +560,17 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
     );
   }
 
-  // A faixa de recado tem altura reservada (M3, D3): parada, a contagem centrada; com recado, o recado (até 2
-  // linhas à vista, vermelho no erro e no bloqueio, A9). O texto inteiro vai à região do leitor de tela (D4).
-  const strip = (count: ReactNode) => (
-    <div
-      className={`team-strip${organizingMessage ? ' has-message' : ''}${organizingMessage?.error ? ' is-error' : ''}`}
-      data-sticky-head={organizingMessage ? '' : undefined}
-    >
-      {organizingMessage ? (
-        <p className="team-strip-text" aria-hidden="true">
-          {organizingMessage.text}
-        </p>
-      ) : (
-        <p className="team-status">{count}</p>
-      )}
-    </div>
+  // A faixa de recado (M3, F1): a mesma superfície da Box, de altura fixa, parada e com recado (vermelha no erro e
+  // no bloqueio, A9); o texto inteiro vai à região do leitor de tela (D4). `aside` (ABRIR A BOX) fica ao lado nos
+  // dois estados, como o VER TIME da Box.
+  const strip = (counters: ReactNode, aside: ReactNode = null) => (
+    <StatusStrip
+      kind="team"
+      message={organizingMessage?.text ?? ''}
+      error={organizingMessage?.error ?? false}
+      counters={counters}
+      aside={aside}
+    />
   );
 
   /** O slot ou membro que abriu o menu fica marcado enquanto o menu está aberto (M6). */
@@ -565,7 +582,7 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
         <h1 className="cs-sr">Meu Time</h1>
         {/* Uma só região do leitor de tela (D4): o recado, ou a contagem da busca depois que ela assenta (X5). */}
         <p className="cs-sr" role="status">
-          {organizingMessage?.text || announced}
+          {srText}
         </p>
         {strip(
           <>
@@ -749,17 +766,16 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
     <section ref={sectionRef} className={`team-screen${movingPokemon ? ' is-moving' : ''}`} aria-label="Time">
       <h1 className="cs-sr">Meu Time</h1>
       <p className="cs-sr" role="status">
-        {organizingMessage?.text ?? ''}
+        {srText}
       </p>
       {strip(
-        <>
-          <span>
-            TIME <b>{team.length}/6</b>
-          </span>
-          <span>
-            BOX <b>{storage.length}</b>
-          </span>
-        </>,
+        <StripCount label="TIME" value={`${team.length}/6`} />,
+        // o ABRIR A BOX mora na faixa, como o VER TIME da Box (F1); some só no mover
+        movingPokemon ? null : (
+          <a className="team-link" href="/pokemon" data-cursor="" data-lcd="A Box com toda a coleção.">
+            ABRIR A BOX <span aria-hidden="true">→</span>
+          </a>
+        ),
       )}
       {team.length === 0 ? (
         <p className="team-note">Nenhum Pokémon está equipado no time ativo deste treinador.</p>
@@ -772,14 +788,7 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
         <button type="button" className="cs-sr" tabIndex={-1} data-console-back="" onClick={cancelMove}>
           Cancelar mover
         </button>
-      ) : (
-        <p className="team-after">
-          <a className="team-link" href="/pokemon" data-cursor="" data-lcd="A Box com toda a coleção.">
-            ABRIR A BOX <span aria-hidden="true">→</span>
-          </a>
-        </p>
-      )}
-
+      ) : null}
 
       {choose ? (
         <div className="team-choose-dock">

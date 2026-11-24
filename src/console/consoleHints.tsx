@@ -32,7 +32,10 @@ export function touchVisibleHints<T extends HintItem>(items: readonly T[]): T[] 
   return items.filter(([key, , only]) => shown.has(hintClass(key, only))).slice(0, TOUCH_HINTS);
 }
 
-/** "espécie·2D/3D·dados": numa tela bem estreita só a primeira parte fica (console.css: `.cs-hint-more`). */
+/**
+ * "espécie·2D/3D·dados" vira "espécie · 2D/3D · dados" (o ponto com respiro dos dois lados, F9); no celular as
+ * partes do fim saem quando não cabem (console.css: `.cs-hint-more`) — nada corta nem encosta no ▼.
+ */
 function hintAction(action: string): ReactNode {
   const [first, ...more] = action.split('·');
   if (more.length === 0) return action;
@@ -41,7 +44,8 @@ function hintAction(action: string): ReactNode {
       {first}
       {more.map((part) => (
         <span key={part} className="cs-hint-more">
-          ·{part}
+          <span className="cs-hint-dot">·</span>
+          {part}
         </span>
       ))}
     </>

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { chooseInitialIndex } from './ChooseMenu';
+import { chooseInitialIndex, fitOptionRows, MORE_ROOM_PX } from './ChooseMenu';
+import inputSource from './useConsoleInput.ts?raw';
+import screenMore from './useScreenMore.ts?raw';
+import dexIndex from '../features/pokedex/PokedexIndexPage.tsx?raw';
 import source from './ChooseMenu.tsx?raw';
 import confirmSource from './ConfirmBox.tsx?raw';
 import { DIALOG_GUARD_MS, dialogAccepts, trapTab } from './dialogGuard';
@@ -131,5 +134,31 @@ describe('palco da ficha parametrizado (a Pokédex não muda)', () => {
     expect(stage).toContain('nextHref');
     expect(stage).toContain('renderSprite = defaultSprite');
     expect(stage).toContain('labels');
+  });
+});
+
+describe('gate r4: docas, ▼ do menu, ▲▼ no diálogo ancorado e ▼ da Pokédex', () => {
+  it('I3/F6: o espaço do ▼ é descontado antes de contar as opções inteiras; a doca da tela baixa tem título compacto', () => {
+    expect(MORE_ROOM_PX).toBe(20);
+    // 320×568: 3 opções de 44px (passo 46) cabem em 136px; com o ▼ (20px) só cabem 2 inteiras numa lista de 140
+    expect(fitOptionRows(136, 46, 0)).toBe(3);
+    expect(fitOptionRows(140, 46, MORE_ROOM_PX)).toBe(2);
+    expect(fitOptionRows(30, 46, MORE_ROOM_PX)).toBe(1);
+    expect(source).toContain("const reserve = dialogRef.current?.classList.contains('has-more') ? 0 : MORE_ROOM_PX;");
+    expect(statesCss).toMatch(/\.cs-choose\.has-more\s*\{\s*padding-bottom: 20px;/);
+    expect(statesCss).toMatch(/#console-screen\[data-short\] \.cs-choose-title\s*\{[^}]*padding: 3px 8px 4px;[^}]*font-size: 15px;/);
+    // girar o celular: o motivo da opção (desk) e a altura que sobra (--dialog-room) são medidos de novo
+    expect(source).toContain("query.addEventListener?.('change', sync);");
+    expect(dialogHook).toContain('new ResizeObserver(fitRoom)');
+  });
+
+  it('F3: dentro de um diálogo ancorado (doca, menu ao lado do cartão) ▲▼ rolam só a lista de opções', () => {
+    expect(inputSource).toContain('export function anchoredDialogOf(');
+    expect(inputSource).toMatch(/if \(anchored\) \{\s*const list = el\.closest<HTMLElement>\('\.cs-choose-options'\);\s*if \(list && anchored\.contains\(list\)\) scrollWithin\(list, el\);\s*return;/);
+  });
+
+  it('I2: sem o conteúdo (FILTROS, esqueleto, NADA ACHADO) o ▼ da barra sai', () => {
+    expect(screenMore).toMatch(/if \(!screen \|\| !content\) \{\s*setMore\(false\);\s*return;/);
+    expect(dexIndex).toContain('useScreenMore(gridRef, `$' + '{view}|$' + '{controlsReady}|$' + '{loading}|$' + '{visibleSpecies.length === 0}`)');
   });
 });

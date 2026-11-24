@@ -491,7 +491,8 @@ export function PokedexIndexPage() {
           ? 'empty'
           : 'grid';
   const hints = useMemo(() => consoleHints(...indexHints({ view: hintView, depth })), [hintView, depth]);
-  const moreBelow = useScreenMore(gridRef, `${view}|${controlsReady}`);
+  // a grade só existe com resultados: FILTROS, esqueleto e NADA ACHADO refazem a ligação e o ▼ sai (I2)
+  const moreBelow = useScreenMore(gridRef, `${view}|${controlsReady}|${loading}|${visibleSpecies.length === 0}`);
   useConsoleChrome({
     title: view === 'filters' ? 'FILTROS' : 'POKÉDEX',
     hints,

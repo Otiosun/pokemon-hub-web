@@ -27,7 +27,6 @@
 /* ================= linha de contagem: TIME n/6 · BOX n ================= */
 .team-status {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px 12px;
@@ -241,10 +240,11 @@
   font-style: normal;
 }
 
-/* o membro que está sendo movido: amarelo e sacudindo em 2 degraus, no ritmo do cursor (protótipo .mon.moving, M9) */
+/* o membro que está sendo movido: amarelo, sacudindo em 2 degraus 3 vezes no ritmo do cursor e parado depois
+   (protótipo .mon.moving, M9, F9) — o amarelo continua */
 .team-mon.is-moving {
   background: var(--moving);
-  animation: team-moving 0.6s steps(2, jump-none) infinite;
+  animation: team-moving 0.6s steps(2, jump-none) 3;
 }
 
 @keyframes team-moving {
@@ -280,13 +280,7 @@
   height: 100%;
 }
 
-/* ================= ABRIR A BOX (o mesmo plástico dos botões da Box) ================= */
-.team-after {
-  display: flex;
-  justify-content: flex-end;
-  margin: 12px 0 0;
-}
-
+/* ================= ABRIR A BOX, na faixa (o mesmo plástico dos botões da Box, F1) ================= */
 .team-link {
   display: inline-flex;
   min-height: 44px;

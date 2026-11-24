@@ -719,33 +719,6 @@
   color: var(--ink-2);
 }
 
-/* ▼ piscando no pé dos dados enquanto houver o que rolar (R5): uma plaquinha vermelha no canto de baixo,
-   fora do texto — presa no pé da ficha que rola (estreita) ou no pé da coluna de dados (larga) */
-.pds-more {
-  position: sticky;
-  bottom: 2px;
-  z-index: 6;
-  display: block;
-  width: max-content;
-  margin: -18px 0 0 auto;
-  padding: 2px 5px;
-  border-radius: 3px;
-  color: var(--white);
-  font: 9px/1.2 var(--font-pixel);
-  font-style: normal;
-  background: var(--red-ui);
-  box-shadow: 2px 2px 0 var(--cream-2);
-  pointer-events: none;
-  /* no ritmo do cursor: 0,6s (interação r2 item 11) */
-  animation: pds-more 0.6s steps(2, jump-none) infinite;
-}
-
-@keyframes pds-more {
-  50% {
-    visibility: hidden;
-  }
-}
-
 /* ================= linha evolutiva: cartões que abrem outra ficha ================= */
 .pds-evo {
   display: flex;
@@ -970,14 +943,6 @@
     max-width: none;
   }
 
-  /* na calha da direita, fora do texto da coluna (P6) */
-  .pds-more {
-    position: absolute;
-    right: 0;
-    bottom: 2px;
-    margin: 0;
-  }
-
   .pds-info {
     min-height: 0;
     overflow-y: auto;
@@ -1182,7 +1147,6 @@
 @media (prefers-reduced-motion: reduce) {
   .pds-sprite.is-ready[data-asset-role='pixel'],
   .pds-ball,
-  .pds-more,
   .pds-frame:has(.pds-stage:focus-visible) > .pds-art,
   .pds-frame:has(.pds-stage[data-cursor-on]:focus) > .pds-art {
     animation: none;

@@ -4,6 +4,8 @@ import page from '../../../features/collection/OwnedPokemonCollectionPageReal.ts
 import main from '../../../main.tsx?raw';
 import filters from './BoxFilters.tsx?raw';
 import sprite from './OwnedSprite.tsx?raw';
+import statusStrip from './StatusStrip.tsx?raw';
+import sticky from '../../useStickyHeads.ts?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade
 // (vite.config.ts: test.css.include cobre estes CSS).
@@ -164,7 +166,10 @@ describe('Box como tela do console', () => {
     // D1 + D3: abas presas no topo; faixa de 60px, recado em 2 linhas e preso abaixo das abas
     expect(css).toMatch(/\.box-tabs\s*\{[^}]*position: sticky;[^}]*top: 0/);
     expect(parts).toMatch(/\.box-strip\.has-message,\s*\.team-strip\.has-message\s*\{[^}]*position: sticky/);
-    expect(parts).toMatch(/\.box-strip-text,\s*\.team-strip-text\s*\{[^}]*line-clamp: 2/);
+    // F1: o recado longo cresce num prolongamento por cima da grade (até 3 linhas; o erro inteiro), sem empurrar
+    expect(parts).toMatch(/\.strip-msg\s*\{[^}]*position: absolute;[^}]*max-height: calc\(var\(--strip-pad\) \+ 3 \* var\(--strip-line\) \+ 4px\)/);
+    expect(parts).toMatch(/\.is-error > \.strip-msg\s*\{\s*max-height: none;/);
+    expect(statusStrip).toContain('data-sticky-overhang=""');
     // R4: slot bloqueado mantém a identidade
     expect(page).toContain('vazio, bloqueado: o Time precisa manter pelo menos um Pokémon ativo');
     // E1: o ▼ "tem mais" vai à barra de dicas da casca; E4: cabeçalhos presos medidos
@@ -176,11 +181,25 @@ describe('Box como tela do console', () => {
     expect(page).toContain('const tabs = useMemo(() => [...boxTabs(boxNos), ALL_TAB], [boxNos]);');
     expect(page).toContain('aria-disabled={off || undefined}');
     // E3: superfície desenhada, mesma altura parada e com recado; 3 linhas e ícone ↶ na tela estreita
-    expect(parts).toMatch(/\.box-strip,\s*\.team-strip\s*\{[^}]*min-height: 60px;[^}]*background: var\(--white\)/);
+    expect(parts).toMatch(/\.box-strip,\s*\.team-strip\s*\{[^}]*--strip-h: 60px;[^}]*height: var\(--strip-h\);[^}]*background: var\(--white\)/);
     expect(css).not.toContain('.box-strip');
-    expect(parts).toMatch(/@container \(max-width: 439px\) \{[\s\S]*?min-height: 72px;[\s\S]*?line-clamp: 3;[\s\S]*?\.box-undo-text \{\s*display: none;/);
+    expect(parts).toMatch(/@container \(max-width: 439px\) \{[\s\S]*?--strip-h: 74px;[\s\S]*?\.box-undo-text \{\s*display: none;/);
+    // F1: tela baixa medida na tela do console (data-short), nunca a janela — faixa fixa de 52px com o ↶ de 44px
+    expect(parts).not.toContain('@media (max-height: 519px)');
+    expect(parts).toMatch(/#console-screen\[data-short\] \.box-strip,\s*#console-screen\[data-short\] \.team-strip\s*\{\s*--strip-h: 52px;\s*padding-block: 1px;/);
+    expect(parts).toMatch(/\.strip-count > b\s*\{[^}]*font: 16px\/1 var\(--font-pixel\)/);
     expect(page).toContain('aria-label="Desfazer"');
-    expect(page).toMatch(/<p className="box-strip-text" aria-hidden="true">/);
+    expect(page).toContain('<StatusStrip');
+    expect(page).toContain('kind="box"');
+    expect(statusStrip).toContain('className={`$' + '{kind}-strip-text`} aria-hidden="true"');
+    // F1: o VER TIME fica ao lado do recado (aside nos dois estados); contadores do console
+    expect(page).toContain('<StripCount label="TIME" value={`$' + '{team.length}/6`} />');
+    // F2: presos medidos antes da pintura e de novo antes do cursor pendente
+    expect(sticky).toContain('useLayoutEffect(() => {');
+    expect(sticky).toContain('export function measureStickyHeads(');
+    expect(page).toMatch(/measureStickyHeads\(sectionRef\.current\);\s*focusCursor\(screen, target\);/);
+    // F9: o Pokémon em movimento sacode 3 ciclos e fica parado (o amarelo continua)
+    expect(css).toMatch(/\.box-slot\.is-moving\s*\{[^}]*animation: box-moving 0\.6s steps\(2, jump-none\) 3;/);
     // E9: o VER TIME mora na faixa (nada fatiado no pé)
     expect(page).not.toContain('box-after');
     // E10: origem do mover com o lugar; recado repetido lido de novo

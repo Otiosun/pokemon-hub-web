@@ -96,9 +96,76 @@
   }
 }
 
-/* 3D que falhou no palco estreito: a frase longa sai e o TENTAR ganha o "3D falhou" em DotGothic, visível */
+/* o chip único 2D/3D (F4): só na tela baixa estreita, no lugar da pílula */
+.odt-screen .pds-tog-chip {
+  display: none;
+}
+
+/* tela baixa em pé (320×568, 360×640; data-short medido na tela do console, F4): o 2D/3D vira um chip único de
+   44 × 44 logo abaixo do ▶ (▶ 44 + 6 + chip 44 = 94px, o palco tem no mínimo 110), o palco fica com ~45% da
+   altura e a linha "• TIME · SLOT N" sai (ela está em DADOS > LOCAL ATUAL): nome e Nv inteiros acima da dobra */
+@container pds (max-width: 439px) {
+  #console-screen[data-short] .odt-screen .pds-tog {
+    display: none;
+  }
+
+  #console-screen[data-short] .odt-screen .pds-tog-chip {
+    position: absolute;
+    top: 50px;
+    right: calc(-1 * (var(--side-w) + 10px) + 3px);
+    z-index: 5;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    box-sizing: border-box;
+    grid-template-rows: 1fr 1fr;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    color: var(--ink-2);
+    font: 9px/1 var(--font-pixel);
+    background: var(--white);
+    box-shadow: 2px 2px 0 var(--cream-2);
+    cursor: pointer;
+  }
+
+  #console-screen[data-short] .odt-screen .pds-tog-chip > span {
+    display: grid;
+    place-items: center;
+  }
+
+  #console-screen[data-short] .odt-screen .pds-tog-chip > .is-on {
+    color: var(--white);
+    background: var(--teal);
+  }
+
+  #console-screen[data-short] .odt-screen .pds-tog-chip:focus-visible {
+    outline: 3px solid var(--red);
+    outline-offset: 2px;
+  }
+
+  #console-screen[data-short] .odt-screen .pds-tog-chip[aria-disabled='true'] > :last-child {
+    text-decoration: line-through;
+  }
+
+  #console-screen[data-short] .odt-screen .pds-frame {
+    height: clamp(110px, 45cqh, 260px);
+  }
+
+  #console-screen[data-short] .odt-screen .odt-place {
+    display: none;
+  }
+}
+
+/* 3D que falhou no palco estreito: a frase longa sai e o TENTAR ganha o "3D falhou" em DotGothic, visível; o selo
+   "3D OFF" sai (o "3D falhou" já diz, e no palco pequeno ele cobria o sprite, F4) */
 @container pds (max-width: 439px) {
   .odt-screen .pds-model-status.is-strip:has(.pds-chip-button[aria-label='Tentar novamente']) .pds-model-status-line {
+    display: none;
+  }
+
+  .odt-screen .pds-model-plate:has(~ .pds-model-status .pds-chip-button[aria-label='Tentar novamente']) {
     display: none;
   }
 
@@ -309,7 +376,6 @@
   margin-left: auto;
   font: 10px/1.3 var(--font-pixel);
 }
-
 
 .odt-learn-title small.is-blocked {
   color: var(--red-ui);
@@ -597,8 +663,6 @@
   background: var(--paper);
 }
 
-/* o ▼ de "tem mais embaixo" no meio do pé da ficha: fica entre o rótulo e o valor das linhas, sem cobrir texto */
-
 /* ================= arranjos (os mesmos da ficha da Pokédex) ================= */
 @container pds (min-width: 440px) and (max-width: 719px) {
   .owned-pokemon-side-nav {
@@ -668,11 +732,70 @@
   }
 }
 
-/* rótulos com acento agudo/circunflexo (NÍVEL, ESPÉCIE, CAÍDO): o Press Start desenha a maiúscula acentuada como
-   minúscula — em DotGothic o acento sai certo (E7) */
-.odt-screen .pds-row.is-accented dt,
-.odt-screen .odt-dex-link > span {
+/* rótulos com acento agudo/circunflexo (NÍVEL): o Press Start desenha a maiúscula acentuada como minúscula — em
+   DotGothic o acento sai certo (E7). A fonte é do grupo (F5): se um rótulo da lista tem acento, a lista inteira vai
+   em DotGothic 15px, nunca NÍVEL em DotGothic ao lado de XP em Press Start */
+.odt-screen .pds-rows.is-accented dt {
   font: 15px/1.3 var(--font-game);
+}
+
+/* ================= bordas do rolável da ficha (F9) ================= */
+/* nada fatiado contra a borda: quando a ficha (celular) ou a coluna (computador, deitado) rola, uma máscara chapada
+   de 12px na cor da tela cobre a borda daquele lado — só enquanto há o que rolar dali (data-edge-top/bottom, medido
+   pela página); sem degradê dentro da tela */
+.odt-screen::before,
+.odt-screen::after {
+  content: '';
+  position: sticky;
+  z-index: 6;
+  display: none;
+  height: 12px;
+  background: var(--cream);
+  pointer-events: none;
+}
+
+/* a ficha rola com padding 12px em cima e 16px embaixo: as faixas encostam na borda de verdade */
+.odt-screen::before {
+  top: -12px;
+  margin: -12px -14px 0;
+}
+
+.odt-screen::after {
+  bottom: -16px;
+  margin: -12px -14px 0;
+}
+
+.odt-screen[data-edge-top]::before,
+.odt-screen[data-edge-bottom]::after {
+  display: block;
+}
+
+/* o cursor e os diálogos rolados até a vista param fora das faixas (a moldura inteira, nunca sob a máscara) */
+.odt-screen,
+.odt-screen .odt-info {
+  scroll-padding-block: 14px;
+}
+
+@container pds (min-width: 440px) {
+  /* a coluna: as faixas da Pokédex (8px no alto, a dobra no pé) viram as de 12px, só quando rola */
+  .odt-screen .odt-info::before {
+    display: none;
+    height: 12px;
+    margin-bottom: -12px;
+    background: var(--cream);
+  }
+
+  .odt-screen .odt-info::after {
+    display: none;
+    height: 12px;
+    margin-top: -12px;
+    background: var(--cream);
+  }
+
+  .odt-screen .odt-info[data-edge-top]::before,
+  .odt-screen .odt-info[data-edge-bottom]::after {
+    display: block;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -3,6 +3,7 @@ import reexport from '../../../features/collection/OwnedPokemonDetailPage.tsx?ra
 import page from '../../../features/collection/OwnedPokemonDetailPageReal.tsx?raw';
 import main from '../../../main.tsx?raw';
 import stage from '../pokedex/SpeciesStage.tsx?raw';
+import dialogHook from '../../useConsoleDialog.ts?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade
 // (vite.config.ts: test.css.include cobre estes CSS).
@@ -213,7 +214,30 @@ describe('ficha do Pokémon do jogador como tela do console', () => {
     expect(css).toMatch(/\.odt-screen \.pds-tog button\s*\{\s*min-width: 44px;\s*min-height: 44px;/);
     expect(css).toMatch(/\.odt-learn-choice > \.cs-choose,\s*\.odt-learn-choice > \.cs-confirm\s*\{[^}]*position: absolute/);
     expect(page).toContain('pushedFromRef.current = info.scrollTop;');
-    expect(page).toContain("/[ÁÉÍÓÚÂÊÔ]/.test(label) ? ' is-accented' : ''");
+    // F5: a fonte é do grupo — um rótulo acentuado põe a lista inteira em DotGothic 15px; o rótulo ESPÉCIE fica só
+    // para o leitor de tela (nenhum DotGothic no nível dos títulos em Press Start)
+    expect(page).toContain("const accented = rows.some(([label]) => ACCENTED.test(label));");
+    expect(page).toContain("className={`pds-rows$" + "{accented ? ' is-accented' : ''}`}");
+    expect(page).toContain('<span className="pds-sr">ESPÉCIE: </span>');
+    expect(css).toMatch(/\.odt-screen \.pds-rows\.is-accented dt\s*\{\s*font: 15px\/1\.3 var\(--font-game\);/);
+    expect(css).not.toContain('.odt-dex-link > span');
+    // F4: tela baixa — chip único 44 × 44 que alterna 2D/3D, palco clamp(110px, 45cqh, 260px), sem a linha do lugar
+    expect(page).toContain('toggleChip');
+    expect(stage).toContain('aria-pressed={mode === ' + "'model'}");
+    expect(stage).toContain("aria-label={labels?.chip ?? 'Ver em 3D'}");
+    expect(css).toMatch(/#console-screen\[data-short\] \.odt-screen \.pds-tog\s*\{\s*display: none;/);
+    expect(css).toMatch(/#console-screen\[data-short\] \.odt-screen \.pds-tog-chip\s*\{[^}]*width: 44px;[^}]*height: 44px;/);
+    expect(css).toMatch(/#console-screen\[data-short\] \.odt-screen \.pds-frame\s*\{\s*height: clamp\(110px, 45cqh, 260px\);/);
+    expect(css).toMatch(/#console-screen\[data-short\] \.odt-screen \.odt-place\s*\{\s*display: none;/);
+    // 3D que falhou no palco estreito: sem o selo 3D OFF (fica "3D falhou" + TENTAR)
+    expect(css).toContain(".odt-screen .pds-model-plate:has(~ .pds-model-status .pds-chip-button[aria-label='Tentar novamente'])");
+    // I1: a coluna larga cuida da própria rolagem com diálogo aberto; o diálogo não devolve por cima
+    expect(page).toContain('data-dialog-scroll-owner=""');
+    expect(dialogHook).toContain("const ownsScroll = Boolean(scroller?.hasAttribute('data-dialog-scroll-owner'));");
+    expect(dialogHook).toContain('if (scroller?.isConnected && !ownsScroll) scroller.scrollTop = savedTop;');
+    // F9: máscara chapada de 12px nas bordas do rolável só quando rola daquele lado
+    expect(page).toContain("node.toggleAttribute('data-edge-top', node === el && el.scrollTop > 2);");
+    expect(css).toMatch(/\.odt-screen\[data-edge-top\]::before,\s*\.odt-screen\[data-edge-bottom\]::after\s*\{\s*display: block;/);
     // E1: o ▼ vai à barra de dicas
     expect(page).toContain('more: Boolean(record) && moreBelow && !dialogOpen');
     expect(page).not.toContain('className="pds-more"');

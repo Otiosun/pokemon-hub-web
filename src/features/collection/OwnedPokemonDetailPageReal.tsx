@@ -177,14 +177,24 @@ function isPlainClick(event: MouseEvent) {
   return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
 }
 
-/** Linha de dado da ficha (o mesmo material das linhas da Pokédex). */
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  // rótulo com acento agudo/circunflexo vai em DotGothic (o Press Start desenha a maiúscula como minúscula, E7)
+/** Maiúscula com acento agudo/circunflexo: o Press Start a desenha como minúscula (E7). */
+const ACCENTED = /[ÁÉÍÓÚÂÊÔ]/;
+
+/**
+ * Lista de dados da ficha (o mesmo material das linhas da Pokédex). A fonte é do grupo (F5): se algum rótulo tem
+ * acento, a lista inteira vai em DotGothic 15px — nunca NÍVEL em DotGothic ao lado de XP em Press Start.
+ */
+function Rows({ rows }: { rows: readonly (readonly [label: string, value: ReactNode])[] }) {
+  const accented = rows.some(([label]) => ACCENTED.test(label));
   return (
-    <div className={`pds-row${/[ÁÉÍÓÚÂÊÔ]/.test(label) ? ' is-accented' : ''}`}>
-      <dt>{label}</dt>
-      <dd>{children}</dd>
-    </div>
+    <dl className={`pds-rows${accented ? ' is-accented' : ''}`}>
+      {rows.map(([label, value]) => (
+        <div className="pds-row" key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -438,7 +448,13 @@ export function OwnedPokemonDetailPage({
     let frame = 0;
     const check = () => {
       const el = info.scrollHeight > info.clientHeight + 1 ? info : screen;
-      setMoreBelow(el.scrollTop + el.clientHeight < el.scrollHeight - 8);
+      const below = el.scrollTop + el.clientHeight < el.scrollHeight - 8;
+      setMoreBelow(below);
+      // a máscara chapada de 12px nas bordas do rolável só quando ele rola daquele lado (F9, owned-detail.css)
+      for (const node of [info, screen]) {
+        node.toggleAttribute('data-edge-top', node === el && el.scrollTop > 2);
+        node.toggleAttribute('data-edge-bottom', node === el && below);
+      }
     };
     const schedule = () => {
       cancelAnimationFrame(frame);
@@ -837,7 +853,6 @@ export function OwnedPokemonDetailPage({
         </section>
       ) : null}
 
-
       {pendingMoveChoices.length === 0 && moveChoices.message ? (
         <p className="odt-note is-status" role="status">
           {moveChoices.message}
@@ -884,10 +899,13 @@ export function OwnedPokemonDetailPage({
           renderSprite={renderSprite}
           announceOnMount={arrivedByTurn}
           onTurnAccepted={rememberTabOnTurn}
+          // tela baixa: um chip único de 44 × 44 alterna 2D/3D no lugar da pílula (F4; o CSS escolhe qual aparece)
+          toggleChip
           labels={{
             announce: recordAnnouncement({ nickname: record.nickname, species: record.species, dex: record.dex }),
             stage: stageLabel,
             modes: 'Visual do Pokémon',
+            chip: 'Ver em 3D',
             nav: 'Pokémon anterior e próximo na coleção',
             ...(previous ? { previous: `Abrir ${previous.nickname}` } : {}),
             ...(next ? { next: `Abrir ${next.nickname}` } : {}),
@@ -914,7 +932,8 @@ export function OwnedPokemonDetailPage({
           on3dIntent={() => undefined}
         />
 
-        <div className="pds-info odt-info" data-cursor-cols="1" ref={infoRef}>
+        {/* a coluna cuida da própria rolagem com diálogo aberto (empurra ao abrir, devolve ao fechar, I1) */}
+        <div className="pds-info odt-info" data-cursor-cols="1" data-dialog-scroll-owner="" ref={infoRef}>
           {/* O voltar da ficha (B clica nele): sobe ao contexto de onde a ficha abriu; na Box e no Time,
               encolhe até o cartão. Fica só para teclado/leitor (aparece com foco). */}
           <a
@@ -1019,25 +1038,33 @@ export function OwnedPokemonDetailPage({
               role="tabpanel"
               aria-labelledby="odt-tab-summary"
             >
-              <dl className="pds-rows">
-                <Row label="TIPO">{record.types.length > 0 ? record.types.join(' · ') : 'Indisponível'}</Row>
-                <Row label="SEXO">
-                  <span className="odt-sex" aria-hidden="true">
-                    {sexGlyph(record.sex)}
-                  </span>{' '}
-                  {sexLabel(record.sex)}
-                </Row>
-                <Row label="NATUREZA">{record.nature ? natureLabel(record.nature) : '—'}</Row>
-                <Row label="HABILIDADE">{record.ability ?? '—'}</Row>
-                <Row label="ESTADO">{ownedStatusLabel(record)}</Row>
-                <Row label="SHINY">
-                  {record.shiny ? 'Sim' : 'Não'}
-                  {record.shiny && modelCapability === 'unsupported' ? (
-                    <small className="odt-row-note">3D shiny ainda não está disponível neste pipeline</small>
-                  ) : null}
-                </Row>
-                <Row label="FORMA">{formLabel(record.formSlug, record.speciesSlug)}</Row>
-              </dl>
+              <Rows
+                rows={[
+                  ['TIPO', record.types.length > 0 ? record.types.join(' · ') : 'Indisponível'],
+                  [
+                    'SEXO',
+                    <>
+                      <span className="odt-sex" aria-hidden="true">
+                        {sexGlyph(record.sex)}
+                      </span>{' '}
+                      {sexLabel(record.sex)}
+                    </>,
+                  ],
+                  ['NATUREZA', record.nature ? natureLabel(record.nature) : '—'],
+                  ['HABILIDADE', record.ability ?? '—'],
+                  ['ESTADO', ownedStatusLabel(record)],
+                  [
+                    'SHINY',
+                    <>
+                      {record.shiny ? 'Sim' : 'Não'}
+                      {record.shiny && modelCapability === 'unsupported' ? (
+                        <small className="odt-row-note">3D shiny ainda não está disponível neste pipeline</small>
+                      ) : null}
+                    </>,
+                  ],
+                  ['FORMA', formLabel(record.formSlug, record.speciesSlug)],
+                ]}
+              />
             </section>
           ) : null}
 
@@ -1081,13 +1108,13 @@ export function OwnedPokemonDetailPage({
 
               <section className="pds-section" aria-label="Experiência e local">
                 <h2 className="pds-section-title">REGISTRO</h2>
-                <dl className="pds-rows">
-                  <Row label="NÍVEL">{record.level}</Row>
-                  <Row label="XP">
-                    {record.xpToNextLevel > 0 ? `${record.xp} / ${record.xpToNextLevel}` : 'NÍVEL MÁXIMO'}
-                  </Row>
-                  <Row label="LOCAL ATUAL">{locationLabel}</Row>
-                </dl>
+                <Rows
+                  rows={[
+                    ['NÍVEL', record.level],
+                    ['XP', record.xpToNextLevel > 0 ? `${record.xp} / ${record.xpToNextLevel}` : 'NÍVEL MÁXIMO'],
+                    ['LOCAL ATUAL', locationLabel],
+                  ]}
+                />
               </section>
 
               {dex !== null ? (
@@ -1097,7 +1124,9 @@ export function OwnedPokemonDetailPage({
                   data-cursor=""
                   data-lcd="Abrir a ficha da espécie na Pokédex."
                 >
-                  <span>ESPÉCIE</span>
+                  {/* o rótulo fica para o leitor de tela: à vista, a frase em DotGothic basta e nenhum rótulo
+                      acentuado em DotGothic fica no nível dos títulos em Press Start (F5) */}
+                  <span className="pds-sr">ESPÉCIE: </span>
                   <strong>VER {record.species.toUpperCase()} NA POKÉDEX →</strong>
                 </a>
               ) : (

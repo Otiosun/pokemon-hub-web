@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest';
 import shell from './ConsoleShell.tsx?raw';
 import context from './ConsoleContext.tsx?raw';
 import { isDpadKey, touchVisibleHints } from './consoleHints';
+import { isShortScreen, moreShouldBlink, SHORT_SCREEN_PX } from './shortScreen';
+
+const cssFiles = import.meta.glob(['./console.css'], { query: '?raw', import: 'default', eager: true }) as Record<
+  string,
+  string
+>;
+const css = cssFiles['./console.css'] ?? '';
 
 describe('dicas do direcional (E5)', () => {
   it('▲▼ e ▲ ▼ são a mesma tecla do direcional', () => {
@@ -25,6 +32,36 @@ describe('▼ "tem mais" na barra de dicas (E1)', () => {
   it('a tela declara more e a casca desenha o ▼ na ponta da barra (nunca no conteúdo)', () => {
     expect(context).toContain('more?: boolean;');
     expect(shell).toContain("const showMore = !titleOn && !menuChrome && chrome?.more === true;");
-    expect(shell).toContain('className="cs-hints-more"');
+    expect(shell).toContain('`cs-hints-more$' + "{blink ? '' : ' is-still'}`");
+  });
+
+  it('pisca 3× só na primeira vez em cada tela (F7): a tela já vista mostra o ▼ parado', () => {
+    const seen = new Set<string>();
+    expect(moreShouldBlink(seen, '/pokemon|')).toBe(true);
+    seen.add('/pokemon|');
+    expect(moreShouldBlink(seen, '/pokemon|')).toBe(false);
+    expect(moreShouldBlink(seen, '/pokemon|filters')).toBe(true);
+    expect(shell).toContain('const moreKey = `$' + "{path.split(/[?#]/)[0]}|$" + "{chrome?.subview ?? ''}`;");
+    expect(css).toMatch(/\.cs-hints-more\.is-still\s*\{\s*animation: none;/);
+  });
+
+  it('as dicas cortam antes do ▼ (padding próprio, F7) e o ponto da dica longa tem respiro (F9)', () => {
+    expect(shell).toContain('<span className="cs-hints-row">{hints}</span>');
+    expect(css).toMatch(/\.cs-hints-row\s*\{[^}]*overflow: hidden/);
+    expect(css).toMatch(/\.cs-hints\.has-more\s*\{[^}]*padding-right: 38px/);
+    expect(css).toMatch(/\.cs-hint-dot\s*\{\s*margin-inline: 4px;/);
+  });
+});
+
+describe('tela baixa (F1)', () => {
+  it('a altura útil da tela do console abaixo de 360px é baixa; a casca marca data-short', () => {
+    expect(SHORT_SCREEN_PX).toBe(360);
+    expect(isShortScreen(203)).toBe(true);
+    expect(isShortScreen(281)).toBe(true);
+    expect(isShortScreen(359)).toBe(true);
+    expect(isShortScreen(360)).toBe(false);
+    expect(isShortScreen(469)).toBe(false);
+    expect(isShortScreen(0)).toBe(false);
+    expect(shell).toContain("screen.setAttribute('data-short', '')");
   });
 });

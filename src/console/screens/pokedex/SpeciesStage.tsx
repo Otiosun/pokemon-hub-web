@@ -82,6 +82,8 @@ export type StageLabels = {
   stage?: string;
   /** aria-label do grupo 2D/3D. */
   modes?: string;
+  /** aria-label do chip único 2D/3D (`toggleChip`; padrão "Ver em 3D", com aria-pressed). */
+  chip?: string;
   /** aria-label da nav anterior/próximo. */
   nav?: string;
   /** Texto (só leitor de tela) do link anterior. */
@@ -165,6 +167,7 @@ export function SpeciesStage({
   labels,
   announceOnMount = false,
   onTurnAccepted,
+  toggleChip = false,
 }: {
   stageRef: Ref<HTMLButtonElement>;
   dex: number;
@@ -206,6 +209,11 @@ export function SpeciesStage({
   announceOnMount?: boolean;
   /** ◀ ▶ aceito (primário, sem modificador, fora da trava de 250ms): a página guarda o que vai junto (C3). */
   onTurnAccepted?: () => void;
+  /**
+   * Desenha também o chip único de 44 × 44 que alterna 2D/3D (a ficha do jogador o mostra só na tela baixa, no
+   * lugar da pílula; F4). Sem ele, é a Pokédex de sempre.
+   */
+  toggleChip?: boolean;
 }) {
   const previousRef = useRef<HTMLAnchorElement>(null);
   const nextRef = useRef<HTMLAnchorElement>(null);
@@ -695,6 +703,27 @@ export function SpeciesStage({
               3D
             </button>
           </fieldset>
+        ) : null}
+
+        {/* chip único 2D/3D (F4): um toque alterna; o nome é fixo e aria-pressed diz se o 3D está ligado */}
+        {discovered && toggleChip ? (
+          <button
+            type="button"
+            className={`pds-tog-chip${mode === 'model' ? ' is-3d' : ''}`}
+            aria-label={labels?.chip ?? 'Ver em 3D'}
+            aria-pressed={mode === 'model'}
+            aria-disabled={mode === 'artwork' && capability === 'unsupported' ? true : undefined}
+            onFocus={on3dIntent}
+            onPointerDown={on3dIntent}
+            onClick={() => chooseMode(mode === 'model' ? 'artwork' : 'model')}
+          >
+            <span className={mode === 'artwork' ? 'is-on' : undefined} aria-hidden="true">
+              2D
+            </span>
+            <span className={mode === 'model' ? 'is-on' : undefined} aria-hidden="true">
+              3D
+            </span>
+          </button>
         ) : null}
 
         {/* a classe da Pokédex fica escrita por extenso (o App troca o histórico por causa dela); outra ficha

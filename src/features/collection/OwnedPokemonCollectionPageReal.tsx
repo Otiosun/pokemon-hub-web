@@ -20,13 +20,14 @@ import {
   tabFromStep,
 } from '../../console/screens/collection/boxView';
 import { OwnedSprite } from '../../console/screens/collection/OwnedSprite';
+import { StatusStrip, StripCount } from '../../console/screens/collection/StatusStrip';
 import { UndoIcon } from '../../console/screens/collection/UndoIcon';
 import { TeamEmptyBody, TeamMonBody } from '../../console/screens/team/TeamMon';
 import { teamMemberLabel } from '../../console/screens/team/teamView';
 import { sfx } from '../../console/sfx';
 import { focusCursor } from '../../console/useConsoleInput';
 import { useScreenMore } from '../../console/useScreenMore';
-import { useStickyHeads } from '../../console/useStickyHeads';
+import { measureStickyHeads, useStickyHeads } from '../../console/useStickyHeads';
 import { useWideScreen } from '../../console/useWideScreen';
 import { rememberHubDestination } from '../../navigation/hubNavigationSession';
 import {
@@ -274,7 +275,11 @@ export function OwnedPokemonCollectionPage() {
             .map((selector) => sectionRef.current?.querySelector<HTMLElement>(selector) ?? null)
             .find((found) => found !== null);
     pendingFocusRef.current = null;
-    if (target?.isConnected) focusCursor(screen, target);
+    if (!target?.isConnected) return;
+    // a faixa com recado acabou de aparecer (ou mudar de tamanho): a folga dos presos é medida agora, antes do
+    // scrollIntoView — o Pokémon escolhido ou o que pousou nunca para embaixo da faixa (F2)
+    measureStickyHeads(sectionRef.current);
+    focusCursor(screen, target);
   });
 
   // A aba aberta fica à vista na faixa de abas (que rola de lado na tela estreita): a faixa mostra k abas inteiras
@@ -889,42 +894,43 @@ export function OwnedPokemonCollectionPage() {
     );
   };
 
-  // A faixa de recado (M3, E3): uma superfície desenhada com a mesma altura parada e com recado. Parada, a contagem
-  // à esquerda e o total (ou o VER TIME) à direita; com recado, o recado (até 3 linhas no celular, o texto inteiro na
-  // região do leitor de tela) e o DESFAZER — ícone de 44px na tela estreita.
-  const strip = (count: ReactNode, aside: ReactNode) => (
-    <div
-      className={`box-strip${organizerMessage ? ' has-message' : ''}${organizerMessage && organizerTone === 'error' ? ' is-error' : ''}`}
-      data-sticky-head={organizerMessage ? '' : undefined}
-    >
-      {organizerMessage ? (
-        <p className="box-strip-text" aria-hidden="true">
-          {organizerMessage}
-        </p>
-      ) : (
-        <p className="box-status">
-          {count}
-          {aside}
-        </p>
-      )}
-      {organizerMessage && lastMove && !saving ? (
-        <button
-          type="button"
-          className="box-button box-undo"
-          data-cursor=""
-          data-lcd={`Devolve ${lastMove.label} ao lugar de antes.`}
-          aria-label="Desfazer"
-          onClick={() => void undoLastMove()}
-        >
-          <span className="box-undo-text" aria-hidden="true">
-            DESFAZER
-          </span>
-          <UndoIcon />
-        </button>
-      ) : null}
-    </div>
+  // A faixa de recado (M3, E3, F1): uma superfície desenhada de altura fixa, parada e com recado. Parada, os
+  // contadores do console (o número grande sobre a plaquinha); com recado, o recado (o prolongamento por cima da
+  // grade se precisar, o texto inteiro na região do leitor de tela) e o DESFAZER — ícone de 44px na tela estreita.
+  // O VER TIME fica ao lado nos dois estados.
+  const undo =
+    organizerMessage && lastMove && !saving ? (
+      <button
+        type="button"
+        className="box-button box-undo"
+        data-cursor=""
+        data-lcd={`Devolve ${lastMove.label} ao lugar de antes.`}
+        aria-label="Desfazer"
+        onClick={() => void undoLastMove()}
+      >
+        <span className="box-undo-text" aria-hidden="true">
+          DESFAZER
+        </span>
+        <UndoIcon />
+      </button>
+    ) : null;
+  const strip = (counters: ReactNode, side: ReactNode = null) => (
+    <StatusStrip
+      kind="box"
+      message={organizerMessage}
+      error={organizerTone === 'error'}
+      counters={counters}
+      aside={
+        undo || side ? (
+          <>
+            {undo}
+            {side}
+          </>
+        ) : null
+      }
+    />
   );
-  const total = <span>TOTAL <b>{pokemon.length}</b></span>;
+  const total = <StripCount label="TOTAL" value={pokemon.length} end />;
 
   return (
     <section ref={sectionRef} className={`box-screen${movingPokemon ? ' is-moving' : ''}`} aria-label="Box">
@@ -993,10 +999,8 @@ export function OwnedPokemonCollectionPage() {
       {activeTab === 'TIME' ? (
         <>
           {strip(
-            <span>
-              TIME <b>{team.length}/6</b>
-            </span>,
-            // o VER TIME mora na faixa: nada fatiado no pé da tela (E9)
+            <StripCount label="TIME" value={`${team.length}/6`} />,
+            // o VER TIME mora na faixa (E9) e fica ao lado do recado (F1); some só no mover
             movingPokemon ? null : (
               <a className="box-link" href="/team" data-cursor="" data-lcd="A tela do seu time ativo.">
                 VER TIME <span aria-hidden="true">→</span>
@@ -1012,10 +1016,10 @@ export function OwnedPokemonCollectionPage() {
       ) : activeBoxNo !== null ? (
         <>
           {strip(
-            <span>
-              BOX {activeBoxNo} <b>{boxBySlot.size}/30</b>
-            </span>,
-            total,
+            <>
+              <StripCount label={`BOX ${activeBoxNo}`} value={`${boxBySlot.size}/30`} />
+              {total}
+            </>,
           )}
           <div className="box-grid" data-cursor-cols="6" aria-busy={saving}>
             {BOX_SLOTS.map((slot) => boxSlot(activeBoxNo, slot))}
@@ -1081,10 +1085,10 @@ export function OwnedPokemonCollectionPage() {
             </div>
           </div>
           {strip(
-            <span>
-              <b>{visible.length}</b> RESULTADO{visible.length === 1 ? '' : 'S'}
-            </span>,
-            total,
+            <>
+              <StripCount label={`RESULTADO${visible.length === 1 ? '' : 'S'}`} value={visible.length} />
+              {total}
+            </>,
           )}
           {visible.length === 0 ? (
             <BoxState
@@ -1138,7 +1142,6 @@ export function OwnedPokemonCollectionPage() {
           Cancelar mover
         </button>
       ) : null}
-
 
       {choose && choosePokemon ? (
         <div className="box-choose-dock">

@@ -48,11 +48,19 @@ export function useConsoleDialog(
     // os cabeçalhos presos (abas, faixa com recado) tomam o topo da área: o diálogo do fluxo cabe no que sobra (E4);
     // o das docas do pé fica por cima deles (z-index), e usa a altura inteira
     const docked = Boolean(dialog.closest(DOCKS));
-    const heads = scroller && !docked ? stickyHeadsHeight(scroller) : 0;
-    if (scroller) {
+    // a altura que sobra é medida ao abrir e de novo quando a área muda de tamanho (girar o celular, code-r4)
+    const fitRoom = () => {
+      if (!scroller?.isConnected) return;
+      const heads = docked ? 0 : stickyHeadsHeight(scroller);
       dialog.style.setProperty('--dialog-room', `${Math.max(140, scroller.clientHeight - heads - ROOM_GAP_PX)}px`);
-    }
+    };
+    fitRoom();
+    const roomObserver = scroller && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fitRoom) : null;
+    if (scroller) roomObserver?.observe(scroller);
     // A rolagem de quando abriu: fechando com o cursor de volta a quem abriu, a tela volta para onde estava (D1).
+    // Uma área marcada `data-dialog-scroll-owner` (a coluna da ficha larga) cuida da própria rolagem: ela empurra
+    // ao abrir e devolve ao fechar — o diálogo não devolve por cima (I1).
+    const ownsScroll = Boolean(scroller?.hasAttribute('data-dialog-scroll-owner'));
     const savedTop = scroller?.scrollTop ?? 0;
     const first = initial.current();
     if (first) focusCursor(screen ?? dialog, first, { scroll: false });
@@ -64,10 +72,11 @@ export function useConsoleDialog(
       dialog.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
     return () => {
+      roomObserver?.disconnect();
       const active = document.activeElement;
       const lost = !active || active === document.body || !active.isConnected || dialog.contains(active);
       if (!lost || !opener?.isConnected) return;
-      if (scroller?.isConnected) scroller.scrollTop = savedTop;
+      if (scroller?.isConnected && !ownsScroll) scroller.scrollTop = savedTop;
       const home = opener.closest<HTMLElement>('#console-screen');
       if (home) focusCursor(home, opener, { scroll: false });
       else opener.focus({ preventScroll: true });

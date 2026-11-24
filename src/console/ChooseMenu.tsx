@@ -18,6 +18,18 @@ export type ChooseOption = {
 /** O mesmo corte do CSS em que o motivo da opção desabilitada sai da opção (states.css). */
 const DESK_MEDIA = '(min-width: 900px) and (min-height: 520px)';
 
+/** O espaço do ▼ "tem mais opções" no pé da caixa (states.css: `.cs-choose.has-more { padding-bottom: 20px }`). */
+export const MORE_ROOM_PX = 20;
+
+/**
+ * Quantas opções inteiras cabem na lista (`room` = altura dela, `step` = opção + 2px de vão), já sem o espaço do ▼
+ * (`reserve`) — nunca menos de uma (I3).
+ */
+export function fitOptionRows(room: number, step: number, reserve: number): number {
+  if (step <= 0) return 1;
+  return Math.max(1, Math.floor((room - reserve + 2) / step));
+}
+
 /** Onde o cursor entra: a primeira opção habilitada, ou -1 se todas estão desabilitadas. */
 export function chooseInitialIndex(options: readonly { disabled?: boolean }[]): number {
   return options.findIndex((option) => !option.disabled);
@@ -75,7 +87,10 @@ export function ChooseMenu({
       list.style.maxHeight = '';
       if (list.scrollHeight > list.clientHeight + 8) {
         const step = option.offsetHeight + 2;
-        const rows = Math.max(1, Math.floor((list.clientHeight + 2) / step));
+        // o ▼ ganha 20px só dele no pé da caixa (.has-more): já descontados aqui, ou a última opção sairia
+        // cortada quando ele aparece (I3)
+        const reserve = dialogRef.current?.classList.contains('has-more') ? 0 : MORE_ROOM_PX;
+        const rows = fitOptionRows(list.clientHeight, step, reserve);
         list.style.maxHeight = `${rows * step - 2}px`;
       }
     }
@@ -95,10 +110,18 @@ export function ChooseMenu({
     };
   }, []);
   // No computador o motivo da desabilitada sai da opção (vai ao LCD): só aí ele vira descrição (K8); no celular
-  // ele já está escrito na própria opção, dentro do nome.
-  const [desk] = useState(
+  // ele já está escrito na própria opção, dentro do nome. Acompanha a mídia (girar o celular, code-r4).
+  const [desk, setDesk] = useState(
     () => typeof window.matchMedia === 'function' && window.matchMedia(DESK_MEDIA).matches,
   );
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia(DESK_MEDIA);
+    const sync = () => setDesk(query.matches);
+    sync();
+    query.addEventListener?.('change', sync);
+    return () => query.removeEventListener?.('change', sync);
+  }, []);
 
   const settle = (act: () => void) => {
     if (chosenRef.current) return;

@@ -149,7 +149,14 @@ describe('Time como tela do console', () => {
     expect(page).toContain('Opções de $' + '{teamMemberLabel(member, slot)}');
     expect(page).toContain('aria-haspopup="dialog"');
     // X5: a contagem da busca é anunciada
-    expect(page).toContain("{organizingMessage?.text || announced}");
+    // sayAgain também no Time (code-r4): o recado repetido é limpo e reposto; a busca diz a contagem
+    expect(page).toContain('setSrText(srMessage || srCount)');
+    expect(page).toContain('n: (current?.n ?? 0) + 1');
+    // F1: a mesma faixa da Box (altura fixa), com o ABRIR A BOX dentro dela, como o VER TIME
+    expect(page).toContain('kind="team"');
+    expect(page).not.toContain('team-after');
+    expect(page).toMatch(/<StripCount label="TIME"[\s\S]*?ABRIR A BOX/);
+    expect(css).toMatch(/\.team-mon\.is-moving\s*\{[^}]*animation: team-moving 0\.6s steps\(2, jump-none\) 3;/);
     // M5: com o menu aberto, as dicas são do menu
     expect(page).toMatch(/choose\s*\?\s*'choose'/);
     // A8: entrando, o cursor começa no 1º membro

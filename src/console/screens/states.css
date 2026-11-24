@@ -280,6 +280,23 @@
   padding-bottom: 20px;
 }
 
+/* tela baixa (320×568, 360×640, deitado; data-short medido na tela, F6): o título fica compacto — DotGothic 15px,
+   padding 3–4px, filete de 2px — e o menu de 3 opções da Box cabe inteiro na doca */
+#console-screen[data-short] .cs-choose {
+  padding: 4px;
+}
+
+#console-screen[data-short] .cs-choose.has-more {
+  padding-bottom: 20px;
+}
+
+#console-screen[data-short] .cs-choose-title {
+  margin-bottom: 2px;
+  padding: 3px 8px 4px;
+  font-size: 15px;
+  line-height: 1.2;
+}
+
 .cs-choose-more {
   position: absolute;
   /* no pé da caixa, no meio, num espaço só dele (has-more): não cobre opção nem sai da tela */

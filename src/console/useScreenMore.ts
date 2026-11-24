@@ -11,7 +11,11 @@ export function useScreenMore(contentRef: RefObject<HTMLElement | null>, content
   useEffect(() => {
     const screen = document.getElementById('console-screen');
     const content = contentRef.current;
-    if (!screen || !content) return;
+    // sem o conteúdo (sub-tela FILTROS, esqueleto, NADA ACHADO): nada a rolar, o ▼ de antes sai (I2)
+    if (!screen || !content) {
+      setMore(false);
+      return;
+    }
     let frame = 0;
     const check = () => setMore(screen.scrollTop + screen.clientHeight < screen.scrollHeight - 8);
     const schedule = () => {

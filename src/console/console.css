@@ -388,10 +388,17 @@ html.cs-mounted body {
 .cs-hints b:first-child {
   margin-left: 0;
 }
-/* ▼ "tem mais embaixo" (E1): pixel vermelho na ponta direita da barra, pisca 3 vezes e fica */
+/* a linha das dicas corta na própria borda (o overflow da barra cortaria só no padding, por baixo do ▼) */
+.cs-hints-row {
+  display: block;
+  overflow: hidden;
+  text-overflow: clip;
+}
+/* ▼ "tem mais embaixo" (E1): pixel vermelho na ponta direita da barra, pisca 3 vezes na primeira vez em cada tela
+   e fica (F7); a linha das dicas termina 10px antes dele (nunca encosta em "voltar") */
 .cs-hints.has-more {
   position: relative;
-  padding-right: 40px;
+  padding-right: 38px;
 }
 .cs-hints-more {
   position: absolute;
@@ -410,6 +417,9 @@ html.cs-mounted body {
   50% {
     visibility: hidden;
   }
+}
+.cs-hints-more.is-still {
+  animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .cs-hints-more {
@@ -436,10 +446,26 @@ html.cs-mounted body {
   }
 }
 
-/* celular bem estreito (320px): a dica longa do ✚ fica só com a primeira parte, e o B cabe inteiro (M5) */
-@media (max-width: 359px) {
-  .cs-hint-more {
+/* o ponto entre as partes da dica longa do ✚, com respiro dos dois lados (F9) */
+.cs-hint-dot {
+  margin-inline: 4px;
+}
+/* celular: a dica longa do ✚ perde as partes do fim antes de cortar — "Pokémon · 2D/3D" no de 360–399px, só
+   "Pokémon" no de 320px — e o B cabe inteiro, longe do ▼ (M5, F7) */
+@media (max-width: 399px) {
+  .cs-hint-more + .cs-hint-more {
     display: none;
+  }
+  .cs-hint + .cs-hint {
+    margin-left: 12px;
+  }
+}
+@media (max-width: 359px) {
+  .cs-hint .cs-hint-more {
+    display: none;
+  }
+  .cs-hint + .cs-hint {
+    margin-left: 10px;
   }
 }
 
