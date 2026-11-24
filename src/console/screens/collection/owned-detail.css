@@ -741,7 +741,7 @@
 
 /* ================= bordas do rolável da ficha (F9) ================= */
 /* nada fatiado contra a borda: quando a ficha (celular) ou a coluna (computador, deitado) rola, uma máscara chapada
-   de 12px na cor da tela cobre a borda daquele lado — só enquanto há o que rolar dali (data-edge-top/bottom, medido
+   na cor da tela cobre a borda daquele lado (12px, ou a linha inteira que a borda cortaria: --odt-fold-top/bottom) — só enquanto há o que rolar dali (data-edge-top/bottom, medido
    pela página); sem degradê dentro da tela */
 .odt-screen::before,
 .odt-screen::after {
@@ -757,12 +757,14 @@
 /* a ficha rola com padding 12px em cima e 16px embaixo: as faixas encostam na borda de verdade */
 .odt-screen::before {
   top: -12px;
-  margin: -12px -14px 0;
+  height: var(--odt-fold-top, 12px);
+  margin: -12px -14px calc(12px - var(--odt-fold-top, 12px));
 }
 
 .odt-screen::after {
   bottom: -16px;
-  margin: -12px -14px 0;
+  height: var(--odt-fold-bottom, 12px);
+  margin: calc(-1 * var(--odt-fold-bottom, 12px)) -14px 0;
 }
 
 .odt-screen[data-edge-top]::before,
@@ -780,15 +782,15 @@
   /* a coluna: as faixas da Pokédex (8px no alto, a dobra no pé) viram as de 12px, só quando rola */
   .odt-screen .odt-info::before {
     display: none;
-    height: 12px;
-    margin-bottom: -12px;
+    height: var(--odt-fold-top, 12px);
+    margin-bottom: calc(-1 * var(--odt-fold-top, 12px));
     background: var(--cream);
   }
 
   .odt-screen .odt-info::after {
     display: none;
-    height: 12px;
-    margin-top: -12px;
+    height: var(--odt-fold-bottom, 12px);
+    margin-top: calc(-1 * var(--odt-fold-bottom, 12px));
     background: var(--cream);
   }
 

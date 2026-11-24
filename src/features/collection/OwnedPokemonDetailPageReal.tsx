@@ -177,6 +177,13 @@ function isPlainClick(event: MouseEvent) {
   return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
 }
 
+/** A máscara das bordas do rolável da ficha (F9): 12px, ou a linha inteira que a borda cortaria. */
+const EDGE_MASK_PX = 12;
+/** Uma "linha" mais alta que isso (um cartão de golpe) não vira máscara: fica a de 12px. */
+const EDGE_FOLD_MAX_PX = 48;
+const EDGE_LINES =
+  '.odt-place, .pds-name, .pds-meta, .pds-types, .odt-hp-row, .odt-tabs, .pds-row, .odt-stat, .pds-section-title, .odt-learn-title, .odt-move-name, .odt-move-tags, .odt-move-nums, .odt-note, .odt-learn-copy';
+
 /** Maiúscula com acento agudo/circunflexo: o Press Start a desenha como minúscula (E7). */
 const ACCENTED = /[ÁÉÍÓÚÂÊÔ]/;
 
@@ -450,11 +457,27 @@ export function OwnedPokemonDetailPage({
       const el = info.scrollHeight > info.clientHeight + 1 ? info : screen;
       const below = el.scrollTop + el.clientHeight < el.scrollHeight - 8;
       setMoreBelow(below);
-      // a máscara chapada de 12px nas bordas do rolável só quando ele rola daquele lado (F9, owned-detail.css)
+      // a máscara chapada nas bordas do rolável só quando ele rola daquele lado (F9, owned-detail.css): 12px, ou a
+      // parte que apareceria da linha cortada pela borda (como a dobra da Pokédex) — nenhuma fatia de texto fica
       for (const node of [info, screen]) {
         node.toggleAttribute('data-edge-top', node === el && el.scrollTop > 2);
         node.toggleAttribute('data-edge-bottom', node === el && below);
       }
+      const view = el.getBoundingClientRect();
+      let foldTop = EDGE_MASK_PX;
+      let foldBottom = EDGE_MASK_PX;
+      for (const line of Array.from(el.querySelectorAll<HTMLElement>(EDGE_LINES))) {
+        const box = line.getBoundingClientRect();
+        if (box.height > EDGE_FOLD_MAX_PX) continue;
+        if (box.top < view.top + EDGE_MASK_PX && box.bottom > view.top + EDGE_MASK_PX) {
+          foldTop = Math.max(foldTop, Math.ceil(box.bottom - view.top));
+        }
+        if (box.top < view.bottom - EDGE_MASK_PX && box.bottom > view.bottom - EDGE_MASK_PX) {
+          foldBottom = Math.max(foldBottom, Math.ceil(view.bottom - box.top));
+        }
+      }
+      el.style.setProperty('--odt-fold-top', `${foldTop}px`);
+      el.style.setProperty('--odt-fold-bottom', `${foldBottom}px`);
     };
     const schedule = () => {
       cancelAnimationFrame(frame);
