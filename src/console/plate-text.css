@@ -68,3 +68,12 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* cores forçadas (alto contraste do Windows): o navegador apaga o box-shadow, e com ele os acentos. A marca sai do
+   ajuste e pega a cor de texto do sistema (CanvasText): a cor herdada seria a de antes do ajuste (o branco da barra) (X2) */
+@media (forced-colors: active) {
+  .pt-mark::before {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+}

@@ -59,3 +59,11 @@ describe('plate-text.css (G6)', () => {
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
   });
 });
+
+describe('plate-text.css em cores forçadas (X2)', () => {
+  it('os acentos desenhados continuam à vista (o box-shadow não é apagado), na cor do texto forçada', () => {
+    expect(css).toMatch(
+      /@media \(forced-colors: active\) \{\s*\.pt-mark::before \{\s*forced-color-adjust: none;\s*color: CanvasText;/,
+    );
+  });
+});
