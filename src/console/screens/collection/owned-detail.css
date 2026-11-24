@@ -20,6 +20,69 @@
   pointer-events: none;
 }
 
+/* ================= palco: a forma sem sprite e o sprite que não veio ================= */
+/* forma alternativa (Mega, regional): um "?" de pixel com a plaquinha FORMA, apoiado na sombra (C1) */
+.odt-form-mark {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  box-sizing: border-box;
+  translate: -50% 0;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  border: 3px dashed var(--ink-2);
+  border-radius: 6px;
+  color: var(--ink-2);
+  background: var(--paper);
+}
+
+.odt-form-mark b {
+  font: 24px/1 var(--font-pixel);
+  font-weight: 400;
+}
+
+.odt-form-mark small {
+  font: 9px/1 var(--font-pixel);
+}
+
+/* o sprite que falhou vira o "?" de reserva — visível (nunca o palco vazio) */
+.odt-screen .pds-stage .pokemon-asset-placeholder.pds-sprite {
+  visibility: visible;
+  translate: -50% 0;
+}
+
+/* as falas do palco (3D que falhou, avisos) em DotGothic de 15px, nunca menor (X3) */
+.odt-screen .pds-model-status-line,
+.odt-screen .pds-notice {
+  font-size: 15px;
+}
+
+/* celular em pé: o palco fica com ~45% da tela, para o nome, os tipos e o PS aparecerem embaixo (A2) */
+@container pds (max-width: 439px) {
+  .odt-screen .pds-frame {
+    width: min(100%, 260px);
+    max-width: none;
+    height: clamp(120px, calc(45cqh - var(--tog-h) - 14px), 230px);
+    aspect-ratio: auto;
+  }
+}
+
+/* celular bem baixo (320 × 568): o 2D/3D sobe para a borda de baixo do palco, para o nome caber na tela */
+@container pds (max-width: 439px) and (max-height: 300px) {
+  .odt-screen .pds-visual {
+    padding-bottom: 22px;
+  }
+
+  .odt-screen .pds-frame {
+    height: clamp(96px, calc(45cqh - 22px), 230px);
+  }
+
+  .odt-screen .pds-tog {
+    top: calc(100% - 16px);
+  }
+}
+
 /* ================= cabeçalho: lugar, nome, identidade, tipos, HP ================= */
 .odt-head {
   position: relative;
@@ -84,15 +147,15 @@
   display: block;
   width: calc(var(--k, 1) * 100%);
   height: 100%;
-  background: #4fc45a;
+  background: var(--hp-ok);
 }
 
 .odt-hp.is-mid i {
-  background: #f2c230;
+  background: var(--hp-warn);
 }
 
 .odt-hp.is-low i {
-  background: #e2473f;
+  background: var(--hp-low);
 }
 
 .odt-hp-num {
@@ -113,7 +176,8 @@
   border: 2px solid var(--ink);
   border-radius: 4px;
   color: var(--white);
-  font: 9px/1.2 var(--font-pixel);
+  /* 10px: o acento aparece no pixel (CAÍDO) */
+  font: 10px/1.2 var(--font-pixel);
   font-weight: 400;
   background: var(--red-ui);
 }
@@ -127,6 +191,7 @@
 }
 
 .odt-tab {
+  position: relative;
   min-width: 0;
   min-height: 44px;
   box-sizing: border-box;
@@ -146,12 +211,22 @@
   background: var(--ink);
 }
 
+/* decisões pendentes: um selo vermelho no canto da aba (o rótulo GOLPES nunca corta, A1) */
 .odt-tab-count {
-  color: var(--gold-ui, var(--gold));
-}
-
-.odt-tab.is-active .odt-tab-count {
-  color: var(--cream-hi, var(--cream));
+  position: absolute;
+  top: -9px;
+  right: -6px;
+  display: grid;
+  min-width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  place-items: center;
+  padding: 0 4px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  color: var(--white);
+  font: 9px/1 var(--font-pixel);
+  background: var(--red-ui);
 }
 
 .odt-tab:hover:not(.is-active) {
@@ -190,8 +265,9 @@
   gap: 4px 10px;
 }
 
+/* 10px: o acento das maiúsculas aparece no pixel (DECISÃO NECESSÁRIA, R6 da Pokédex) */
 .odt-learn-title small {
-  font: 9px/1.3 var(--font-pixel);
+  font: 10px/1.3 var(--font-pixel);
 }
 
 .odt-learn-title small.is-blocked {
@@ -248,7 +324,7 @@
 
 .odt-move-cat {
   color: var(--ink-2);
-  font: 9px/1.3 var(--font-pixel);
+  font: 10px/1.3 var(--font-pixel);
 }
 
 .odt-move-nums {
@@ -264,8 +340,9 @@
 }
 
 /* ================= golpe novo: a faixa (A abre o menu de escolha) ================= */
+/* o aprendizado pendente vem depois dos quatro golpes (A2) */
 .odt-learn {
-  margin-bottom: 16px;
+  margin-top: 18px;
 }
 
 .odt-learn-choice + .odt-learn-choice {
@@ -283,7 +360,7 @@
   border-radius: 6px;
   color: var(--ink);
   text-align: left;
-  background: #ffe3a3;
+  background: var(--moving);
   box-shadow: 3px 3px 0 var(--cream-2);
   cursor: pointer;
 }
@@ -302,10 +379,11 @@
   font: 20px/1.2 var(--font-game);
 }
 
+/* "A ESCOLHER" pisca 3 vezes no ritmo do cursor (0,6s) e fica; red-dark no amarelo: 5,3:1 (M9) */
 .odt-new-move .odt-new-move-action {
   justify-self: end;
-  color: var(--red-ui);
-  animation: odt-blink 1s steps(2, jump-none) infinite;
+  color: var(--red-dark);
+  animation: odt-blink 0.6s steps(2, jump-none) 3;
 }
 
 .odt-new-move:active:not([aria-disabled='true']) {
@@ -366,7 +444,7 @@
 
 .odt-stat {
   display: grid;
-  grid-template-columns: 68px minmax(0, 1fr);
+  grid-template-columns: 86px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
 }
@@ -390,18 +468,12 @@
   background: var(--white);
 }
 
+/* dado não se mexe (DA §7): a barra aparece cheia até o valor, sem crescer (M8) */
 .odt-stat-bar i {
   display: block;
   width: calc(var(--v, 0) * 100%);
   height: 100%;
   background: var(--teal);
-  animation: odt-grow 0.5s steps(8);
-}
-
-@keyframes odt-grow {
-  from {
-    width: 0;
-  }
 }
 
 .odt-stat-num {
@@ -482,6 +554,14 @@
   background: var(--paper);
 }
 
+/* o ▼ de "tem mais embaixo" no meio do pé da ficha: fica entre o rótulo e o valor das linhas, sem cobrir texto */
+.odt-screen > .pds-more {
+  margin-right: auto;
+  margin-left: auto;
+  /* no ritmo do cursor (0,6s, M9) */
+  animation-duration: 0.6s;
+}
+
 /* ================= arranjos (os mesmos da ficha da Pokédex) ================= */
 @container pds (min-width: 440px) and (max-width: 719px) {
   .owned-pokemon-side-nav {
@@ -516,8 +596,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .odt-new-move .odt-new-move-action,
-  .odt-stat-bar i {
+  .odt-new-move .odt-new-move-action {
     animation: none;
   }
 }

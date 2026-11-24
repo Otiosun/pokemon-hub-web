@@ -14,13 +14,20 @@ export function neighbourInstance(ids: readonly string[], current: string, step:
   return ids[at + step] ?? null;
 }
 
-/** Opções do menu do golpe novo: os golpes atuais ("SUBSTITUIR Golpe X") e, no fim, "NÃO APRENDER". */
+/**
+ * Opções do menu do golpe novo: os golpes atuais (placa curta "GOLPE n" + o nome do golpe em DotGothic, A5) e, no
+ * fim, "NÃO APRENDER".
+ */
 export function moveChoiceOptions(choice: {
   moveDisplayName: string;
   currentMoves: readonly { slotNo: number; displayName: string }[];
-}): { id: string; label: string }[] {
+}): { id: string; label: string; detail?: string }[] {
   return [
-    ...choice.currentMoves.map((move) => ({ id: `slot-${move.slotNo}`, label: `SUBSTITUIR ${move.displayName}` })),
+    ...choice.currentMoves.map((move) => ({
+      id: `slot-${move.slotNo}`,
+      label: `GOLPE ${move.slotNo}`,
+      detail: move.displayName,
+    })),
     { id: SKIP_OPTION, label: 'NÃO APRENDER' },
   ];
 }
@@ -75,15 +82,35 @@ export function boxReturnMemory(
   return { item: record.instanceId, tab: record.teamSlot !== null ? 'TIME' : `BOX ${record.boxNo ?? 1}` };
 }
 
+/**
+ * O registro tem sprite de pixel próprio? Forma alternativa (`formSlug` diferente de `speciesSlug`, ex.: Mega) não
+ * tem no catálogo do 2D (o registry devolve nenhuma fonte): o palco mostra o marcador da forma (C1).
+ */
+export function hasOwnSprite(formSlug: string | null, speciesSlug: string | null): boolean {
+  return !(formSlug && speciesSlug && formSlug !== speciesSlug);
+}
+
+/**
+ * O que o leitor de tela ouve ao virar a página da ficha (C6): o Pokémon do jogador (apelido, espécie e nº), não
+ * a espécie da Pokédex — dois da mesma espécie se distinguem pelo apelido.
+ */
+export function recordAnnouncement(input: { nickname: string; species: string; dex: number | null }): string {
+  if (input.dex === null) return `${input.nickname}, sem catálogo`;
+  const number = `Nº ${String(input.dex).padStart(3, '0')}`;
+  return input.nickname === input.species
+    ? `${input.species}, ${number}`
+    : `${input.nickname}, ${input.species} ${number}`;
+}
+
 export type OwnedDetailHint = readonly [key: string, action: string, only?: 'touch' | 'desk'];
 
 /**
  * Dicas da ficha (protótipo SCREENS.mon: "◀ ▶ outro Pokémon ▲ ▼ 2D/3D A girar B voltar"): A só promete girar no
- * 2D; com o menu de escolha aberto, A escolhe e B cancela. No celular, o ✚ resume as setas e o B fica sempre.
+ * 2D; com o menu de escolha (ou o SIM/NÃO) aberto, ▲▼ escolhem, A confirma e B volta (M5). No celular, o ✚ resume as setas e o B fica sempre.
  */
 export function ownedDetailHints(input: { view: '2d' | '3d-ready' | '3d-busy' | 'choose' | 'state' }): OwnedDetailHint[] {
   if (input.view === 'state') return [['B', 'voltar']];
-  if (input.view === 'choose') return [['✚', 'escolher'], ['A', 'escolher'], ['B', 'cancelar']];
+  if (input.view === 'choose') return [['▲▼', 'escolher'], ['A', 'confirmar'], ['B', 'voltar']];
   return [
     ['✚', 'Pokémon·2D/3D·dados', 'touch'],
     ['B', 'voltar', 'touch'],

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import reexport from '../../../features/collection/OwnedPokemonDetailPage.tsx?raw';
 import page from '../../../features/collection/OwnedPokemonDetailPageReal.tsx?raw';
 import main from '../../../main.tsx?raw';
+import stage from '../pokedex/SpeciesStage.tsx?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade
 // (vite.config.ts: test.css.include cobre estes CSS).
@@ -162,6 +163,51 @@ describe('ficha do Pokémon do jogador como tela do console', () => {
     expect(page).toContain('<RotomDialog');
     expect(page).not.toContain('HubModuleHeader');
     expect(page).not.toContain('window.scrollY');
+  });
+
+  it('gate 1: forma, 3D que falhou, aba que vai junto, anúncio, tela verde, abas e sessão lida uma vez', () => {
+    // C1: forma alternativa mostra o marcador no palco (nunca o palco vazio)
+    expect(page).toContain('hasOwnSprite(record.formSlug, record.speciesSlug)');
+    expect(page).toContain('odt-form-mark');
+    expect(css).toMatch(/\.odt-screen \.pds-stage \.pokemon-asset-placeholder\.pds-sprite\s*\{[^}]*visibility: visible/);
+    // C2: o 3D que falhou fica no estado com TENTAR (como a Pokédex), sem voltar sozinho ao 2D
+    const failed = page.slice(page.indexOf('onModelFailed={'), page.indexOf('onChooseMode='));
+    expect(failed).toContain("setModelCapability('failed')");
+    expect(failed).not.toContain("setVisualMode('2d')");
+    // C3: a aba só vai junto quando o palco aceita a virada
+    expect(stage).toMatch(/lastNavAtRef\.current = now;\s*onTurnAccepted\?\.\(\);/);
+    expect(page).toContain('onTurnAccepted={rememberTabOnTurn}');
+    expect(page).not.toContain('onClickCapture');
+    // C6: o palco anuncia o Pokémon do jogador (e ao chegar por ◀ ▶)
+    expect(page).toContain('announce: recordAnnouncement(');
+    expect(page).toContain('announceOnMount={arrivedByTurn}');
+    expect(stage).toContain('labels?.announce ?? speciesAnnouncement(');
+    // A3: a telinha verde diz FICHA
+    expect(page).toContain("green: 'FICHA'");
+    // X4: aria-controls só na aba com painel desenhado
+    expect(page).toContain('aria-controls={activeTab === tab ? `odt-panel-$' + '{tab}` : undefined}');
+    // X6: a sessão da Box é lida uma vez
+    expect(page).toContain('useMemo(readCollectionSession, [])');
+    // A6: rótulos em português, sem NOVO GOLPE duplicado
+    for (const label of ['NATUREZA', 'HABILIDADE', 'ATAQUE', 'DEFESA', 'AT. ESP.', 'DEF. ESP.', 'VELOC.']) {
+      expect(page).toContain(label);
+    }
+    for (const label of ["'NATURE'", "'ABILITY'", "'ATTACK'", "'SP. ATK'", "'SPEED'"]) {
+      expect(page).not.toContain(label);
+    }
+    expect(page.match(/NOVO GOLPE/g)).toHaveLength(2); // a placa e o título do LCD
+    // M1: esquecer golpe começa no NÃO
+    expect(page).toMatch(/<ConfirmBox[\s\S]*?defaultNo/);
+    // A2: os quatro golpes antes do aprendizado pendente, e o ▼ no pé
+    expect(page.indexOf('MOVESET ATUAL')).toBeLessThan(page.indexOf('APRENDIZADO PENDENTE'));
+    expect(page).toContain('className="pds-more"');
+  });
+
+  it('gate 1: movimento (M8, M9) e o selo da aba GOLPES (A1)', () => {
+    expect(css).not.toContain('odt-grow');
+    expect(css).toMatch(/\.odt-new-move \.odt-new-move-action\s*\{[^}]*color: var\(--red-dark\);[^}]*animation: odt-blink 0\.6s steps\(2, jump-none\) 3;/);
+    expect(css).toMatch(/\.odt-tab-count\s*\{[^}]*position: absolute/);
+    expect(css).not.toMatch(/#[0-9a-f]{3,6}\b/i);
   });
 
   it('apaga o CSS antigo da ficha e ninguém mais importa esses arquivos', () => {

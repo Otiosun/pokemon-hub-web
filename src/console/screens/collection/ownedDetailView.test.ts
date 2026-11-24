@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { getPokemonImageSources } from '../../../visual-assets/pokemonVisualRegistry';
 import {
   boxReturnMemory,
   detailTabs,
   forgetMoveQuestion,
+  hasOwnSprite,
   isOwnedRecordRoute,
   moveChoiceOptions,
   ownedDetailHints,
@@ -11,6 +13,7 @@ import {
   shrinksOnReturn,
   skipMoveQuestion,
   neighbourInstance,
+  recordAnnouncement,
 } from './ownedDetailView';
 
 const ids = ['a', 'b', 'c'];
@@ -41,16 +44,22 @@ const choice = {
 };
 
 describe('menu de escolha do golpe novo', () => {
-  it('tem os 4 golpes ("SUBSTITUIR Golpe X") e NÃO APRENDER no fim', () => {
+  it('tem os 4 golpes (placa curta "GOLPE n" + o nome em DotGothic) e NÃO APRENDER no fim', () => {
     const options = moveChoiceOptions(choice);
     expect(options).toHaveLength(5);
-    expect(options.map((option) => option.label)).toEqual([
-      'SUBSTITUIR Golpe Principal',
-      'SUBSTITUIR Cobertura',
-      'SUBSTITUIR Controle',
-      'SUBSTITUIR Finalizador',
-      'NÃO APRENDER',
+    expect(options.map((option) => option.label)).toEqual(['GOLPE 1', 'GOLPE 2', 'GOLPE 3', 'GOLPE 4', 'NÃO APRENDER']);
+    expect(options.map((option) => option.detail)).toEqual([
+      'Golpe Principal',
+      'Cobertura',
+      'Controle',
+      'Finalizador',
+      undefined,
     ]);
+    // Press Start só em placa curta (≤ 4 palavras, MAIÚSCULAS)
+    for (const option of options) {
+      expect(option.label).toBe(option.label.toUpperCase());
+      expect(option.label.split(' ').length).toBeLessThanOrEqual(4);
+    }
     expect(new Set(options.map((option) => option.id)).size).toBe(5);
   });
   it('a opção vira o slot do resolve (NÃO APRENDER = null; desconhecida = undefined)', () => {
@@ -76,13 +85,35 @@ describe('abas, rota e dicas', () => {
     expect(isOwnedRecordRoute('/pokemon/')).toBe(false);
     expect(isOwnedRecordRoute(null)).toBe(false);
   });
-  it('A só promete girar no 2D; escolhendo, A e B são do menu', () => {
+  it('A só promete girar no 2D; escolhendo, ▲▼ A e B são do menu (sem "✚ escolher A escolher")', () => {
     const twoD = ownedDetailHints({ view: '2d' });
     expect(twoD).toContainEqual(['A', 'girar']);
     expect(twoD).toContainEqual(['◀ ▶', 'Pokémon']);
     expect(ownedDetailHints({ view: '3d-busy' })).not.toContainEqual(['A', 'girar']);
-    expect(ownedDetailHints({ view: 'choose' })).toEqual([['✚', 'escolher'], ['A', 'escolher'], ['B', 'cancelar']]);
+    expect(ownedDetailHints({ view: 'choose' })).toEqual([['▲▼', 'escolher'], ['A', 'confirmar'], ['B', 'voltar']]);
     expect(ownedDetailHints({ view: 'state' })).toEqual([['B', 'voltar']]);
+  });
+});
+
+describe('forma alternativa, anúncio do palco e a aba que vai junto', () => {
+  it('forma alternativa não tem sprite próprio (o registry não dá fonte): o palco mostra o marcador (C1)', () => {
+    expect(hasOwnSprite('charizard', 'charizard')).toBe(true);
+    expect(hasOwnSprite(null, 'charizard')).toBe(true);
+    expect(hasOwnSprite('charizard', null)).toBe(true);
+    expect(hasOwnSprite('charizard-mega-x', 'charizard')).toBe(false);
+    // a regra é a mesma do registry do 2D: forma diferente = nenhuma fonte
+    expect(getPokemonImageSources(6, 'pixel-animated', 'regular', 'charizard-mega-x', 'charizard')).toEqual([]);
+    expect(getPokemonImageSources(6, 'pixel-animated', 'regular', 'charizard', 'charizard').length).toBeGreaterThan(0);
+  });
+
+  it('o leitor ouve o Pokémon do jogador (apelido + nº), não "Nº 000 desconhecido" (C6)', () => {
+    expect(recordAnnouncement({ nickname: 'Blaze', species: 'Charizard', dex: 6 })).toBe('Blaze, Charizard Nº 006');
+    expect(recordAnnouncement({ nickname: 'Charizard', species: 'Charizard', dex: 6 })).toBe('Charizard, Nº 006');
+    expect(recordAnnouncement({ nickname: 'Sombra', species: 'Pokémon', dex: null })).toBe('Sombra, sem catálogo');
+    // dois da mesma espécie: frases diferentes (o palco anuncia também essa virada)
+    expect(recordAnnouncement({ nickname: 'Brasa', species: 'Charmander', dex: 4 })).not.toBe(
+      recordAnnouncement({ nickname: 'Fagulha', species: 'Charmander', dex: 4 }),
+    );
   });
 });
 

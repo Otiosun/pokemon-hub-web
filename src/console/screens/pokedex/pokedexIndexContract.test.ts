@@ -92,7 +92,7 @@ describe('índice da Pokédex como tela do console', () => {
     expect(page).toMatch(/disabled=\{!controlsReady\}\s+aria-disabled=\{!controlsReady \|\| !shinyReady\}/);
     expect(page).toContain('indexLcdText');
     // sem marcas combinantes literais no código (a regex de acentos fica escapada)
-    expect(page).not.toMatch(/[̀-ͯ]/);
+    expect(page).not.toMatch(/[\u0300-\u036f]/);
     expect(page).toContain('/[\\u0300-\\u036f]/g');
   });
 

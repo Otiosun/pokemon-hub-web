@@ -22,6 +22,16 @@
   --neon: #b026ff;
   --neon-soft: #e0b1ff;
 
+  /* Box, Time e ficha (protótipo .mon / .hp): a barra de PS, a cápsula do Time, o Pokémon sendo movido e o caído */
+  --hp-ok: #4fc45a;
+  --hp-warn: #f2c230;
+  --hp-low: #e2473f;
+  --party-tint: #dff2f4;
+  --moving: #ffe3a3;
+  --fainted-tint: #f0d6d6;
+  /* a etiqueta "HP" em ink */
+  --hp-tag: #ffd75a;
+
   /* tela-título (só na abertura) */
   --night: #2b2550;
   --violet: #4a3f8c;

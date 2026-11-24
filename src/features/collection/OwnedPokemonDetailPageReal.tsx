@@ -11,10 +11,12 @@ import {
   boxReturnMemory,
   detailTabs,
   forgetMoveQuestion,
+  hasOwnSprite,
   isOwnedRecordRoute,
   moveChoiceOptions,
   neighbourInstance,
   ownedDetailHints,
+  recordAnnouncement,
   replaceSlotOfOption,
   returnContext,
   shrinksOnReturn,
@@ -52,8 +54,12 @@ import './owned-pokemon-detail-menu.css';
 type OwnedVisualMode = '2d' | '3d';
 type OwnedDetailTab = 'summary' | 'moves' | 'data';
 
-/** A aba aberta atravessa ◀ ▶ (a ficha é remontada a cada Pokémon): guardada no clique da seta, lida uma vez. */
+/**
+ * A aba aberta atravessa ◀ ▶ (a ficha é remontada a cada Pokémon): guardada só quando o palco aceita a virada
+ * (C3), lida uma vez. A marca da virada faz a ficha nova anunciar o Pokémon ao leitor de tela (C6).
+ */
 const TAB_MEMORY = 'owned-detail-tab';
+const TURN_MEMORY = 'owned-detail-turn';
 /** Memória da Box (Task 2): o Pokémon que o cursor reencontra e a aba onde ele mora. */
 const BOX_MEMORY = 'box';
 const BOX_TAB_MEMORY = 'box-tab';
@@ -74,12 +80,12 @@ const MOVE_CATEGORY_LABELS = {
 } as const;
 
 const IV_ROWS = [
-  ['HP', 'hp'],
-  ['ATTACK', 'attack'],
-  ['DEFENSE', 'defense'],
-  ['SP. ATK', 'spAttack'],
-  ['SP. DEF', 'spDefense'],
-  ['SPEED', 'speed'],
+  ['PS', 'hp'],
+  ['ATAQUE', 'attack'],
+  ['DEFESA', 'defense'],
+  ['AT. ESP.', 'spAttack'],
+  ['DEF. ESP.', 'spDefense'],
+  ['VELOC.', 'speed'],
 ] as const;
 const IV_MAX = 31;
 const TAB_KEYS: Record<string, 'up' | 'down' | 'left' | 'right'> = {
@@ -215,6 +221,10 @@ export function OwnedPokemonDetailPage({
     useState<Pokemon3dCapabilityStatus>('checking');
   const [modelRetryNonce, setModelRetryNonce] = useState(0);
   const [activeTab, setActiveTab] = useState<OwnedDetailTab>(readInitialTab);
+  // Chegou aqui por ◀ ▶ (a ficha é remontada): o palco anuncia o Pokémon novo ao leitor de tela (C6).
+  const [arrivedByTurn] = useState(() => readScreenItem(TURN_MEMORY) === '1');
+  // ▼ no pé enquanto houver o que rolar (A2, como a Pokédex).
+  const [moreBelow, setMoreBelow] = useState(false);
   const [focusMoves] = useState(
     () => new URLSearchParams(window.location.search).get('focus') === 'moves',
   );
@@ -231,6 +241,8 @@ export function OwnedPokemonDetailPage({
   // Trava contra envio duplo (A + clique + Enter chegam juntos; o hook também recusa com 'busy').
   const submittingRef = useRef(false);
   const stageRef = useRef<HTMLButtonElement>(null);
+  const screenRef = useRef<HTMLElement>(null);
+  const infoRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef(new Map<OwnedDetailTab, HTMLButtonElement>());
   const bannerRefs = useRef(new Map<string, HTMLButtonElement>());
   const route = useConsoleRoute();
@@ -244,6 +256,8 @@ export function OwnedPokemonDetailPage({
     [collection],
   );
   const record = findOwnedPokemonView(pokemon, instanceId);
+  // Busca e filtros da Box: lidos uma vez por ficha (X6), não a cada desenho.
+  const session = useMemo(readCollectionSession, []);
   const resolvedReturnHref = resolveOwnedReturnHref(returnHref);
   const context = returnContext(resolvedReturnHref);
   const capabilitySpeciesSlug =
@@ -306,6 +320,7 @@ export function OwnedPokemonDetailPage({
   // A aba guardada pela seta vale uma vez (a próxima ficha aberta pela Box começa no RESUMO).
   useEffect(() => {
     rememberScreenItem(TAB_MEMORY, null);
+    rememberScreenItem(TURN_MEMORY, null);
   }, []);
 
   // B volta à Box com o cursor no Pokémon que está na tela, também depois de ◀ ▶ (como a Pokédex).
@@ -367,11 +382,43 @@ export function OwnedPokemonDetailPage({
   const stageView =
     record?.dex === null || !wants3d ? '2d' : modelCapability === 'ready' && viewerReady ? '3d-ready' : '3d-busy';
   const hintView = !record ? 'state' : choosing || pendingMoveDecision ? 'choose' : stageView;
+
+  // ▼ piscando no pé enquanto houver o que rolar (A2, R5 da Pokédex): o rolável é a coluna (larga) ou a ficha.
+  const recordReady = record !== null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a aba e o registro mudam a altura dos dados
+  useEffect(() => {
+    const info = infoRef.current;
+    const screen = screenRef.current;
+    if (!info || !screen) return;
+    let frame = 0;
+    const check = () => {
+      const el = info.scrollHeight > info.clientHeight + 1 ? info : screen;
+      setMoreBelow(el.scrollTop + el.clientHeight < el.scrollHeight - 8);
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(check);
+    };
+    check();
+    info.addEventListener('scroll', schedule, { passive: true });
+    screen.addEventListener('scroll', schedule, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    observer?.observe(info);
+    observer?.observe(screen);
+    for (const child of Array.from(info.children)) observer?.observe(child);
+    return () => {
+      cancelAnimationFrame(frame);
+      info.removeEventListener('scroll', schedule);
+      screen.removeEventListener('scroll', schedule);
+      observer?.disconnect();
+    };
+  }, [recordReady, activeTab, choosing, pendingMoveDecision]);
   const hints = useMemo(() => consoleHints(...ownedDetailHints({ view: hintView })), [hintView]);
   const tabLabels = detailTabs();
   const tabIndex = TAB_IDS.indexOf(activeTab);
   useConsoleChrome({
     title: record ? (tabLabels[tabIndex] ?? 'RESUMO') : 'REGISTRO',
+    green: 'FICHA',
     hints,
     lcd: record
       ? boxCardLcd({
@@ -420,7 +467,6 @@ export function OwnedPokemonDetailPage({
         .sort((left, right) => (left.teamSlot ?? 99) - (right.teamSlot ?? 99));
     }
 
-    const session = readCollectionSession();
     const contextUrl = new URL(resolvedReturnHref, window.location.origin);
     const speciesRaw = contextUrl.searchParams.get('species');
     const speciesDex = speciesRaw ? Number.parseInt(speciesRaw, 10) : null;
@@ -503,16 +549,32 @@ export function OwnedPokemonDetailPage({
     focusCursor(screen, next);
   };
 
-  // ◀ ▶ (seta ou teclado, que clica a seta): a aba aberta vai junto para o próximo Pokémon.
-  const rememberTabOnTurn = (event: MouseEvent<HTMLDivElement>) => {
-    const target = event.target;
-    if (target instanceof Element && target.closest('.owned-pokemon-side-nav a')) {
-      rememberScreenItem(TAB_MEMORY, activeTab);
-    }
+  // ◀ ▶ (seta ou teclado, que clica a seta): a aba aberta vai junto para o próximo Pokémon — só quando o palco
+  // aceitou a virada (C3): o clique cedo demais o palco recusa; com modificador, o navegador abre outra aba.
+  const rememberTabOnTurn = () => {
+    rememberScreenItem(TAB_MEMORY, activeTab);
+    rememberScreenItem(TURN_MEMORY, '1');
   };
 
+  // Forma alternativa (ex.: Mega) não tem sprite de pixel no catálogo: o palco mostra o marcador da forma, em vez
+  // de ficar vazio esperando uma imagem que não vem (C1).
+  const ownSprite = hasOwnSprite(record.formSlug, record.speciesSlug);
+  const formName = formLabel(record.formSlug, record.speciesSlug);
   const renderSprite = (props: StageSpriteProps) => {
     const { variant: spriteVariant, ...rest } = props;
+    if (!ownSprite) {
+      return (
+        <span
+          className="pds-sprite is-ready odt-form-mark"
+          role="img"
+          aria-label={`${record.nickname}: forma ${formName}, sem sprite de pixel`}
+          data-sprite-key={(rest as Record<string, unknown>)['data-sprite-key'] as string | undefined}
+        >
+          <b aria-hidden="true">?</b>
+          <small aria-hidden="true">FORMA</small>
+        </span>
+      );
+    }
     return (
       <OwnedPokemonImage
         {...rest}
@@ -529,6 +591,44 @@ export function OwnedPokemonDetailPage({
 
   const movesPanel = (
     <>
+      <section className="pds-section odt-moves-section" aria-label="Movimentos atuais">
+        <h2 className="pds-section-title odt-learn-title">
+          <span>MOVESET ATUAL</span>
+          <small>{record.moves.length} / 4 SLOTS</small>
+        </h2>
+        {record.moves.length > 0 ? (
+          <ul className="odt-moves">
+            {record.moves.map((move) => (
+              <li key={move.slotNo} className="odt-move">
+                <strong className="odt-move-name">{move.displayName ?? 'MOVIMENTO INDISPONÍVEL'}</strong>
+                <span className="odt-move-tags">
+                  {move.typeName ? (
+                    <TypeBadge type={move.typeName} accent={typeAccent(move.typeName)} compact />
+                  ) : null}
+                  <span className="odt-move-cat">
+                    {move.category ? MOVE_CATEGORY_LABELS[move.category] : 'CATEGORIA —'}
+                  </span>
+                </span>
+                <span className="odt-move-nums">
+                  <span>
+                    <span className="odt-move-key">PODER</span> {move.power ?? '—'}
+                  </span>
+                  <span>
+                    <span className="odt-move-key">PREC.</span> {move.accuracy ?? '—'}
+                  </span>
+                  <span>
+                    <span className="odt-move-key">PP</span>{' '}
+                    {move.ppCurrent === null || move.maxPp === null ? '—' : `${move.ppCurrent}/${move.maxPp}`}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="pds-empty">Nenhum movimento registrado.</p>
+        )}
+      </section>
+
       {pendingMoveChoices.length > 0 ? (
         <section className="odt-learn" aria-label="Aprendizado pendente">
           <h2 className="pds-section-title odt-learn-title">
@@ -581,7 +681,7 @@ export function OwnedPokemonDetailPage({
                     setChoosing((current) => ({ choiceId: choice.choiceId, n: (current?.n ?? 0) + 1 }));
                   }}
                 >
-                  <small>NV. {choice.learnLevel} · NOVO GOLPE</small>
+                  <small>NV. {choice.learnLevel}</small>
                   <strong>
                     NOVO GOLPE: <span>{choice.moveDisplayName}</span>
                   </strong>
@@ -596,7 +696,7 @@ export function OwnedPokemonDetailPage({
                 {choosing?.choiceId === choice.choiceId && !locked ? (
                   <ChooseMenu
                     key={choosing.n}
-                    title="ESQUECER QUAL GOLPE?"
+                    title="Esquecer qual golpe?"
                     options={moveChoiceOptions(choice).map((option) => ({
                       ...option,
                       hint:
@@ -629,6 +729,8 @@ export function OwnedPokemonDetailPage({
                 {decision && !moveLearningBlocked && (saving || !locked) ? (
                   <ConfirmBox
                     key={confirmKey}
+                    // esquecer um golpe (ou deixar de aprender) não se desfaz: o cursor começa no NÃO (M1)
+                    defaultNo
                     question={
                       decision.replaceSlotNo === null
                         ? skipMoveQuestion(choice.moveDisplayName)
@@ -679,43 +781,6 @@ export function OwnedPokemonDetailPage({
         </section>
       ) : null}
 
-      <section className="pds-section odt-moves-section" aria-label="Movimentos atuais">
-        <h2 className="pds-section-title odt-learn-title">
-          <span>MOVESET ATUAL</span>
-          <small>{record.moves.length} / 4 SLOTS</small>
-        </h2>
-        {record.moves.length > 0 ? (
-          <ul className="odt-moves">
-            {record.moves.map((move) => (
-              <li key={move.slotNo} className="odt-move">
-                <strong className="odt-move-name">{move.displayName ?? 'MOVIMENTO INDISPONÍVEL'}</strong>
-                <span className="odt-move-tags">
-                  {move.typeName ? (
-                    <TypeBadge type={move.typeName} accent={typeAccent(move.typeName)} compact />
-                  ) : null}
-                  <span className="odt-move-cat">
-                    {move.category ? MOVE_CATEGORY_LABELS[move.category] : 'CATEGORIA —'}
-                  </span>
-                </span>
-                <span className="odt-move-nums">
-                  <span>
-                    <span className="odt-move-key">PODER</span> {move.power ?? '—'}
-                  </span>
-                  <span>
-                    <span className="odt-move-key">PREC.</span> {move.accuracy ?? '—'}
-                  </span>
-                  <span>
-                    <span className="odt-move-key">PP</span>{' '}
-                    {move.ppCurrent === null || move.maxPp === null ? '—' : `${move.ppCurrent}/${move.maxPp}`}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="pds-empty">Nenhum movimento registrado.</p>
-        )}
-      </section>
 
       {pendingMoveChoices.length === 0 && moveChoices.message ? (
         <p className="odt-note is-status" role="status">
@@ -735,9 +800,8 @@ export function OwnedPokemonDetailPage({
   );
 
   return (
-    <section className="pds-screen odt-screen" aria-label={`Registro de ${record.nickname}`}>
-      {/* só observa o clique das setas ◀ ▶ (a aba vai junto); o teclado chega pelo clique das próprias setas */}
-      <div className="pds" onClickCapture={rememberTabOnTurn}>
+    <section ref={screenRef} className="pds-screen odt-screen" aria-label={`Registro de ${record.nickname}`}>
+      <div className="pds">
         <SpeciesStage
           stageRef={stageRef}
           dex={record.dex ?? 0}
@@ -762,7 +826,10 @@ export function OwnedPokemonDetailPage({
           {...(next ? { nextHref: `/pokemon/${next.instanceId}` } : {})}
           navClass="owned-pokemon-side-nav"
           renderSprite={renderSprite}
+          announceOnMount={arrivedByTurn}
+          onTurnAccepted={rememberTabOnTurn}
           labels={{
+            announce: recordAnnouncement({ nickname: record.nickname, species: record.species, dex: record.dex }),
             stage: stageLabel,
             modes: 'Visual do Pokémon',
             nav: 'Pokémon anterior e próximo na coleção',
@@ -780,17 +847,18 @@ export function OwnedPokemonDetailPage({
           })}
           onArtworkResolved={setArtworkReadyKey}
           onModelReadyChange={setViewerReady}
+          // Como a Pokédex (C2): o 3D que falhou fica no "Não foi possível abrir o modelo 3D" com TENTAR; o 2D é o
+          // chip "VER 2D" (a preferência do jogador não muda sozinha).
           onModelFailed={() => {
             setViewerReady(false);
             setModelCapability('failed');
-            setVisualMode('2d');
           }}
           onChooseMode={(mode) => chooseVisualMode(mode === 'model' ? '3d' : '2d')}
           onRetry={() => setModelRetryNonce((current) => current + 1)}
           on3dIntent={() => undefined}
         />
 
-        <div className="pds-info odt-info" data-cursor-cols="1">
+        <div className="pds-info odt-info" data-cursor-cols="1" ref={infoRef}>
           {/* O voltar da ficha (B clica nele): sobe ao contexto de onde a ficha abriu; na Box e no Time,
               encolhe até o cartão. Fica só para teclado/leitor (aparece com foco). */}
           <a
@@ -828,13 +896,13 @@ export function OwnedPokemonDetailPage({
             ) : null}
             <div className="odt-hp-row">
               <span className="odt-hp-key" aria-hidden="true">
-                HP
+                PS
               </span>
               <span className={`odt-hp is-${gauge.tone}`} aria-hidden="true">
                 <i style={{ '--k': gauge.ratio } as CSSProperties} />
               </span>
               <span className="odt-hp-num">
-                <span className="pds-sr">HP </span>
+                <span className="pds-sr">PS </span>
                 {record.maxHp === null ? record.currentHp : `${record.currentHp} / ${record.maxHp}`}
               </span>
             </div>
@@ -866,7 +934,8 @@ export function OwnedPokemonDetailPage({
                 type="button"
                 role="tab"
                 id={`odt-tab-${tab}`}
-                aria-controls={`odt-panel-${tab}`}
+                // só a aba aberta tem painel desenhado (X4)
+                aria-controls={activeTab === tab ? `odt-panel-${tab}` : undefined}
                 aria-selected={activeTab === tab}
                 className={`odt-tab${activeTab === tab ? ' is-active' : ''}`}
                 data-cursor=""
@@ -875,8 +944,13 @@ export function OwnedPokemonDetailPage({
                 onClick={() => chooseTab(tab)}
               >
                 {tabLabels[index]}
+                {/* a contagem vira um selo no canto: o rótulo nunca corta (A1) */}
                 {tab === 'moves' && pendingMoveChoices.length > 0 ? (
-                  <span className="odt-tab-count"> · {pendingMoveChoices.length}</span>
+                  <span className="odt-tab-count">
+                    <span className="pds-sr">, </span>
+                    {pendingMoveChoices.length}
+                    <span className="pds-sr"> {pendingMoveChoices.length === 1 ? 'decisão pendente' : 'decisões pendentes'}</span>
+                  </span>
                 ) : null}
               </button>
             ))}
@@ -888,7 +962,6 @@ export function OwnedPokemonDetailPage({
               id="odt-panel-summary"
               role="tabpanel"
               aria-labelledby="odt-tab-summary"
-              aria-label="Resumo autoritativo do Pokémon"
             >
               <dl className="pds-rows">
                 <Row label="TIPO">{record.types.length > 0 ? record.types.join(' · ') : 'Indisponível'}</Row>
@@ -898,8 +971,8 @@ export function OwnedPokemonDetailPage({
                   </span>{' '}
                   {sexLabel(record.sex)}
                 </Row>
-                <Row label="NATURE">{record.nature ?? '—'}</Row>
-                <Row label="ABILITY">{record.ability ?? '—'}</Row>
+                <Row label="NATUREZA">{record.nature ?? '—'}</Row>
+                <Row label="HABILIDADE">{record.ability ?? '—'}</Row>
                 <Row label="ESTADO">{ownedStatusLabel(record)}</Row>
                 <Row label="SHINY">
                   {record.shiny ? 'Sim' : 'Não'}
@@ -918,7 +991,6 @@ export function OwnedPokemonDetailPage({
               id="odt-panel-moves"
               role="tabpanel"
               aria-labelledby="odt-tab-moves"
-              aria-label="Golpes e aprendizado do Pokémon"
             >
               {movesPanel}
             </section>
@@ -930,10 +1002,9 @@ export function OwnedPokemonDetailPage({
               id="odt-panel-data"
               role="tabpanel"
               aria-labelledby="odt-tab-data"
-              aria-label="Dados individuais do Pokémon"
             >
               <section className="odt-ivs" aria-label="Valores individuais">
-                <h2 className="pds-section-title">IVs · VALORES INDIVIDUAIS</h2>
+                <h2 className="pds-section-title">VALORES INDIVIDUAIS</h2>
                 <dl className="odt-stats">
                   {IV_ROWS.map(([label, key]) => {
                     const value = record.ivs[key];
@@ -980,6 +1051,12 @@ export function OwnedPokemonDetailPage({
           ) : null}
         </div>
       </div>
+      {/* com um diálogo aberto, o ▼ sai (não fica por cima do menu nem do SIM/NÃO) */}
+      {moreBelow && !choosing && !pendingMoveDecision ? (
+        <i className="pds-more" aria-hidden="true">
+          ▼
+        </i>
+      ) : null}
     </section>
   );
 }

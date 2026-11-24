@@ -168,9 +168,9 @@ async function main() {
     await traverseHistory(client, 'forward', '/pokedex/004', 'Charmander');
     console.log('BACK_FORWARD Pokédex = OK');
 
-    await navigate(client, '/pokemon', 'Time + Box');
+    await navigate(client, '/pokemon', 'Box — Time e coleção');
     await clickRoute(client, '/pokemon/pkm-charmander-a1', 'Brasa');
-    await traverseHistory(client, 'back', '/pokemon', 'Time + Box');
+    await traverseHistory(client, 'back', '/pokemon', 'Box — Time e coleção');
     await traverseHistory(client, 'forward', '/pokemon/pkm-charmander-a1', 'Brasa');
     console.log('BACK_FORWARD Box → Pokémon = OK');
 

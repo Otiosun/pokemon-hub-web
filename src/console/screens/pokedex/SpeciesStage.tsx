@@ -88,6 +88,11 @@ export type StageLabels = {
   previous?: string;
   /** Texto (só leitor de tela) do link próximo. */
   next?: string;
+  /**
+   * O que a região viva diz ao trocar de item (padrão: "Nº 002 Ivysaur", pela troca de espécie). Com ele, a troca
+   * é desta frase: dois Pokémon do jogador da mesma espécie também são anunciados (C6).
+   */
+  announce?: string;
 };
 
 /** O href do vizinho troca só quando a tela pede outro destino (padrão: /pokedex/NNN). */
@@ -158,6 +163,8 @@ export function SpeciesStage({
   nextHref,
   renderSprite = defaultSprite,
   labels,
+  announceOnMount = false,
+  onTurnAccepted,
 }: {
   stageRef: Ref<HTMLButtonElement>;
   dex: number;
@@ -195,6 +202,10 @@ export function SpeciesStage({
   /** Desenha o sprite do palco (padrão `SpeciesPokemonImage`). */
   renderSprite?: (props: StageSpriteProps) => ReactNode;
   labels?: StageLabels;
+  /** A tela é remontada a cada item (a ficha do jogador): anuncia o item já ao montar (chegou por ◀ ▶). */
+  announceOnMount?: boolean;
+  /** ◀ ▶ aceito (primário, sem modificador, fora da trava de 250ms): a página guarda o que vai junto (C3). */
+  onTurnAccepted?: () => void;
 }) {
   const previousRef = useRef<HTMLAnchorElement>(null);
   const nextRef = useRef<HTMLAnchorElement>(null);
@@ -219,7 +230,10 @@ export function SpeciesStage({
   const [notice, setNotice] = useState<{ text: string; n: number; quiet?: boolean } | null>(null);
   // Região viva fixa do palco (X2): o texto troca, a região nunca é remontada.
   const [live, setLive] = useState('');
-  const shownDexRef = useRef(dex);
+  // O que identifica o item anunciado: a frase da tela, ou a espécie (padrão da Pokédex).
+  const identity = labels?.announce ?? speciesAnnouncement({ dex, name, discovered });
+  const identityKey = labels?.announce ?? String(dex);
+  const shownKeyRef = useRef<string | null>(announceOnMount ? null : identityKey);
   const wants3d = discovered && mode === 'model';
   const model3dOff = wants3d && (modelFailed || modelUnavailable);
   const showSprite = discovered && (!wants3d || model3dOff);
@@ -261,18 +275,17 @@ export function SpeciesStage({
   const lastSpeciesRef = useRef<{ text: string; at: number } | null>(null);
   const phraseRef = useRef('');
   useEffect(() => {
-    const speciesChanged = shownDexRef.current !== dex;
+    const speciesChanged = shownKeyRef.current !== identityKey;
     const phraseChanged = phraseRef.current !== modelPhrase;
-    shownDexRef.current = dex;
+    shownKeyRef.current = identityKey;
     phraseRef.current = modelPhrase;
     if (!speciesChanged && !(phraseChanged && modelPhrase)) return;
     const now = Date.now();
-    if (speciesChanged)
-      lastSpeciesRef.current = { text: speciesAnnouncement({ dex, name, discovered }), at: now };
+    if (speciesChanged) lastSpeciesRef.current = { text: identity, at: now };
     const recent = lastSpeciesRef.current;
     const speciesPart = recent && now - recent.at < ANNOUNCE_JOIN_MS ? recent.text : '';
     setLive(joinAnnouncements([speciesPart, modelPhrase]));
-  }, [dex, name, discovered, modelPhrase]);
+  }, [identityKey, identity, modelPhrase]);
 
   // Entrou no 3D OFF: aviso de 2,4s no palco (Q4); a frase já foi para a região viva (acima), o aviso é quieto.
   useEffect(() => {
@@ -433,6 +446,7 @@ export function SpeciesStage({
       return;
     }
     lastNavAtRef.current = now;
+    onTurnAccepted?.();
     turnPage();
   };
 
