@@ -587,12 +587,143 @@
   }
 }
 
+/* ================= entrada de texto (a tela de nome dos jogos de bolso) ================= */
+/* caixa de borda dupla como as outras; o rótulo é a frase em DotGothic, o campo é texto do jogador em Atkinson 16px
+   (o celular não amplia a página ao focar), o contador e OK / VOLTAR no pé */
+.cs-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  /* nunca maior que a tela (M2): o campo de várias linhas encolhe, o pé fica */
+  max-height: var(--dialog-room, none);
+  margin: 12px 0 0;
+  padding: 8px 10px 10px;
+  border: 4px double var(--ink);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  scroll-margin: 8px;
+  animation: cs-box-in 0.18s steps(3) both;
+}
+
+.cs-entry-label {
+  flex: none;
+  margin: 0;
+  padding: 2px 2px 6px;
+  border-bottom: 2px solid var(--ink);
+  font: 17px/1.3 var(--font-game);
+}
+
+.cs-entry-field {
+  flex: 0 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 9px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  color: var(--ink);
+  font: 16px/1.4 var(--font-work);
+  background: var(--paper);
+  /* o cursor de texto do jogo: a barra pisca em vermelho */
+  caret-color: var(--red-ui);
+}
+
+.cs-entry-field.is-multiline {
+  min-height: 92px;
+  resize: none;
+  overflow-y: auto;
+}
+
+.cs-entry-field::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+
+/* o campo com foco: a moldura do cursor do console (vermelha, sem brilho) */
+.cs-entry-field:focus {
+  outline: 3px solid var(--red-ui);
+  outline-offset: 1px;
+  background: var(--white);
+}
+
+.cs-entry-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.cs-entry-count {
+  color: var(--ink-2);
+  font: 15px/1.2 var(--font-game);
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-entry-choices {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.cs-entry-choices button {
+  position: relative;
+  min-width: 96px;
+  min-height: 44px;
+  padding: 6px 12px 6px 26px;
+  border: 0;
+  border-radius: 4px;
+  color: var(--ink);
+  font: 10px/1.2 var(--font-pixel);
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cs-entry-choices button:focus-visible::before,
+.cs-entry-choices button[data-cursor-on]:focus::before {
+  content: '▶';
+  position: absolute;
+  left: 8px;
+  color: var(--white);
+}
+
+#console-screen .cs-entry-choices button[data-cursor]:focus-visible,
+#console-screen .cs-entry-choices button[data-cursor][data-cursor-on]:focus {
+  outline: none;
+  color: var(--white);
+  background: var(--red-ui);
+  animation: none;
+}
+
+#console-screen[data-short] .cs-entry {
+  gap: 6px;
+  padding: 4px 8px 6px;
+}
+
+#console-screen[data-short] .cs-entry-label {
+  padding-bottom: 4px;
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+#console-screen[data-short] .cs-entry-field.is-multiline {
+  min-height: 72px;
+}
+
 /* ================= movimento reduzido (DA §7): fala inteira, seta ▼ parada, bola parada com "…" ================= */
 @media (prefers-reduced-motion: reduce) {
   .cs-rotom,
   .cs-confirm-question,
   .cs-confirm-choices,
   .cs-choose,
+  .cs-entry,
   .cs-choose-more,
   .cs-rotom.is-done .cs-rotom-next,
   .cs-loading-ball {

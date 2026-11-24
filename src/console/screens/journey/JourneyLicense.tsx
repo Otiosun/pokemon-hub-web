@@ -17,7 +17,7 @@ const TAB_LCD: Record<JourneyTab, string> = {
 export type JourneyRoute = { id: string; name: string; available: boolean };
 
 /** Poké Bola em pixel (8 × 8): a foto de quem ainda não pôs foto. */
-function BallMark() {
+export function BallMark() {
   return (
     <svg
       className="journey-ball"

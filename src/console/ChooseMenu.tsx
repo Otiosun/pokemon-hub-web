@@ -52,9 +52,12 @@ export function ChooseMenu({
   onPick,
   onCancel,
   onBlocked,
+  initialId,
 }: {
   title?: string;
   options: readonly ChooseOption[];
+  /** O cursor entra nesta opção (a escolha atual), se ela existe e está habilitada. */
+  initialId?: string;
   onPick(id: string): void;
   onCancel(): void;
   /** A numa opção desabilitada: além do som de erro, a tela pode dizer o motivo (em tom de erro, A9). */
@@ -66,7 +69,8 @@ export function ChooseMenu({
   const chosenRef = useRef(false);
   // A lista rola por dentro na tela baixa: o ▼ diz que há mais opções embaixo (M2).
   const [more, setMore] = useState(false);
-  const initial = chooseInitialIndex(options);
+  const current = initialId === undefined ? -1 : options.findIndex((o) => o.id === initialId && !o.disabled);
+  const initial = current >= 0 ? current : chooseInitialIndex(options);
   const { accepts, onKeyDown } = useConsoleDialog(
     dialogRef,
     () => listRef.current?.querySelectorAll<HTMLButtonElement>('[data-cursor]')[Math.max(0, initial)],

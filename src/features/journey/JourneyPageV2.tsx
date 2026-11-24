@@ -1,4 +1,5 @@
 import { type MouseEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createActionLatch } from '../../console/actionLatch';
 import { useConsoleChrome, useConsoleDepth, useConsoleRoute } from '../../console/ConsoleContext';
 import { consoleHints, type HintItem } from '../../console/consoleHints';
 import { screenTransition, shrinkTo } from '../../console/consoleTransition';
@@ -6,6 +7,7 @@ import { plateClass } from '../../console/plateFont';
 import { readScreenItem, rememberScreenItem } from '../../console/screenMemory';
 import { StatusStrip, StripCount } from '../../console/screens/collection/StatusStrip';
 import { JourneyBattle } from '../../console/screens/journey/JourneyBattle';
+import { JourneyEdit, type JourneyEditDialog } from '../../console/screens/journey/JourneyEdit';
 import { JourneyLicense, type JourneyRoute } from '../../console/screens/journey/JourneyLicense';
 import {
   battleTypeLabel,
@@ -21,11 +23,23 @@ import {
   missingTrainerCardLabel,
   professionLabel,
 } from '../../console/screens/journey/journeyView';
+import {
+  customizationDraft,
+  customizationFromDraft,
+  draftChanged,
+  type ProfileCustomizationDraft,
+  profileRows,
+} from '../../console/screens/journey/profileDraft';
 import { SPECIES_TOTAL } from '../../console/screens/pokedex/speciesView';
 import { focusCursor } from '../../console/useConsoleInput';
 import { useScreenMore } from '../../console/useScreenMore';
 import { useStickyHeads } from '../../console/useStickyHeads';
-import type { PlayerPortalBrowserSessionState } from '../../player-api/playerPortalBrowserSession';
+import {
+  type PlayerPortalBrowserSessionState,
+  publishPlayerPortalProfileUpdate,
+} from '../../player-api/playerPortalBrowserSession';
+import { DEFAULT_PLAYER_PORTAL_PROFILE_CUSTOMIZATION } from '../../player-api/playerPortalClient';
+import { updatePlayerPortalProfileCustomization } from '../../player-api/playerPortalProfileCustomizationClient';
 import { isAdvancedShowcaseActive } from '../../showcase/advancedShowcase';
 import { useOwnedPokemonCollection } from '../collection/useOwnedPokemonCollection';
 import { usePlayerPortalMoveChoices } from '../collection/usePlayerPortalMoveChoices';
@@ -83,6 +97,19 @@ const SCREEN = 'journey';
 const ITEM_MEMORY = 'journey-item';
 const LCD = { title: 'JORNADA', text: 'Seu Trainer Card, insígnias e benefícios.' };
 const BATTLE_HINTS = consoleHints(['B', 'voltar']);
+const EDIT_LCD = { title: 'PERFIL', text: 'Título, cor, foto e dados pessoais.' };
+const EDIT_HINTS = consoleHints(['✚', 'escolher'], ['A', 'mudar'], ['B', 'voltar']);
+const CHOOSE_HINTS = consoleHints(['▲▼', 'escolher'], ['A', 'confirmar'], ['B', 'voltar']);
+const CONFIRM_HINTS = consoleHints(['✚', 'escolher'], ['A', 'confirmar'], ['B', 'não']);
+// digitando, as letras escrevem: no computador Enter/Esc, no celular os botões A e B da tela
+const TEXT_HINTS = consoleHints(
+  ['A', 'ok', 'touch'],
+  ['B', 'voltar', 'touch'],
+  ['Enter', 'ok', 'desk'],
+  ['Esc', 'sai do campo', 'desk'],
+  ['B', 'voltar', 'desk'],
+);
+const SAVED_NOTICE = 'Perfil salvo.';
 
 function consoleScreen(): HTMLElement | null {
   return document.getElementById('console-screen');
@@ -163,8 +190,18 @@ export function JourneyPageV2({
   );
   const cover = useImagePreview('cover');
   const avatar = useImagePreview('avatar');
-  // O editor de perfil volta na Task 5 como sub-tela; o cartão Zhoulia sem foto já pede a edição por aqui.
-  const [, setEditing] = useState(false);
+  const currentCustomization =
+    authoritativeProfile?.profileCustomization ?? DEFAULT_PLAYER_PORTAL_PROFILE_CUSTOMIZATION;
+  const [editing, setEditing] = useState(false);
+  const [profileDraft, setProfileDraft] = useState<ProfileCustomizationDraft>(() =>
+    customizationDraft(currentCustomization),
+  );
+  const [profileSaveStatus, setProfileSaveStatus] = useState<'idle' | 'saving'>('idle');
+  const [profileEditError, setProfileEditError] = useState<string | null>(null);
+  // A, clique e Enter no SIM do "Salvar o perfil?" no mesmo tick: uma gravação só (trava por ref, não por estado).
+  const [saveLatch] = useState(createActionLatch);
+  // "Perfil salvo." na faixa e no leitor de tela depois de gravar (Decisão 10).
+  const [notice, setNotice] = useState<string | null>(null);
   const [showShareCard, setShowShareCard] = useState(false);
   const isZhoulia = profile.originRegion?.trim().toLowerCase() === 'zhoulia';
   const [hasEmittedTrainerCard, setHasEmittedTrainerCard] = useState(() =>
@@ -209,12 +246,69 @@ export function JourneyPageV2({
     return () => window.removeEventListener(TRAINER_CARD_EMITTED_EVENT, onEmitted);
   }, [isZhoulia, profile.trainerId]);
 
+  const beginProfileEditing = () => {
+    setProfileDraft(customizationDraft(currentCustomization));
+    setProfileEditError(null);
+    setNotice(null);
+    setEditing(true);
+  };
+
+  const cancelProfileEditing = () => {
+    if (profileSaveStatus === 'saving' || saveLatch.busy) return;
+    setProfileDraft(customizationDraft(currentCustomization));
+    setProfileEditError(null);
+    leaveEdit();
+  };
+
+  // A idade é conferida antes da pergunta (erro na faixa, sem diálogo) e de novo na gravação.
+  const checkProfileDraft = () => {
+    if (customizationFromDraft(profileDraft)) {
+      setProfileEditError(null);
+      return true;
+    }
+    setProfileEditError('Use uma idade inteira entre 1 e 150, ou deixe o campo vazio.');
+    return false;
+  };
+
+  const saveProfileCustomization = async () => {
+    const customization = customizationFromDraft(profileDraft);
+    if (!customization) {
+      setProfileEditError('Use uma idade inteira entre 1 e 150, ou deixe o campo vazio.');
+      return;
+    }
+    if (!saveLatch.enter()) return;
+
+    setProfileSaveStatus('saving');
+    setProfileEditError(null);
+    try {
+      const result = await updatePlayerPortalProfileCustomization(customization);
+      if (result.status !== 'authenticated') {
+        setProfileEditError('Abra novamente o Hub pelo WhatsApp para salvar o perfil.');
+        return;
+      }
+      publishPlayerPortalProfileUpdate(result.profile);
+      setTrainerCardError(null);
+      setNotice(SAVED_NOTICE);
+      leaveEdit();
+    } catch {
+      setProfileEditError('Não foi possível salvar a personalização agora.');
+    } finally {
+      setProfileSaveStatus('idle');
+      saveLatch.leave();
+    }
+  };
+
   const openTrainerCard = () => {
     setTrainerCardError(null);
+    setNotice(null);
     if (isZhoulia && !trainerCardReadiness.ready) {
       const missing = trainerCardReadiness.missing.map(missingTrainerCardLabel).join(', ');
       setTrainerCardError(`Complete o registro antes de emitir: ${missing}.`);
-      if (trainerCardReadiness.missing.includes('photo')) setEditing(true);
+      // como antes: falta a foto, a edição do perfil abre (aqui, a sub-tela PERFIL)
+      if (trainerCardReadiness.missing.includes('photo') && canEditProfile) {
+        editOpenerRef.current = 'card';
+        openEdit(itemByKey(sectionRef.current, 'card'));
+      }
       return;
     }
     setShowShareCard(true);
@@ -229,10 +323,15 @@ export function JourneyPageV2({
   const tab = tabs.includes(tabChoice) ? tabChoice : 'CARD';
   const [onTab, setOnTab] = useState(false);
   const [battleOpen, setBattleOpen] = useState(false);
-  const view: 'home' | 'battle' = battleOpen && battle ? 'battle' : 'home';
-  // A rolagem quando a batalha abriu: volta junto com o cursor (a sub-tela abre no topo).
+  const view: 'home' | 'battle' | 'edit' =
+    editing && canEditProfile ? 'edit' : battleOpen && battle ? 'battle' : 'home';
+  // O diálogo aberto na sub-tela PERFIL (as dicas mudam com ele).
+  const [editDialog, setEditDialog] = useState<JourneyEditDialog>(null);
+  // A rolagem quando a sub-tela abriu: volta junto com o cursor (a sub-tela abre no topo).
   const homeTopRef = useRef(0);
   const returningRef = useRef<string | null>(null);
+  // Quem abriu a edição (a linha EDITAR PERFIL ou o Trainer Card sem foto): o cursor volta a ele.
+  const editOpenerRef = useRef<'edit' | 'card'>('edit');
   const enteredRef = useRef(false);
 
   const actions = journeyActions({
@@ -249,12 +348,13 @@ export function JourneyPageV2({
         }
       : null,
     battle: battle ? { turn: battle.turnNumber, type: battle.battleType } : null,
-    // o EDITAR PERFIL só é desenhado a partir da Task 5 (a sub-tela de edição)
-  }).filter((action) => action.id !== 'edit');
+  });
 
   const strip = journeyStrip(playerPortalSession.status, authoritativeProfile?.trainerLevel ?? null);
   const cardError = imageError ?? trainerCardError;
-  const stripMessage = cardError ?? strip.message ?? '';
+  // Na edição, o erro de gravar vem antes; na licença, "Perfil salvo." cede a qualquer erro.
+  const stripError = view === 'edit' ? (profileEditError ?? cardError) : cardError;
+  const stripMessage = stripError ?? (view === 'edit' ? null : notice) ?? strip.message ?? '';
 
   const chooseTab = (next: JourneyTab, focus: boolean) => {
     setTabChoice(next);
@@ -294,10 +394,14 @@ export function JourneyPageV2({
     previousViewRef.current = view;
     const screen = consoleScreen();
     if (!screen) return;
-    if (view === 'battle') {
+    if (view === 'battle' || view === 'edit') {
       screen.scrollTop = 0;
-      const talk = sectionRef.current?.querySelector<HTMLElement>('.journey-battle [data-cursor]');
-      if (talk) focusCursor(screen, talk, { scroll: false });
+      // a batalha começa na fala do Rotom; a edição, na primeira linha
+      const first = sectionRef.current?.querySelector<HTMLElement>(
+        view === 'battle' ? '.journey-battle [data-cursor]' : '.journey-edit-rows [data-cursor]',
+      );
+      // a batalha cabe no alto; a primeira linha da edição pode estar abaixo da prévia (tela baixa): rola até ela
+      if (first) focusCursor(screen, first, { scroll: view === 'edit' });
       else screen.focus({ preventScroll: true });
       return;
     }
@@ -331,6 +435,22 @@ export function JourneyPageV2({
     setBattleOpen(false);
   };
 
+  // A sub-tela PERFIL cresce da linha que a abriu (EDITAR PERFIL ou o Trainer Card sem foto).
+  function openEdit(anchor: HTMLElement | null) {
+    homeTopRef.current = consoleScreen()?.scrollTop ?? 0;
+    rememberScreenItem(ITEM_MEMORY, editOpenerRef.current);
+    if (anchor)
+      screenTransition.request({ kind: 'grow', from: anchor.getBoundingClientRect() }, Date.now());
+    beginProfileEditing();
+  }
+
+  function leaveEdit() {
+    returningRef.current = editOpenerRef.current;
+    screenTransition.request({ kind: 'shrink' }, Date.now());
+    setEditDialog(null);
+    setEditing(false);
+  }
+
   // O cartão fecha: o cursor volta ao botão que o abriu.
   const closeShareCard = () => {
     setShowShareCard(false);
@@ -345,6 +465,10 @@ export function JourneyPageV2({
     rememberScreenItem(ITEM_MEMORY, action.id);
     if (action.id === 'battle') openBattle(event.currentTarget);
     else if (action.id === 'card') openTrainerCard();
+    else if (action.id === 'edit') {
+      editOpenerRef.current = 'edit';
+      openEdit(event.currentTarget);
+    }
   };
 
   const onPartner = () => rememberScreenItem(ITEM_MEMORY, 'partner');
@@ -352,29 +476,36 @@ export function JourneyPageV2({
   const nested = depth > 0;
   const hints = useMemo(() => {
     if (view === 'battle') return BATTLE_HINTS;
+    if (view === 'edit') {
+      if (editDialog === 'text') return TEXT_HINTS;
+      if (editDialog === 'choose') return CHOOSE_HINTS;
+      if (editDialog === 'confirm') return CONFIRM_HINTS;
+      return EDIT_HINTS;
+    }
     const back: HintItem = nested ? ['B', 'voltar'] : ['START', 'menu'];
     return onTab
       ? consoleHints(['◀ ▶', 'aba'], ['✚', 'escolher'], back)
       : consoleHints(['✚', 'escolher'], ['A', 'abrir'], back);
-  }, [view, onTab, nested]);
+  }, [view, onTab, nested, editDialog]);
   const battleLcd = battle
     ? { title: 'BATALHA', text: `TURNO ${battle.turnNumber} · ${battleTypeLabel(battle.battleType)}` }
     : LCD;
-  const moreBelow = useScreenMore(sectionRef, `${view}|${tab}|${actions.length}|${stripMessage}`);
+  const moreBelow = useScreenMore(sectionRef, `${view}|${tab}|${actions.length}|${stripMessage}|${editDialog}`);
   useStickyHeads(sectionRef, `${view}|${stripMessage}`);
   useConsoleChrome({
-    title: view === 'battle' ? 'BATALHA' : 'JORNADA',
+    title: view === 'battle' ? 'BATALHA' : view === 'edit' ? 'PERFIL' : 'JORNADA',
     green: 'JORNADA',
     hints,
-    lcd: view === 'battle' ? battleLcd : LCD,
+    lcd: view === 'battle' ? battleLcd : view === 'edit' ? EDIT_LCD : LCD,
     minis: authoritativeProfile
       ? {
           left: `${profile.registeredSpeciesCount ?? '---'}/${SPECIES_TOTAL}`,
           right: `Nv${authoritativeProfile.trainerLevel}`,
         }
       : {},
-    more: moreBelow,
-    ...(view === 'battle' ? { subview: 'battle' } : {}),
+    // com um diálogo aberto o ▼ sai (ele fala da tela, não do diálogo)
+    more: moreBelow && editDialog === null,
+    ...(view === 'battle' ? { subview: 'battle' } : view === 'edit' ? { subview: 'edit' } : {}),
   });
 
   const routes: JourneyRoute[] | null =
@@ -389,10 +520,10 @@ export function JourneyPageV2({
   return (
     <section
       ref={sectionRef}
-      className={`journey-screen${view === 'battle' ? ' is-battle' : ''}`}
+      className={`journey-screen${view === 'battle' ? ' is-battle' : view === 'edit' ? ' is-edit' : ''}`}
       aria-label="Jornada"
     >
-      {/* Uma só região do leitor de tela, fora dos ramos: o recado da faixa (erro do cartão ou estado da sessão). */}
+      {/* Uma só região do leitor de tela, fora dos ramos: o recado da faixa (erro, "Perfil salvo." ou a sessão). */}
       <p className="cs-sr" role="status">
         {stripMessage}
       </p>
@@ -404,6 +535,43 @@ export function JourneyPageV2({
             Voltar à Jornada
           </button>
         </>
+      ) : view === 'edit' ? (
+        <JourneyEdit
+          strip={
+            <StatusStrip
+              kind="journey"
+              message={stripMessage}
+              error={Boolean(stripError)}
+              counters={<StripCount label={strip.label} value={strip.value} />}
+            />
+          }
+          rows={profileRows({ canEditCustomization, canEditCover, canEditAvatar })}
+          draft={profileDraft}
+          onDraft={(next) => {
+            // mudou o rascunho: o erro da tentativa anterior sai da faixa
+            setProfileDraft(next);
+            setProfileEditError(null);
+          }}
+          trainerName={profile.trainerName}
+          previewTitle={
+            profileDraft.title.trim() ||
+            (authoritativeProfile
+              ? `Treinador · Nv. ${authoritativeProfile.trainerLevel}`
+              : profile.trainerTitle)
+          }
+          coverUrl={cover.url}
+          avatarUrl={avatar.url}
+          onCover={cover.select}
+          onAvatar={avatar.select}
+          canSave={canEditCustomization}
+          saving={profileSaveStatus === 'saving'}
+          changed={draftChanged(profileDraft, customizationDraft(currentCustomization))}
+          onCheck={checkProfileDraft}
+          onSave={() => void saveProfileCustomization()}
+          onDiscard={cancelProfileEditing}
+          onBack={cancelProfileEditing}
+          onDialog={setEditDialog}
+        />
       ) : (
         <>
           {/* a faixa abre a tela; na tela larga ela fica no alto da coluna de ações, ao lado da licença */}
@@ -411,7 +579,7 @@ export function JourneyPageV2({
             <StatusStrip
               kind="journey"
               message={stripMessage}
-              error={Boolean(cardError)}
+              error={Boolean(stripError)}
               counters={<StripCount label={strip.label} value={strip.value} />}
             />
             <JourneyLicense

@@ -3,6 +3,7 @@ import { journeyActions } from './journeyView';
 import page from '../../../features/journey/JourneyPageV2.tsx?raw';
 import license from './JourneyLicense.tsx?raw';
 import battle from './JourneyBattle.tsx?raw';
+import edit from './JourneyEdit.tsx?raw';
 import view from './journeyView.ts?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
@@ -135,5 +136,46 @@ describe('Jornada: contrato da página', () => {
     expect(css).toMatch(/\[data-profile-accent='blue'\][^{]*\{[^}]*var\(--accent-blue\)/);
     expect(css).toMatch(/\.journey-name\s*\{[^}]*overflow-wrap:\s*anywhere/);
     expect(css).toMatch(/@container journey \(min-width: 720px\)/);
+  });
+
+  it('editar perfil: mesmas chamadas, mesmas mensagens, gravação travada por ref', () => {
+    const both = `${page}
+${edit}`;
+    for (const text of [
+      'createActionLatch',
+      'defaultNo',
+      'updatePlayerPortalProfileCustomization',
+      'publishPlayerPortalProfileUpdate',
+      'accept="image/*"',
+      'Use uma idade inteira entre 1 e 150, ou deixe o campo vazio.',
+      'Abra novamente o Hub pelo WhatsApp para salvar o perfil.',
+      'Não foi possível salvar a personalização agora.',
+      'Alterar imagem de capa',
+      'Alterar foto de perfil',
+      'Perfil salvo.',
+      'Salvar o perfil?',
+      'Descartar as mudanças?',
+      'SALVAR PERFIL',
+      'SALVANDO…',
+      'DESCARTAR',
+      'Nome, região, nível e progresso continuam ligados ao registro oficial.',
+    ]) {
+      expect(both, text).toContain(text);
+    }
+    expect(page).toContain("subview: 'edit'");
+    expect(page).toContain("'PERFIL'");
+    // o editor é uma sub-tela com B, a escolha de cor é um ChooseMenu e as perguntas são ConfirmBox
+    expect(edit).toContain('data-console-back');
+    expect(edit).toContain('<ChooseMenu');
+    expect(edit).toContain('<ConfirmBox');
+    expect(edit).toContain('<TextEntry');
+    expect(edit).toContain('plateFont(');
+    expect(edit).not.toContain('role="status"');
+    // a página desenha a ação EDITAR PERFIL (não a filtra mais) e o cartão sem foto abre a edição
+    expect(page).not.toContain("action.id !== 'edit'");
+    expect(page).not.toContain('[, setEditing]');
+    // o rótulo do arquivo é o item do cursor; o input fica para o leitor de tela
+    expect(edit).toMatch(/<label[^>]*data-cursor=""/s);
+    expect(edit).toMatch(/<input[^>]*type="file"[^>]*className="cs-sr"/s);
   });
 });

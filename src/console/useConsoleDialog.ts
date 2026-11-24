@@ -10,7 +10,7 @@ const CEILING_GAP_PX = 4;
 const DOCK_BOTTOM_PX = 8;
 const MIN_CEILING_ROOM_PX = 100;
 /** Docas presas no pé da tela: o diálogo já nasce à vista, a tela não rola. */
-const DOCKS = '.box-choose-dock, .team-choose-dock';
+const DOCKS = '.box-choose-dock, .team-choose-dock, .journey-edit-dock';
 
 /** O diálogo está inteiro dentro da parte visível da área que rola (com 8px de folga para a moldura)? */
 function insideView(dialog: HTMLElement, scroller: HTMLElement): boolean {

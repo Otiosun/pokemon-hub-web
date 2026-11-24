@@ -41,24 +41,29 @@
 }
 
 /* ================= a cor do perfil ================= */
-.journey-license {
+.journey-license,
+.journey-edit-preview {
   --license-accent: var(--teal);
   min-width: 0;
 }
 
-.journey-license[data-profile-accent='gold'] {
+.journey-license[data-profile-accent='gold'],
+.journey-edit-preview[data-profile-accent='gold'] {
   --license-accent: var(--gold);
 }
 
-.journey-license[data-profile-accent='violet'] {
+.journey-license[data-profile-accent='violet'],
+.journey-edit-preview[data-profile-accent='violet'] {
   --license-accent: var(--violet);
 }
 
-.journey-license[data-profile-accent='crimson'] {
+.journey-license[data-profile-accent='crimson'],
+.journey-edit-preview[data-profile-accent='crimson'] {
   --license-accent: var(--red-dark);
 }
 
-.journey-license[data-profile-accent='blue'] {
+.journey-license[data-profile-accent='blue'],
+.journey-edit-preview[data-profile-accent='blue'] {
   --license-accent: var(--accent-blue);
 }
 
@@ -1004,6 +1009,369 @@
   margin: 0;
 }
 
+/* ================= editar perfil (sub-tela PERFIL) ================= */
+/* faixa, prévia da licença com o rascunho, Rotom, linhas com cursor e o pé SALVAR / DESCARTAR; os diálogos ficam em
+   docas presas (a entrada de texto no alto, onde o teclado do celular não chega; menu e perguntas no pé) */
+.journey-screen.is-edit {
+  display: flex;
+  flex-direction: column;
+}
+
+.journey-edit {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto 1fr;
+  grid-template-areas:
+    'strip'
+    'side'
+    'main'
+    'foot'
+    'dock';
+  row-gap: 12px;
+}
+
+.journey-edit > .cs-strip {
+  grid-area: strip;
+  margin: 0;
+}
+
+.journey-edit-side {
+  display: grid;
+  grid-area: side;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.journey-edit-main {
+  display: grid;
+  grid-area: main;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* a prévia: a mesma capa, foto e título da licença, menores, na cor do rascunho */
+.journey-edit-preview {
+  min-width: 0;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 4px 4px 0 var(--cream-2);
+}
+
+.journey-edit-preview .journey-cover {
+  height: 28px;
+}
+
+.journey-edit-id {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  margin-top: -18px;
+  padding: 0 12px 7px;
+}
+
+.journey-edit-preview .journey-photo {
+  width: 48px;
+  height: 48px;
+}
+
+.journey-edit-preview .journey-ball {
+  width: 28px;
+  height: 28px;
+}
+
+.journey-edit-id-copy {
+  min-width: 0;
+  padding-top: 20px;
+}
+
+.journey-edit-id-copy > .journey-name {
+  font-size: 18px;
+}
+
+/* a fala do Rotom aqui é curta: a caixa não guarda a altura da fala longa */
+.journey-edit-talk .cs-rotom {
+  min-height: 0;
+  margin: 0;
+  padding: 14px 12px 16px;
+}
+
+/* as linhas: rótulo em cima (placa curta Press Start, ou DotGothic se tem acento), valor embaixo, ▶ à direita */
+.journey-edit-rows {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journey-edit-row {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: 58px;
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'label go'
+    'value go';
+  align-items: center;
+  gap: 4px 10px;
+  padding: 7px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.journey-edit-row:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+#console-screen .journey-edit-row[data-cursor]:focus-visible,
+#console-screen .journey-edit-row[data-cursor][data-cursor-on]:focus {
+  background: var(--cursor-soft);
+}
+
+.journey-edit-label {
+  grid-area: label;
+  color: var(--red-dark);
+  font: 10px/1.3 var(--font-pixel);
+  font-weight: normal;
+}
+
+.journey-edit-label.is-game {
+  font: 15px/1.2 var(--font-game);
+}
+
+.journey-edit-value {
+  display: -webkit-box;
+  grid-area: value;
+  min-width: 0;
+  overflow: hidden;
+  font: 17px/1.3 var(--font-game);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.journey-edit-value.is-empty {
+  color: var(--ink-2);
+}
+
+.journey-edit-value.is-accent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* a amostra da cor: um quadrado de pixel na cor que a licença vai ter */
+.journey-edit-swatch {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  background: var(--teal);
+}
+
+.journey-edit-swatch[data-accent='gold'] {
+  background: var(--gold);
+}
+
+.journey-edit-swatch[data-accent='violet'] {
+  background: var(--violet);
+}
+
+.journey-edit-swatch[data-accent='crimson'] {
+  background: var(--red-dark);
+}
+
+.journey-edit-swatch[data-accent='blue'] {
+  background: var(--accent-blue);
+}
+
+/* banner e foto: a miniatura do que está na licença (ou —) */
+.journey-edit-thumb {
+  display: grid;
+  grid-area: value;
+  width: 76px;
+  height: 30px;
+  box-sizing: border-box;
+  place-items: center start;
+  overflow: hidden;
+  color: var(--ink-2);
+  font: 17px/1 var(--font-game);
+}
+
+.journey-edit-thumb.has-image {
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+}
+
+.journey-edit-thumb.is-avatar {
+  width: 34px;
+  height: 34px;
+}
+
+.journey-edit-thumb.is-avatar.has-image {
+  border-radius: 50%;
+}
+
+.journey-edit-thumb > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.journey-edit-go {
+  grid-area: go;
+  color: var(--red-ui);
+  font: 10px/1 var(--font-pixel);
+}
+
+/* o pé: SALVAR PERFIL (a ação, em ink) e DESCARTAR (papel), preso no fim da tela (sempre à mão; as linhas passam
+   por baixo dele no papel da tela, a 10px do vidro — nunca na moldura) */
+.journey-edit-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  grid-area: foot;
+  align-self: start;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-top: -4px;
+  padding: 4px 0 10px;
+  background: var(--cream);
+}
+
+/* o cursor que desce até uma linha não a deixa embaixo do pé preso */
+.journey-edit-row {
+  scroll-margin-bottom: 76px;
+}
+
+#console-screen[data-short] .journey-edit-row {
+  scroll-margin-bottom: 8px;
+}
+
+.journey-edit-foot > button {
+  position: relative;
+  min-height: 50px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 10px/1.3 var(--font-pixel);
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.journey-edit-foot > .journey-edit-save {
+  color: var(--cream);
+  background: var(--ink);
+}
+
+.journey-edit-foot > button[aria-disabled='true'] {
+  color: var(--white);
+  background: var(--ink-2);
+  cursor: progress;
+}
+
+.journey-edit-foot > button:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+#console-screen .journey-edit-foot > button[data-cursor]:focus-visible,
+#console-screen .journey-edit-foot > button[data-cursor][data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+/* as docas dos diálogos: altura zero, presas na tela (8px da borda do vidro, nunca na moldura) */
+.journey-edit-dock {
+  position: sticky;
+  bottom: 8px;
+  z-index: 5;
+  grid-area: dock;
+  align-self: end;
+  height: 0;
+}
+
+.journey-edit-dock > .cs-choose {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  max-width: min(100%, 280px);
+  margin: 0;
+}
+
+.journey-edit-dock.is-wide > .cs-confirm {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  margin: 0;
+}
+
+.journey-edit-dock.is-top {
+  top: 8px;
+  bottom: auto;
+  grid-area: strip;
+  align-self: start;
+}
+
+.journey-edit-dock.is-top > .cs-entry {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  margin: 0;
+}
+
+#console-screen[data-short] .journey-edit {
+  row-gap: 8px;
+}
+
+/* tela baixa (deitado, 320×568, 360×640): as linhas primeiro — a prévia sai (as linhas já mostram cor, banner e
+   foto) e o pé deixa de ficar preso (ele tomaria um terço da tela); o ▼ da barra avisa que há mais */
+#console-screen[data-short] .journey-edit-preview {
+  display: none;
+}
+
+#console-screen[data-short] .journey-edit-foot {
+  position: static;
+  margin-top: 0;
+  padding: 0;
+}
+
+#console-screen[data-short] .journey-edit-talk .cs-rotom {
+  padding: 12px 10px 14px;
+  font-size: 15px;
+}
+
+#console-screen[data-short] .journey-edit-row {
+  min-height: 50px;
+  padding-block: 4px;
+}
+
+#console-screen[data-short] .journey-edit-value {
+  -webkit-line-clamp: 1;
+}
+
 /* ================= tela estreita (320–360px): as abas sem as setas (o cursor e o toque trocam) ================= */
 @container journey (max-width: 330px) {
   .journey-tabs {
@@ -1042,6 +1410,17 @@
   .journey-action {
     column-gap: 8px;
     padding-right: 8px;
+  }
+
+  /* SALVAR PERFIL quebra em duas linhas e DESCARTAR cabe inteiro, sem encostar na borda do botão */
+  .journey-edit-foot {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .journey-edit-foot > button {
+    padding-inline: 4px;
+    font-size: 9px;
   }
 }
 
@@ -1165,6 +1544,77 @@
 
   .journey-layout > .journey-actions {
     grid-area: actions;
+  }
+
+  /* a edição deitada: a prévia e o Rotom à esquerda; a faixa, as linhas e o pé à direita */
+  /* a coluna da esquerda atravessa a faixa flexível: o tamanho dela não estica a faixa nem as linhas */
+  .journey-edit {
+    grid-template-columns: minmax(260px, 0.75fr) minmax(0, 1.25fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      'side strip'
+      'side main'
+      'side foot'
+      'side dock';
+    column-gap: 16px;
+  }
+
+  /* a prévia e o Rotom acompanham a rolagem das linhas */
+  .journey-edit-side {
+    position: sticky;
+    top: 0;
+    align-self: start;
+  }
+
+  .journey-edit-preview .journey-cover {
+    height: 50px;
+  }
+
+  .journey-edit-id {
+    grid-template-columns: 72px minmax(0, 1fr);
+    margin-top: -30px;
+  }
+
+  .journey-edit-preview .journey-photo {
+    width: 72px;
+    height: 72px;
+  }
+
+  .journey-edit-preview .journey-ball {
+    width: 40px;
+    height: 40px;
+  }
+
+  .journey-edit-id-copy {
+    padding-top: 34px;
+  }
+
+  /* as linhas numa grade de 6: textos longos na largura toda, idade e altura em duas, cor, banner e foto em três */
+  .journey-edit-rows {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .journey-edit-rows > li {
+    grid-column: span 2;
+  }
+
+  .journey-edit-rows > li:has(> .is-age),
+  .journey-edit-rows > li:has(> .is-height) {
+    grid-column: span 3;
+  }
+
+  .journey-edit-rows > li:has(> .is-title),
+  .journey-edit-rows > li:has(> .is-appearance),
+  .journey-edit-rows > li:has(> .is-bio) {
+    grid-column: 1 / -1;
+  }
+
+  .journey-edit-value {
+    -webkit-line-clamp: 1;
+  }
+
+  .journey-edit.is-images .journey-edit-rows > li {
+    grid-column: span 3;
   }
 
   /* a batalha deitada: o campo à esquerda, os golpes e o Rotom à direita */
