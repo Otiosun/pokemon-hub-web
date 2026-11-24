@@ -451,8 +451,9 @@ html.cs-mounted body {
   .cs-hint:nth-child(n + 3 of .cs-hint:not(.is-dpad, .is-desk)) {
     display: none;
   }
-  /* o direcional escondido vinha primeiro: a dica seguinte começa na borda */
-  .cs-hint.is-dpad:first-child + .cs-hint {
+  /* o direcional (ou a dica só do computador) escondido vinha antes: a primeira dica à vista começa na borda — o
+     recuo da barra é o mesmo com e sem dica do direcional (r3, arte 7) */
+  .cs-hint:nth-child(1 of .cs-hint:not(.is-dpad, .is-desk)) {
     margin-left: 0;
   }
 }
@@ -484,6 +485,9 @@ html.cs-mounted body {
 @media (min-width: 900px) and (min-height: 520px) {
   .cs-hint.is-touch {
     display: none;
+  }
+  .cs-hint:nth-child(1 of .cs-hint:not(.is-touch)) {
+    margin-left: 0;
   }
 }
 

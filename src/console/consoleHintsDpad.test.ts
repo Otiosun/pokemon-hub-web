@@ -68,3 +68,14 @@ describe('tela baixa (F1)', () => {
     expect(shell).toContain("screen.addEventListener('focusout', afterField);");
   });
 });
+
+describe('recuo da barra de dicas (r3, arte 7)', () => {
+  it('a primeira dica à vista começa na borda, com ou sem dica do direcional escondida antes dela', () => {
+    // celular: o direcional e as só do computador saem; a primeira que fica não herda o respiro entre pares
+    expect(css).toContain(
+      '.cs-hint:nth-child(1 of .cs-hint:not(.is-dpad, .is-desk)) {\n    margin-left: 0;',
+    );
+    // computador: a dica só do celular (✚) sai; a seguinte começa na borda
+    expect(css).toContain('.cs-hint:nth-child(1 of .cs-hint:not(.is-touch)) {\n    margin-left: 0;');
+  });
+});
