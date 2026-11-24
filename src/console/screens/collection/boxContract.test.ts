@@ -22,12 +22,8 @@ const partsFiles = import.meta.glob(['./owned-parts.css'], {
 }) as Record<string, string>;
 const parts = partsFiles['./owned-parts.css'] ?? '';
 
-const uatCss = import.meta.glob(['../../../styles/player-portal-uat-polish.css'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
-const uat = uatCss['../../../styles/player-portal-uat-polish.css'] ?? '';
+// O CSS do UAT só tinha a loja velha e saiu inteiro na etapa 5 (spec 5.8): sem `eager`, o glob só lista o que existe.
+const uatFile = import.meta.glob(['../../../styles/player-portal-uat-polish.css']);
 
 // Todos os .ts/.tsx de src e o index.html como texto: ninguém importa os CSS apagados da Box.
 const sources = {
@@ -244,8 +240,7 @@ describe('Box como tela do console', () => {
       }
     }
     expect(main).not.toContain('owned-pokemon-context-filter');
-    expect(uat.length).toBeGreaterThan(0);
-    expect(uat).not.toMatch(/\.owned-/);
+    expect(Object.keys(uatFile)).toEqual([]);
   });
 
   it('CSS da Box segue a DA: sem desfoque nem degradê, nada abaixo de 9px, movimento reduzido', () => {

@@ -40,6 +40,9 @@
   --sand: #c9b48d;
   --neon: #b026ff;
   --neon-soft: #e0b1ff;
+  /* a Champion Store, a única tela escura (DA §3): o fundo liso da noite e o roxo fundo dos cartões */
+  --store-night: #12021f;
+  --store-deep: #51107a;
 
   /* Box, Time e ficha (protótipo .mon / .hp): a barra de PS, a cápsula do Time, o Pokémon sendo movido e o caído */
   --hp-ok: #4fc45a;

@@ -5,15 +5,12 @@ import { safeStorage } from './console/consolePrefs';
 import { isTitlePending, readTitleSeen, setTitlePending, TITLE_ART, TITLE_ART_SRCSET } from './console/titleBoot';
 import { shouldShowTitle } from './console/titleGate';
 import { BeyondMusicPlayer } from './features/music/BeyondMusicPlayer';
-import { ChampionStoreCanonicalDisplaySync } from './features/store/ChampionStoreCanonicalDisplaySync';
-import { ChampionStoreCartBridge } from './features/store/ChampionStoreCartBridge';
 import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles.css';
 import './form-control-reset.css';
 import './pokedex-qa-fixes.css';
 import './features/asset-lab/generations-viewer.css';
-import './features/store/champion-store-cart-layer.css';
 
 // Tela-título: decidida antes do React montar, porque o hook de sessão limpa o #hub_ticket
 // e o App troca "/" por "/jornada" logo depois. Admin, rotas fundas e links com ticket vão direto.
@@ -46,7 +43,5 @@ createRoot(root).render(
   <StrictMode>
     <App />
     <BeyondMusicPlayer />
-    <ChampionStoreCanonicalDisplaySync />
-    <ChampionStoreCartBridge />
   </StrictMode>,
 );

@@ -16,14 +16,14 @@ const ownCss = import.meta.glob(['./pokedex-species.css'], {
 }) as Record<string, string>;
 const css = ownCss['./pokedex-species.css'] ?? '';
 
-const mixedCss = import.meta.glob(
-  ['../../../pokedex-qa-fixes.css', '../../../styles/player-portal-uat-polish.css'],
-  {
-    query: '?raw',
-    import: 'default',
-    eager: true,
-  },
-) as Record<string, string>;
+const mixedCss = import.meta.glob(['../../../pokedex-qa-fixes.css'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+// O CSS do UAT só tinha a loja velha e saiu inteiro na etapa 5 (spec 5.8): sem `eager`, o glob só lista o que existe.
+const uatFile = import.meta.glob(['../../../styles/player-portal-uat-polish.css']);
 
 // Todos os .ts/.tsx de src e o index.html como texto: ninguém importa os CSS apagados (CSS de src não usa @import).
 const sources = {
@@ -188,18 +188,13 @@ describe('ficha da espécie como tela do console', () => {
     }
   });
 
-  it('dos CSS mistos sai só o que é da Pokédex (o MENU antigo fica)', () => {
+  it('dos CSS mistos sai só o que é da Pokédex (o MENU antigo fica); o CSS do UAT não existe mais', () => {
     const qa = mixedCss['../../../pokedex-qa-fixes.css'] ?? '';
-    const uat = mixedCss['../../../styles/player-portal-uat-polish.css'] ?? '';
     expect(qa.length).toBeGreaterThan(0);
-    expect(uat.length).toBeGreaterThan(0);
-    for (const text of [qa, uat]) {
-      expect(text).not.toMatch(/\.pokedex-|\.dex-page/);
-    }
+    expect(qa).not.toMatch(/\.pokedex-|\.dex-page/);
     expect(qa).toContain('.hub-menu-trigger');
-    // a Box virou tela do console (etapa 3): nenhuma regra .owned- sobrou no UAT
-    expect(uat).not.toMatch(/\.owned-/);
-    expect(uat).toContain('.champion-store-page');
+    // a loja virou tela do console (etapa 5) e o UAT, que só tinha a loja velha, saiu inteiro
+    expect(Object.keys(uatFile)).toEqual([]);
   });
 
   it('CSS da ficha segue a DA: palco céu/chão, pixel, sem desfoque, movimento reduzido', () => {

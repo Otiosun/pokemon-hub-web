@@ -17,6 +17,8 @@ export function DetailCard({
   lines,
   lcd,
   genericArt = false,
+  tone,
+  children,
 }: {
   category: string;
   art: ReactNode;
@@ -28,11 +30,15 @@ export function DetailCard({
   lines: readonly string[];
   /** O LCD com o cursor na fala: o nome do item/benefício aberto e o resumo dele. */
   lcd?: { title: string; text: string };
+  /** O tom da Champion Store (o cartão escuro neon, store-screen.css); sem ele, o cartão branco de sempre. */
+  tone?: 'store';
+  /** O miolo da ficha (a descrição, as escolhas, as ações), desenhado entre os fatos e a fala do Rotom. */
+  children?: ReactNode;
 }) {
   // Press Start só em placa curta MAIÚSCULA (o acento desenhado, G6); com minúsculas, DotGothic 15px
   const gameFont = plateFont(category) === 'game';
   return (
-    <article className="dt" aria-label={name}>
+    <article className={tone === 'store' ? 'dt is-store' : 'dt'} aria-label={name}>
       <p className={`dt-category${gameFont ? ' is-game' : ''}`}>
         {gameFont ? category : <PlateText text={category} />}
       </p>
@@ -51,6 +57,7 @@ export function DetailCard({
           </div>
         ))}
       </dl>
+      {children ? <div className="dt-body">{children}</div> : null}
       <div className="dt-talk">
         <RotomDialog lines={lines} lcd={lcd} />
       </div>

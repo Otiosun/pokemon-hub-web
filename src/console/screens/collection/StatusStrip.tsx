@@ -65,7 +65,7 @@ export function StripLink({
   );
 }
 
-export type StripKind = 'box' | 'team' | 'bag' | 'benefits' | 'journey';
+export type StripKind = 'box' | 'team' | 'bag' | 'benefits' | 'journey' | 'store';
 
 /**
  * Faixa de recado da Box, do Time e das telas da etapa 4 (Bolsa, Benefícios, Jornada) (M3, E3, F1): uma superfície desenhada de altura FIXA em cada tela — parada e com

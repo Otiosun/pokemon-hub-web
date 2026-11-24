@@ -32,7 +32,6 @@ export default defineConfig(({ command }) => {
           /src\/styles\/(fonts|tokens)\.css/,
           /src\/console\/.+\.css/,
           /src\/pokedex-qa-fixes\.css/,
-          /src\/styles\/player-portal-uat-polish\.css/,
           /src\/features\/collection\/owned-pokemon-detail-menu\.css/,
           /src\/features\/journey\/journey-trainer-card-[^/]*\.css/,
         ],
