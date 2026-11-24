@@ -685,6 +685,13 @@
 
 /* ================= arranjos (os mesmos da ficha da Pokédex) ================= */
 @container pds (min-width: 440px) and (max-width: 719px) {
+  /* deitado: o menu do golpe e o SIM/NÃO ficam acima das máscaras da coluna (G3) */
+  .odt-learn-choice > .cs-choose,
+  .odt-learn-choice > .cs-confirm {
+    position: relative;
+    z-index: 7;
+  }
+
   .owned-pokemon-side-nav {
     right: calc(-1 * (var(--side-w) + 6px));
     left: calc(-1 * (var(--side-w) + 6px));

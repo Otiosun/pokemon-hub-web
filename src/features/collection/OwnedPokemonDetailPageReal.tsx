@@ -184,15 +184,19 @@ const EDGE_FOLD_MAX_PX = 48;
 /** Títulos de seção: o último à vista sobre a dobra, sem nada dele embaixo, entra na máscara (sem seção órfã, G6). */
 const EDGE_TITLES = '.pds-section-title, .odt-learn-title';
 const EDGE_LINES =
-  '.odt-place, .pds-name, .pds-meta, .pds-types, .odt-hp-row, .odt-tabs, .odt-tab-count, .pds-row, .odt-stat, .pds-section-title, .odt-learn-title, .odt-move-name, .odt-move-tags, .odt-move-nums, .odt-note, .odt-learn-copy';
+  '.odt-place, .pds-name, .pds-meta, .pds-types, .odt-hp-row, .odt-tabs, .odt-tab-count, .pds-row, .odt-stat, .pds-section-title, .odt-learn-title, .odt-move-name, .odt-move-tags, .odt-move-nums, .odt-note, .odt-learn-copy, .odt-new-move, .odt-move, .pds-owned-link';
 
 /**
  * As "linhas" de um elemento para a máscara das bordas: ele inteiro se for baixo; senão, as linhas do texto dele
  * (um cartão alto ou um parágrafo de várias linhas nunca vira uma máscara gigante).
  */
-function edgeLineBoxes(line: HTMLElement): DOMRect[] {
+function edgeLineBoxes(line: HTMLElement, view: DOMRect): DOMRect[] {
   const box = line.getBoundingClientRect();
   if (box.height <= EDGE_FOLD_MAX_PX) return [box];
+  // a ponta de um cartão alto que sobra na borda (o pé do cartão do golpe novo sob a barra) some inteira
+  const topSliver = box.top < view.top && box.bottom > view.top && box.bottom - view.top <= EDGE_FOLD_MAX_PX;
+  const bottomSliver = box.bottom > view.bottom && box.top < view.bottom && view.bottom - box.top <= EDGE_FOLD_MAX_PX;
+  if (topSliver || bottomSliver) return [box];
   if (typeof document.createRange !== 'function') return [];
   const range = document.createRange();
   range.selectNodeContents(line);
@@ -483,7 +487,7 @@ export function OwnedPokemonDetailPage({
       let foldBottom = EDGE_MASK_PX;
       for (const line of Array.from(el.querySelectorAll<HTMLElement>(EDGE_LINES))) {
         // um parágrafo de várias linhas conta linha por linha (os retângulos do texto), nunca o bloco inteiro
-        for (const box of edgeLineBoxes(line)) {
+        for (const box of edgeLineBoxes(line, view)) {
           if (box.top < view.top + EDGE_MASK_PX && box.bottom > view.top + EDGE_MASK_PX) {
             foldTop = Math.max(foldTop, Math.ceil(box.bottom - view.top));
           }
