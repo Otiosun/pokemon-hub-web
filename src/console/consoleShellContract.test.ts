@@ -41,6 +41,16 @@ describe('casca do console', () => {
     expect(rotomSource).not.toContain(': ${text}`');
   });
 
+  it('K1: a fala do Rotom existe uma vez só para o leitor de tela (o describedby aponta para a própria região viva)', () => {
+    // um único span de texto escondido por Rotom: com announce é a região viva; sem announce, um span `hidden`
+    const spans = rotomSource.match(/<span className="cs-sr"[^>]*>/g) ?? [];
+    expect(spans).toHaveLength(1);
+    expect(spans[0]).toContain('id={textId}');
+    expect(spans[0]).toContain("aria-live={announce ? 'polite' : undefined}");
+    expect(spans[0]).toContain('hidden={!announce}');
+    expect(rotomSource).toContain('aria-describedby={textId}');
+  });
+
   it('a skin trocada é anunciada na região viva', () => {
     expect(shellSource).toMatch(/say\(`Skin: /);
   });

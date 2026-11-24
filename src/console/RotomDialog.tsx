@@ -119,14 +119,10 @@ export function RotomDialog({
 
   return (
     <>
-    {/* Cada fala nova é anunciada inteira uma vez (o botão escrevendo letra a letra não é lido). */}
-    {announce ? (
-      <span className="cs-sr" aria-live="polite">
-        {text}
-      </span>
-    ) : null}
-    {/* A fala inteira descreve o botão (G17): quem chega nele com o leitor de tela ouve o que o Rotom diz. */}
-    <span className="cs-sr" id={textId}>
+    {/* Cada fala nova é anunciada inteira uma vez (o botão escrevendo letra a letra não é lido), e a mesma
+        fala descreve o botão (G17). Um só texto: com `announce` é a região viva; sem, fica `hidden` (a página
+        já diz o mesmo) e só serve de descrição — nunca lido em dobro no modo de leitura (K1). */}
+    <span className="cs-sr" id={textId} aria-live={announce ? 'polite' : undefined} hidden={!announce}>
       {text}
     </span>
     <button
