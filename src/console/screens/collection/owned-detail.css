@@ -101,7 +101,14 @@
   }
   /* o "? FORMA" anda para a esquerda, fora da pílula */
   .odt-screen .odt-form-mark {
-    translate: calc(-50% - 24px) 0;
+    width: 54px;
+    height: 54px;
+    gap: 4px;
+    translate: calc(-50% - 26px) 0;
+  }
+
+  .odt-screen .odt-form-mark b {
+    font-size: 16px;
   }
 }
 
