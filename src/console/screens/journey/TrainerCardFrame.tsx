@@ -14,7 +14,13 @@ import { trapTab } from '../../dialogGuard';
 import { PlateText } from '../../PlateText';
 import { useConsoleDialog } from '../../useConsoleDialog';
 import { focusCursor } from '../../useConsoleInput';
-import { factsPlacement } from './trainerCardFacts';
+import {
+  type FactsState,
+  factsCompactWorth,
+  factsPlacement,
+  keepFactsPlacement,
+  tabFromOutside,
+} from './trainerCardFacts';
 import '../../../styles/tokens.css';
 import './trainer-card-frame.css';
 
@@ -75,17 +81,35 @@ function visibleCursorItems(root: HTMLElement): HTMLElement[] {
 function placeFacts(frame: HTMLElement): void {
   // tirar o empurrão encurta a moldura por um instante: a rolagem de agora volta no fim
   const scrollTop = frame.scrollTop;
+  const was = readFacts(frame);
   try {
     measureFacts(frame);
+    // r4 D5: quem já rolou não leva um salto (as ações do Zhoulia chegando depois): o arranjo de antes fica
+    if (keepFactsPlacement({ scrollTop, was, now: readFacts(frame) })) writeFacts(frame, was);
   } finally {
     frame.scrollTop = scrollTop;
   }
 }
 
+function readFacts(frame: HTMLElement): FactsState {
+  return {
+    push: frame.style.getPropertyValue('--facts-push'),
+    next: frame.hasAttribute('data-facts-next'),
+    hint: frame.hasAttribute('data-facts-hint'),
+    compact: frame.hasAttribute('data-facts-compact'),
+  };
+}
+
+function writeFacts(frame: HTMLElement, state: FactsState): void {
+  if (state.push) frame.style.setProperty('--facts-push', state.push);
+  else frame.style.removeProperty('--facts-push');
+  frame.toggleAttribute('data-facts-next', state.next);
+  frame.toggleAttribute('data-facts-hint', state.hint);
+  frame.toggleAttribute('data-facts-compact', state.compact);
+}
+
 function measureFacts(frame: HTMLElement): void {
-  frame.style.removeProperty('--facts-push');
-  frame.removeAttribute('data-facts-next');
-  frame.removeAttribute('data-facts-hint');
+  writeFacts(frame, { push: '', next: false, hint: false, compact: false });
   const dialog = frame.querySelector<HTMLElement>(':scope > dialog');
   const facts = frame.querySelector<HTMLElement>('.cs-card-frame-facts');
   const tag = frame.querySelector<HTMLElement>('.cs-card-frame-tag');
@@ -94,13 +118,21 @@ function measureFacts(frame: HTMLElement): void {
   if (getComputedStyle(dialog).getPropertyValue('--facts-stack').trim() !== '1') return;
   if (facts.getClientRects().length === 0 || tag.getClientRects().length === 0) return;
   const origin = frame.getBoundingClientRect().top + frame.clientTop - frame.scrollTop;
+  // a sombra dura de 3px da ficha conta
+  const factsEnd = () => facts.getBoundingClientRect().bottom - origin + 3;
+  const end = factsEnd();
   const { push, hint } = factsPlacement({
     clientHeight: frame.clientHeight,
     tagTop: tag.getBoundingClientRect().top - origin,
-    // a sombra dura de 3px da ficha conta
-    factsEnd: facts.getBoundingClientRect().bottom - origin + 3,
+    factsEnd: end,
   });
   if (push <= 0) return;
+  // falta pouco: a ficha compacta (−4px de entrelinha) cabe na primeira tela sem buraco de papel (r4 D5)
+  if (factsCompactWorth({ clientHeight: frame.clientHeight, factsEnd: end })) {
+    frame.setAttribute('data-facts-compact', '');
+    if (factsEnd() <= frame.clientHeight - 4) return;
+    frame.removeAttribute('data-facts-compact');
+  }
   frame.style.setProperty('--facts-push', `${push}px`);
   frame.setAttribute('data-facts-next', '');
   if (hint) frame.setAttribute('data-facts-hint', '');
@@ -166,8 +198,19 @@ export function TrainerCardFrame({
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDialogElement>) => {
     if (event.key !== 'Tab') return;
     const items = visibleCursorItems(event.currentTarget);
-    const index = items.indexOf(document.activeElement as HTMLElement);
-    const next = trapTab({ count: items.length, index, shift: event.shiftKey });
+    const active = document.activeElement as HTMLElement | null;
+    const index = active ? items.indexOf(active) : -1;
+    // fora da lista do Tab (a ficha em texto): segue a ordem do documento a partir dela (r4 D10)
+    const next =
+      index < 0 && active && event.currentTarget.contains(active)
+        ? tabFromOutside({
+            count: items.length,
+            before: items.filter(
+              (item) => item.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING,
+            ).length,
+            shift: event.shiftKey,
+          })
+        : trapTab({ count: items.length, index, shift: event.shiftKey });
     if (next === null) return;
     const target = items[next];
     if (!target) return;
@@ -292,6 +335,13 @@ export function TrainerCardFrame({
                 </div>
               ))}
             </dl>
+          </span>
+        ) : null}
+        {/* o aviso do papel vazio (só com [data-facts-hint]): o ▼ desenhado, centrado no texto; mudo para o leitor */}
+        {facts && facts.length > 0 ? (
+          <span className="cs-card-frame-more" aria-hidden="true">
+            <i />
+            FICHA
           </span>
         ) : null}
         {status !== undefined ? (

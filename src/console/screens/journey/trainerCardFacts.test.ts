@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { factsPlacement, trainerCardFacts } from './trainerCardFacts';
+import {
+  factsCompactWorth,
+  factsPlacement,
+  keepFactsPlacement,
+  tabFromOutside,
+  trainerCardFacts,
+} from './trainerCardFacts';
 
 const badge = (key: string, earned: boolean) => ({ key, name: key, earned });
 
@@ -65,5 +71,36 @@ describe('factsPlacement (r3: empurrar a ficha pela medida, não por limites fix
 
   it('encostar na dobra (sombra a menos de 4px dela) também empurra', () => {
     expect(factsPlacement({ clientHeight: 600, tagTop: 400, factsEnd: 598 }).push).toBe(204);
+  });
+});
+
+describe('r4 D5: compactar em vez de empurrar; não pular a rolagem de quem já rolou', () => {
+  it('falta pouco (≤ 40px) para a ficha caber: vale tentar a ficha compacta', () => {
+    expect(factsCompactWorth({ clientHeight: 600, factsEnd: 596 })).toBe(false);
+    expect(factsCompactWorth({ clientHeight: 600, factsEnd: 597 })).toBe(true);
+    expect(factsCompactWorth({ clientHeight: 600, factsEnd: 636 })).toBe(true);
+    expect(factsCompactWorth({ clientHeight: 600, factsEnd: 637 })).toBe(false);
+  });
+
+  it('com a moldura rolada, um empurrão novo não é aplicado (salto); no alto, ou sem mudança, aplica', () => {
+    const was = { push: '54px', next: true, hint: true, compact: false };
+    const now = { push: '60px', next: true, hint: true, compact: false };
+    expect(keepFactsPlacement({ scrollTop: 0, was, now })).toBe(false);
+    expect(keepFactsPlacement({ scrollTop: 120, was, now })).toBe(true);
+    expect(keepFactsPlacement({ scrollTop: 120, was, now: { ...was } })).toBe(false);
+  });
+});
+
+describe('r4 D10: Tab a partir da ficha segue a ordem do documento', () => {
+  it('fora da lista do Tab (a ficha), Tab vai ao primeiro item depois dela e Shift+Tab ao de antes', () => {
+    // itens: fechar, BAIXAR, FECHAR (antes da ficha) → nenhum depois: Tab dá a volta ao primeiro
+    expect(tabFromOutside({ count: 3, before: 3, shift: false })).toBe(0);
+    expect(tabFromOutside({ count: 3, before: 3, shift: true })).toBe(2);
+    // a ficha entre o fechar e as ações
+    expect(tabFromOutside({ count: 3, before: 1, shift: false })).toBe(1);
+    expect(tabFromOutside({ count: 3, before: 1, shift: true })).toBe(0);
+    // antes de todos
+    expect(tabFromOutside({ count: 3, before: 0, shift: true })).toBe(2);
+    expect(tabFromOutside({ count: 0, before: 0, shift: false })).toBeNull();
   });
 });

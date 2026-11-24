@@ -143,7 +143,8 @@ describe('Trainer Card — rodada 2 do portão (R5)', () => {
   it('a legenda sem o ▶ vermelho; o × e o que fica ao lado do cartão a 12px além da sombra', () => {
     expect(frameCss).not.toMatch(/\.cs-card-frame-plate::before/);
     expect(frameCss).toContain('--frame-gap-card: calc(var(--frame-gap) + 6px);');
-    expect(frameCss.match(/column-gap: var\(--frame-gap-card\);/g) ?? []).toHaveLength(2);
+    // deitado (2) + o arranjo do pc, que também vale para a moldura em pé de 560px ou mais (2, r4 D5)
+    expect(frameCss.match(/column-gap: var\(--frame-gap-card\);/g) ?? []).toHaveLength(4);
   });
 
   it('a ficha em texto: item de leitura do cursor, num grupo de uma coluna; à direita do cartão no computador', () => {
@@ -155,7 +156,7 @@ describe('Trainer Card — rodada 2 do portão (R5)', () => {
     );
     expect(frameCss).toMatch(/\.cs-card-frame-group \{\s*display: contents;/);
     expect(frameCss).toContain(
-      '@container card-frame (min-aspect-ratio: 8 / 5) and (min-height: 340px)',
+      '@container card-frame ((min-aspect-ratio: 8 / 5) or (min-width: 560px)) and (min-height: 340px)',
     );
     expect(frameCss).toMatch(/"card facts facts"/);
     expect(frameCss).toMatch(/"stage facts facts"/);
@@ -217,8 +218,8 @@ describe('Trainer Card — rodada 3 do portão (F9, F10, F12)', () => {
       /\.cs-card-frame\[data-facts-next\] \.cs-card-frame-facts \{\s*box-sizing: border-box;\s*min-height: calc\(100cqh - 21px\);/,
     );
     // o aviso esmaecido no pé do papel vazio, mudo para o leitor de tela (a ficha já é item do cursor)
-    expect(frameCss).toContain('content: "▼ FICHA" / "";');
-    expect(frameCss).toMatch(/\.cs-card-frame\[data-facts-hint\] > dialog::after \{/);
+    expect(frame).toContain('<span className="cs-card-frame-more" aria-hidden="true">');
+    expect(frameCss).toMatch(/\.cs-card-frame\[data-facts-hint\] \.cs-card-frame-more \{/);
   });
 
   it('F10: na ficha rolada o celular também mostra "▲ cartão · B fechar"', () => {
@@ -244,5 +245,50 @@ describe('Trainer Card — status do Zhoulia (X3)', () => {
     expect(zhoulia).toMatch(
       /const status = result\s*\?\s*saved\s*\?\s*'PNG salvo\.'\s*:\s*'Trainer Card emitido\.'/,
     );
+  });
+});
+
+describe('Trainer Card — rodada 4 do portão (D5, D10)', () => {
+  it('D5: moldura com 560px ou mais de largura usa o arranjo do pc (ficha ao lado); a ficha embaixo só abaixo disso', () => {
+    expect(frameCss).toContain(
+      '@container card-frame ((min-aspect-ratio: 8 / 5) or (min-width: 560px)) and (min-height: 340px)',
+    );
+    expect(frameCss).toContain(
+      '@container card-frame ((min-aspect-ratio: 3 / 2) or (min-width: 560px)) and (min-height: 340px)',
+    );
+    expect(frameCss).not.toContain(
+      '@container card-frame (max-aspect-ratio: 1 / 1) or (max-width: 440px)',
+    );
+    expect(frameCss).toContain(
+      '@container card-frame (max-width: 559.98px) and ((max-aspect-ratio: 1 / 1) or (max-width: 440px))',
+    );
+  });
+
+  it('D5: falta pouco → ficha compacta (−4px de entrelinha); rolada → nada de salto', () => {
+    expect(frame).toContain('factsCompactWorth({');
+    expect(frame).toContain("frame.setAttribute('data-facts-compact', '')");
+    expect(frame).toContain('keepFactsPlacement({');
+    expect(frameCss).toMatch(
+      /\.cs-card-frame\[data-facts-compact\] \.cs-card-frame-facts dt \{\s*line-height: calc\(15px \* 1\.35 - 4px\);/,
+    );
+    expect(frameCss).toMatch(
+      /\.cs-card-frame\[data-facts-compact\] \.cs-card-frame-facts dd \{\s*line-height: calc\(17px \* 1\.35 - 4px\);/,
+    );
+  });
+
+  it('D5: "▼ FICHA" com o ▼ desenhado e centrado no texto (nada de glifo de outra fonte abaixo da linha)', () => {
+    expect(frame).toMatch(
+      /<span className="cs-card-frame-more" aria-hidden="true">\s*<i \/>\s*FICHA\s*<\/span>/,
+    );
+    expect(frameCss).not.toContain('content: "▼ FICHA"');
+    expect(frameCss).toMatch(/\.cs-card-frame-more \{[^}]*display: none;/);
+    expect(frameCss).toMatch(
+      /\.cs-card-frame\[data-facts-hint\] \.cs-card-frame-more \{[^}]*display: flex;[^}]*align-items: center;/,
+    );
+  });
+
+  it('D10: Tab a partir da ficha segue a ordem do documento (não vai à ponta da lista)', () => {
+    expect(frame).toContain('tabFromOutside({');
+    expect(frame).toContain('Node.DOCUMENT_POSITION_FOLLOWING');
   });
 });

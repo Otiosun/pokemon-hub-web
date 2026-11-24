@@ -40,3 +40,47 @@ export function factsPlacement(input: { clientHeight: number; tagTop: number; fa
   const room = input.clientHeight - (input.tagTop - TAG_GAP);
   return { push, hint: room >= FACTS_HINT_ROOM };
 }
+
+/** Até quanto falta para a ficha caber na primeira tela e ainda vale compactá-la (−4px de entrelinha) em vez de empurrar. */
+const FACTS_COMPACT_MAX = 40;
+
+/** r4 D5: a ficha não cabe por pouco (≤ 40px): tenta a ficha compacta antes de empurrá-la para a tela seguinte. */
+export function factsCompactWorth(input: { clientHeight: number; factsEnd: number }): boolean {
+  const over = input.factsEnd - (input.clientHeight - 4);
+  return over > 0 && over <= FACTS_COMPACT_MAX;
+}
+
+export type FactsState = { push: string; next: boolean; hint: boolean; compact: boolean };
+
+/**
+ * r4 D5: com a moldura já rolada, um arranjo novo da ficha (as ações do Zhoulia chegando, a fonte) não é aplicado — ele
+ * mudaria a altura acima da vista e a rolagem saltaria. No alto (scrollTop 0), ou sem mudança, aplica.
+ */
+export function keepFactsPlacement(input: {
+  scrollTop: number;
+  was: FactsState;
+  now: FactsState;
+}): boolean {
+  if (input.scrollTop <= 0) return false;
+  const { was, now } = input;
+  return (
+    was.push !== now.push ||
+    was.next !== now.next ||
+    was.hint !== now.hint ||
+    was.compact !== now.compact
+  );
+}
+
+/**
+ * r4 D10: Tab a partir de um item fora da lista do Tab (a ficha em texto): segue a ordem do documento. `before` é
+ * quantos itens do Tab vêm antes dele. Devolve o índice do próximo item (dando a volta), ou null sem itens.
+ */
+export function tabFromOutside(input: {
+  count: number;
+  before: number;
+  shift: boolean;
+}): number | null {
+  if (input.count < 1) return null;
+  if (input.shift) return input.before > 0 ? input.before - 1 : input.count - 1;
+  return input.before < input.count ? input.before : 0;
+}
