@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import teamPage from '../../features/team/TeamPage.tsx?raw';
+import benefitsPageSource from '../../features/benefits/BenefitsPage.tsx?raw';
 import boxPage from '../../features/collection/OwnedPokemonCollectionPageReal.tsx?raw';
+import bagPageSource from '../../features/inventory/InventoryPage.tsx?raw';
+import teamPage from '../../features/team/TeamPage.tsx?raw';
+import statusStrip from './collection/StatusStrip.tsx?raw';
 import detailCard from './DetailCard.tsx?raw';
 import screenState from './ScreenState.tsx?raw';
-import statusStrip from './collection/StatusStrip.tsx?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
 const cssFiles = import.meta.glob(
@@ -27,7 +29,9 @@ const stageCss = Object.entries(cssFiles).filter(
 describe('etapa 4: peças compartilhadas', () => {
   it('a faixa tem classe base e os 5 kinds', () => {
     expect(statusStrip).toContain('cs-strip');
-    expect(statusStrip).toContain("export type StripKind = 'box' | 'team' | 'bag' | 'benefits' | 'journey';");
+    expect(statusStrip).toContain(
+      "export type StripKind = 'box' | 'team' | 'bag' | 'benefits' | 'journey';",
+    );
     expect(statusStrip).toContain('className={`cs-strip $' + '{kind}-strip');
     expect(parts).toMatch(/\.cs-strip\s*\{[^}]*min-height/);
     expect(boxPage).toContain('kind="box"');
@@ -43,7 +47,9 @@ describe('etapa 4: peças compartilhadas', () => {
   it('rótulo da ação e categoria passam por plateFont (acento vira DotGothic 15px)', () => {
     expect(screenState).toContain("plateFont(action.label) === 'game'");
     expect(detailCard).toContain("plateFont(category) === 'game'");
-    expect(shared).toMatch(/\.cs-screen-state-action\.is-game\s*\{[^}]*15px ?\/ ?1\.2 var\(--font-game\)/);
+    expect(shared).toMatch(
+      /\.cs-screen-state-action\.is-game\s*\{[^}]*15px ?\/ ?1\.2 var\(--font-game\)/,
+    );
     expect(shared).toMatch(/\.dt-category\.is-game\s*\{[^}]*15px ?\/ ?1\.3 var\(--font-game\)/);
     expect(shared).toMatch(/img\[src\*=["']\.png\?["']\]/);
   });
@@ -69,9 +75,38 @@ describe('etapa 4: peças compartilhadas', () => {
     for (const [path, css] of stageCss) {
       for (const block of css.match(/[^{}]*\{[^{}]*\}/g) ?? []) {
         if (!block.includes('var(--font-game)')) continue;
-        const sizes = [...block.matchAll(/font(?:-size)?:\s*(?:[a-z0-9 ]*\s)?(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
-        for (const size of sizes) expect(size, `${path}: ${block.trim().slice(0, 60)}`).toBeGreaterThanOrEqual(15);
+        const sizes = [
+          ...block.matchAll(/font(?:-size)?:\s*(?:[a-z0-9 ]*\s)?(\d+(?:\.\d+)?)px/g),
+        ].map((m) => Number(m[1]));
+        for (const size of sizes)
+          expect(size, `${path}: ${block.trim().slice(0, 60)}`).toBeGreaterThanOrEqual(15);
       }
     }
+  });
+});
+
+describe('etapa 4 — rodada 3 do portão (arte 5): arte genérica numa escala só', () => {
+  const bagCss = cssFiles['./bag/bag-screen.css'] ?? '';
+  const benefitsCss = cssFiles['./benefits/benefits-screen.css'] ?? '';
+
+  it('o cartão marca a arte genérica e, no pc, o palco dela tem a altura do bloco de texto', () => {
+    expect(detailCard).toContain("className={`dt-art${genericArt ? ' is-generic' : ''}`}");
+    expect(shared).toMatch(
+      /\.cs-detail \.dt:has\(> \.dt-art\.is-generic\) \{\s*grid-template-areas:\s*"\. \."\s*"art cat"/,
+    );
+    expect(bagPageSource).toContain('genericArt={!openRow.icon}');
+    expect(benefitsPageSource).toMatch(/genericArt=\{!isBannerArt\(openRow\.art\)\}/);
+  });
+
+  it('saquinho e ovo: 4× no cartão (pc e celular), 3× no cartão compacto da tela baixa', () => {
+    // saquinho: pixel de 2px da arte → scale 2 = 4×, scale 1.5 = 3×
+    expect(bagCss).toMatch(/\n\.bag-detail \.dt-art > \.bag-sack \{\s*scale: 2;/);
+    expect(bagCss).toMatch(/\[data-short\] \.bag-detail \.dt-art > \.bag-sack \{\s*scale: 1\.5;/);
+    expect(bagCss).not.toMatch(/scale: 2\.5;/);
+    // ovo: PNG de 32px → 128px = 4×, 96px = 3×; nunca 256px (8×)
+    expect(benefitsCss).toMatch(
+      /\.benefit-detail \.dt-art > \.benefit-art:not\(\.is-banner\) \{\s*width: 128px;/,
+    );
+    expect(benefitsCss).not.toMatch(/benefit-art[^{]*:not\(\.is-banner\)[^{]*\{\s*width: 256px;/);
   });
 });

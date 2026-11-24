@@ -73,9 +73,14 @@ function rowLcd(row: BenefitRow): string {
  * A arte do benefício: a da Champion Store ou o Lucky Egg de pixel. Na linha, a miniatura leve de 88 × 88 (G21);
  * no detalhe, a arte inteira (carregada só quando o detalhe abre).
  */
+/** A arte da Champion Store (faixa) — a outra, em .png, é o ovo genérico de pixel. */
+function isBannerArt(src: string): boolean {
+  return !src.endsWith('.png');
+}
+
 function BenefitArt({ row, detail = false }: { row: BenefitRow; detail?: boolean }) {
   const src = detail ? row.art : row.thumb;
-  const banner = !src.endsWith('.png');
+  const banner = isBannerArt(src);
   return (
     <img
       className={banner ? 'benefit-art is-banner' : 'benefit-art'}
@@ -271,6 +276,7 @@ export function BenefitsPage() {
               lcd={detailLcd}
               category={openRow.modelLabel}
               art={<BenefitArt row={openRow} detail />}
+              genericArt={!isBannerArt(openRow.art)}
               name={openRow.name}
               pill={{ label: openRow.statusLabel, tone: PILL_TONE[openRow.state] }}
               facts={benefitFacts(openRow)}

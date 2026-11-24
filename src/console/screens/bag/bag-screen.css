@@ -297,7 +297,8 @@
 /* ================= o item aberto: o cartão de detalhe (DA §5: o cartão cresce até virar a tela) =================
    largura, quebra do nome e o cartão deitado da tela larga moram em stage4-shared.css (.cs-detail) */
 
-/* no cartão, o PNG em 4× (pixel inteiro) e o saquinho em 2,5× (pixel de 5px) */
+/* no cartão, o PNG em 4× (pixel inteiro) e o saquinho também em 4× (scale 2 do pixel de 2px): a mesma escala do ovo
+   genérico dos Benefícios (r3, arte 5) */
 .bag-detail .dt-art > img {
   width: 128px;
   max-width: none;
@@ -313,10 +314,10 @@
 }
 
 .bag-detail .dt-art > .bag-sack {
-  scale: 2.5;
+  scale: 2;
 }
 
-/* cartão compacto da tela baixa (stage4-shared.css): caixa de 64px, o PNG em 3× e o saquinho em 2× */
+/* cartão compacto da tela baixa (stage4-shared.css): caixa de 64px, o PNG e o saquinho em 3× */
 @container bag (width < 440px) {
   #console-screen[data-short] .bag-detail .dt-art > img {
     width: 96px;

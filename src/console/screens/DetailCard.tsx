@@ -16,9 +16,12 @@ export function DetailCard({
   facts,
   lines,
   lcd,
+  genericArt = false,
 }: {
   category: string;
   art: ReactNode;
+  /** A arte é a genérica (o saquinho, o ovo): mesma escala nas duas e, no pc, o palco na altura do texto (r3). */
+  genericArt?: boolean;
   name: string;
   pill?: { label: string; tone: 'on' | 'off' | 'error' };
   facts: readonly { term: string; value: string }[];
@@ -33,7 +36,7 @@ export function DetailCard({
       <p className={`dt-category${gameFont ? ' is-game' : ''}`}>
         {gameFont ? category : <PlateText text={category} />}
       </p>
-      <div className="dt-art">{art}</div>
+      <div className={`dt-art${genericArt ? ' is-generic' : ''}`}>{art}</div>
       <h2 className="dt-name">{name}</h2>
       {pill ? (
         <span className={`dt-pill is-${pill.tone}`}>

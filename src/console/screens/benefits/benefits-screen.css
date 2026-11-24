@@ -302,10 +302,20 @@
     margin-inline: auto;
   }
 
+  /* o ovo genérico em 4× também no pc (a escala do saquinho da Bolsa, r3 arte 5), em pé na sombra do chão */
   #console-screen:not([data-short]) .benefit-detail .dt-art > img:not(.is-banner) {
-    width: 256px;
-    height: 256px;
+    position: absolute;
+    bottom: calc(22% - 14px);
+    left: 50%;
+    width: 128px;
+    height: 128px;
     margin: 0;
+    translate: -50% 0;
+  }
+
+  #console-screen:not([data-short]) .benefit-detail .dt-art:has(> img:not(.is-banner))::after {
+    width: 80px;
+    height: 12px;
   }
 }
 

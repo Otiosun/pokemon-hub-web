@@ -268,6 +268,7 @@ export function InventoryPage() {
               // a categoria com a mesma letra do benefício (DotGothic, R7): "Remédio", nunca a placa MAIÚSCULA
               category={openRow.category ?? 'Item'}
               art={<BagArt row={openRow} lazy />}
+              genericArt={!openRow.icon}
               name={openRow.name}
               facts={[{ term: 'Quantidade', value: `×${openRow.quantity}` }]}
               lines={bagItemLines(openRow)}
