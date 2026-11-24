@@ -100,7 +100,9 @@ describe('Trainer Card na moldura do console', () => {
 
   it('a Jornada: dicas do cartão aberto e o cursor volta ao botão do cartão', () => {
     expect(page).toContain("consoleHints(['A', 'baixar'], ['B', 'fechar'])");
-    expect(page).toContain("consoleHints(['A', 'fechar'], ['B', 'fechar'])");
+    // no × só "B fechar" (R5: "A fechar · B fechar" repetia a mesma coisa)
+    expect(page).toContain("close: consoleHints(['B', 'fechar'])");
+    expect(page).not.toContain("consoleHints(['A', 'fechar'], ['B', 'fechar'])");
     expect(page).toContain("consoleHints(['A', 'tentar de novo'], ['B', 'fechar'])");
     // a dica do A segue o cursor dentro do cartão (G5)
     expect(page).toContain('CARD_HINTS[cardCursor]');
@@ -134,5 +136,29 @@ describe('Trainer Card na moldura do console', () => {
     expect(frameCss).toContain('var(--paper)');
     expect(frameCss).not.toContain('backdrop-filter');
     expect(frameCss.match(/#[0-9a-f]{3,8}\b/gi) ?? []).toEqual([]);
+  });
+});
+
+describe('Trainer Card — rodada 2 do portão (R5)', () => {
+  it('a legenda sem o ▶ vermelho; o × e o que fica ao lado do cartão a 12px além da sombra', () => {
+    expect(frameCss).not.toMatch(/\.cs-card-frame-plate::before/);
+    expect(frameCss).toContain('--frame-gap-card: calc(var(--frame-gap) + 6px);');
+    expect(frameCss.match(/column-gap: var\(--frame-gap-card\);/g) ?? []).toHaveLength(2);
+  });
+
+  it('a ficha em texto: item de leitura do cursor, num grupo de uma coluna; à direita do cartão no computador', () => {
+    expect(frame).toMatch(/<dl\s+className="cs-card-frame-facts"[^>]*data-cursor=""[^>]*data-card-facts=""/s);
+    expect(frame.match(/className="cs-card-frame-group" data-cursor-cols="1"/g) ?? []).toHaveLength(2);
+    expect(frameCss).toMatch(/\.cs-card-frame-group \{\s*display: contents;/);
+    expect(frameCss).toContain('@container card-frame (min-aspect-ratio: 8 / 5) and (min-height: 340px)');
+    expect(frameCss).toMatch(/"card facts facts"/);
+    expect(frameCss).toMatch(/"stage facts facts"/);
+  });
+
+  it('a ficha que não cabe começa na tela seguinte da moldura e o ▼ das dicas fala da moldura', () => {
+    expect(frameCss).toContain('var(--facts-push, 0px)');
+    expect(frameCss).toContain('min-height: calc(100cqh - 21px);');
+    expect(page).toContain('more: showShareCard ? cardMore : moreBelow && editDialog === null,');
+    expect(page).toContain("facts: consoleHints(['▲', 'cartão'], ['B', 'fechar'])");
   });
 });

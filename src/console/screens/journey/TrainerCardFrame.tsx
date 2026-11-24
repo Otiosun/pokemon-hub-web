@@ -176,34 +176,49 @@ export function TrainerCardFrame({
         <span className="cs-card-frame-plate" aria-hidden="true">
           TRAINER CARD
         </span>
-        <button
-          ref={closeRef}
-          className={closeClassName}
-          type="button"
-          data-cursor=""
-          data-lcd-title="FECHAR"
-          data-lcd="Fecha o Trainer Card e volta à Jornada."
-          aria-label="Fechar Trainer Card"
-          onClick={onCloseClick}
-        >
-          <svg viewBox="0 0 7 7" aria-hidden="true" focusable="false" shapeRendering="crispEdges">
-            <path d="M0 0h1v1H0zM1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 5h1v1H5zM6 6h1v1H6zM6 0h1v1H6zM5 1h1v1H5zM4 2h1v1H4zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z" />
-          </svg>
-        </button>
+        {/* cada item de fora do cartão é um grupo de uma coluna para o cursor (a grade do diálogo tem 2–3 colunas) */}
+        <span className="cs-card-frame-group" data-cursor-cols="1">
+          <button
+            ref={closeRef}
+            className={closeClassName}
+            type="button"
+            data-cursor=""
+            data-lcd-title="FECHAR"
+            data-lcd="Fecha o Trainer Card e volta à Jornada."
+            aria-label="Fechar Trainer Card"
+            onClick={onCloseClick}
+          >
+            <svg viewBox="0 0 7 7" aria-hidden="true" focusable="false" shapeRendering="crispEdges">
+              <path d="M0 0h1v1H0zM1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 5h1v1H5zM6 6h1v1H6zM6 0h1v1H6zM5 1h1v1H5zM4 2h1v1H4zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z" />
+            </svg>
+          </button>
+        </span>
         {/* a plaquinha presa no canto do cartão */}
         <span className="cs-card-frame-tag" aria-hidden="true">
           <PlateText text="LICENÇA OFICIAL" />
         </span>
         <FrameContext.Provider value={{ accepts, requestClose }}>{children}</FrameContext.Provider>
         {facts && facts.length > 0 ? (
-          <dl className="cs-card-frame-facts">
-            {facts.map((fact) => (
-              <div key={fact.term}>
-                <dt>{fact.term}</dt>
-                <dd>{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
+          // a ficha é um item de leitura do cursor (R5): ▼ leva o cursor (e a rolagem da moldura) até ela
+          <span className="cs-card-frame-group" data-cursor-cols="1">
+            <dl
+              className="cs-card-frame-facts"
+              role="group"
+              aria-label="Ficha do Trainer Card"
+              tabIndex={-1}
+              data-cursor=""
+              data-card-facts=""
+              data-lcd-title="FICHA"
+              data-lcd="Nome, ID, região, local e insígnias do cartão."
+            >
+              {facts.map((fact) => (
+                <div key={fact.term}>
+                  <dt>{fact.term}</dt>
+                  <dd>{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </span>
         ) : null}
         {status !== undefined ? (
           <p className="cs-sr" role="status">

@@ -127,15 +127,17 @@ const TEXT_HINTS = consoleHints(
 );
 // o cursor nos botões OK / VOLTAR da entrada de texto
 const TEXT_BUTTON_HINTS = consoleHints(['A', 'ok'], ['B', 'voltar']);
-// o Trainer Card aberto (G5): a dica do A segue o cursor (baixar, fechar, tentar de novo); B fecha sempre
+// o Trainer Card aberto (G5): a dica do A segue o cursor (baixar, tentar de novo); no × só "B fechar" (o A e o B
+// fazem o mesmo ali, R5); na ficha em texto, ▲ volta ao cartão; B fecha sempre
 const CARD_HINTS: Record<CardCursor, ReturnType<typeof consoleHints>> = {
   download: consoleHints(['A', 'baixar'], ['B', 'fechar']),
-  close: consoleHints(['A', 'fechar'], ['B', 'fechar']),
+  close: consoleHints(['B', 'fechar']),
   retry: consoleHints(['A', 'tentar de novo'], ['B', 'fechar']),
+  facts: consoleHints(['▲', 'cartão'], ['B', 'fechar']),
   none: consoleHints(['B', 'fechar']),
 };
 /** Onde está o cursor dentro do Trainer Card. */
-type CardCursor = 'download' | 'close' | 'retry' | 'none';
+type CardCursor = 'download' | 'close' | 'retry' | 'facts' | 'none';
 const SAVED_NOTICE = 'Perfil salvo.';
 const AGE_ERROR = 'Use uma idade inteira entre 1 e 150, ou deixe o campo vazio.';
 /** A batalha acabou com a sub-tela aberta (G13): o recado da volta, por uns segundos. */
@@ -499,6 +501,35 @@ export function JourneyPageV2({
     setShowShareCard(true);
   };
 
+  // O ▼ das dicas com o cartão aberto: a moldura rola (a ficha em texto começa na tela seguinte, R5)
+  const [cardMore, setCardMore] = useState(false);
+  useEffect(() => {
+    if (!showShareCard) {
+      setCardMore(false);
+      return;
+    }
+    const frame = document.querySelector<HTMLElement>('#console-screen > .cs-card-frame');
+    if (!frame) return;
+    let tick = 0;
+    const check = () =>
+      setCardMore(frame.scrollTop + frame.clientHeight < frame.scrollHeight - 8);
+    const schedule = () => {
+      cancelAnimationFrame(tick);
+      tick = requestAnimationFrame(check);
+    };
+    check();
+    frame.addEventListener('scroll', schedule, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    observer?.observe(frame);
+    const dialog = frame.querySelector('dialog');
+    if (dialog) observer?.observe(dialog);
+    return () => {
+      cancelAnimationFrame(tick);
+      frame.removeEventListener('scroll', schedule);
+      observer?.disconnect();
+    };
+  }, [showShareCard]);
+
   // As dicas seguem o cursor dentro do cartão (G5): "A baixar" no BAIXAR PNG, "A tentar de novo" no TENTAR
   // NOVAMENTE, "A fechar" no × e no FECHAR; B fecha sempre.
   useEffect(() => {
@@ -514,6 +545,7 @@ export function JourneyPageV2({
       }
       if (active.classList.contains('journey-zhoulia-card-download')) setCardCursor('download');
       else if (active.hasAttribute('data-card-retry')) setCardCursor('retry');
+      else if (active.hasAttribute('data-card-facts')) setCardCursor('facts');
       else if (active.hasAttribute('data-cursor')) setCardCursor('close');
       else setCardCursor('none');
     };
@@ -820,8 +852,9 @@ export function JourneyPageV2({
           right: `Nv${authoritativeProfile.trainerLevel}`,
         }
       : {},
-    // com um diálogo aberto o ▼ sai (ele fala da tela, não do diálogo)
-    more: moreBelow && editDialog === null && !showShareCard,
+    // com um diálogo aberto o ▼ sai (ele fala da tela, não do diálogo); com o Trainer Card, ele fala da moldura (a
+    // ficha em texto na tela seguinte, R5)
+    more: showShareCard ? cardMore : moreBelow && editDialog === null,
     ...(view === 'battle'
       ? { subview: 'battle' }
       : view === 'edit'
