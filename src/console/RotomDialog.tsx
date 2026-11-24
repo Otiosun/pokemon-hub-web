@@ -29,6 +29,7 @@ export function RotomDialog({
   speaker = 'ROTOM',
   lcd,
   announce = true,
+  srLines,
 }: {
   lines: readonly string[];
   onDone?: () => void;
@@ -41,6 +42,8 @@ export function RotomDialog({
   lcd?: { title: string; text: string } | undefined;
   /** A fala vai à região viva própria. `false` quando a página já diz o mesmo na região única dela (G16). */
   announce?: boolean;
+  /** O que o leitor de tela ouve no lugar de cada fala (a tela mostra a versão curta, o leitor a frase inteira; r4b). */
+  srLines?: readonly string[];
 }) {
   const textId = useId();
   const boxRef = useRef<HTMLButtonElement>(null);
@@ -123,7 +126,7 @@ export function RotomDialog({
         fala descreve o botão (G17). Um só texto: com `announce` é a região viva; sem, fica `hidden` (a página
         já diz o mesmo) e só serve de descrição — nunca lido em dobro no modo de leitura (K1). */}
     <span className="cs-sr" id={textId} aria-live={announce ? 'polite' : undefined} hidden={!announce}>
-      {text}
+      {srLines?.[state.line] ?? text}
     </span>
     <button
       ref={boxRef}

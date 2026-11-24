@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import page from '../../../features/journey/JourneyPageV2.tsx?raw';
+import rotom from '../../RotomDialog.tsx?raw';
 import shellInput from '../../useConsoleInput.ts?raw';
 import battle from './JourneyBattle.tsx?raw';
 import edit from './JourneyEdit.tsx?raw';
@@ -415,5 +416,14 @@ describe('Jornada — rodada 4b do portão', () => {
     expect(edit).toMatch(/<ul\s+className="journey-edit-rows"\s+data-cursor-cols="reading"/);
     expect(shellInput).toMatch(/group\.dataset\.cursorCols === 'reading'/);
     expect(shellInput).toContain('readingStep(at, direction, visualRows(');
+  });
+});
+
+describe('Jornada — rodada 4b do portão (leitor de tela)', () => {
+  it('a fala curta do Rotom no PERFIL chega ao leitor de tela como a frase original inteira', () => {
+    expect(edit).toMatch(
+      /srLines=\{\['Nome, região, nível e progresso continuam ligados ao registro oficial\.'\]\}/,
+    );
+    expect(rotom).toContain('{srLines?.[state.line] ?? text}');
   });
 });
