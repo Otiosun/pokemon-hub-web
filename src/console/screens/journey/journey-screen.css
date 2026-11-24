@@ -360,6 +360,19 @@
   font: 9px / 1.4 var(--font-pixel);
 }
 
+/* tela baixa estreita (320×568, 360×640): o cabeçalho é uma linha só, POKéMON LEAGUE — o TRAINER REGISTRATION LICENSE
+   (enfeite, 2 linhas aqui) fica só para o leitor de tela; assim ele não abre cortado pela barra (r4 D6) */
+@container license (max-width: 499px) {
+  #console-screen[data-short] .journey-card-top small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* o painel fechado some sempre: nenhuma regra larga (deste ou de outro CSS, por classe ou id) o traz de volta
    (R1; code-r3 M2) */
 .journey-panel[hidden] {

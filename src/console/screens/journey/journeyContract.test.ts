@@ -396,3 +396,11 @@ describe('Jornada — rodada 4 do portão (D4)', () => {
     );
   });
 });
+
+describe('Jornada — rodada 4 do portão (D6)', () => {
+  it('na tela baixa estreita o cabeçalho da licença é uma linha (não fica cortado pela barra ao abrir a 320×568)', () => {
+    expect(css).toMatch(
+      /@container license \(max-width: 499px\) \{\s*#console-screen\[data-short\] \.journey-card-top small \{\s*position: absolute;\s*width: 1px;\s*height: 1px;\s*overflow: hidden;\s*clip-path: inset\(50%\);\s*white-space: nowrap;/,
+    );
+  });
+});
