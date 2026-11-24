@@ -366,8 +366,11 @@
   }
 }
 
-/* ================= a plaquinha LICENÇA OFICIAL presa no canto do cartão (G5) ================= */
+/* ================= a plaquinha LICENÇA OFICIAL: a etiqueta da ficha em texto (G5) =================
+   Ela só existe junto da ficha (celular em pé, computador): no deitado, sem ficha, presa no canto do cartão ela
+   cobria o cabeçalho do Zhoulia e a borda do Kanto (r3, arte 1). As regras de posição ficam com as da ficha. */
 .cs-card-frame-tag {
+  display: none;
   z-index: 2;
   align-self: start;
   justify-self: start;
@@ -380,21 +383,6 @@
   white-space: nowrap;
   background: var(--red-ui);
   pointer-events: none;
-}
-
-.cs-card-frame .journey-card-v2-dialog > .cs-card-frame-tag {
-  grid-area: card;
-}
-
-.cs-card-frame .journey-zhoulia-card-dialog > .cs-card-frame-tag {
-  grid-area: stage;
-}
-
-/* emitindo ou com erro, ainda não há cartão para a plaquinha */
-.cs-card-frame
-  .journey-zhoulia-card-dialog:not(:has(.journey-zhoulia-card-png))
-  > .cs-card-frame-tag {
-  display: none;
 }
 
 /* ================= a ficha em texto: embaixo do cartão no celular em pé, à direita dele no computador (G5, R5) =====
@@ -450,14 +438,9 @@
   /* a etiqueta: 21px acima da borda da ficha (que desce 24px), 12px abaixo da sombra do que vem antes */
   .cs-card-frame .journey-card-v2-dialog > .cs-card-frame-tag,
   .cs-card-frame .journey-zhoulia-card-dialog > .cs-card-frame-tag {
+    display: block;
     grid-area: facts;
     margin: calc(3px + var(--facts-push, 0px)) 0 0 14px;
-  }
-
-  .cs-card-frame
-    .journey-zhoulia-card-dialog:not(:has(.journey-zhoulia-card-png))
-    > .cs-card-frame-tag {
-    display: block;
   }
 
   .cs-card-frame .journey-card-v2-dialog {
@@ -651,6 +634,7 @@
   /* a etiqueta: 21px acima da borda da ficha (que desce 24px), 12px abaixo da sombra do que vem antes */
   .cs-card-frame .journey-card-v2-dialog > .cs-card-frame-tag,
   .cs-card-frame .journey-zhoulia-card-dialog > .cs-card-frame-tag {
+    display: block;
     grid-area: facts;
     margin: calc(3px + var(--facts-push, 0px)) 0 0 14px;
   }

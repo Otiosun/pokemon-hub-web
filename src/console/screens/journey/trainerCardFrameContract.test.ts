@@ -169,6 +169,39 @@ describe('Trainer Card — rodada 2 do portão (R5)', () => {
   });
 });
 
+/** Os blocos `@container … { … }` do CSS da moldura, com o texto da condição e o corpo (chaves balanceadas). */
+function containerBlocks(css: string): { query: string; body: string }[] {
+  const out: { query: string; body: string }[] = [];
+  const re = /@container([^{]*)\{/g;
+  for (let m = re.exec(css); m; m = re.exec(css)) {
+    let depth = 1;
+    let i = re.lastIndex;
+    while (i < css.length && depth > 0) {
+      if (css[i] === '{') depth += 1;
+      else if (css[i] === '}') depth -= 1;
+      i += 1;
+    }
+    out.push({ query: (m[1] ?? '').trim(), body: css.slice(re.lastIndex, i - 1) });
+  }
+  return out;
+}
+
+describe('Trainer Card — rodada 3 do portão', () => {
+  it('F1: a plaquinha LICENÇA OFICIAL só existe junto da ficha em texto (nunca presa no cartão)', () => {
+    // fora das molduras com ficha ela não aparece
+    expect(frameCss).toMatch(/\n\.cs-card-frame-tag \{[^}]*display: none;/);
+    // nunca mais na área do cartão/PNG (no deitado cobria o cabeçalho do Zhoulia)
+    expect(frameCss).not.toMatch(/cs-card-frame-tag \{\s*grid-area: (card|stage);/);
+    // todo bloco que mostra a plaquinha também mostra a ficha
+    const showing = containerBlocks(frameCss).filter((b) =>
+      /cs-card-frame-tag[^{]*\{[^}]*display: block;/.test(b.body),
+    );
+    expect(showing.length).toBeGreaterThanOrEqual(2);
+    for (const block of showing)
+      expect(block.body).toMatch(/\.cs-card-frame-facts \{[^}]*display: block;/);
+  });
+});
+
 describe('Trainer Card — status do Zhoulia (X3)', () => {
   it('"PNG salvo." dura 2 s e o status volta a "Trainer Card emitido."', () => {
     expect(zhoulia).toContain('const timer = window.setTimeout(() => setSaved(0), 2000);');
