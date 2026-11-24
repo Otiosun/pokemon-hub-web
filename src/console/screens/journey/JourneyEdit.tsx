@@ -410,8 +410,11 @@ export function JourneyEdit({
         </div>
         <div className="journey-edit-talk">
           <RotomDialog
-            lines={['Nome, região, nível e progresso continuam ligados ao registro oficial.']}
-            lcd={{ title: 'PERFIL', text: 'Nome, região e nível vêm do registro oficial.' }}
+            lines={['Nome, região e nível vêm do registro oficial.']}
+            lcd={{
+              title: 'PERFIL',
+              text: 'Nome, região, nível e progresso continuam ligados ao registro oficial.',
+            }}
           />
         </div>
       </div>

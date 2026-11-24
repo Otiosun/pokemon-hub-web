@@ -385,3 +385,14 @@ describe('Jornada — rodada 4 do portão (D2)', () => {
     expect(page).toContain('useStripWhole(sectionRef, view);');
   });
 });
+
+describe('Jornada — rodada 4 do portão (D4)', () => {
+  it('a fala do Rotom no PERFIL cabe em 2 linhas a 320 (o primeiro campo inteiro na primeira tela); a frase longa fica no LCD', () => {
+    const line = /<RotomDialog\s*lines=\{\['([^']+)'\]\}/.exec(edit)?.[1] ?? '';
+    expect(line).toBe('Nome, região e nível vêm do registro oficial.');
+    expect(line.length).toBeLessThanOrEqual(46);
+    expect(edit).toContain(
+      "text: 'Nome, região, nível e progresso continuam ligados ao registro oficial.'",
+    );
+  });
+});
