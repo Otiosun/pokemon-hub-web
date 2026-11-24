@@ -83,9 +83,8 @@ export function JourneyBattle({ battle }: { battle: PlayerPortalBattle }) {
       </div>
       {/* o campo e os golpes são itens de leitura do cursor (r4b): ▲▼ andam por eles e a tela rola com o cursor, que
           nunca sai da vista (antes o Rotom era o único item e a rolagem de reserva o tirava da tela) */}
-      <div
+      <section
         className="journey-field"
-        role="group"
         aria-label="Campo de batalha"
         tabIndex={-1}
         data-cursor=""
@@ -98,7 +97,7 @@ export function JourneyBattle({ battle }: { battle: PlayerPortalBattle }) {
         <i className="journey-vs" aria-hidden="true">
           VS
         </i>
-      </div>
+      </section>
       {moves.length > 0 ? (
         // os golpes são placas de leitura (a batalha continua no WhatsApp): sem cara de botão
         <section

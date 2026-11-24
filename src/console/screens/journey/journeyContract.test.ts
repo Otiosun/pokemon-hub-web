@@ -431,7 +431,7 @@ describe('Jornada — rodada 4b do portão (leitor de tela)', () => {
 describe('Jornada — rodada 4b do portão (batalha)', () => {
   it('o campo e os golpes são itens de leitura do cursor: ▲▼ andam por eles e o cursor nunca sai da vista', () => {
     expect(battle).toMatch(
-      /<div\s+className="journey-field"\s+role="group"\s+aria-label="Campo de batalha"\s+tabIndex=\{-1\}\s+data-cursor=""/,
+      /<section\s+className="journey-field"\s+aria-label="Campo de batalha"\s+tabIndex=\{-1\}\s+data-cursor=""/,
     );
     expect(battle).toMatch(
       /<section\s+className="journey-moves"\s+aria-label="Movimentos do Pokémon ativo"\s+tabIndex=\{-1\}\s+data-cursor=""/,
