@@ -208,6 +208,12 @@ describe('ficha do Pokémon do jogador como tela do console', () => {
     expect(css).toMatch(/\.odt-move-cat\s*\{[^}]*font: 15px\/1\.2 var\(--font-game\)/);
     // A2: os quatro golpes antes do aprendizado pendente, e o ▼ no pé
     expect(page.indexOf('MOVESET ATUAL')).toBeLessThan(page.indexOf('APRENDIZADO PENDENTE'));
+    // E2: 2D/3D na calha direita, abaixo do ▶, 44 × 44; E6: menu e SIM/NÃO no mesmo lugar, rolagem de antes devolvida;
+    // E7: rótulo acentuado em DotGothic
+    expect(css).toMatch(/\.odt-screen \.pds-tog button\s*\{\s*min-width: 44px;\s*min-height: 44px;/);
+    expect(css).toMatch(/\.odt-learn-choice > \.cs-choose,\s*\.odt-learn-choice > \.cs-confirm\s*\{[^}]*position: absolute/);
+    expect(page).toContain('pushedFromRef.current = info.scrollTop;');
+    expect(page).toContain("/[ÁÉÍÓÚÂÊÔ]/.test(label) ? ' is-accented' : ''");
     // E1: o ▼ vai à barra de dicas
     expect(page).toContain('more: Boolean(record) && moreBelow && !dialogOpen');
     expect(page).not.toContain('className="pds-more"');

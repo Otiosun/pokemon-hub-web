@@ -58,8 +58,9 @@
   font-size: 15px;
 }
 
-/* celular em pé: o palco fica com ~45% da tela e o 2D/3D é a pílula em pé DENTRO do palco, no canto de cima à
-   direita (como no computador, D2) — nada embaixo do palco encosta em "TIME · SLOT N" */
+/* celular em pé: o palco fica com ~45% da tela; as setas ◀ ▶ sobem para o alto das calhas e o 2D/3D é a pílula em
+   pé na calha da direita, logo abaixo do ▶ (E2) — fora do palco: não come o sprite, o "? FORMA" nem o 3D OFF, e nada
+   encosta em "TIME · SLOT N". Cada botão da pílula tem 44 × 44 no toque. */
 @container pds (max-width: 439px) {
   .odt-screen .pds-visual {
     padding-bottom: 0;
@@ -68,47 +69,43 @@
   .odt-screen .pds-frame {
     width: min(100%, 280px);
     max-width: none;
-    height: clamp(120px, 45cqh, 260px);
+    height: clamp(146px, 45cqh, 260px);
     aspect-ratio: auto;
   }
 
+  .odt-screen .owned-pokemon-side-nav {
+    top: 0;
+    align-items: flex-start;
+    translate: none;
+  }
+
   .odt-screen .pds-tog {
-    top: 6px;
-    right: 6px;
+    top: 50px;
+    right: calc(-1 * (var(--side-w) + 10px) + 3px);
     left: auto;
     flex-direction: column;
-    gap: 2px;
+    gap: 0;
+    padding: 0;
+    border-width: 2px;
     translate: none;
   }
 
   .odt-screen .pds-tog button {
     min-width: 44px;
-    min-height: 32px;
+    min-height: 44px;
   }
 }
 
-/* celular baixo (320 × 568): o palco tem altura para a pílula 2D/3D não encostar na faixa do 3D OFF (TENTAR);
-   embaixo dele ainda aparecem o lugar e o nome */
-@container pds (max-width: 439px) and (max-height: 300px) {
-  .odt-screen .pds-frame {
-    height: 140px;
-  }
-
-  /* palco estreito: a placa "3D OFF" sai (a pílula com 3D marcado e a faixa TENTAR já dizem), para não ficar
-     embaixo da pílula */
-  .odt-screen .pds-model-plate {
+/* 3D que falhou no palco estreito: a frase longa sai e o TENTAR ganha o "3D falhou" em DotGothic, visível */
+@container pds (max-width: 439px) {
+  .odt-screen .pds-model-status.is-strip:has(.pds-chip-button[aria-label='Tentar novamente']) .pds-model-status-line {
     display: none;
   }
-  /* o "? FORMA" anda para a esquerda, fora da pílula */
-  .odt-screen .odt-form-mark {
-    width: 54px;
-    height: 54px;
-    gap: 4px;
-    translate: calc(-50% - 26px) 0;
-  }
 
-  .odt-screen .odt-form-mark b {
-    font-size: 16px;
+  .odt-screen .pds-model-status.is-strip:has(.pds-chip-button[aria-label='Tentar novamente'])::before {
+    content: '3D falhou';
+    color: var(--ink);
+    font: 15px/1.2 var(--font-game);
   }
 }
 
@@ -205,8 +202,8 @@
   border: 2px solid var(--ink);
   border-radius: 4px;
   color: var(--white);
-  /* 10px: o acento aparece no pixel (CAÍDO) */
-  font: 10px/1.2 var(--font-pixel);
+  /* CAÍDO em DotGothic: o acento sai certo (E7) */
+  font: 15px/1.2 var(--font-game);
   font-weight: 400;
   background: var(--red-ui);
 }
@@ -299,10 +296,12 @@
   gap: 4px 10px;
 }
 
-/* 10px: o acento das maiúsculas aparece no pixel (DECISÃO NECESSÁRIA, R6 da Pokédex) */
+/* FALTA DECIDIR sempre na ponta direita, também quando a linha quebra (E10) */
 .odt-learn-title small {
+  margin-left: auto;
   font: 10px/1.3 var(--font-pixel);
 }
+
 
 .odt-learn-title small.is-blocked {
   color: var(--red-ui);
@@ -446,6 +445,7 @@
 .odt-learn-copy {
   margin: 8px 0 0;
   color: var(--ink-2);
+  text-wrap: pretty;
 }
 
 /* o menu de escolha e a confirmação aparecem logo abaixo da faixa, encostados à direita */
@@ -610,12 +610,34 @@
     position: relative;
   }
 
-  .odt-learn-choice > .cs-choose {
+  /* o menu e o SIM/NÃO no mesmo lugar, de largura fixa; o cartão do golpe encolhe ao lado deles e a frase sai
+     (o LCD diz) — nada fica embaixo do diálogo (E6) */
+  .odt-learn-choice.has-dialog {
+    min-height: 330px;
+  }
+
+  /* com o diálogo aberto, a coluna ganha folga embaixo: o aprendizado fica no topo sem a rolagem ser cortada pelo
+     fim da coluna (nem fatias de cartão no alto, nem pulo ao trocar o menu pelo SIM/NÃO) */
+  .odt-info:has(.odt-learn-choice.has-dialog) {
+    padding-bottom: 100cqh;
+  }
+
+  .odt-learn-choice > .cs-choose,
+  .odt-learn-choice > .cs-confirm {
     position: absolute;
     top: 0;
     right: 0;
     z-index: 5;
+    width: 250px;
     margin: 0;
+  }
+
+  .odt-learn-choice.has-dialog > .odt-new-move {
+    width: calc(100% - 262px);
+  }
+
+  .odt-learn-choice.has-dialog > .odt-learn-copy {
+    display: none;
   }
 }
 
@@ -636,6 +658,13 @@
   .odt-moves {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* rótulos com acento agudo/circunflexo (NÍVEL, ESPÉCIE, CAÍDO): o Press Start desenha a maiúscula acentuada como
+   minúscula — em DotGothic o acento sai certo (E7) */
+.odt-screen .pds-row.is-accented dt,
+.odt-screen .odt-dex-link > span {
+  font: 15px/1.3 var(--font-game);
 }
 
 @media (prefers-reduced-motion: reduce) {

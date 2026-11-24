@@ -76,7 +76,10 @@ describe('menu de escolha (o choose() do protótipo)', () => {
     expect(dialogHook).toContain("scrollIntoView({ block: 'nearest'");
     // D1: só rola se não estiver inteiro à vista, nunca nas docas do pé; a rolagem volta ao fechar
     expect(dialogHook).toContain("'.box-choose-dock, .team-choose-dock'");
-    expect(dialogHook).toContain('!dialog.closest(DOCKS) && !insideView(dialog, scroller)');
+    expect(dialogHook).toContain("getComputedStyle(dialog).position === 'absolute'");
+    expect(dialogHook).toContain('!anchored && !insideView(dialog, scroller)');
+    // E4: o espaço do diálogo desconta os cabeçalhos presos
+    expect(dialogHook).toContain('scroller.clientHeight - heads - ROOM_GAP_PX');
     expect(dialogHook).toContain('scroller.scrollTop = savedTop');
     expect(statesCss).toMatch(/\.cs-choose\s*\{[^}]*max-height: var\(--dialog-room, none\)/);
     expect(statesCss).toMatch(/\.cs-choose-options\s*\{[^}]*overflow-y: auto/);

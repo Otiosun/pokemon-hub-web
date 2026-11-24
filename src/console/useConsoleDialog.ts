@@ -55,7 +55,10 @@ export function useConsoleDialog(
     const first = initial.current();
     if (first) focusCursor(screen ?? dialog, first, { scroll: false });
     // Só rola se o diálogo não estiver inteiro à vista (nunca nas docas do pé da tela).
-    if (scroller && !dialog.closest(DOCKS) && !insideView(dialog, scroller)) {
+    // ancorado (posição absoluta: as docas do pé, o menu de golpe ao lado do cartão no computador): já nasce no
+    // lugar certo, a área não rola
+    const anchored = Boolean(dialog.closest(DOCKS)) || getComputedStyle(dialog).position === 'absolute';
+    if (scroller && !anchored && !insideView(dialog, scroller)) {
       dialog.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
     return () => {

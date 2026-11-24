@@ -1,4 +1,14 @@
-import { type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { ChooseMenu } from '../../console/ChooseMenu';
 import { ConfirmBox } from '../../console/ConfirmBox';
 import { useConsoleChrome, useConsoleRoute } from '../../console/ConsoleContext';
@@ -169,8 +179,9 @@ function isPlainClick(event: MouseEvent) {
 
 /** Linha de dado da ficha (o mesmo material das linhas da Pokédex). */
 function Row({ label, children }: { label: string; children: ReactNode }) {
+  // rótulo com acento agudo/circunflexo vai em DotGothic (o Press Start desenha a maiúscula como minúscula, E7)
   return (
-    <div className="pds-row">
+    <div className={`pds-row${/[ÁÉÍÓÚÂÊÔ]/.test(label) ? ' is-accented' : ''}`}>
       <dt>{label}</dt>
       <dd>{children}</dd>
     </div>
@@ -397,6 +408,24 @@ export function OwnedPokemonDetailPage({
     !moveLearningBlocked &&
     (dialogSaving || !dialogLocked);
   const dialogOpen = menuOpen || confirmOpen;
+  // Computador (a coluna de dados rola): com o diálogo aberto, o aprendizado pendente sobe ao topo da coluna
+  // (nada fatiado acima dele; a folga embaixo vem do CSS) e o menu abre ao lado do cartão; a rolagem de antes,
+  // guardada antes do empurrão, volta quando o último diálogo fecha (E6). Antes da pintura: sem quadro no meio.
+  const pushedFromRef = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const info = infoRef.current;
+    if (!info) return;
+    if (dialogOpen) {
+      const learn = info.querySelector<HTMLElement>('.odt-learn');
+      if (pushedFromRef.current !== null || !learn || info.scrollHeight <= info.clientHeight + 1) return;
+      pushedFromRef.current = info.scrollTop;
+      info.scrollTop += learn.getBoundingClientRect().top - info.getBoundingClientRect().top - 6;
+      return;
+    }
+    if (pushedFromRef.current === null) return;
+    info.scrollTop = pushedFromRef.current;
+    pushedFromRef.current = null;
+  }, [dialogOpen]);
   const hintView = !record ? 'state' : dialogOpen ? 'choose' : stageView;
 
   // ▼ piscando no pé enquanto houver o que rolar (A2, R5 da Pokédex): o rolável é a coluna (larga) ou a ficha.
@@ -681,7 +710,10 @@ export function OwnedPokemonDetailPage({
                 : 'O painel mudou. Atualize para escolher de novo.';
 
             return (
-              <div className="odt-learn-choice" key={choice.choiceId}>
+              <div
+                className={`odt-learn-choice${(choosing?.choiceId === choice.choiceId && !locked) || (decision && !moveLearningBlocked && (saving || !locked)) ? ' has-dialog' : ''}`}
+                key={choice.choiceId}
+              >
                 <button
                   ref={(el) => {
                     if (el) bannerRefs.current.set(choice.choiceId, el);
@@ -702,13 +734,6 @@ export function OwnedPokemonDetailPage({
                       return;
                     }
                     setPendingMoveDecision(null);
-                    // Computador (a coluna rola): o cartão do golpe novo sobe ao topo e o menu cabe embaixo dele
-                    // (arte r2 item 6).
-                    const info = infoRef.current;
-                    const banner = bannerRefs.current.get(choice.choiceId);
-                    if (info && banner && info.scrollHeight > info.clientHeight + 1) {
-                      info.scrollTop += banner.getBoundingClientRect().top - info.getBoundingClientRect().top - 8;
-                    }
                     setChoosing((current) => ({ choiceId: choice.choiceId, n: (current?.n ?? 0) + 1 }));
                   }}
                 >
