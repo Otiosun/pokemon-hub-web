@@ -110,6 +110,9 @@ const TEXT_HINTS = consoleHints(
   ['Esc', 'sai do campo', 'desk'],
   ['B', 'voltar', 'desk'],
 );
+// o Trainer Card aberto: A baixa o PNG do Zhoulia pronto; B fecha
+const CARD_READY_HINTS = consoleHints(['A', 'baixar'], ['B', 'fechar']);
+const CARD_HINTS = consoleHints(['B', 'fechar']);
 const SAVED_NOTICE = 'Perfil salvo.';
 const NOTICE_MS = 4000;
 
@@ -213,6 +216,8 @@ export function JourneyPageV2({
     return () => window.clearTimeout(timer);
   }, [notice]);
   const [showShareCard, setShowShareCard] = useState(false);
+  // o PNG do Zhoulia ficou pronto com o cartão aberto (a dica "A baixar" aparece)
+  const [shareCardReady, setShareCardReady] = useState(false);
   const isZhoulia = profile.originRegion?.trim().toLowerCase() === 'zhoulia';
   const [hasEmittedTrainerCard, setHasEmittedTrainerCard] = useState(() =>
     isZhoulia ? hasTrainerCardBeenEmitted(profile.trainerId) : false,
@@ -321,8 +326,17 @@ export function JourneyPageV2({
       }
       return;
     }
+    setShareCardReady(false);
     setShowShareCard(true);
   };
+
+  // A emissão do Zhoulia avisa pela janela (o mesmo aviso que marca o cartão como emitido).
+  useEffect(() => {
+    if (!showShareCard || !isZhoulia) return;
+    const onEmitted = () => setShareCardReady(true);
+    window.addEventListener(TRAINER_CARD_EMITTED_EVENT, onEmitted);
+    return () => window.removeEventListener(TRAINER_CARD_EMITTED_EVENT, onEmitted);
+  }, [showShareCard, isZhoulia]);
 
   // ================= a tela do console =================
   const route = useConsoleRoute();
@@ -494,6 +508,7 @@ export function JourneyPageV2({
 
   const nested = depth > 0;
   const hints = useMemo(() => {
+    if (showShareCard) return isZhoulia && shareCardReady ? CARD_READY_HINTS : CARD_HINTS;
     if (view === 'battle') return BATTLE_HINTS;
     if (view === 'edit') {
       if (editDialog === 'text') return TEXT_HINTS;
@@ -505,7 +520,7 @@ export function JourneyPageV2({
     return onTab
       ? consoleHints(['◀ ▶', 'aba'], ['✚', 'escolher'], back)
       : consoleHints(['✚', 'escolher'], ['A', 'abrir'], back);
-  }, [view, onTab, nested, editDialog]);
+  }, [view, onTab, nested, editDialog, showShareCard, isZhoulia, shareCardReady]);
   const battleLcd = battle
     ? { title: 'BATALHA', text: `TURNO ${battle.turnNumber} · ${battleTypeLabel(battle.battleType)}` }
     : LCD;
@@ -523,7 +538,7 @@ export function JourneyPageV2({
         }
       : {},
     // com um diálogo aberto o ▼ sai (ele fala da tela, não do diálogo)
-    more: moreBelow && editDialog === null,
+    more: moreBelow && editDialog === null && !showShareCard,
     ...(view === 'battle' ? { subview: 'battle' } : view === 'edit' ? { subview: 'edit' } : {}),
   });
 

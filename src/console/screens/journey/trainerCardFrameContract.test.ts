@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import page from '../../../features/journey/JourneyPageV2.tsx?raw';
+import kanto from '../../../features/journey/ShareTrainerCardV2.tsx?raw';
+import zhoulia from '../../../features/journey/ShareTrainerCardZhoulia.tsx?raw';
+import frame from './TrainerCardFrame.tsx?raw';
+
+// Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
+const cssFiles = import.meta.glob(
+  [
+    './trainer-card-frame.css',
+    '../../../features/journey/journey-trainer-card-v2.css',
+    '../../../features/journey/journey-trainer-card-v2-reference-fixes.css',
+    '../../../features/journey/journey-trainer-card-zhoulia.css',
+  ],
+  { query: '?raw', import: 'default', eager: true },
+) as Record<string, string>;
+const frameCss = cssFiles['./trainer-card-frame.css'] ?? '';
+const v2Css = cssFiles['../../../features/journey/journey-trainer-card-v2.css'];
+const fixesCss =
+  cssFiles['../../../features/journey/journey-trainer-card-v2-reference-fixes.css'] ?? '';
+const zhouliaCss = cssFiles['../../../features/journey/journey-trainer-card-zhoulia.css'] ?? '';
+
+// O CI do Trainer Card (scripts/trainer-card-modal-uat.tsx) procura estas classes na marcação.
+const ZHOULIA_CLASSES = [
+  'dialog',
+  'stage',
+  'png',
+  'status',
+  'actions',
+  'download',
+  'dismiss',
+  'close',
+];
+
+describe('Trainer Card na moldura do console', () => {
+  it('os dois cartões usam a moldura (o cartão, o compositor e a emissão continuam)', () => {
+    for (const source of [kanto, zhoulia]) {
+      expect(source).toContain("from '../../console/screens/journey/TrainerCardFrame'");
+      expect(source).toMatch(/<TrainerCardFrame\b/);
+      expect(source).not.toContain('journey-card-v2-backdrop');
+    }
+    expect(zhoulia).toContain('emitZhouliaTrainerCard({ profile, avatarUrl })');
+    expect(zhoulia).toContain('markTrainerCardEmitted(trainerId)');
+    expect(kanto).toContain(
+      '<ShareTrainerCardZhoulia profile={profile} avatarUrl={avatarUrl} onClose={onClose} />',
+    );
+  });
+
+  it('as 8 classes .journey-zhoulia-card-* continuam na marcação', () => {
+    for (const name of ZHOULIA_CLASSES) expect(zhoulia).toContain(`journey-zhoulia-card-${name}`);
+  });
+
+  it('a moldura: diálogo do console, fechar é o alvo do B, Escape da janela fica (UAT fora do console)', () => {
+    expect(frame).toContain('className={`journey-card-v2-backdrop cs-card-frame');
+    expect(frame).toContain('data-console-dialog=""');
+    expect(frame).toContain('aria-modal="true"');
+    expect(frame).toMatch(/<button[^>]*data-console-back=""[^>]*>/s);
+    expect(frame).toMatch(/<button[^>]*data-cursor=""[^>]*>/s);
+    expect(frame).toContain('aria-label="Fechar Trainer Card"');
+    expect(frame).toContain('useConsoleDialog(');
+    expect(frame).toContain("window.addEventListener('keydown'");
+    expect(frame).toContain("'console-screen'");
+  });
+
+  it('as ações do Zhoulia são botões do console', () => {
+    for (const name of ['download', 'dismiss']) {
+      expect(zhoulia).toMatch(
+        new RegExp(`className="journey-zhoulia-card-${name}"[^>]*data-cursor=""`, 's'),
+      );
+    }
+  });
+
+  it('a Jornada: dicas do cartão aberto e o cursor volta ao botão do cartão', () => {
+    expect(page).toContain("consoleHints(['A', 'baixar'], ['B', 'fechar'])");
+    expect(page).toContain("consoleHints(['B', 'fechar'])");
+    expect(page).toMatch(/closeShareCard[\s\S]*itemByKey\(sectionRef\.current, 'card'\)/);
+  });
+
+  it('CSS antigo sem moldura: sem fundo, desfoque, diálogo nem fechar', () => {
+    expect(v2Css).toBeDefined();
+    expect(v2Css).toContain('.journey-card-v2 {');
+    for (const css of [v2Css ?? '', fixesCss, zhouliaCss]) {
+      expect(css).not.toContain('backdrop-filter');
+      expect(css).not.toContain('.journey-card-v2-backdrop');
+      expect(css).not.toContain('.hub-menu-trigger');
+      expect(css).not.toMatch(/\.journey-card-v2-(dialog|close)\b/);
+      expect(css).not.toMatch(
+        /\.journey-zhoulia-card-(dialog|close|actions|download|dismiss|status)\b/,
+      );
+    }
+  });
+
+  it('a moldura cobre a tela do console e, fora dela, a janela; sem hex nem desfoque', () => {
+    expect(frameCss).toContain('#console-screen');
+    expect(frameCss).toContain('position: fixed');
+    expect(frameCss).toContain('position: absolute');
+    expect(frameCss).toContain('var(--paper)');
+    expect(frameCss).not.toContain('backdrop-filter');
+    expect(frameCss.match(/#[0-9a-f]{3,8}\b/gi) ?? []).toEqual([]);
+  });
+});

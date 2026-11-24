@@ -1,0 +1,342 @@
+/*
+ * A moldura do Trainer Card (Kanto e Zhoulia): a tela do console vira o papel pautado onde o cartão é posto.
+ * Só a moldura — a arte do cartão continua nos CSS antigos (journey-trainer-card-*.css, Decisão 12).
+ * Dentro de #console-screen cobre a tela (absoluta, no ponto da rolagem); fora dela (UAT do CI) cobre a janela.
+ * O cartão encaixa pela medida da própria moldura (container queries), nunca da janela.
+ * Cores só por tokens; bordas de 3px ink, sombra dura deslocada, zero desfoque.
+ */
+
+.cs-card-frame {
+  --frame-pad: 12px;
+  --frame-gap: 10px;
+  --frame-close: 44px;
+  --frame-action: 48px;
+  --frame-side: 138px;
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  container: card-frame / size;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: var(--frame-pad);
+  overflow: hidden;
+  color: var(--ink);
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px) 0 0 / 100% 3px,
+    var(--paper);
+  animation: cs-card-frame-in 0.18s steps(3) both;
+}
+
+/* na tela do console: cobre só o vidro, onde a tela está rolada agora; a tela não rola por baixo */
+#console-screen > .cs-card-frame {
+  position: absolute;
+  inset: auto;
+  top: var(--card-frame-top, 0px);
+  left: 0;
+  z-index: 30;
+  width: 100%;
+  height: 100%;
+}
+
+#console-screen:has(> .cs-card-frame) {
+  overflow: hidden;
+}
+
+/* tela baixa (celular deitado, celular pequeno): menos respiro, o cartão ganha a altura */
+@container card-frame (max-height: 260px) {
+  .cs-card-frame > dialog {
+    --frame-gap: 6px;
+  }
+}
+
+@container card-frame (max-height: 320px) {
+  .cs-card-frame-plate {
+    font-size: 9px;
+  }
+}
+
+@keyframes cs-card-frame-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ================= o diálogo: sem moldura própria, só a grade de cartão + fechar (+ ações) ================= */
+.cs-card-frame > dialog {
+  position: relative;
+  display: grid;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  gap: var(--frame-gap);
+}
+
+/* ================= a placa do alto: com o fechar, o cabeçalho do cartão (some na moldura larga) ================= */
+.cs-card-frame-plate {
+  grid-area: plate;
+  align-self: center;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font: 10px/1.3 var(--font-pixel);
+  white-space: nowrap;
+}
+
+.cs-card-frame-plate::before {
+  content: '▶ ';
+  color: var(--red);
+}
+
+/* ================= fechar: botão de pixel do console (alvo do B) ================= */
+.cs-card-frame .journey-card-v2-close,
+.cs-card-frame .journey-zhoulia-card-close {
+  display: grid;
+  width: var(--frame-close);
+  height: var(--frame-close);
+  box-sizing: border-box;
+  place-items: center;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.cs-card-frame .journey-card-v2-close svg,
+.cs-card-frame .journey-zhoulia-card-close svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+/* ================= Kanto: o cartão desenhado (1,68 : 1) ================= */
+.cs-card-frame .journey-card-v2-dialog {
+  --card-w: min(100cqw, calc((100cqh - var(--frame-close) - var(--frame-gap)) * 1.68));
+  grid-template-columns: calc(var(--card-w) - var(--frame-close) - var(--frame-gap)) var(--frame-close);
+  grid-template-areas:
+    "plate close"
+    "card card";
+}
+
+.cs-card-frame .journey-card-v2-dialog > .journey-card-v2-close {
+  grid-area: close;
+  justify-self: end;
+}
+
+/* o cartão no papel: contorno ink de 3px e sombra dura, como os cartões da tela */
+.cs-card-frame .journey-card-v2-dialog > .journey-card-v2 {
+  grid-area: card;
+  box-shadow:
+    0 0 0 3px var(--ink),
+    6px 6px 0 0 var(--cream-2);
+}
+
+/* moldura larga: o fechar sai do alto e fica ao lado do canto do cartão (o cartão ganha a altura) */
+@container card-frame (min-aspect-ratio: 8 / 5) {
+  .cs-card-frame .journey-card-v2-dialog {
+    --card-w: min(calc(100cqw - var(--frame-close) - var(--frame-gap)), calc(100cqh * 1.68));
+    grid-template-columns: var(--card-w) var(--frame-close);
+    grid-template-areas: "card close";
+  }
+
+  .cs-card-frame .journey-card-v2-dialog > .cs-card-frame-plate {
+    display: none;
+  }
+
+  .cs-card-frame .journey-card-v2-dialog > .journey-card-v2-close {
+    align-self: start;
+  }
+}
+
+/* ================= Zhoulia: o PNG emitido (1448 × 1086) e as ações do console ================= */
+.cs-card-frame .journey-zhoulia-card-dialog {
+  --card-w: min(
+    100cqw,
+    calc((100cqh - var(--frame-close) - var(--frame-action) - 2 * var(--frame-gap)) * 1448 / 1086)
+  );
+  grid-template-columns: calc(var(--card-w) - var(--frame-close) - var(--frame-gap)) var(--frame-close);
+  grid-template-areas:
+    "plate close"
+    "stage stage"
+    "actions actions";
+}
+
+.cs-card-frame .journey-zhoulia-card-close {
+  grid-area: close;
+  justify-self: end;
+}
+
+.cs-card-frame .journey-zhoulia-card-stage {
+  display: grid;
+  grid-area: stage;
+  width: 100%;
+  aspect-ratio: 1448 / 1086;
+  min-height: 0;
+  place-items: stretch;
+}
+
+.cs-card-frame .journey-zhoulia-card-png {
+  width: 100%;
+  height: 100%;
+  box-shadow:
+    0 0 0 3px var(--ink),
+    6px 6px 0 0 var(--cream-2);
+}
+
+.cs-card-frame .journey-zhoulia-card-actions {
+  display: grid;
+  grid-area: actions;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--frame-gap);
+}
+
+/* moldura larga: PNG à esquerda; à direita, o fechar no alto e as ações embaixo */
+@container card-frame (min-aspect-ratio: 3 / 2) {
+  .cs-card-frame .journey-zhoulia-card-dialog {
+    --card-w: min(calc(100cqw - var(--frame-side) - var(--frame-gap)), calc(100cqh * 1448 / 1086));
+    grid-template-columns: var(--card-w) var(--frame-side);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "stage close"
+      "stage actions";
+  }
+
+  .cs-card-frame .journey-zhoulia-card-dialog > .cs-card-frame-plate {
+    display: none;
+  }
+
+  /* o fechar e as ações encostam no cartão (a coluna é da largura das ações) */
+  .cs-card-frame .journey-zhoulia-card-close {
+    align-self: start;
+    justify-self: start;
+  }
+
+  .cs-card-frame .journey-zhoulia-card-actions {
+    align-self: end;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* emitindo / emissão interrompida (ainda sem ações): a caixa ganha a altura das ações */
+@container card-frame (max-aspect-ratio: 3 / 2) {
+  .cs-card-frame .journey-zhoulia-card-dialog:not(:has(.journey-zhoulia-card-actions)) {
+    --card-w: min(100cqw, calc((100cqh - var(--frame-close) - var(--frame-gap)) * 1448 / 1086));
+  }
+}
+
+/* tela baixa em pé (celular de 320–360px): pronto, o FECHAR das ações basta para o toque (B e Escape continuam no
+   fechar, que só sai da vista); o cartão ganha a altura do cabeçalho e as ações a largura da tela */
+@container card-frame (max-height: 320px) and (max-aspect-ratio: 3 / 2) {
+  .cs-card-frame .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-actions) {
+    --card-w: min(100cqw, calc((100cqh - var(--frame-action) - var(--frame-gap)) * 1448 / 1086));
+    grid-template-columns: 100cqw;
+    grid-template-areas:
+      "stage"
+      "actions";
+  }
+
+  /* a placa não cabe ao lado do fechar na caixa estreita de "emitindo" */
+  .cs-card-frame .journey-zhoulia-card-dialog > .cs-card-frame-plate,
+  .cs-card-frame .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-actions) > .journey-zhoulia-card-close {
+    display: none;
+  }
+
+  .cs-card-frame .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-actions) .journey-zhoulia-card-stage {
+    width: var(--card-w);
+    justify-self: center;
+  }
+
+  .cs-card-frame .journey-zhoulia-card-download,
+  .cs-card-frame .journey-zhoulia-card-dismiss {
+    padding-inline: 4px;
+    font-size: 9px;
+  }
+}
+
+/* emitindo / emissão interrompida: a caixa de diálogo do jogo no lugar do cartão */
+.cs-card-frame .journey-zhoulia-card-status {
+  display: grid;
+  box-sizing: border-box;
+  min-width: 0;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 14px;
+  overflow-y: auto;
+  border: 4px double var(--ink);
+  border-radius: 8px;
+  color: var(--ink);
+  text-align: center;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.cs-card-frame .journey-zhoulia-card-status strong {
+  font: 15px / 1.4 var(--font-game);
+  color: var(--teal);
+}
+
+.cs-card-frame .journey-zhoulia-card-status.is-error strong {
+  color: var(--red-dark);
+}
+
+.cs-card-frame .journey-zhoulia-card-status span {
+  font: 15px / 1.4 var(--font-game);
+}
+
+.cs-card-frame .journey-zhoulia-card-status button,
+.cs-card-frame .journey-zhoulia-card-download,
+.cs-card-frame .journey-zhoulia-card-dismiss {
+  position: relative;
+  min-width: 0;
+  min-height: var(--frame-action);
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 10px / 1.3 var(--font-pixel);
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.cs-card-frame .journey-zhoulia-card-download {
+  color: var(--cream);
+  background: var(--ink);
+}
+
+.cs-card-frame button:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+/* o cursor: o item sob ele fica vermelho, como os botões da tela (a moldura vermelha piscando vem da casca) */
+.cs-card-frame button[data-cursor]:focus-visible,
+.cs-card-frame button[data-cursor][data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+/* fora do console (UAT) não há cursor da casca: o foco ganha a mesma moldura */
+.cs-card-frame:not(.is-console) button:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-card-frame {
+    animation: none;
+  }
+
+  .cs-card-frame button:active {
+    translate: none;
+  }
+}

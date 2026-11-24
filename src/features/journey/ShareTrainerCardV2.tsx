@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { TrainerCardFrame } from '../../console/screens/journey/TrainerCardFrame';
 import { OwnedPokemonImage } from '../../visual-assets/PokemonPreviewImage';
 import type { JourneyBadgePreview, JourneyProfilePreview } from './journeyProfilePreview';
 import { KantoLeagueSeal, KantoTrainerPlaceholder } from './kantoLeagueVisualKit';
@@ -6,14 +7,6 @@ import { ShareTrainerCardZhoulia } from './ShareTrainerCardZhoulia';
 import { resolveTrainerPhotoFocalPoint, type TrainerPhotoFocalPoint } from './trainerCardPhotoFocal';
 import './journey-trainer-card-v2.css';
 import './journey-trainer-card-v2-reference-fixes.css';
-
-function CloseIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="m6 6 12 12M18 6 6 18" />
-    </svg>
-  );
-}
 
 function LocationIcon() {
   return (
@@ -135,14 +128,6 @@ export function ShareTrainerCardV2({
   avatarUrl: string | null;
   onClose: () => void;
 }) {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
-
   const originRegion = profile.originRegion ?? 'Não disponível';
   const currentLocation = profile.currentLocation ?? 'Não disponível';
   const trainerId = profile.trainerId ?? '—';
@@ -154,16 +139,12 @@ export function ShareTrainerCardV2({
   }
 
   return (
-    <div className="journey-card-v2-backdrop">
-      <dialog
-        open
-        className="journey-card-v2-dialog"
-        aria-modal="true"
-        aria-label={`Trainer Card de ${originRegion}`}
-      >
-        <button className="journey-card-v2-close" type="button" onClick={onClose} aria-label="Fechar Trainer Card">
-          <CloseIcon />
-        </button>
+    <TrainerCardFrame
+      label={`Trainer Card de ${originRegion}`}
+      dialogClassName="journey-card-v2-dialog"
+      closeClassName="journey-card-v2-close"
+      onClose={onClose}
+    >
 
         <article className={`journey-card-v2${coverUrl ? ' has-cover' : ''}`} aria-label={`Trainer Card de ${profile.trainerName}`}>
           <FlowGeometry />
@@ -234,7 +215,6 @@ export function ShareTrainerCardV2({
             <BadgeStrip badges={profile.badges} />
           </section>
         </article>
-      </dialog>
-    </div>
+    </TrainerCardFrame>
   );
 }

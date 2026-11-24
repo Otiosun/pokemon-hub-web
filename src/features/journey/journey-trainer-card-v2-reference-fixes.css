@@ -262,15 +262,3 @@
   display: block;
   background: rgba(239, 241, 232, 0.96);
 }
-
-.journey-card-v2-close {
-  top: -12px;
-  right: -4px;
-}
-
-@media (max-width: 520px) {
-  .journey-card-v2-close {
-    top: -10px;
-    right: 2px;
-  }
-}
