@@ -274,8 +274,10 @@
 
 .cs-choose-more {
   position: absolute;
-  right: 8px;
-  bottom: 4px;
+  /* em cima da borda de baixo da caixa, no meio: não cobre o texto de nenhuma opção */
+  bottom: 0;
+  left: 50%;
+  translate: -50% 55%;
   padding: 2px 5px;
   border-radius: 3px;
   color: var(--white);
