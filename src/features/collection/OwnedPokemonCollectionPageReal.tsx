@@ -25,6 +25,7 @@ import { teamMemberLabel } from '../../console/screens/team/teamView';
 import { sfx } from '../../console/sfx';
 import { focusCursor } from '../../console/useConsoleInput';
 import { useScreenMore } from '../../console/useScreenMore';
+import { useStickyHeads } from '../../console/useStickyHeads';
 import { useWideScreen } from '../../console/useWideScreen';
 import { rememberHubDestination } from '../../navigation/hubNavigationSession';
 import {
@@ -654,7 +655,11 @@ export function OwnedPokemonCollectionPage() {
           : movingPokemon
             ? { title: 'MOVER', text: `Escolha o destino de ${movingPokemon.nickname}.` }
             : { title: 'BOX', text: `${pokemon.length} Pokémon · Time ${team.length}/6.` };
+  // abas e faixa com recado presas no topo, medidas de verdade (E4)
+  useStickyHeads(sectionRef, `${activeTab}|${view}|${collection.status}|${organizerMessage ? 1 : 0}`);
   useConsoleChrome({
+    // ▼ "tem mais embaixo" na barra de dicas (E1); com o menu aberto, sai
+    more: moreBelow && !choose,
     // a placa longa não cabe na barra estreita (A11): lá, só PARA ONDE? (o LCD diz quem está sendo movido)
     title: view === 'filters' ? 'FILTROS' : movingPokemon ? (wide ? 'MOVER PARA ONDE?' : 'PARA ONDE?') : 'BOX',
     hints,
@@ -877,6 +882,7 @@ export function OwnedPokemonCollectionPage() {
   const strip = (count: ReactNode) => (
     <div
       className={`box-strip${organizerMessage ? ' has-message' : ''}${organizerMessage && organizerTone === 'error' ? ' is-error' : ''}`}
+      data-sticky-head={organizerMessage ? '' : undefined}
     >
       <p className="box-strip-text" title={organizerMessage || undefined}>
         {organizerMessage}
@@ -904,7 +910,7 @@ export function OwnedPokemonCollectionPage() {
         {organizerMessage || announced}
       </p>
 
-      <div className="box-tabs">
+      <div className="box-tabs" data-sticky-head="">
         <button
           type="button"
           className="box-tab-arrow"
@@ -1108,12 +1114,6 @@ export function OwnedPokemonCollectionPage() {
         </button>
       ) : null}
 
-      {/* ▼ no canto: há mais embaixo do rodapé de dicas (sai com o menu aberto) */}
-      {moreBelow && !choose ? (
-        <i className="cs-more" aria-hidden="true">
-          ▼
-        </i>
-      ) : null}
 
       {choose && choosePokemon ? (
         <div className="box-choose-dock">

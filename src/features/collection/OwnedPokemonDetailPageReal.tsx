@@ -434,6 +434,8 @@ export function OwnedPokemonDetailPage({
   const tabIndex = TAB_IDS.indexOf(activeTab);
   useConsoleChrome({
     title: record ? (tabLabels[tabIndex] ?? 'RESUMO') : 'REGISTRO',
+    // ▼ "tem mais embaixo" na barra de dicas (E1); com um diálogo aberto, sai
+    more: Boolean(record) && moreBelow && !dialogOpen,
     green: 'FICHA',
     hints,
     lcd: record
@@ -1080,12 +1082,6 @@ export function OwnedPokemonDetailPage({
           ) : null}
         </div>
       </div>
-      {/* com um diálogo aberto, o ▼ sai (não fica por cima do menu nem do SIM/NÃO) */}
-      {moreBelow && !dialogOpen ? (
-        <i className="pds-more" aria-hidden="true">
-          ▼
-        </i>
-      ) : null}
     </section>
   );
 }

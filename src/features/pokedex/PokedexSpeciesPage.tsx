@@ -535,6 +535,8 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
     hints,
     lcd,
     minis: { left: `Nº ${padDex(validDex)}` },
+    // ▼ "tem mais embaixo" na barra de dicas da casca (E1), não por cima dos dados
+    more: moreBelow,
   });
 
   // Linha evolutiva com o que o jogador descobriu (EV): espécie desconhecida não mostra nome nem imagem.
@@ -891,11 +893,6 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
           ) : null}
         </div>
       </div>
-      {moreBelow ? (
-        <i className="pds-more" aria-hidden="true">
-          ▼
-        </i>
-      ) : null}
     </section>
   );
 }

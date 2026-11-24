@@ -388,6 +388,34 @@ html.cs-mounted body {
 .cs-hints b:first-child {
   margin-left: 0;
 }
+/* ▼ "tem mais embaixo" (E1): pixel vermelho na ponta direita da barra, pisca 3 vezes e fica */
+.cs-hints.has-more {
+  position: relative;
+  padding-right: 34px;
+}
+.cs-hints-more {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  color: var(--white);
+  font: 9px/1.2 var(--font-pixel);
+  font-style: normal;
+  background: var(--red-ui);
+  translate: 0 -50%;
+  animation: cs-hints-more 0.6s steps(2, jump-none) 3;
+}
+@keyframes cs-hints-more {
+  50% {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-hints-more {
+    animation: none;
+  }
+}
 /* cada dica é um par [tecla] ação, com um respiro entre os pares */
 .cs-hint + .cs-hint {
   margin-left: 14px;

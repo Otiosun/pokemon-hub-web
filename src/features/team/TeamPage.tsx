@@ -22,6 +22,7 @@ import {
 import { sfx } from '../../console/sfx';
 import { focusCursor } from '../../console/useConsoleInput';
 import { useScreenMore } from '../../console/useScreenMore';
+import { useStickyHeads } from '../../console/useStickyHeads';
 import { useWideScreen } from '../../console/useWideScreen';
 import type { PlayerPortalBrowserSessionState } from '../../player-api/playerPortalBrowserSession';
 import {
@@ -496,7 +497,11 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
       : movingPokemon
         ? { title: 'MOVER', text: `Escolha o novo slot de ${movingPokemon.nickname}.` }
         : { title: 'TIME', text: sessionCopy };
+  const moreBelow = useScreenMore(sectionRef, `${view}|${ready}|${team.length}|${movingId}`);
+  useStickyHeads(sectionRef, `${view}|${ready}|${organizingMessage ? 1 : 0}`);
   useConsoleChrome({
+    // ▼ "tem mais embaixo" na barra de dicas (E1); com o menu aberto, sai
+    more: moreBelow && !choose,
     // 'TRAZER' / 'TROCAR' / 'PARA ONDE?' cabem na barra da tela estreita (o LCD diz o resto, A11).
     title:
       view === 'bring'
@@ -518,7 +523,6 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
 
   // TRAZER/TROCAR: o leitor de tela ouve "N na Box" depois que a busca assenta (X5).
   const countText = ready && view === 'bring' ? `${visibleStorage.length} na Box` : '';
-  const moreBelow = useScreenMore(sectionRef, `${view}|${ready}|${team.length}|${movingId}`);
   useEffect(() => {
     if (!countText) return;
     const timer = window.setTimeout(() => setAnnounced(countText), 400);
@@ -542,6 +546,7 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
   const strip = (count: ReactNode) => (
     <div
       className={`team-strip${organizingMessage ? ' has-message' : ''}${organizingMessage?.error ? ' is-error' : ''}`}
+      data-sticky-head={organizingMessage ? '' : undefined}
     >
       <p className="team-strip-text" title={organizingMessage?.text}>
         {organizingMessage?.text ?? ''}
@@ -774,11 +779,6 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
         </p>
       )}
 
-      {moreBelow && !choose ? (
-        <i className="cs-more" aria-hidden="true">
-          ▼
-        </i>
-      ) : null}
 
       {choose ? (
         <div className="team-choose-dock">

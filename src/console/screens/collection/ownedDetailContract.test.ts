@@ -208,7 +208,9 @@ describe('ficha do Pokémon do jogador como tela do console', () => {
     expect(css).toMatch(/\.odt-move-cat\s*\{[^}]*font: 15px\/1\.2 var\(--font-game\)/);
     // A2: os quatro golpes antes do aprendizado pendente, e o ▼ no pé
     expect(page.indexOf('MOVESET ATUAL')).toBeLessThan(page.indexOf('APRENDIZADO PENDENTE'));
-    expect(page).toContain('className="pds-more"');
+    // E1: o ▼ vai à barra de dicas
+    expect(page).toContain('more: Boolean(record) && moreBelow && !dialogOpen');
+    expect(page).not.toContain('className="pds-more"');
   });
 
   it('gate 1: movimento (M8, M9) e o selo da aba GOLPES (A1)', () => {

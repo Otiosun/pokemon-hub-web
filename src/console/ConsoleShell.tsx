@@ -792,6 +792,7 @@ export function ConsoleShell({
   const menuChrome = menu?.open ? MENU_CHROME[menu.view] : null;
   const title = menuChrome?.title ?? chrome?.title ?? info.title;
   const hints = menuChrome?.hints ?? chrome?.hints ?? (depth > 0 ? DEFAULT_HINTS : ROOT_HINTS);
+  const showMore = !titleOn && !menuChrome && chrome?.more === true;
   const green = titleOn
     ? TITLE_CHROME.green
     : noBack
@@ -913,7 +914,15 @@ export function ConsoleShell({
                     </div>
                     {titleOn ? <TitleScreen phase={titleBoot.phase} onStart={titleBoot.start} /> : null}
                   </div>
-                  <div className="cs-hints">{hints}</div>
+                  {/* ▼ "tem mais embaixo" na ponta da barra de dicas (E1): fora do conteúdo, nunca cobre nada */}
+                  <div className={`cs-hints${showMore ? ' has-more' : ''}`}>
+                    {hints}
+                    {showMore ? (
+                      <i className="cs-hints-more" aria-hidden="true">
+                        ▼
+                      </i>
+                    ) : null}
+                  </div>
                 </div>
                 {/* A cortina cobre a tela inteira (barra, área e dicas), como no protótipo; é irmã
                     da tela, nunca ancestral de #console-screen (o clip-path dela não prende nada). */}

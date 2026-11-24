@@ -177,39 +177,10 @@
   }
 }
 
-/* ▼ "tem mais embaixo" no canto, preso no pé da tela (Box e Time; o mesmo da ficha), num quadrado creme que
-   esconde o pedaço de texto atrás dele */
-.cs-more {
-  position: sticky;
-  bottom: 2px;
-  z-index: 6;
-  display: block;
-  width: max-content;
-  margin: -20px 0 0 auto;
-  padding: 2px 5px;
-  border-radius: 3px;
-  color: var(--white);
-  font: 9px/1.2 var(--font-pixel);
-  font-style: normal;
-  background: var(--red-ui);
-  box-shadow: 0 0 0 4px var(--cream);
-  pointer-events: none;
-  animation: cs-more 0.6s steps(2, jump-none) infinite;
-}
-
-@keyframes cs-more {
-  50% {
-    visibility: hidden;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .mon-card:active {
     translate: none;
-  }
-
-  .cs-more {
-    animation: none;
   }
 
   /* sem movimento: a borda teal por 1,5s diz onde ele chegou */

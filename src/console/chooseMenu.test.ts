@@ -61,7 +61,8 @@ describe('menu de escolha (o choose() do protótipo)', () => {
     expect(confirmSource).toContain("answer(true, 'select')");
     expect(confirmSource.match(/data-cursor-adjust="xy"\s+data-sfx=""/g)).toHaveLength(2);
     // K3: o motivo da desabilitada também como descrição
-    expect(source).toContain('aria-describedby={option.disabled && option.hint');
+    // K8: só no computador (no celular o motivo já está no nome da opção)
+    expect(source).toContain('aria-describedby={desk && option.disabled && option.hint');
     expect(confirmSource).toContain('!accepts()');
   });
 

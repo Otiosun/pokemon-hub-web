@@ -57,8 +57,9 @@ export function ConfirmBox({
   }, [question]);
 
   // A, clique e Enter podem chegar juntos: só a primeira resposta vale (e nunca a do toque que abriu a caixa).
+  // B cancela sempre (sem a espera dos 180ms): não há o que confirmar por engano (E10).
   const answer = (value: boolean, sound: 'select' | 'back' | null) => {
-    if (answeredRef.current || !accepts()) return;
+    if (answeredRef.current || (sound !== null && !accepts())) return;
     answeredRef.current = true;
     if (sound) sfx.play(sound);
     onAnswer(value);

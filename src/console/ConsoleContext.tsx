@@ -35,6 +35,11 @@ export type ConsoleChrome = {
    * trava de clique das sub-telas do MENU (I2).
    */
   subview?: string;
+  /**
+   * Há conteúdo da tela abaixo do que se vê: o ▼ vermelho aparece na ponta direita da barra de dicas (E1), o mesmo
+   * em todas as telas que rolam.
+   */
+  more?: boolean;
 };
 
 type ChromeUpdate = (current: ConsoleChrome | null) => ConsoleChrome | null;
@@ -106,7 +111,7 @@ export function useConsoleLetters(): { on: boolean; setOn(on: boolean): void } {
  */
 export function useConsoleChrome(chrome: ConsoleChrome): void {
   const setChrome = useContext(ChromeSetterContext);
-  const { title, hints, green, subview } = chrome;
+  const { title, hints, green, subview, more } = chrome;
   const lcdTitle = chrome.lcd?.title;
   const lcdText = chrome.lcd?.text;
   const minisLeft = chrome.minis?.left;
@@ -129,6 +134,7 @@ export function useConsoleChrome(chrome: ConsoleChrome): void {
         : {}),
       ...(green !== undefined ? { green } : {}),
       ...(subview !== undefined ? { subview } : {}),
+      ...(more ? { more: true } : {}),
       ...(minisLeft !== undefined || minisRight !== undefined
         ? {
             minis: {
@@ -140,7 +146,7 @@ export function useConsoleChrome(chrome: ConsoleChrome): void {
     };
     setChrome(() => entry);
     return () => setChrome((current) => (current === entry ? null : current));
-  }, [setChrome, title, hintsKey, lcdTitle, lcdText, green, subview, minisLeft, minisRight]);
+  }, [setChrome, title, hintsKey, lcdTitle, lcdText, green, subview, more, minisLeft, minisRight]);
 }
 
 /** Profundidade do Hub (0 = tela raiz): decide a dica do B ("voltar" ou "START menu"). */

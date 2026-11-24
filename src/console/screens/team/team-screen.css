@@ -377,7 +377,8 @@
 .team-choose-dock {
   position: sticky;
   bottom: 8px;
-  z-index: 3;
+  /* acima das abas e da faixa presas (E4) */
+  z-index: 5;
   height: 0;
 }
 

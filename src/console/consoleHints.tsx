@@ -7,6 +7,13 @@ import { isValidElement, type ReactNode } from 'react';
  * direcional já diz o mesmo); uma dica `touch` nunca sai como direcional (o ✚ que resume as setas no celular).
  */
 const DPAD_KEYS = new Set(['✚', '◀ ▶', '▲ ▼', '▲', '▼']);
+const noSpaces = (key: string) => key.replace(/\s+/g, '');
+const DPAD_COMPACT = new Set(Array.from(DPAD_KEYS, noSpaces));
+
+/** A tecla é do direcional? '▲▼' e '▲ ▼' valem o mesmo (compara sem espaços, E5). */
+export function isDpadKey(key: string): boolean {
+  return DPAD_COMPACT.has(noSpaces(key));
+}
 /** Quantas dicas o celular mostra (console.css: `:nth-child(n + 3 of …)`). */
 const TOUCH_HINTS = 2;
 
@@ -16,7 +23,7 @@ export type HintItem = readonly [key: string, action: string, only?: 'touch' | '
 function hintClass(key: string, only: HintItem[2]): string {
   if (only === 'touch') return ' is-touch';
   if (only === 'desk') return ' is-desk';
-  return DPAD_KEYS.has(key) ? ' is-dpad' : '';
+  return isDpadKey(key) ? ' is-dpad' : '';
 }
 
 /** As dicas que o celular de fato mostra: as primeiras que não são do direcional nem só do computador. */

@@ -148,6 +148,8 @@
 /* a caixa cabe na tela (--dialog-room vem do diálogo ao abrir); a pergunta longa rola por dentro (M2) */
 .cs-confirm {
   max-height: var(--dialog-room, none);
+  /* rolando até ela, a moldura de baixo não fica cortada (E10) */
+  scroll-margin: 8px;
 }
 
 .cs-confirm-question {
@@ -274,12 +276,16 @@
   scroll-margin: 8px;
 }
 
+.cs-choose.has-more {
+  padding-bottom: 20px;
+}
+
 .cs-choose-more {
   position: absolute;
-  /* em cima da borda de baixo da caixa, no meio: não cobre o texto de nenhuma opção */
-  bottom: 0;
+  /* no pé da caixa, no meio, num espaço só dele (has-more): não cobre opção nem sai da tela */
+  bottom: 2px;
   left: 50%;
-  translate: -50% 55%;
+  translate: -50% 0;
   padding: 2px 5px;
   border-radius: 3px;
   color: var(--white);
@@ -287,7 +293,8 @@
   font-style: normal;
   background: var(--red-ui);
   pointer-events: none;
-  animation: cs-choose-more 0.6s steps(2, jump-none) infinite;
+  /* pisca 3 vezes e fica (WCAG 2.2.2) */
+  animation: cs-choose-more 0.6s steps(2, jump-none) 3;
 }
 
 @keyframes cs-choose-more {

@@ -590,12 +590,6 @@
 }
 
 /* o ▼ de "tem mais embaixo" no meio do pé da ficha: fica entre o rótulo e o valor das linhas, sem cobrir texto */
-/* ▼ "tem mais" no canto de baixo à direita (como no computador), num quadrado creme que esconde o pedaço de
-   texto atrás dele (arte r2 item 2) */
-.odt-screen > .pds-more {
-  margin: -20px 0 0 auto;
-  box-shadow: 0 0 0 4px var(--cream);
-}
 
 /* ================= arranjos (os mesmos da ficha da Pokédex) ================= */
 @container pds (min-width: 440px) and (max-width: 719px) {

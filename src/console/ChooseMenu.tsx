@@ -15,6 +15,9 @@ export type ChooseOption = {
   hint?: string;
 };
 
+/** O mesmo corte do CSS em que o motivo da opção desabilitada sai da opção (states.css). */
+const DESK_MEDIA = '(min-width: 900px) and (min-height: 520px)';
+
 /** Onde o cursor entra: a primeira opção habilitada, ou -1 se todas estão desabilitadas. */
 export function chooseInitialIndex(options: readonly { disabled?: boolean }[]): number {
   return options.findIndex((option) => !option.disabled);
@@ -62,11 +65,23 @@ export function ChooseMenu({
     // 8px de folga: arredondamento e a borda da última opção não acendem um ▼ falso
     if (list) setMore(list.scrollTop + list.clientHeight < list.scrollHeight - 8);
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: medido ao abrir (o tamanho vem do --dialog-room)
+  // Medido ao abrir e de novo quando a lista muda de tamanho (girar o celular, E10).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: o observador é ligado uma vez por menu
   useEffect(() => {
     const frame = requestAnimationFrame(checkMore);
-    return () => cancelAnimationFrame(frame);
+    const list = listRef.current;
+    const observer = list && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(checkMore) : null;
+    if (list) observer?.observe(list);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
   }, []);
+  // No computador o motivo da desabilitada sai da opção (vai ao LCD): só aí ele vira descrição (K8); no celular
+  // ele já está escrito na própria opção, dentro do nome.
+  const [desk] = useState(
+    () => typeof window.matchMedia === 'function' && window.matchMedia(DESK_MEDIA).matches,
+  );
 
   const settle = (act: () => void) => {
     if (chosenRef.current) return;
@@ -90,7 +105,7 @@ export function ChooseMenu({
   return (
     <div
       ref={dialogRef}
-      className="cs-choose"
+      className={`cs-choose${more ? ' has-more' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? titleId : undefined}
@@ -115,7 +130,7 @@ export function ChooseMenu({
             data-lcd={option.hint}
             aria-disabled={option.disabled ? true : undefined}
             // no computador o motivo some da opção (vai ao LCD, fora do diálogo): o leitor de tela o ouve aqui (K3)
-            aria-describedby={option.disabled && option.hint ? `${titleId}-${option.id}-why` : undefined}
+            aria-describedby={desk && option.disabled && option.hint ? `${titleId}-${option.id}-why` : undefined}
             onClick={() => choose(option)}
           >
             {option.label}

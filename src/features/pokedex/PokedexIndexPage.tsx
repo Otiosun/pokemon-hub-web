@@ -28,6 +28,7 @@ import {
 } from '../../console/screens/pokedex/pokedexScreenScroll';
 import { sfx } from '../../console/sfx';
 import { cursorItems, focusCursor } from '../../console/useConsoleInput';
+import { useScreenMore } from '../../console/useScreenMore';
 import {
   getCachedNationalDexCatalog,
   loadNationalDexCatalog,
@@ -490,6 +491,7 @@ export function PokedexIndexPage() {
           ? 'empty'
           : 'grid';
   const hints = useMemo(() => consoleHints(...indexHints({ view: hintView, depth })), [hintView, depth]);
+  const moreBelow = useScreenMore(gridRef, `${view}|${controlsReady}`);
   useConsoleChrome({
     title: view === 'filters' ? 'FILTROS' : 'POKÉDEX',
     hints,
@@ -499,6 +501,8 @@ export function PokedexIndexPage() {
         : { title: 'POKÉDEX', text: progressText },
     minis: controlsReady ? { left: `${dexProgress.seen}/${DEX_TOTAL}` } : {},
     ...(view === 'filters' ? { subview: 'filters' } : {}),
+    // ▼ "tem mais embaixo" na barra de dicas (E1)
+    more: moreBelow,
   });
 
   // O leitor de tela ouve só "N registros", depois que a busca assenta (A6).

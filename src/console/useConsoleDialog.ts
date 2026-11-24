@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type RefObject, useEffect, useRef } from 'react';
 import { dialogAccepts, trapTab } from './dialogGuard';
+import { stickyHeadsHeight } from './useStickyHeads';
 import { focusCursor } from './useConsoleInput';
 
 /** Respiro entre o diálogo e a borda da tela do console (a moldura do cursor e a sombra cabem). */
@@ -11,7 +12,7 @@ const DOCKS = '.box-choose-dock, .team-choose-dock';
 function insideView(dialog: HTMLElement, scroller: HTMLElement): boolean {
   const box = dialog.getBoundingClientRect();
   const view = scroller.getBoundingClientRect();
-  return box.top >= view.top + 8 && box.bottom <= view.bottom - 8;
+  return box.top >= view.top + stickyHeadsHeight(scroller) + 8 && box.bottom <= view.bottom - 8;
 }
 
 /** O rolável mais próximo do diálogo dentro da tela (overflow-y auto/scroll), ou a tela. */
@@ -44,7 +45,11 @@ export function useConsoleDialog(
     const screen = dialog.closest<HTMLElement>('#console-screen');
     // A área que rola em volta do diálogo (a coluna de dados da ficha deitada, ou a própria tela): ele cabe nela.
     const scroller = scrollArea(dialog, screen);
-    if (scroller) dialog.style.setProperty('--dialog-room', `${Math.max(140, scroller.clientHeight - ROOM_GAP_PX)}px`);
+    // os cabeçalhos presos (abas, faixa com recado) tomam o topo da área: o diálogo cabe no que sobra (E4)
+    const heads = scroller ? stickyHeadsHeight(scroller) : 0;
+    if (scroller) {
+      dialog.style.setProperty('--dialog-room', `${Math.max(140, scroller.clientHeight - heads - ROOM_GAP_PX)}px`);
+    }
     // A rolagem de quando abriu: fechando com o cursor de volta a quem abriu, a tela volta para onde estava (D1).
     const savedTop = scroller?.scrollTop ?? 0;
     const first = initial.current();

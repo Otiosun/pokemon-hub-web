@@ -161,8 +161,11 @@ describe('Box como tela do console', () => {
     expect(css).toMatch(/\.box-strip-text\s*\{[^}]*line-clamp: 2/);
     // R4: slot bloqueado mantém a identidade
     expect(page).toContain('vazio, bloqueado: o Time precisa manter pelo menos um Pokémon ativo');
-    // arte r2 9: ▼ de canto quando há mais embaixo
-    expect(page).toContain('className="cs-more"');
+    // E1: o ▼ "tem mais" vai à barra de dicas da casca; E4: cabeçalhos presos medidos
+    expect(page).toContain('more: moreBelow && !choose');
+    expect(page).not.toContain('cs-more');
+    expect(page).toContain('<div className="box-tabs" data-sticky-head="">');
+    expect(page).toContain('useStickyHeads(sectionRef');
     // M3: TODOS fica na faixa (desabilitada) durante o MOVER; a faixa de recado tem altura reservada
     expect(page).toContain('const tabs = useMemo(() => [...boxTabs(boxNos), ALL_TAB], [boxNos]);');
     expect(page).toContain('aria-disabled={off || undefined}');
