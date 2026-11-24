@@ -627,7 +627,7 @@
   border: 3px solid var(--ink);
   border-radius: 4px;
   color: var(--ink);
-  font: 16px/1.4 var(--font-work);
+  font: 17px/1.4 var(--font-game);
   background: var(--paper);
   /* o cursor de texto do jogo: a barra pisca em vermelho */
   caret-color: var(--red-ui);

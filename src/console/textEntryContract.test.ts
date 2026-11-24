@@ -39,8 +39,9 @@ describe('TextEntry: diálogo do console para digitar', () => {
     expect(entry).not.toContain('onClick: ');
   });
 
-  it('o campo em Atkinson 16px; a caixa cabe na tela', () => {
-    expect(statesCss).toMatch(/\.cs-entry-field\s*\{[^}]*16px\/[\d.]+ var\(--font-work\)/);
+  it('R4: o campo na letra do jogo (DotGothic 17px: ≥ 16px, sem zoom no iOS); a caixa cabe na tela', () => {
+    expect(statesCss).toMatch(/\.cs-entry-field\s*\{[^}]*17px\/[\d.]+ var\(--font-game\)/);
+    expect(statesCss).not.toMatch(/\.cs-entry-field\s*\{[^}]*var\(--font-work\)/);
     expect(statesCss).toMatch(/\.cs-entry\s*\{[^}]*max-height: var\(--dialog-room/);
   });
 });
