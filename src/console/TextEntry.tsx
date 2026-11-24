@@ -1,5 +1,14 @@
-import { type ChangeEvent, type KeyboardEvent, useId, useRef, useState } from 'react';
+import {
+  type ChangeEvent,
+  type FocusEvent,
+  type KeyboardEvent,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { trapTab } from './dialogGuard';
+import { PlateText } from './PlateText';
+import { plateFont } from './plateFont';
 import { sfx } from './sfx';
 import { useConsoleDialog } from './useConsoleDialog';
 import { focusCursor } from './useConsoleInput';
@@ -21,6 +30,9 @@ export function TextEntry({
   inputMode = 'text',
   placeholder,
   sanitize,
+  onInput,
+  invalid,
+  onFocusPart,
   onDone,
   onCancel,
 }: {
@@ -31,11 +43,18 @@ export function TextEntry({
   inputMode?: 'numeric' | 'text';
   placeholder?: string;
   sanitize?(raw: string): string;
+  /** O texto a cada letra (a prévia acompanha o que está sendo escrito, G3); só o OK aplica. */
+  onInput?(value: string): void;
+  /** O valor de antes foi recusado (A10): o campo diz por quê (aria-invalid + a frase curta). */
+  invalid?: string;
+  /** Quem tem o cursor dentro do diálogo: o campo ou os botões OK/VOLTAR (as dicas acompanham, G14). */
+  onFocusPart?(part: 'field' | 'buttons'): void;
   onDone(value: string): void;
   onCancel(): void;
 }) {
   const labelId = useId();
   const countId = useId();
+  const invalidId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const okRef = useRef<HTMLButtonElement>(null);
@@ -75,7 +94,16 @@ export function TextEntry({
 
   const onChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const raw = event.currentTarget.value;
-    setText(sanitize ? sanitize(raw) : raw);
+    const next = sanitize ? sanitize(raw) : raw;
+    setText(next);
+    onInput?.(next);
+  };
+
+  // o cursor entrou no campo ou num dos botões: as dicas da casca acompanham
+  const onFocusIn = (event: FocusEvent<HTMLDivElement>) => {
+    if (!onFocusPart) return;
+    if (event.target === fieldRef.current) onFocusPart('field');
+    else if ((event.target as HTMLElement).hasAttribute('data-cursor')) onFocusPart('buttons');
   };
 
   // O B (do teclado ou da tela) com o campo em foco só sai do campo, para o OK — nada do que foi escrito se perde;
@@ -145,7 +173,10 @@ export function TextEntry({
     maxLength,
     inputMode,
     'aria-labelledby': labelId,
-    'aria-describedby': maxLength ? countId : undefined,
+    'aria-describedby':
+      [invalid ? invalidId : null, maxLength ? countId : null].filter(Boolean).join(' ') ||
+      undefined,
+    'aria-invalid': invalid ? true : undefined,
     autoComplete: 'off',
     spellCheck: multiline,
     onChange,
@@ -160,10 +191,20 @@ export function TextEntry({
       aria-labelledby={labelId}
       data-console-dialog=""
       onKeyDown={onKeyDown}
+      onFocus={onFocusIn}
     >
-      <p className="cs-entry-label" id={labelId}>
-        {label}
+      {/* o rótulo é a placa da linha que abriu o campo (Press Start com o acento desenhado, G6) */}
+      <p
+        className={`cs-entry-label${plateFont(label) === 'pixel' ? ' is-plate' : ''}`}
+        id={labelId}
+      >
+        {plateFont(label) === 'pixel' ? <PlateText text={label} /> : label}
       </p>
+      {invalid ? (
+        <p className="cs-entry-invalid" id={invalidId}>
+          {invalid}
+        </p>
+      ) : null}
       {multiline ? (
         <textarea {...shared} rows={4} />
       ) : (
@@ -179,6 +220,7 @@ export function TextEntry({
           <button
             ref={okRef}
             type="button"
+            className="is-ok"
             data-cursor=""
             data-sfx=""
             data-lcd-title={label}

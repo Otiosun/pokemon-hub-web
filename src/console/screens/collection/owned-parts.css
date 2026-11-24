@@ -445,3 +445,14 @@
     outline-offset: 2px;
   }
 }
+
+/* erro novo (G12): a faixa pisca duas vezes em degraus (abaixo de 3 por segundo), como o LCD no B sem volta */
+.cs-strip.is-blink {
+  animation: cs-lcd-blink 0.34s steps(2, jump-none) 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-strip.is-blink {
+    animation: none;
+  }
+}

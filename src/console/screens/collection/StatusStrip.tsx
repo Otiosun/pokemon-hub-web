@@ -4,7 +4,15 @@ import { type ReactNode, useLayoutEffect, useRef } from 'react';
  * Contador da faixa no desenho do console (F1, arte r4 1b): o número grande em Press Start 16px sobre a plaquinha
  * de 9px — na tela baixa, os dois numa linha só. Na ordem do leitor de tela, a plaquinha vem antes do número.
  */
-export function StripCount({ label, value, end = false }: { label: ReactNode; value: ReactNode; end?: boolean }) {
+export function StripCount({
+  label,
+  value,
+  end = false,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  end?: boolean;
+}) {
   return (
     <span className={`strip-count${end ? ' is-end' : ''}`}>
       <small>{label}</small> <b>{value}</b>
@@ -74,6 +82,9 @@ export function StatusStrip({
   counters,
   aside,
   dockCeiling = false,
+  grow = false,
+  lead,
+  blinkKey = 0,
 }: {
   kind: StripKind;
   message: string;
@@ -82,6 +93,15 @@ export function StatusStrip({
   aside?: ReactNode;
   /** O menu do pé (doca) não sobe além do fim desta faixa (o Time, G4). */
   dockCeiling?: boolean;
+  /**
+   * A faixa cresce com o recado (a Jornada, G1): o recado longo empurra o que vem abaixo em vez de passar por cima
+   * (o recado da Jornada sem sessão é permanente) — sem prolongamento, sem altura fixa.
+   */
+  grow?: boolean;
+  /** Uma marca antes do recado (o ✔ de pixel do "Perfil salvo.", G12). */
+  lead?: ReactNode;
+  /** Muda a cada erro novo: a faixa pisca duas vezes (como o LCD no B sem volta, G12). */
+  blinkKey?: number;
 }) {
   const stripRef = useRef<HTMLDivElement>(null);
   const msgRef = useRef<HTMLDivElement>(null);
@@ -104,7 +124,8 @@ export function StatusStrip({
     }
     const measure = () => {
       const lines = String(Math.max(1, text.getClientRects().length));
-      if (strip.style.getPropertyValue('--strip-lines') !== lines) strip.style.setProperty('--strip-lines', lines);
+      if (strip.style.getPropertyValue('--strip-lines') !== lines)
+        strip.style.setProperty('--strip-lines', lines);
     };
     measure();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
@@ -113,10 +134,19 @@ export function StatusStrip({
     return () => observer?.disconnect();
   }, [message, hasAside]);
 
+  // erro novo: a faixa pisca (a classe sai e volta depois do desenho)
+  useLayoutEffect(() => {
+    const strip = stripRef.current;
+    if (!strip || !blinkKey) return;
+    strip.classList.remove('is-blink');
+    void strip.offsetWidth;
+    strip.classList.add('is-blink');
+  }, [blinkKey]);
+
   return (
     <div
       ref={stripRef}
-      className={`cs-strip ${kind}-strip${message ? ' has-message' : ''}${message && error ? ' is-error' : ''}`}
+      className={`cs-strip ${kind}-strip${grow ? ' is-grow' : ''}${message ? ' has-message' : ''}${message && error ? ' is-error' : ''}`}
       data-sticky-head={message ? '' : undefined}
       data-dock-ceiling={dockCeiling ? '' : undefined}
     >
@@ -124,6 +154,7 @@ export function StatusStrip({
         <div ref={msgRef} className={`strip-msg ${kind}-strip-msg`} data-sticky-overhang="">
           {aside ? <span className="strip-aside">{aside}</span> : null}
           <span ref={textRef} className={`strip-text ${kind}-strip-text`} aria-hidden="true">
+            {lead}
             {message}
           </span>
         </div>

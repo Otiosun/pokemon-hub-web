@@ -1,3 +1,4 @@
+import type { TrainerCardMissingField } from '../../../features/journey/trainerCardEmissionState';
 import type { PlayerPortalBrowserSessionState } from '../../../player-api/playerPortalBrowserSession';
 import type {
   PlayerPortalBattle,
@@ -5,7 +6,6 @@ import type {
   PlayerPortalLocation,
   TrainerProfession,
 } from '../../../player-api/playerPortalClient';
-import type { TrainerCardMissingField } from '../../../features/journey/trainerCardEmissionState';
 
 /** As páginas da licença (Decisão 4): "CARD" e não "CARTÃO" (placa sem acento). */
 export type JourneyTab = 'CARD' | 'SOBRE' | 'REGISTRO';
@@ -66,59 +66,91 @@ export function missingTrainerCardLabel(field: TrainerCardMissingField): string 
 
 type SessionStatus = PlayerPortalBrowserSessionState['status'];
 
-/** Os rótulos e subtítulos de estado de antes (sessionPresentation): sem sessão, o subtítulo vira recado da faixa. */
-const SESSION_STRIP: Record<Exclude<SessionStatus, 'authenticated'>, { label: string; value: string; message: string }> = {
-  loading: { label: 'STATUS', value: 'CONECTANDO', message: 'Conectando registro...' },
+/**
+ * Os rótulos e subtítulos de estado de antes (sessionPresentation): sem sessão, o rótulo vai à faixa com um recado
+ * curto (cabe em 2 linhas a 320px, G1) e a frase inteira de antes vai ao leitor de tela.
+ */
+const SESSION_STRIP: Record<
+  Exclude<SessionStatus, 'authenticated'>,
+  { value: string; short: string; message: string }
+> = {
+  loading: {
+    value: 'CONECTANDO',
+    short: 'Conectando registro...',
+    message: 'Conectando registro...',
+  },
   unauthenticated: {
-    label: 'ACESSO',
     value: 'NÃO CONECTADO',
+    short: 'Abra o link do Rotom',
     message: 'Abra seu link do Beyond enviado pelo Rotom',
   },
   invalid_ticket: {
-    label: 'ACESSO',
     value: 'LINK INVÁLIDO',
+    short: 'Link vencido ou já usado',
     message: 'Este link expirou ou já foi utilizado',
   },
   ineligible: {
-    label: 'ACESSO',
     value: 'INDISPONÍVEL',
+    short: 'Registro ainda sem acesso',
     message: 'Seu registro ainda não pode acessar o Beyond',
   },
   unavailable: {
-    label: 'STATUS',
     value: 'INDISPONÍVEL',
+    short: 'Registro fora do ar',
     message: 'O Beyond não conseguiu carregar seu registro agora',
   },
 };
 
+export type JourneyCounter = { label: string; value: string };
+
 /**
- * A faixa da Jornada (Decisão 9): autenticado, NV/{nível} sem recado; sem sessão, o recado é o rótulo e o subtítulo de
- * estado de antes (`LINK INVÁLIDO · Este link expirou…`), que vão à faixa e ao leitor de tela.
+ * A faixa da Jornada (G1): autenticado, uma linha fina de contadores na largura toda (NV · INSÍGNIAS x/8 · ESPÉCIES;
+ * o que não se sabe não aparece); sem sessão, o recado curto `{RÓTULO} · {frase curta}` na faixa e a frase inteira
+ * de antes no leitor de tela.
  */
 export function journeyStrip(
   session: SessionStatus,
-  level: number | null,
-): { label: string; value: string; message: string | null } {
-  if (session === 'authenticated') return { label: 'NV', value: level === null ? '--' : String(level), message: null };
-  // a faixa com recado troca os contadores pelo recado: o rótulo de estado de antes (LINK INVÁLIDO…) vai junto
+  counts: {
+    level: number | null;
+    badges: { earned: number; total: number } | null;
+    species: number | null;
+  },
+): { counters: JourneyCounter[]; message: string | null; status: string | null } {
+  if (session === 'authenticated') {
+    const counters: JourneyCounter[] = [
+      { label: 'NV', value: counts.level === null ? '--' : String(counts.level) },
+    ];
+    if (counts.badges && counts.badges.total > 0)
+      counters.push({
+        label: 'INSÍGNIAS',
+        value: `${counts.badges.earned}/${counts.badges.total}`,
+      });
+    if (counts.species !== null)
+      counters.push({ label: 'ESPÉCIES', value: String(counts.species) });
+    return { counters, message: null, status: null };
+  }
   const state = SESSION_STRIP[session];
-  return { ...state, message: `${state.value} · ${state.message}` };
+  return {
+    counters: [],
+    message: `${state.value} · ${state.short}`,
+    status: `${state.value} · ${state.message}`,
+  };
 }
 
 /**
- * O recado da Jornada: o erro vence; depois o estado da sessão (sem sessão nada o esconde); por último o aviso
- * "Perfil salvo." (Decisão 10) — na faixa só enquanto é novo (`noticeFresh`), na região do leitor de tela até a
- * próxima ação. Na edição, o aviso não aparece.
+ * O recado da Jornada: o erro vence; depois o estado da sessão (sem sessão nada o esconde; curto na faixa, inteiro no
+ * leitor de tela); por último o aviso "Perfil salvo." (Decisão 10) — na faixa só enquanto é novo (`noticeFresh`), na
+ * região do leitor de tela até a próxima ação. Na edição, o aviso não aparece.
  */
 export function journeyMessages(input: {
   error: string | null;
-  session: string | null;
+  session: { strip: string; status: string } | null;
   notice: string | null;
   noticeFresh: boolean;
   editing: boolean;
 }): { strip: string; status: string } {
-  const base = input.error ?? input.session;
-  if (base) return { strip: base, status: base };
+  if (input.error) return { strip: input.error, status: input.error };
+  if (input.session) return input.session;
   const notice = input.editing ? null : input.notice;
   return { strip: notice && input.noticeFresh ? notice : '', status: notice ?? '' };
 }
@@ -127,6 +159,10 @@ export type JourneyAction = {
   id: 'card' | 'edit' | 'bag' | 'benefits' | 'moves' | 'battle';
   plate: string;
   detail: string;
+  /** O resumo curto da linha-resumo do celular (golpes pendentes, turno da batalha). */
+  short?: string;
+  /** O golpe pendente está travado pela batalha ativa. */
+  blocked?: boolean;
   href?: string;
   parent?: '/jornada';
   attention?: boolean;
@@ -141,7 +177,13 @@ export function journeyActions(input: {
   cardLabel: string | null;
   isZhoulia: boolean;
   canEditProfile: boolean;
-  pending: { count: number; pokemon: string; move: string; instanceId: string; blocked: boolean } | null;
+  pending: {
+    count: number;
+    pokemon: string;
+    move: string;
+    instanceId: string;
+    blocked: boolean;
+  } | null;
   battle: { turn: number; type: PlayerPortalBattle['battleType'] } | null;
 }): JourneyAction[] {
   const actions: JourneyAction[] = [];
@@ -157,6 +199,8 @@ export function journeyActions(input: {
       href: `/pokemon/${pending.instanceId}?focus=moves`,
       parent: '/jornada',
       attention: true,
+      short: `${pending.count} ${pending.count === 1 ? 'golpe' : 'golpes'}`,
+      blocked: pending.blocked,
     });
   }
   if (battle) {
@@ -164,17 +208,24 @@ export function journeyActions(input: {
       id: 'battle',
       plate: 'BATALHA ATIVA',
       detail: `Turno ${battle.turn} · ${battleTypeLabel(battle.type)}`,
+      short: `Turno ${battle.turn}`,
     });
   }
   if (input.cardLabel) {
     actions.push({
       id: 'card',
       plate: input.cardLabel,
-      detail: input.isZhoulia ? 'Gerar a versão oficial em PNG' : 'Abrir a versão oficial para compartilhar',
+      detail: input.isZhoulia
+        ? 'Gerar a versão oficial em PNG'
+        : 'Abrir a versão oficial para compartilhar',
     });
   }
   if (input.canEditProfile) {
-    actions.push({ id: 'edit', plate: 'EDITAR PERFIL', detail: 'Título, cor, foto e dados pessoais' });
+    actions.push({
+      id: 'edit',
+      plate: 'EDITAR PERFIL',
+      detail: 'Título, cor, foto e dados pessoais',
+    });
   }
   actions.push({
     id: 'bag',
@@ -190,6 +241,20 @@ export function journeyActions(input: {
     parent: '/jornada',
   });
   return actions;
+}
+
+/**
+ * A linha-resumo do celular (G2): o que pede atenção logo abaixo da faixa — o golpe pendente; travado pela batalha
+ * (ou sem golpe), a batalha ativa. Nada pedindo atenção: sem linha.
+ */
+export function journeySummary(
+  actions: readonly JourneyAction[],
+): { id: 'moves' | 'battle'; plate: string; text: string } | null {
+  const moves = actions.find((action) => action.id === 'moves');
+  const battle = actions.find((action) => action.id === 'battle');
+  const pick = moves && !(moves.blocked && battle) ? moves : battle;
+  if (!pick || (pick.id !== 'moves' && pick.id !== 'battle')) return null;
+  return { id: pick.id, plate: pick.plate, text: pick.short ?? '' };
 }
 
 /** Ícone local (pokesprite em /assets/console/icons) de cada ação. */

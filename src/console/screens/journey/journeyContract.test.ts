@@ -132,8 +132,8 @@ describe('Jornada: contrato da página', () => {
   });
 
   it('cor do perfil pelos tokens; nome longo não estoura', () => {
-    expect(css).toMatch(/\[data-profile-accent='crimson'\][^{]*\{[^}]*var\(--red-dark\)/);
-    expect(css).toMatch(/\[data-profile-accent='blue'\][^{]*\{[^}]*var\(--accent-blue\)/);
+    expect(css).toMatch(/\[data-profile-accent=["']crimson["']\][^{]*\{[^}]*var\(--red-dark\)/);
+    expect(css).toMatch(/\[data-profile-accent=["']blue["']\][^{]*\{[^}]*var\(--accent-blue\)/);
     expect(css).toMatch(/\.journey-name\s*\{[^}]*overflow-wrap:\s*anywhere/);
     expect(css).toMatch(/@container journey \(min-width: 720px\)/);
   });

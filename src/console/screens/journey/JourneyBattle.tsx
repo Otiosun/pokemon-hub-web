@@ -1,22 +1,36 @@
 import type { CSSProperties } from 'react';
-import type { PlayerPortalBattle, PlayerPortalBattleCombatant } from '../../../player-api/playerPortalClient';
+import type {
+  PlayerPortalBattle,
+  PlayerPortalBattleCombatant,
+} from '../../../player-api/playerPortalClient';
+import { PlateText } from '../../PlateText';
 import { RotomDialog } from '../../RotomDialog';
 import { hpRatio, hpTone } from '../team/teamView';
 import { battleSide, battleStatusLabel, battleTypeLabel } from './journeyView';
 
 /** Uma placa de combatente (o HUD dos jogos de bolso): nome, Nv, barra de PS com a cor do Time, PS e condições. */
-function SidePlate({ combatant, mine }: { combatant: PlayerPortalBattleCombatant | undefined; mine: boolean }) {
+function SidePlate({
+  combatant,
+  mine,
+}: {
+  combatant: PlayerPortalBattleCombatant | undefined;
+  mine: boolean;
+}) {
   const side = battleSide(combatant);
   const tone = side.hp ? hpTone(side.hp.current, side.hp.max) : 'none';
   const ratio = side.hp ? hpRatio(side.hp.current, side.hp.max) : 0;
-  const conditions = combatant && combatant.conditions.length > 0 ? combatant.conditions.join(' · ') : null;
+  const conditions =
+    combatant && combatant.conditions.length > 0 ? combatant.conditions.join(' · ') : null;
+  const who = mine ? 'Seu Pokémon' : 'Oponente';
+  // a linha do leitor de tela (X-grave): nome, Nv, PS e condições, como um texto de verdade (o HUD é desenho)
+  const spoken = combatant
+    ? `${who}: ${side.name}, Nv ${combatant.level}, PS ${combatant.currentHp} de ${combatant.maxHp}, ${conditions ?? 'sem condições'}.`
+    : `${who}: sem combatente ativo.`;
   return (
-    <section
-      className={`journey-side${mine ? ' is-mine' : ' is-foe'}`}
-      aria-label={`${mine ? 'Seu Pokémon' : 'Oponente'}: ${side.name}, ${side.line}`}
-    >
+    <section className={`journey-side${mine ? ' is-mine' : ' is-foe'}`} aria-label={who}>
+      <p className="cs-sr">{spoken}</p>
       <p className="journey-side-who" aria-hidden="true">
-        {mine ? 'Seu Pokémon' : 'Oponente'}
+        {who}
       </p>
       <div className="journey-side-plate" aria-hidden="true">
         <b className="journey-side-name">{side.name}</b>
@@ -56,29 +70,38 @@ export function JourneyBattle({ battle }: { battle: PlayerPortalBattle }) {
     <article className="journey-battle" aria-label={`Batalha ativa, ${head}`}>
       <header className="journey-battle-head">
         <b>{head}</b>
-        <span className="journey-battle-status">{battleStatusLabel(battle.status)}</span>
+        <span className="journey-battle-status">
+          <PlateText text={battleStatusLabel(battle.status)} />
+        </span>
       </header>
+      {/* a fala logo abaixo do TURNO: o cursor da batalha já nasce à vista no celular (G11) */}
+      <div className="journey-battle-talk">
+        <RotomDialog
+          lines={['Continue a batalha pelo WhatsApp.']}
+          lcd={{ title: 'BATALHA', text: head }}
+        />
+      </div>
       <div className="journey-field">
         <SidePlate combatant={foe} mine={false} />
         <SidePlate combatant={mine} mine />
       </div>
       {moves.length > 0 ? (
+        // os golpes são placas de leitura (a batalha continua no WhatsApp): sem cara de botão
         <section className="journey-moves" aria-label="Movimentos do Pokémon ativo">
           <ul>
             {moves.map((move) => (
               <li key={move.slotNo}>
                 <b>{move.displayName ?? '—'}</b>
                 <small>
-                  {move.ppCurrent === null || move.maxPp === null ? 'PP —' : `PP ${move.ppCurrent}/${move.maxPp}`}
+                  {move.ppCurrent === null || move.maxPp === null
+                    ? 'PP —'
+                    : `PP ${move.ppCurrent}/${move.maxPp}`}
                 </small>
               </li>
             ))}
           </ul>
         </section>
       ) : null}
-      <div className="journey-battle-talk">
-        <RotomDialog lines={['Continue a batalha pelo WhatsApp.']} lcd={{ title: 'BATALHA', text: head }} />
-      </div>
     </article>
   );
 }

@@ -1,14 +1,28 @@
-import { type MouseEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  type MouseEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createActionLatch } from '../../console/actionLatch';
 import { useConsoleChrome, useConsoleDepth, useConsoleRoute } from '../../console/ConsoleContext';
 import { consoleHints, type HintItem } from '../../console/consoleHints';
 import { screenTransition, shrinkTo } from '../../console/consoleTransition';
+import { PlateText } from '../../console/PlateText';
 import { plateClass } from '../../console/plateFont';
-import { readScreenItem, rememberScreenItem } from '../../console/screenMemory';
+import {
+  readScreenItem,
+  rememberScreenItem,
+  rememberTrainerLevel,
+} from '../../console/screenMemory';
 import { StatusStrip, StripCount } from '../../console/screens/collection/StatusStrip';
 import { JourneyBattle } from '../../console/screens/journey/JourneyBattle';
 import { JourneyEdit, type JourneyEditDialog } from '../../console/screens/journey/JourneyEdit';
 import { JourneyLicense, type JourneyRoute } from '../../console/screens/journey/JourneyLicense';
+import type { JourneyCounter } from '../../console/screens/journey/journeyView';
 import {
   battleTypeLabel,
   displayValue,
@@ -19,6 +33,7 @@ import {
   journeyActions,
   journeyMessages,
   journeyStrip,
+  journeySummary,
   journeyTabs,
   locationLabel,
   missingTrainerCardLabel,
@@ -32,6 +47,7 @@ import {
   profileRows,
 } from '../../console/screens/journey/profileDraft';
 import { SPECIES_TOTAL } from '../../console/screens/pokedex/speciesView';
+import { sfx } from '../../console/sfx';
 import { focusCursor } from '../../console/useConsoleInput';
 import { useScreenMore } from '../../console/useScreenMore';
 import { useStickyHeads } from '../../console/useStickyHeads';
@@ -54,7 +70,7 @@ import {
   TRAINER_CARD_EMITTED_EVENT,
   type TrainerCardMissingField,
 } from './trainerCardEmissionState';
-import { usePlayerPortalBattle } from './usePlayerPortalBattle';
+import { type PlayerPortalBattleState, usePlayerPortalBattle } from './usePlayerPortalBattle';
 import { usePlayerPortalLocation } from './usePlayerPortalLocation';
 import '../../console/screens/collection/owned-parts.css';
 import '../../console/screens/journey/journey-screen.css';
@@ -102,18 +118,28 @@ const EDIT_LCD = { title: 'PERFIL', text: 'Título, cor, foto e dados pessoais.'
 const EDIT_HINTS = consoleHints(['✚', 'escolher'], ['A', 'mudar'], ['B', 'voltar']);
 const CHOOSE_HINTS = consoleHints(['▲▼', 'escolher'], ['A', 'confirmar'], ['B', 'voltar']);
 const CONFIRM_HINTS = consoleHints(['✚', 'escolher'], ['A', 'confirmar'], ['B', 'não']);
-// digitando, as letras escrevem: no computador Enter/Esc, no celular os botões A e B da tela
+// digitando, as letras escrevem (G14): com o campo em foco, no computador Enter/Esc, no celular os botões A e B da tela
 const TEXT_HINTS = consoleHints(
   ['A', 'ok', 'touch'],
   ['B', 'sai do campo', 'touch'],
   ['Enter', 'ok', 'desk'],
   ['Esc', 'sai do campo', 'desk'],
-  ['B', 'voltar', 'desk'],
 );
-// o Trainer Card aberto: com o cursor no BAIXAR PNG do Zhoulia, A baixa; B fecha sempre
-const CARD_READY_HINTS = consoleHints(['A', 'baixar'], ['B', 'fechar']);
-const CARD_HINTS = consoleHints(['B', 'fechar']);
+// o cursor nos botões OK / VOLTAR da entrada de texto
+const TEXT_BUTTON_HINTS = consoleHints(['A', 'ok'], ['B', 'voltar']);
+// o Trainer Card aberto (G5): a dica do A segue o cursor (baixar, fechar, tentar de novo); B fecha sempre
+const CARD_HINTS: Record<CardCursor, ReturnType<typeof consoleHints>> = {
+  download: consoleHints(['A', 'baixar'], ['B', 'fechar']),
+  close: consoleHints(['A', 'fechar'], ['B', 'fechar']),
+  retry: consoleHints(['A', 'tentar de novo'], ['B', 'fechar']),
+  none: consoleHints(['B', 'fechar']),
+};
+/** Onde está o cursor dentro do Trainer Card. */
+type CardCursor = 'download' | 'close' | 'retry' | 'none';
 const SAVED_NOTICE = 'Perfil salvo.';
+const AGE_ERROR = 'Use uma idade inteira entre 1 e 150, ou deixe o campo vazio.';
+/** A batalha acabou com a sub-tela aberta (G13): o recado da volta, por uns segundos. */
+const BATTLE_OVER = 'A batalha terminou.';
 const NOTICE_MS = 4000;
 
 function consoleScreen(): HTMLElement | null {
@@ -134,9 +160,131 @@ function itemByKey(root: HTMLElement | null, key: string): HTMLElement | null {
   return null;
 }
 
+/** Onde o cursor começa sem memória (G2): a linha-resumo à vista, a ação com atenção, ou a aba aberta. */
+function firstCursor(root: HTMLElement | null): HTMLElement | null {
+  if (!root) return null;
+  const visible = (el: HTMLElement | null) => (el && el.getClientRects().length > 0 ? el : null);
+  return (
+    visible(root.querySelector<HTMLElement>('.journey-summary[data-cursor]')) ??
+    visible(root.querySelector<HTMLElement>('.journey-action.is-attention[data-cursor]')) ??
+    visible(root.querySelector<HTMLElement>('.journey-action.is-battle[data-cursor]')) ??
+    root.querySelector<HTMLElement>('.journey-tab[data-cursor]')
+  );
+}
+
 function readInitialTab(): JourneyTab {
   const remembered = readScreenItem(SCREEN);
   return remembered === 'SOBRE' || remembered === 'REGISTRO' ? remembered : 'CARD';
+}
+
+/**
+ * A consulta da batalha (o hook do motor, intocado) só existe com sessão (G18): sem sessão, nada de consulta a cada
+ * 10 s nem 404 em série. O resultado sobe para a Jornada só quando muda (a Jornada não redesenha a cada consulta).
+ */
+function BattleWatch({ onState }: { onState(state: PlayerPortalBattleState): void }) {
+  const state = usePlayerPortalBattle();
+  const lastRef = useRef('');
+  useEffect(() => {
+    const key = JSON.stringify(state);
+    if (key === lastRef.current) return;
+    lastRef.current = key;
+    onState(state);
+  }, [state, onState]);
+  return null;
+}
+
+/** O ✔ de pixel do "Perfil salvo." (G12): 8 × 8, na cor do filete da faixa. */
+function PixelCheck() {
+  return (
+    <svg
+      className="journey-check"
+      viewBox="0 0 8 8"
+      aria-hidden="true"
+      focusable="false"
+      shapeRendering="crispEdges"
+    >
+      <path d="M6 1h2v2H7v1H6v1H5v1H4v1H2V6H1V5H0V3h2v1h1v1h1V4h1V3h1z" />
+    </svg>
+  );
+}
+
+/** Ícone de pixel de cada contador (8 × 8, 2px por pixel): a insígnia dourada e a Poké Bola das espécies. */
+function CounterIcon({ label }: { label: string }) {
+  if (label === 'INSÍGNIAS')
+    return (
+      <svg
+        className="journey-count-icon is-badge"
+        viewBox="0 0 8 8"
+        aria-hidden="true"
+        focusable="false"
+        shapeRendering="crispEdges"
+      >
+        <path className="icon-line" d="M2 0h4v1h1v1h1v4H7v1H6v1H2V7H1V6H0V2h1V1h1z" />
+        <path className="icon-fill" d="M2 1h4v1h1v4H6v1H2V6H1V2h1z" />
+        <path className="icon-shine" d="M2 2h2v1H3v1H2z" />
+      </svg>
+    );
+  if (label === 'ESPÉCIES')
+    return (
+      <svg
+        className="journey-count-icon is-ball"
+        viewBox="0 0 8 8"
+        aria-hidden="true"
+        focusable="false"
+        shapeRendering="crispEdges"
+      >
+        <path className="icon-line" d="M2 0h4v1h1v1h1v4H7v1H6v1H2V7H1V6H0V2h1V1h1z" />
+        <path className="icon-top" d="M2 1h4v1h1v2H1V2h1z" />
+        <path className="icon-bottom" d="M1 5h6v1H6v1H2V6H1z" />
+        <path className="icon-line" d="M0 3h8v2H0z" />
+        <path className="icon-bottom" d="M3 3h2v2H3z" />
+      </svg>
+    );
+  return null;
+}
+
+/**
+ * Os contadores da faixa fina (G1): NV · INSÍGNIAS x/8 · ESPÉCIES numa linha só, em todos os tamanhos. Na tela
+ * estreita o nome do contador sai da vista (fica para o leitor de tela) e o ícone de pixel diz o que é.
+ */
+function JourneyCounters({ counters }: { counters: readonly JourneyCounter[] }) {
+  return (
+    <>
+      {counters.map((counter) => (
+        <StripCount
+          key={counter.label}
+          label={
+            <>
+              <CounterIcon label={counter.label} />
+              <span
+                className={
+                  counter.label === 'NV' ? 'journey-count-label is-short' : 'journey-count-label'
+                }
+              >
+                <PlateText text={counter.label} />
+              </span>
+            </>
+          }
+          value={counter.value}
+        />
+      ))}
+    </>
+  );
+}
+
+/** O corpo da linha-resumo: a placa da ação, o resumo e a seta (G2). */
+function SummaryBody({ plate, text }: { plate: string; text: string }) {
+  return (
+    <>
+      <b className="journey-summary-plate">
+        <PlateText text={plate} />
+      </b>
+      <span className="journey-summary-text">{text}</span>
+      <span className="journey-summary-go" aria-hidden="true">
+        ▶
+      </span>
+    </>
+  );
 }
 
 /** Uma linha da coluna de ações (protótipo `.row-links`): ícone local, placa, detalhe em DotGothic 15 e a seta. */
@@ -147,7 +295,9 @@ function ActionBody({ action }: { action: JourneyAction }) {
         <img src={journeyActionIcon(action.id)} alt="" width={64} height={64} decoding="async" />
       </span>
       <span className="journey-action-main">
-        <b className={`journey-action-plate ${plateClass(action.plate)}`}>{action.plate}</b>
+        <b className={`journey-action-plate ${plateClass(action.plate)}`}>
+          <PlateText text={action.plate} />
+        </b>
         <small className="journey-action-detail">{action.detail}</small>
       </span>
       <span className="journey-action-go" aria-hidden="true">
@@ -170,9 +320,16 @@ export function JourneyPageV2({
 }) {
   const authoritativeProfile =
     playerPortalSession.status === 'authenticated' ? playerPortalSession.profile : null;
+  // o nível lido da sessão vai aos minis do LCD das outras telas (G8: o conhecido, nunca "Nv--")
+  const knownLevel = authoritativeProfile?.trainerLevel ?? null;
+  useEffect(() => {
+    if (knownLevel !== null) rememberTrainerLevel(knownLevel);
+  }, [knownLevel]);
   const showcase = isAdvancedShowcaseActive();
   const locationState = usePlayerPortalLocation();
-  const battleState = usePlayerPortalBattle();
+  const [battleState, setBattleState] = useState<PlayerPortalBattleState>({ status: 'loading' });
+  const onBattleState = useCallback((next: PlayerPortalBattleState) => setBattleState(next), []);
+  const watchBattle = playerPortalSession.status === 'authenticated';
   const ownedPokemonState = useOwnedPokemonCollection();
   const moveChoices = usePlayerPortalMoveChoices();
   const pokedexState = usePlayerPortalPokedex();
@@ -203,6 +360,8 @@ export function JourneyPageV2({
   );
   const [profileSaveStatus, setProfileSaveStatus] = useState<'idle' | 'saving'>('idle');
   const [profileEditError, setProfileEditError] = useState<string | null>(null);
+  // a idade recusada (A10): o erro fica no cartão IDADE (e inteiro no leitor de tela), não na faixa
+  const [ageInvalid, setAgeInvalid] = useState(false);
   // A, clique e Enter no SIM do "Salvar o perfil?" no mesmo tick: uma gravação só (trava por ref, não por estado).
   const [saveLatch] = useState(createActionLatch);
   // "Perfil salvo." na faixa e no leitor de tela depois de gravar (Decisão 10).
@@ -219,8 +378,8 @@ export function JourneyPageV2({
   // O perfil do cartão é fixado ao abrir: a Jornada redesenha (dicas, cursor) e monta um perfil novo a cada vez, e o
   // cartão Zhoulia emitiria de novo a cada perfil novo.
   const [shareProfile, setShareProfile] = useState(profile);
-  // o cursor está no BAIXAR PNG do Zhoulia (a dica "A baixar" aparece só aí)
-  const [cursorOnDownload, setCursorOnDownload] = useState(false);
+  // onde está o cursor dentro do Trainer Card (a dica do A acompanha: baixar, fechar, tentar de novo)
+  const [cardCursor, setCardCursor] = useState<CardCursor>('none');
   const isZhoulia = profile.originRegion?.trim().toLowerCase() === 'zhoulia';
   const [hasEmittedTrainerCard, setHasEmittedTrainerCard] = useState(() =>
     isZhoulia ? hasTrainerCardBeenEmitted(profile.trainerId) : false,
@@ -267,6 +426,7 @@ export function JourneyPageV2({
   const beginProfileEditing = () => {
     setProfileDraft(customizationDraft(currentCustomization));
     setProfileEditError(null);
+    setAgeInvalid(false);
     setNotice(null);
     setEditing(true);
   };
@@ -282,16 +442,17 @@ export function JourneyPageV2({
   const checkProfileDraft = () => {
     if (customizationFromDraft(profileDraft)) {
       setProfileEditError(null);
+      setAgeInvalid(false);
       return true;
     }
-    setProfileEditError('Use uma idade inteira entre 1 e 150, ou deixe o campo vazio.');
+    setAgeInvalid(true);
     return false;
   };
 
   const saveProfileCustomization = async () => {
     const customization = customizationFromDraft(profileDraft);
     if (!customization) {
-      setProfileEditError('Use uma idade inteira entre 1 e 150, ou deixe o campo vazio.');
+      setAgeInvalid(true);
       return;
     }
     if (!saveLatch.enter()) return;
@@ -306,6 +467,8 @@ export function JourneyPageV2({
       }
       publishPlayerPortalProfileUpdate(result.profile);
       setTrainerCardError(null);
+      // gravou: o som de confirmação e o ✔ na faixa (G12)
+      sfx.play('select');
       setNotice(SAVED_NOTICE);
       leaveEdit();
     } catch {
@@ -316,7 +479,7 @@ export function JourneyPageV2({
     }
   };
 
-  const openTrainerCard = () => {
+  const openTrainerCard = (anchor: HTMLElement | null) => {
     setTrainerCardError(null);
     setNotice(null);
     if (isZhoulia && !trainerCardReadiness.ready) {
@@ -330,20 +493,30 @@ export function JourneyPageV2({
       return;
     }
     setShareProfile(profile);
+    // o cartão cresce do botão que o abriu (G5) e encolhe de volta a ele
+    if (anchor)
+      screenTransition.request({ kind: 'grow', from: anchor.getBoundingClientRect() }, Date.now());
     setShowShareCard(true);
   };
 
-  // As dicas seguem o cursor dentro do cartão: "A baixar" só com ele no BAIXAR PNG (no FECHAR e no ×, A fecha).
+  // As dicas seguem o cursor dentro do cartão (G5): "A baixar" no BAIXAR PNG, "A tentar de novo" no TENTAR
+  // NOVAMENTE, "A fechar" no × e no FECHAR; B fecha sempre.
   useEffect(() => {
     if (!showShareCard) {
-      setCursorOnDownload(false);
+      setCardCursor('none');
       return;
     }
-    const read = () =>
-      setCursorOnDownload(
-        document.activeElement instanceof HTMLElement &&
-          document.activeElement.classList.contains('journey-zhoulia-card-download'),
-      );
+    const read = () => {
+      const active = document.activeElement;
+      if (!(active instanceof HTMLElement) || !active.closest('.cs-card-frame')) {
+        setCardCursor('none');
+        return;
+      }
+      if (active.classList.contains('journey-zhoulia-card-download')) setCardCursor('download');
+      else if (active.hasAttribute('data-card-retry')) setCardCursor('retry');
+      else if (active.hasAttribute('data-cursor')) setCardCursor('close');
+      else setCardCursor('none');
+    };
     // o foco que sai sem chegar a outro item (o botão some) é lido um quadro depois
     const later = () => requestAnimationFrame(read);
     read();
@@ -385,24 +558,51 @@ export function JourneyPageV2({
           pokemon: firstPendingMove.pokemonDisplayName,
           move: firstPendingMove.moveDisplayName,
           instanceId: firstPendingMove.pokemonInstanceId,
-          blocked: moveChoices.state.status === 'authenticated' && moveChoices.state.blockedByBattle,
+          blocked:
+            moveChoices.state.status === 'authenticated' && moveChoices.state.blockedByBattle,
         }
       : null,
     battle: battle ? { turn: battle.turnNumber, type: battle.battleType } : null,
   });
 
-  const strip = journeyStrip(playerPortalSession.status, authoritativeProfile?.trainerLevel ?? null);
+  const earnedBadges = profile.badges.filter((badge) => badge.earned).length;
+  const strip = journeyStrip(playerPortalSession.status, {
+    level: authoritativeProfile?.trainerLevel ?? null,
+    badges:
+      profile.badges.length > 0 ? { earned: earnedBadges, total: profile.badges.length } : null,
+    species: profile.registeredSpeciesCount,
+  });
+  const summary = journeySummary(actions);
   const cardError = imageError ?? trainerCardError;
   // Na edição, o erro de gravar vem antes; na licença, "Perfil salvo." cede a qualquer erro.
   const stripError = view === 'edit' ? (profileEditError ?? cardError) : cardError;
   const messages = journeyMessages({
     error: stripError,
-    session: strip.message,
+    session: strip.message && strip.status ? { strip: strip.message, status: strip.status } : null,
     notice,
     noticeFresh,
     editing: view === 'edit',
   });
   const stripMessage = messages.strip;
+  // a região do leitor de tela: a idade recusada é dita inteira (o cartão IDADE tem a frase curta, A10)
+  const statusText =
+    view === 'edit' && ageInvalid
+      ? AGE_ERROR
+      : view === 'battle' && battle && !messages.status
+        ? `Batalha ativa: turno ${battle.turnNumber}, ${battleTypeLabel(battle.battleType)}.`
+        : messages.status;
+  // erro novo (gravação, imagem, cartão): o som de erro e a faixa pisca (G12)
+  const [blinkKey, setBlinkKey] = useState(0);
+  const lastErrorRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (stripError && stripError !== lastErrorRef.current) {
+      sfx.play('error');
+      setBlinkKey((n) => n + 1);
+    }
+    lastErrorRef.current = stripError;
+  }, [stripError]);
+  // "Perfil salvo." leva o ✔ de pixel
+  const stripLead = stripMessage === SAVED_NOTICE ? <PixelCheck /> : undefined;
 
   const chooseTab = (next: JourneyTab, focus: boolean) => {
     setTabChoice(next);
@@ -424,14 +624,38 @@ export function JourneyPageV2({
       return;
     }
     if (enteredRef.current) return;
-    const frame = requestAnimationFrame(() => {
+    let frame = 0;
+    const place = () => {
       enteredRef.current = true;
       const key = readScreenItem(ITEM_MEMORY);
       const screen = consoleScreen();
-      const el = key ? itemByKey(sectionRef.current, key) : null;
+      const remembered = key ? itemByKey(sectionRef.current, key) : null;
+      // sem memória, o cursor começa à vista (G2): na linha-resumo (celular) ou na ação que pede atenção; sem
+      // nada pedindo atenção, na aba aberta da licença
+      const el = remembered ?? firstCursor(sectionRef.current);
       if (screen && el) focusCursor(screen, el);
+    };
+    // Abrindo pela tela-título, a Jornada carrega embaixo dela, inerte: o cursor só entra quando ela liga (e só se
+    // ninguém já levou o cursor a outro lugar).
+    const inert = sectionRef.current?.closest<HTMLElement>('[inert]') ?? null;
+    if (!inert) {
+      frame = requestAnimationFrame(place);
+      return () => cancelAnimationFrame(frame);
+    }
+    const observer = new MutationObserver(() => {
+      if (inert.hasAttribute('inert')) return;
+      observer.disconnect();
+      frame = requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if (!active || active === document.body || active === consoleScreen()) place();
+        else enteredRef.current = true;
+      });
     });
-    return () => cancelAnimationFrame(frame);
+    observer.observe(inert, { attributes: true, attributeFilter: ['inert'] });
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [onJourneyRoute]);
 
   // Troca entre a Jornada e a batalha, antes da pintura: a batalha abre no topo com o cursor na caixa do Rotom; a
@@ -458,6 +682,9 @@ export function JourneyPageV2({
     returningRef.current = null;
     const row = itemByKey(sectionRef.current, key);
     if (!row) {
+      // quem abriu não existe mais (a batalha terminou): o cursor vai à primeira ação, nunca ao vazio
+      const first = firstCursor(sectionRef.current);
+      if (first) focusCursor(screen, first);
       requestAnimationFrame(() => shrinkTo(null));
       return;
     }
@@ -465,20 +692,27 @@ export function JourneyPageV2({
     requestAnimationFrame(() => shrinkTo(row.getBoundingClientRect()));
   }, [view]);
 
-  // A batalha acabou com a sub-tela aberta (o motor consulta a cada 10 s): a tela volta à Jornada.
+  // A batalha acabou com a sub-tela aberta (o motor consulta a cada 10 s): a tela volta à Jornada com o recado
+  // "A batalha terminou." e o cursor na primeira ação (a linha BATALHA ATIVA não existe mais, G13).
   useEffect(() => {
-    if (battleOpen && battleState.status !== 'loading' && !battle) setBattleOpen(false);
+    if (battleOpen && battleState.status !== 'loading' && !battle) {
+      setBattleOpen(false);
+      setNotice(BATTLE_OVER);
+    }
   }, [battleOpen, battleState.status, battle]);
 
-  const openBattle = (anchor: HTMLElement) => {
+  // quem abriu a batalha (a linha BATALHA ATIVA ou a linha-resumo): o cursor volta a ela
+  const battleOpenerRef = useRef<'battle' | 'summary'>('battle');
+  const openBattle = (anchor: HTMLElement, opener: 'battle' | 'summary' = 'battle') => {
+    battleOpenerRef.current = opener;
     homeTopRef.current = consoleScreen()?.scrollTop ?? 0;
-    rememberScreenItem(ITEM_MEMORY, 'battle');
+    rememberScreenItem(ITEM_MEMORY, opener);
     screenTransition.request({ kind: 'grow', from: anchor.getBoundingClientRect() }, Date.now());
     setBattleOpen(true);
   };
 
   const closeBattle = () => {
-    returningRef.current = 'battle';
+    returningRef.current = battleOpenerRef.current;
     screenTransition.request({ kind: 'shrink' }, Date.now());
     setBattleOpen(false);
   };
@@ -501,11 +735,14 @@ export function JourneyPageV2({
 
   // O cartão fecha: o cursor volta ao botão que o abriu.
   const closeShareCard = () => {
+    screenTransition.request({ kind: 'shrink' }, Date.now());
     setShowShareCard(false);
     requestAnimationFrame(() => {
       const screen = consoleScreen();
       const el = itemByKey(sectionRef.current, 'card');
       if (screen && el) focusCursor(screen, el, { scroll: false });
+      // a peça do encolher volta ao botão do cartão (ou some, se ele não está à vista)
+      requestAnimationFrame(() => shrinkTo(el ? el.getBoundingClientRect() : null));
     });
   };
 
@@ -514,7 +751,7 @@ export function JourneyPageV2({
     setNotice(null);
     rememberScreenItem(ITEM_MEMORY, action.id);
     if (action.id === 'battle') openBattle(event.currentTarget);
-    else if (action.id === 'card') openTrainerCard();
+    else if (action.id === 'card') openTrainerCard(event.currentTarget);
     else if (action.id === 'edit') {
       editOpenerRef.current = 'edit';
       openEdit(event.currentTarget);
@@ -523,12 +760,21 @@ export function JourneyPageV2({
 
   const onPartner = () => rememberScreenItem(ITEM_MEMORY, 'partner');
 
+  // A linha-resumo (G2): faz o mesmo que a ação que ela resume (o golpe abre a ficha; a batalha cresce dela).
+  const onSummary = (event: MouseEvent<HTMLElement>) => {
+    setNotice(null);
+    rememberScreenItem(ITEM_MEMORY, 'summary');
+    if (summary?.id === 'battle') openBattle(event.currentTarget, 'summary');
+  };
+  const summaryAction = summary ? actions.find((action) => action.id === summary.id) : undefined;
+
   const nested = depth > 0;
   const hints = useMemo(() => {
-    if (showShareCard) return cursorOnDownload ? CARD_READY_HINTS : CARD_HINTS;
+    if (showShareCard) return CARD_HINTS[cardCursor];
     if (view === 'battle') return BATTLE_HINTS;
     if (view === 'edit') {
       if (editDialog === 'text') return TEXT_HINTS;
+      if (editDialog === 'text-buttons') return TEXT_BUTTON_HINTS;
       if (editDialog === 'choose') return CHOOSE_HINTS;
       if (editDialog === 'confirm') return CONFIRM_HINTS;
       return EDIT_HINTS;
@@ -537,11 +783,17 @@ export function JourneyPageV2({
     return onTab
       ? consoleHints(['◀ ▶', 'aba'], ['✚', 'escolher'], back)
       : consoleHints(['✚', 'escolher'], ['A', 'abrir'], back);
-  }, [view, onTab, nested, editDialog, showShareCard, cursorOnDownload]);
+  }, [view, onTab, nested, editDialog, showShareCard, cardCursor]);
   const battleLcd = battle
-    ? { title: 'BATALHA', text: `TURNO ${battle.turnNumber} · ${battleTypeLabel(battle.battleType)}` }
+    ? {
+        title: 'BATALHA',
+        text: `TURNO ${battle.turnNumber} · ${battleTypeLabel(battle.battleType)}`,
+      }
     : LCD;
-  const moreBelow = useScreenMore(sectionRef, `${view}|${tab}|${actions.length}|${stripMessage}|${editDialog}`);
+  const moreBelow = useScreenMore(
+    sectionRef,
+    `${view}|${tab}|${actions.length}|${stripMessage}|${editDialog}`,
+  );
   useStickyHeads(sectionRef, `${view}|${stripMessage}`);
   useConsoleChrome({
     title: view === 'battle' ? 'BATALHA' : view === 'edit' ? 'PERFIL' : 'JORNADA',
@@ -556,7 +808,13 @@ export function JourneyPageV2({
       : {},
     // com um diálogo aberto o ▼ sai (ele fala da tela, não do diálogo)
     more: moreBelow && editDialog === null && !showShareCard,
-    ...(view === 'battle' ? { subview: 'battle' } : view === 'edit' ? { subview: 'edit' } : {}),
+    ...(view === 'battle'
+      ? { subview: 'battle' }
+      : view === 'edit'
+        ? { subview: 'edit' }
+        : showShareCard
+          ? { subview: 'card' }
+          : {}),
   });
 
   const routes: JourneyRoute[] | null =
@@ -574,15 +832,26 @@ export function JourneyPageV2({
       className={`journey-screen${view === 'battle' ? ' is-battle' : view === 'edit' ? ' is-edit' : ''}`}
       aria-label="Jornada"
     >
+      {/* Um h1 por tela, igual ao título da barra (G20). */}
+      <h1 className="cs-sr">
+        {view === 'battle' ? 'BATALHA' : view === 'edit' ? 'PERFIL' : 'JORNADA'}
+      </h1>
       {/* Uma só região do leitor de tela, fora dos ramos: o recado da faixa (erro, "Perfil salvo." ou a sessão). */}
       <p className="cs-sr" role="status">
-        {messages.status}
+        {statusText}
       </p>
+      {watchBattle ? <BattleWatch onState={onBattleState} /> : null}
       {view === 'battle' && battle ? (
         <>
           <JourneyBattle battle={battle} />
           {/* Alvo do B na batalha: encolhe de volta à linha BATALHA ATIVA (só o leitor de tela o vê). */}
-          <button type="button" className="cs-sr" tabIndex={-1} data-console-back="" onClick={closeBattle}>
+          <button
+            type="button"
+            className="cs-sr"
+            tabIndex={-1}
+            data-console-back=""
+            onClick={closeBattle}
+          >
             Voltar à Jornada
           </button>
         </>
@@ -591,24 +860,27 @@ export function JourneyPageV2({
           strip={
             <StatusStrip
               kind="journey"
+              grow
               message={stripMessage}
               error={Boolean(stripError)}
-              counters={<StripCount label={strip.label} value={strip.value} />}
+              lead={stripLead}
+              blinkKey={blinkKey}
+              counters={<JourneyCounters counters={strip.counters} />}
             />
           }
           rows={profileRows({ canEditCustomization, canEditCover, canEditAvatar })}
           draft={profileDraft}
           onDraft={(next) => {
-            // mudou o rascunho: o erro da tentativa anterior sai da faixa
+            // mudou o rascunho: o erro da tentativa anterior sai da faixa (e o da idade, se a idade mudou)
+            if (next.age !== profileDraft.age) setAgeInvalid(false);
             setProfileDraft(next);
             setProfileEditError(null);
           }}
           trainerName={profile.trainerName}
           previewTitle={
-            profileDraft.title.trim() ||
-            (authoritativeProfile
+            authoritativeProfile
               ? `Treinador · Nv. ${authoritativeProfile.trainerLevel}`
-              : profile.trainerTitle)
+              : profile.trainerTitle
           }
           coverUrl={cover.url}
           avatarUrl={avatar.url}
@@ -617,6 +889,7 @@ export function JourneyPageV2({
           canSave={canEditCustomization}
           saving={profileSaveStatus === 'saving'}
           changed={draftChanged(profileDraft, customizationDraft(currentCustomization))}
+          ageError={ageInvalid}
           onCheck={checkProfileDraft}
           onSave={() => void saveProfileCustomization()}
           onDiscard={cancelProfileEditing}
@@ -625,14 +898,49 @@ export function JourneyPageV2({
         />
       ) : (
         <>
-          {/* a faixa abre a tela; na tela larga ela fica no alto da coluna de ações, ao lado da licença */}
+          {/* a faixa abre a tela na largura toda (G1): uma linha fina de contadores, ou o recado que cresce */}
           <div className="journey-layout">
             <StatusStrip
               kind="journey"
+              grow
               message={stripMessage}
               error={Boolean(stripError)}
-              counters={<StripCount label={strip.label} value={strip.value} />}
+              lead={stripLead}
+              blinkKey={blinkKey}
+              counters={<JourneyCounters counters={strip.counters} />}
             />
+            {/* a linha-resumo do celular (G2): o que pede atenção, logo abaixo da faixa (na tela larga as ações já
+                estão à vista e ela some) */}
+            {summary && summaryAction ? (
+              summaryAction.href ? (
+                <a
+                  className={`journey-summary is-${summary.id}`}
+                  href={summaryAction.href}
+                  data-hub-parent={summaryAction.parent}
+                  data-cursor=""
+                  data-item="summary"
+                  data-lcd-title={summary.plate}
+                  data-lcd={summaryAction.detail}
+                  aria-label={`${summary.plate}: ${summaryAction.detail}`}
+                  onClick={onSummary}
+                >
+                  <SummaryBody plate={summary.plate} text={summary.text} />
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  className={`journey-summary is-${summary.id}`}
+                  data-cursor=""
+                  data-item="summary"
+                  data-lcd-title={summary.plate}
+                  data-lcd={summaryAction.detail}
+                  aria-label={`${summary.plate}: ${summaryAction.detail}`}
+                  onClick={onSummary}
+                >
+                  <SummaryBody plate={summary.plate} text={summary.text} />
+                </button>
+              )
+            ) : null}
             <JourneyLicense
               profile={profile}
               tabs={tabs}

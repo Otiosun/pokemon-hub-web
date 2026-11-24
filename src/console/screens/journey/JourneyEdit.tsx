@@ -1,10 +1,20 @@
-import { type ChangeEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  type ChangeEvent,
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { ChooseMenu } from '../../ChooseMenu';
 import { ConfirmBox } from '../../ConfirmBox';
+import { PlateText } from '../../PlateText';
 import { plateFont } from '../../plateFont';
 import { RotomDialog } from '../../RotomDialog';
 import { sfx } from '../../sfx';
 import { TextEntry } from '../../TextEntry';
+import { focusCursor } from '../../useConsoleInput';
 import { BallMark } from './JourneyLicense';
 import {
   accentLabel,
@@ -56,11 +66,16 @@ const ROW_LCD: Record<ProfileRowId, string> = {
   avatar: 'Imagem de até 8 MB.',
 };
 
+/** O erro curto escrito no próprio cartão IDADE (A10); a frase inteira vai à região do leitor de tela. */
+export const AGE_HINT = 'Use 1 a 150, ou deixe vazio.';
+const AGE_HINT_ID = 'journey-edit-age-hint';
+
 function isTextRow(row: ProfileRowId): row is TextRow {
   return row in TEXT_ROWS;
 }
 
-export type JourneyEditDialog = 'text' | 'choose' | 'confirm' | null;
+/** O diálogo aberto (as dicas mudam com ele): na entrada de texto, o campo ou os botões OK/VOLTAR têm o cursor. */
+export type JourneyEditDialog = 'text' | 'text-buttons' | 'choose' | 'confirm' | null;
 
 type Dialog =
   | { kind: 'text'; row: TextRow }
@@ -68,12 +83,23 @@ type Dialog =
   | { kind: 'save'; n: number }
   | { kind: 'discard'; n: number };
 
-/** Rótulo da linha: Press Start sem acento, DotGothic com acento (plateFont, lição E7/F5). */
+/** Rótulo da linha: placa Press Start com o acento desenhado (G6); com minúscula, DotGothic (plateFont). */
 function RowLabel({ text }: { text: string }) {
+  const game = plateFont(text) === 'game';
   return (
-    <b className={`journey-edit-label${plateFont(text) === 'game' ? ' is-game' : ''}`}>{text}</b>
+    <b className={`journey-edit-label${game ? ' is-game' : ''}`}>
+      {game ? text : <PlateText text={text} />}
+    </b>
   );
 }
+
+/** A amostra de cor (14px, borda ink) antes do nome da cor (A9): na linha COR e em cada opção do menu. */
+function Swatch({ accent }: { accent: string }) {
+  return <i className="journey-edit-swatch" data-accent={accent} aria-hidden="true" />;
+}
+
+/** O retângulo da parte visível da tela do console, em coordenadas da sub-tela (o véu e a entrada de texto). */
+type VeilBox = { top: number; left: number; width: number; height: number };
 
 /**
  * A sub-tela PERFIL da Jornada (o editor de antes como escolhas de jogo): a prévia da licença com o rascunho (cor,
@@ -81,6 +107,11 @@ function RowLabel({ text }: { text: string }) {
  * 5 cores, banner e foto abrem o seletor de imagem. O pé SALVAR PERFIL (valida a idade antes; depois "Salvar o
  * perfil?") e DESCARTAR (`defaultNo`). B com mudanças = DESCARTAR; sem mudanças, volta. Sem personalização (Zhoulia
  * sem sessão) só há banner e foto, sem pé. Quem grava é a página (mesmas chamadas, trava por ref).
+ *
+ * Diálogos (G3): um véu creme com pauta cobre a parte visível da tela atrás deles (sem transição) e a tela não rola.
+ * A pergunta nasce do pé (logo acima de SALVAR/DESCARTAR, na largura toda); o menu de cor nasce da linha COR; a
+ * entrada de texto fica no alto, nunca por cima de um rótulo — no largo, cobre a coluna das linhas inteira e a
+ * prévia ao lado acompanha o título enquanto ele é escrito.
  */
 export function JourneyEdit({
   strip,
@@ -96,6 +127,7 @@ export function JourneyEdit({
   canSave,
   saving,
   changed,
+  ageError,
   onCheck,
   onSave,
   onDiscard,
@@ -107,6 +139,7 @@ export function JourneyEdit({
   draft: ProfileCustomizationDraft;
   onDraft(next: ProfileCustomizationDraft): void;
   trainerName: string;
+  /** O título da prévia quando o rascunho não tem título (o padrão de antes). */
   previewTitle: string;
   coverUrl: string | null;
   avatarUrl: string | null;
@@ -115,7 +148,9 @@ export function JourneyEdit({
   canSave: boolean;
   saving: boolean;
   changed: boolean;
-  /** Valida antes de perguntar (a idade): false = o erro já foi para a faixa. */
+  /** A idade do rascunho foi recusada (A10): o cartão IDADE mostra o erro e ganha o cursor. */
+  ageError: boolean;
+  /** Valida antes de perguntar (a idade): false = o erro já foi dito (cartão IDADE e leitor de tela). */
   onCheck(): boolean;
   onSave(): void;
   /** Descarta o rascunho e volta à licença. */
@@ -126,11 +161,17 @@ export function JourneyEdit({
 }) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [askN, setAskN] = useState(0);
+  // na entrada de texto, quem tem o cursor: o campo ou os botões (as dicas dizem o que A e B fazem ali, G14)
+  const [onButtons, setOnButtons] = useState(false);
+  // o título sendo escrito: a prévia acompanha (G3, `onInput`)
+  const [liveTitle, setLiveTitle] = useState<string | null>(null);
   const dialogKind: JourneyEditDialog =
     dialog === null
       ? null
       : dialog.kind === 'text'
-        ? 'text'
+        ? onButtons
+          ? 'text-buttons'
+          : 'text'
         : dialog.kind === 'accent'
           ? 'choose'
           : 'confirm';
@@ -142,8 +183,88 @@ export function JourneyEdit({
     cover: null,
     avatar: null,
   });
+  const editRef = useRef<HTMLDivElement>(null);
+  const footRef = useRef<HTMLDivElement>(null);
+  const accentRowRef = useRef<HTMLButtonElement>(null);
+  const ageRowRef = useRef<HTMLButtonElement>(null);
+
+  // A idade recusada (A10): o cursor vai ao cartão IDADE, que pisca com o erro escrito nele.
+  const [ageBlink, setAgeBlink] = useState(0);
+  const showAgeError = () => {
+    const row = ageRowRef.current;
+    const screen = row?.closest<HTMLElement>('#console-screen');
+    if (row && screen) focusCursor(screen, row);
+    setAgeBlink((n) => n + 1);
+  };
+  // o piscar recomeça a cada recusa (a classe sai e volta depois do desenho; o cursor não sai do cartão)
+  useEffect(() => {
+    const row = ageRowRef.current;
+    if (!ageBlink || !row) return;
+    row.classList.remove('is-blink');
+    void row.offsetWidth;
+    row.classList.add('is-blink');
+  }, [ageBlink]);
+
+  // O véu e a entrada de texto ocupam a parte visível da tela (medida ao abrir e quando a tela muda de tamanho).
+  const [veil, setVeil] = useState<VeilBox | null>(null);
+  const [anchor, setAnchor] = useState<{ room: number; up: boolean } | null>(null);
+  const dialogOpen = dialog !== null;
+  const textOpen = dialog?.kind === 'text';
+  useLayoutEffect(() => {
+    if (!dialogOpen) {
+      setVeil(null);
+      return;
+    }
+    const edit = editRef.current;
+    const screen = edit?.closest<HTMLElement>('#console-screen');
+    if (!edit || !screen) return;
+    const measure = () => {
+      const box = edit.getBoundingClientRect();
+      const view = screen.getBoundingClientRect();
+      const viewTop = view.top + screen.clientTop;
+      const viewBottom = viewTop + screen.clientHeight;
+      // a faixa (contadores ou recado) fica à vista: o véu começa embaixo dela
+      const stripEl = edit.querySelector<HTMLElement>(':scope > .cs-strip');
+      const stripBottom = stripEl ? stripEl.getBoundingClientRect().bottom + 6 : viewTop;
+      const top = Math.max(viewTop, Math.min(stripBottom, viewBottom - 120));
+      let bottom = viewBottom;
+      let left = view.left + screen.clientLeft - box.left;
+      let width = screen.clientWidth;
+      // no largo, a entrada de texto cobre só a coluna das linhas (até o pé): a prévia ao lado continua à vista
+      const preview = edit.querySelector<HTMLElement>('.journey-edit-preview');
+      const main = edit.querySelector<HTMLElement>('.journey-edit-main');
+      const foot = footRef.current;
+      if (textOpen && main && preview && getComputedStyle(preview).display !== 'none') {
+        const column = main.getBoundingClientRect();
+        left = column.left - box.left - 4;
+        width = column.width + 8;
+        if (foot) bottom = Math.min(bottom, foot.getBoundingClientRect().top - 2);
+      }
+      setVeil({
+        top: Math.round(top - box.top),
+        left: Math.round(left),
+        width: Math.round(width),
+        height: Math.max(120, Math.round(bottom - top)),
+      });
+      // o menu de cor nasce da linha COR: embaixo dela, ou em cima quando lá sobra mais lugar
+      const row = accentRowRef.current;
+      if (row) {
+        const rowBox = row.getBoundingClientRect();
+        const below = Math.floor(viewBottom - rowBox.bottom - 14);
+        const above = Math.floor(rowBox.top - top - 8);
+        const up = below < 300 && above > below;
+        setAnchor({ room: Math.max(120, up ? above : below), up });
+      }
+    };
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(screen);
+    return () => observer?.disconnect();
+  }, [dialogOpen, textOpen]);
 
   const ask = (kind: 'save' | 'discard') => {
+    // a pergunta nasce do pé: o pé vai ao fim da parte visível (na tela baixa ele não fica preso)
+    footRef.current?.scrollIntoView({ block: 'end', inline: 'nearest' });
     const n = askN + 1;
     setAskN(n);
     setDialog({ kind, n });
@@ -156,6 +277,7 @@ export function JourneyEdit({
     }
     if (!onCheck()) {
       sfx.play('error');
+      showAgeError();
       return;
     }
     ask('save');
@@ -171,8 +293,19 @@ export function JourneyEdit({
   };
 
   const openRow = (row: ProfileRowId) => {
-    if (isTextRow(row)) setDialog({ kind: 'text', row });
-    else if (row === 'accent') setDialog({ kind: 'accent' });
+    if (isTextRow(row)) {
+      setOnButtons(false);
+      setDialog({ kind: 'text', row });
+    } else if (row === 'accent') {
+      // o menu nasce embaixo da linha COR: a linha sobe para o alto da parte visível (abaixo da faixa presa)
+      accentRowRef.current?.scrollIntoView({ block: 'start', inline: 'nearest' });
+      setDialog({ kind: 'accent' });
+    }
+  };
+
+  const closeText = () => {
+    setLiveTitle(null);
+    setDialog(null);
   };
 
   const pick = (slot: 'cover' | 'avatar') => (event: ChangeEvent<HTMLInputElement>) => {
@@ -182,9 +315,37 @@ export function JourneyEdit({
 
   const textRow = dialog?.kind === 'text' ? dialog.row : null;
   const textConfig = textRow ? TEXT_ROWS[textRow] : null;
+  const shownTitle = (liveTitle ?? draft.title).trim() || previewTitle;
+  const asking = dialog?.kind === 'save' || dialog?.kind === 'discard';
+
+  const confirm =
+    dialog?.kind === 'save' ? (
+      <ConfirmBox
+        key={dialog.n}
+        question="Salvar o perfil?"
+        onAnswer={(yes) => {
+          setDialog(null);
+          if (yes) onSave();
+        }}
+      />
+    ) : dialog?.kind === 'discard' ? (
+      <ConfirmBox
+        key={dialog.n}
+        // descartar não se desfaz: o cursor começa no NÃO
+        defaultNo
+        question="Descartar as mudanças?"
+        onAnswer={(yes) => {
+          setDialog(null);
+          if (yes) onDiscard();
+        }}
+      />
+    ) : null;
 
   return (
-    <div className={`journey-edit${canSave ? '' : ' is-images'}`}>
+    <div
+      ref={editRef}
+      className={`journey-edit${canSave ? '' : ' is-images'}${dialog ? ` is-dialog is-${dialog.kind}` : ''}`}
+    >
       {strip}
       <div className="journey-edit-side">
         {/* a licença como vai ficar: cor, capa, foto e título do rascunho (o leitor de tela ouve as linhas) */}
@@ -198,7 +359,7 @@ export function JourneyEdit({
             </div>
             <div className="journey-edit-id-copy">
               <p className="journey-name">{trainerName}</p>
-              <p className="journey-title">— {previewTitle}</p>
+              <p className="journey-title">— {shownTitle}</p>
             </div>
           </div>
         </div>
@@ -226,6 +387,8 @@ export function JourneyEdit({
                     data-item={row}
                     data-lcd-title={label}
                     data-lcd={ROW_LCD[row]}
+                    // o nome diz se já há imagem (G20)
+                    aria-label={`${label}: ${url ? 'com imagem escolhida' : 'sem imagem'}`}
                     onClick={() => fileRefs.current[row]?.click()}
                   >
                     <RowLabel text={label} />
@@ -256,25 +419,27 @@ export function JourneyEdit({
               );
             }
             const value = profileRowValue(row, draft);
+            const invalid = row === 'age' && ageError;
             return (
-              <li key={row}>
+              <li
+                key={row}
+                className={row === 'accent' && dialog?.kind === 'accent' ? 'is-anchor' : undefined}
+              >
                 <button
+                  ref={row === 'accent' ? accentRowRef : row === 'age' ? ageRowRef : undefined}
                   type="button"
-                  className={`journey-edit-row is-${row}`}
+                  className={`journey-edit-row is-${row}${invalid ? ' is-invalid' : ''}`}
                   data-cursor=""
                   data-item={row}
                   data-lcd-title={label}
-                  data-lcd={ROW_LCD[row]}
+                  data-lcd={invalid ? AGE_HINT : ROW_LCD[row]}
+                  aria-describedby={invalid ? AGE_HINT_ID : undefined}
                   onClick={() => openRow(row)}
                 >
                   <RowLabel text={label} />
                   {row === 'accent' ? (
                     <span className="journey-edit-value is-accent">
-                      <i
-                        className="journey-edit-swatch"
-                        data-accent={draft.accent}
-                        aria-hidden="true"
-                      />
+                      <Swatch accent={draft.accent} />
                       {accentLabel(draft.accent)}
                     </span>
                   ) : (
@@ -282,10 +447,44 @@ export function JourneyEdit({
                       {value}
                     </span>
                   )}
+                  {invalid ? (
+                    <small className="journey-edit-error" id={AGE_HINT_ID}>
+                      {AGE_HINT}
+                    </small>
+                  ) : null}
                   <span className="journey-edit-go" aria-hidden="true">
                     ▶
                   </span>
                 </button>
+                {/* o menu de cor nasce embaixo da linha COR (A9: amostra de 14px antes de cada nome) */}
+                {row === 'accent' && dialog?.kind === 'accent' ? (
+                  <div
+                    className={`journey-edit-dock is-accent${anchor?.up ? ' is-up' : ''}`}
+                    style={
+                      anchor === null
+                        ? undefined
+                        : ({ '--anchor-room': `${anchor.room}px` } as CSSProperties)
+                    }
+                  >
+                    <ChooseMenu
+                      title="Cor do perfil"
+                      initialId={draft.accent}
+                      options={PROFILE_ACCENTS.map((accent) => ({
+                        id: accent.id,
+                        label: accent.label,
+                        mark: <Swatch accent={accent.id} />,
+                        ...(accent.id === draft.accent ? { detail: 'Cor atual' } : {}),
+                        hint: `A licença na cor ${accent.label.toLowerCase()}.`,
+                      }))}
+                      onPick={(id) => {
+                        const accent = PROFILE_ACCENTS.find((option) => option.id === id);
+                        if (accent) onDraft({ ...draft, accent: accent.id });
+                        setDialog(null);
+                      }}
+                      onCancel={() => setDialog(null)}
+                    />
+                  </div>
+                ) : null}
               </li>
             );
           })}
@@ -293,7 +492,7 @@ export function JourneyEdit({
       </div>
 
       {canSave ? (
-        <div className="journey-edit-foot" data-cursor-cols="2">
+        <div ref={footRef} className="journey-edit-foot" data-cursor-cols="2">
           <button
             type="button"
             className="journey-edit-save"
@@ -318,73 +517,40 @@ export function JourneyEdit({
           >
             DESCARTAR
           </button>
+          {/* a pergunta nasce do pé, logo acima de SALVAR/DESCARTAR, na largura toda */}
+          {asking ? <div className="journey-edit-dock is-confirm">{confirm}</div> : null}
         </div>
       ) : null}
 
-      {/* Diálogos: a entrada de texto presa no alto (o teclado do celular nunca a cobre), menu e perguntas no pé. */}
-      {textRow && textConfig ? (
-        <div className="journey-edit-dock is-top">
-          <TextEntry
-            key={textRow}
-            label={profileRowLabel(textRow)}
-            value={draft[textRow]}
-            placeholder={textConfig.placeholder}
-            {...(textConfig.maxLength ? { maxLength: textConfig.maxLength } : {})}
-            {...(textConfig.multiline ? { multiline: true } : {})}
-            {...(textConfig.inputMode ? { inputMode: textConfig.inputMode } : {})}
-            {...(textConfig.sanitize ? { sanitize: textConfig.sanitize } : {})}
-            onDone={(value) => {
-              onDraft({ ...draft, [textRow]: value });
-              setDialog(null);
-            }}
-            onCancel={() => setDialog(null)}
-          />
-        </div>
-      ) : null}
-      {dialog?.kind === 'accent' ? (
-        <div className="journey-edit-dock">
-          <ChooseMenu
-            title="Cor do perfil"
-            initialId={draft.accent}
-            options={PROFILE_ACCENTS.map((accent) => ({
-              id: accent.id,
-              label: accent.label,
-              ...(accent.id === draft.accent ? { detail: 'Cor atual' } : {}),
-              hint: `A licença na cor ${accent.label.toLowerCase()}.`,
-            }))}
-            onPick={(id) => {
-              const accent = PROFILE_ACCENTS.find((option) => option.id === id);
-              if (accent) onDraft({ ...draft, accent: accent.id });
-              setDialog(null);
-            }}
-            onCancel={() => setDialog(null)}
-          />
-        </div>
-      ) : null}
-      {dialog?.kind === 'save' ? (
-        <div className="journey-edit-dock is-wide">
-          <ConfirmBox
-            key={dialog.n}
-            question="Salvar o perfil?"
-            onAnswer={(yes) => {
-              setDialog(null);
-              if (yes) onSave();
-            }}
-          />
-        </div>
-      ) : null}
-      {dialog?.kind === 'discard' ? (
-        <div className="journey-edit-dock is-wide">
-          <ConfirmBox
-            key={dialog.n}
-            // descartar não se desfaz: o cursor começa no NÃO
-            defaultNo
-            question="Descartar as mudanças?"
-            onAnswer={(yes) => {
-              setDialog(null);
-              if (yes) onDiscard();
-            }}
-          />
+      {/* O véu creme com pauta atrás do diálogo (sem transição): nada da tela aparece pela metade (G3). A entrada de
+          texto fica no alto dele (o teclado do celular nunca a cobre). */}
+      {dialog && veil ? (
+        <div
+          className="journey-edit-veil"
+          style={{ top: veil.top, left: veil.left, width: veil.width, height: veil.height }}
+        >
+          {textRow && textConfig ? (
+            <div className="journey-edit-dock is-text">
+              <TextEntry
+                key={textRow}
+                label={profileRowLabel(textRow)}
+                value={draft[textRow]}
+                placeholder={textConfig.placeholder}
+                {...(textConfig.maxLength ? { maxLength: textConfig.maxLength } : {})}
+                {...(textConfig.multiline ? { multiline: true } : {})}
+                {...(textConfig.inputMode ? { inputMode: textConfig.inputMode } : {})}
+                {...(textConfig.sanitize ? { sanitize: textConfig.sanitize } : {})}
+                {...(textRow === 'title' ? { onInput: setLiveTitle } : {})}
+                {...(textRow === 'age' && ageError ? { invalid: AGE_HINT } : {})}
+                onFocusPart={(part) => setOnButtons(part === 'buttons')}
+                onDone={(value) => {
+                  onDraft({ ...draft, [textRow]: value });
+                  closeText();
+                }}
+                onCancel={closeText}
+              />
+            </div>
+          ) : null}
         </div>
       ) : null}
 

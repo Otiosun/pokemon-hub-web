@@ -3,9 +3,12 @@ import type {
   JourneyBadgePreview,
   JourneyProfilePreview,
 } from '../../../features/journey/journeyProfilePreview';
+import { PlateText } from '../../PlateText';
 import { plateFont } from '../../plateFont';
+import { sfx } from '../../sfx';
 import { OwnedSprite } from '../collection/OwnedSprite';
 import { displayValue, type JourneyTab } from './journeyView';
+import { type BadgeInk, badgeLayerPath, badgePixels } from './kantoBadges';
 
 /** O que o LCD diz de cada aba da licença (o cursor numa aba). */
 const TAB_LCD: Record<JourneyTab, string> = {
@@ -35,6 +38,31 @@ export function BallMark() {
   );
 }
 
+const BADGE_INKS: readonly BadgeInk[] = ['o', 'f', 'd', 'h'];
+
+/**
+ * Uma insígnia de Kanto em pixel 16 × 16 (G10): contorno ink, a cor dela, a sombra e o brilho. A que falta: só o
+ * contorno, tracejado, sobre o papel (forma, não só opacidade).
+ */
+function BadgeArt({ badgeKey, earned }: { badgeKey: string; earned: boolean }) {
+  const rows = badgePixels(badgeKey);
+  const inks: readonly BadgeInk[] = earned ? BADGE_INKS : ['o'];
+  return (
+    <svg
+      className={`journey-badge-art badge-${badgeKey}`}
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      focusable="false"
+      shapeRendering="crispEdges"
+    >
+      {inks.map((ink) => {
+        const d = badgeLayerPath(rows, ink, !earned);
+        return d ? <path key={ink} className={`ink-${ink}`} d={d} /> : null;
+      })}
+    </svg>
+  );
+}
+
 function Badges({ badges }: { badges: readonly JourneyBadgePreview[] }) {
   const earned = badges.filter((badge) => badge.earned).length;
   return (
@@ -54,7 +82,7 @@ function Badges({ badges }: { badges: readonly JourneyBadgePreview[] }) {
               {badge.assetUrl ? (
                 <img src={badge.assetUrl} alt="" width={28} height={28} decoding="async" />
               ) : (
-                <span className={`journey-badge-shape badge-${badge.key}`} aria-hidden="true" />
+                <BadgeArt badgeKey={badge.key} earned={badge.earned} />
               )}
             </span>
           </li>
@@ -97,10 +125,18 @@ export function JourneyLicense({
   onPartner(event: MouseEvent<HTMLAnchorElement>): void;
   onTabFocus(on: boolean): void;
 }) {
+  // virar a página da licença tem o som de página (G12): ◀ ▶ do teclado e do direcional, as setas e o toque na aba
   const step = (delta: 1 | -1) => {
     const at = tabs.indexOf(tab);
     const next = tabs[(at + delta + tabs.length) % tabs.length];
-    if (next && next !== tab) onTab(next, true);
+    if (next && next !== tab) {
+      sfx.play('page');
+      onTab(next, true);
+    }
+  };
+  const pickTab = (next: JourneyTab) => {
+    if (next !== tab) sfx.play('page');
+    onTab(next, true);
   };
 
   // A aba aberta fica com ◀ ▶ (data-cursor-adjust): a tecla troca a página, não anda o cursor.
@@ -157,12 +193,14 @@ export function JourneyLicense({
                 className={`journey-tab${active ? ' is-active' : ''}`}
                 data-journey-tab={item}
                 data-cursor={active ? '' : undefined}
+                // o som da aba é o de página (pickTab), nunca o select da casca junto
+                data-sfx=""
                 data-cursor-adjust="x"
                 data-lcd-title={item}
                 data-lcd={TAB_LCD[item]}
                 tabIndex={active ? 0 : -1}
                 onKeyDown={onTabKeyDown}
-                onClick={() => onTab(item, true)}
+                onClick={() => pickTab(item)}
               >
                 {item}
               </button>
@@ -213,9 +251,10 @@ export function JourneyLicense({
               {avatarUrl ? <img src={avatarUrl} alt="" /> : <BallMark />}
             </div>
             <div className="journey-identity-copy">
-              <h1 className="journey-name" id="journey-trainer-name">
+              {/* o h1 da tela é JORNADA (G20): o nome do treinador nomeia a licença */}
+              <h2 className="journey-name" id="journey-trainer-name">
                 {profile.trainerName}
-              </h1>
+              </h2>
               <p className="journey-title">— {profile.trainerTitle}</p>
               {profession ? (
                 <p className="journey-profession">
@@ -250,7 +289,7 @@ export function JourneyLicense({
               <a
                 className="journey-partner"
                 href={`/pokemon/${lead.instanceId}?origin=journey-lead`}
-                aria-label={`Abrir ${lead.nickname}, primeiro Pokémon do Time`}
+                aria-label={`Parceiro: ${lead.nickname}, Nv ${lead.level}. Abre a ficha do primeiro Pokémon do Time`}
                 data-cursor=""
                 data-item="partner"
                 data-lcd-title={lead.nickname}
@@ -285,7 +324,10 @@ export function JourneyLicense({
               </dl>
             ) : null}
             <p className="journey-registry">
-              <span>POKéMON TRAINER REGISTRY</span> <b className={plateFont(registry) === 'game' ? 'is-game' : undefined}>{registry}</b>
+              <span>POKéMON TRAINER REGISTRY</span>{' '}
+              <b className={plateFont(registry) === 'game' ? 'is-game' : undefined}>
+                <PlateText text={registry} />
+              </b>
             </p>
           </footer>
         </div>
@@ -373,7 +415,7 @@ export function JourneyLicense({
                     </span>
                     <b>{route.name}</b>
                     <span className={`journey-route-pill${route.available ? ' is-on' : ''}`}>
-                      {route.available ? 'DISPONÍVEL' : 'BLOQUEADA'}
+                      <PlateText text={route.available ? 'DISPONÍVEL' : 'BLOQUEADA'} />
                     </span>
                   </li>
                 ))}

@@ -10,6 +10,7 @@ import {
   journeyActions,
   journeyMessages,
   journeyStrip,
+  journeySummary,
   journeyTabs,
   locationLabel,
   missingTrainerCardLabel,
@@ -23,9 +24,17 @@ const icons = import.meta.glob('/public/assets/console/icons/*.png', {
 });
 const available = new Set<string>(Object.keys(icons).map((key) => key.replace(/^\/public/, '')));
 
-const noExtras = { cardLabel: null, isZhoulia: false, canEditProfile: false, pending: null, battle: null };
+const noExtras = {
+  cardLabel: null,
+  isZhoulia: false,
+  canEditProfile: false,
+  pending: null,
+  battle: null,
+};
 
-const combatant = (over: Partial<PlayerPortalBattleCombatant> = {}): PlayerPortalBattleCombatant => ({
+const combatant = (
+  over: Partial<PlayerPortalBattleCombatant> = {},
+): PlayerPortalBattleCombatant => ({
   sideNo: 1,
   playerSide: true,
   active: true,
@@ -45,31 +54,109 @@ describe('journeyTabs', () => {
   });
 });
 
-describe('journeyStrip', () => {
-  it('autenticado: NV/nível, sem recado', () => {
-    expect(journeyStrip('authenticated', 73)).toEqual({ label: 'NV', value: '73', message: null });
-  });
+describe('journeyStrip (G1: linha fina de contadores; recado curto que cresce)', () => {
+  const counts = { level: 73, badges: { earned: 8, total: 8 }, species: 386 };
 
-  it('sem sessão: o subtítulo de estado de antes vira recado', () => {
-    expect(journeyStrip('invalid_ticket', null).message).toContain('Este link expirou ou já foi utilizado');
-    expect(journeyStrip('loading', null).message).toBe('CONECTANDO · Conectando registro...');
-    expect(journeyStrip('unauthenticated', null).message).toBe(
-      'NÃO CONECTADO · Abra seu link do Beyond enviado pelo Rotom',
-    );
-    expect(journeyStrip('ineligible', null).message).toBe(
-      'INDISPONÍVEL · Seu registro ainda não pode acessar o Beyond',
-    );
-    expect(journeyStrip('unavailable', null).message).toBe(
-      'INDISPONÍVEL · O Beyond não conseguiu carregar seu registro agora',
-    );
-  });
-
-  it('o rótulo de estado de antes chega à faixa e ao leitor de tela (vai no recado)', () => {
-    expect(journeyStrip('invalid_ticket', null)).toMatchObject({
-      label: 'ACESSO',
-      value: 'LINK INVÁLIDO',
-      message: 'LINK INVÁLIDO · Este link expirou ou já foi utilizado',
+  it('autenticado: NV · INSÍGNIAS x/8 · ESPÉCIES, sem recado', () => {
+    expect(journeyStrip('authenticated', counts)).toEqual({
+      counters: [
+        { label: 'NV', value: '73' },
+        { label: 'INSÍGNIAS', value: '8/8' },
+        { label: 'ESPÉCIES', value: '386' },
+      ],
+      message: null,
+      status: null,
     });
+  });
+
+  it('o que não se sabe não aparece (nunca "--" no lugar de um contador inteiro)', () => {
+    expect(
+      journeyStrip('authenticated', { level: null, badges: null, species: null }).counters,
+    ).toEqual([{ label: 'NV', value: '--' }]);
+    expect(
+      journeyStrip('authenticated', { level: 5, badges: { earned: 0, total: 0 }, species: 0 })
+        .counters,
+    ).toEqual([
+      { label: 'NV', value: '5' },
+      { label: 'ESPÉCIES', value: '0' },
+    ]);
+  });
+
+  it('sem sessão: recado curto na faixa; a frase inteira de antes no leitor de tela', () => {
+    expect(journeyStrip('loading', counts)).toEqual({
+      counters: [],
+      message: 'CONECTANDO · Conectando registro...',
+      status: 'CONECTANDO · Conectando registro...',
+    });
+    expect(journeyStrip('unauthenticated', counts)).toMatchObject({
+      message: 'NÃO CONECTADO · Abra o link do Rotom',
+      status: 'NÃO CONECTADO · Abra seu link do Beyond enviado pelo Rotom',
+    });
+    expect(journeyStrip('invalid_ticket', counts)).toMatchObject({
+      message: 'LINK INVÁLIDO · Link vencido ou já usado',
+      status: 'LINK INVÁLIDO · Este link expirou ou já foi utilizado',
+    });
+    expect(journeyStrip('ineligible', counts)).toMatchObject({
+      message: 'INDISPONÍVEL · Registro ainda sem acesso',
+      status: 'INDISPONÍVEL · Seu registro ainda não pode acessar o Beyond',
+    });
+    expect(journeyStrip('unavailable', counts)).toMatchObject({
+      message: 'INDISPONÍVEL · Registro fora do ar',
+      status: 'INDISPONÍVEL · O Beyond não conseguiu carregar seu registro agora',
+    });
+  });
+
+  it('o recado curto cabe em duas linhas a 320px (≤ 40 letras)', () => {
+    for (const session of [
+      'loading',
+      'unauthenticated',
+      'invalid_ticket',
+      'ineligible',
+      'unavailable',
+    ] as const) {
+      expect(journeyStrip(session, counts).message?.length ?? 0, session).toBeLessThanOrEqual(40);
+    }
+  });
+});
+
+describe('journeySummary (G2: a linha-resumo do celular)', () => {
+  const pending = {
+    count: 2,
+    pokemon: 'Charizard',
+    move: 'Dragon Claw',
+    instanceId: 'abc',
+    blocked: false,
+  };
+
+  it('golpe pendente vence: FALTA DECIDIR · 2 golpes', () => {
+    const actions = journeyActions({ ...noExtras, pending, battle: { turn: 4, type: 'WILD' } });
+    expect(journeySummary(actions)).toEqual({
+      id: 'moves',
+      plate: 'FALTA DECIDIR',
+      text: '2 golpes',
+    });
+  });
+
+  it('um golpe só: singular', () => {
+    const actions = journeyActions({ ...noExtras, pending: { ...pending, count: 1 } });
+    expect(journeySummary(actions)?.text).toBe('1 golpe');
+  });
+
+  it('golpe travado pela batalha: a batalha vem primeiro', () => {
+    const actions = journeyActions({
+      ...noExtras,
+      pending: { ...pending, blocked: true },
+      battle: { turn: 4, type: 'WILD' },
+    });
+    expect(journeySummary(actions)).toEqual({
+      id: 'battle',
+      plate: 'BATALHA ATIVA',
+      text: 'Turno 4',
+    });
+  });
+
+  it('nada pedindo atenção: sem linha', () => {
+    expect(journeySummary(journeyActions(noExtras))).toBeNull();
   });
 });
 
@@ -78,7 +165,11 @@ describe('journeyActions', () => {
     const actions = journeyActions(noExtras);
     expect(actions.map((a) => a.id)).toEqual(['bag', 'benefits']);
     expect(actions[0]).toMatchObject({ plate: 'BOLSA', href: '/jornada/inventario' });
-    expect(actions[1]).toMatchObject({ plate: 'MEUS BENEFÍCIOS', href: '/jornada/beneficios', parent: '/jornada' });
+    expect(actions[1]).toMatchObject({
+      plate: 'MEUS BENEFÍCIOS',
+      href: '/jornada/beneficios',
+      parent: '/jornada',
+    });
   });
 
   it('ordem completa: golpe, batalha, cartão, editar, bolsa, benefícios', () => {
@@ -86,10 +177,23 @@ describe('journeyActions', () => {
       cardLabel: 'VER TRAINER CARD',
       isZhoulia: false,
       canEditProfile: true,
-      pending: { count: 1, pokemon: 'Pikachu', move: 'Thunderbolt', instanceId: 'abc', blocked: false },
+      pending: {
+        count: 1,
+        pokemon: 'Pikachu',
+        move: 'Thunderbolt',
+        instanceId: 'abc',
+        blocked: false,
+      },
       battle: { turn: 4, type: 'WILD' },
     });
-    expect(actions.map((a) => a.id)).toEqual(['moves', 'battle', 'card', 'edit', 'bag', 'benefits']);
+    expect(actions.map((a) => a.id)).toEqual([
+      'moves',
+      'battle',
+      'card',
+      'edit',
+      'bag',
+      'benefits',
+    ]);
     expect(actions[0]).toMatchObject({
       plate: 'FALTA DECIDIR',
       detail: '1 decisão de golpe · Pikachu quer aprender Thunderbolt',
@@ -98,12 +202,19 @@ describe('journeyActions', () => {
       attention: true,
     });
     expect(actions[1]).toMatchObject({ plate: 'BATALHA ATIVA', detail: 'Turno 4 · SELVAGEM' });
-    expect(actions[2]).toMatchObject({ plate: 'VER TRAINER CARD', detail: 'Abrir a versão oficial para compartilhar' });
+    expect(actions[2]).toMatchObject({
+      plate: 'VER TRAINER CARD',
+      detail: 'Abrir a versão oficial para compartilhar',
+    });
     expect(actions[3]).toMatchObject({ plate: 'EDITAR PERFIL' });
   });
 
   it('cartão Zhoulia: gerar o PNG', () => {
-    const card = journeyActions({ ...noExtras, cardLabel: 'EMITIR TRAINER CARD', isZhoulia: true })[0];
+    const card = journeyActions({
+      ...noExtras,
+      cardLabel: 'EMITIR TRAINER CARD',
+      isZhoulia: true,
+    })[0];
     expect(card).toMatchObject({ id: 'card', detail: 'Gerar a versão oficial em PNG' });
   });
 
@@ -145,7 +256,9 @@ describe('batalha', () => {
   });
 
   it('condições juntas', () => {
-    expect(battleSide(combatant({ conditions: ['BURN', 'CONFUSED'] })).line).toContain('BURN · CONFUSED');
+    expect(battleSide(combatant({ conditions: ['BURN', 'CONFUSED'] })).line).toContain(
+      'BURN · CONFUSED',
+    );
   });
 
   it('tipos e status em português', () => {
@@ -186,22 +299,38 @@ describe('journeyMessages ("Perfil salvo." não esconde nada)', () => {
       strip: 'Perfil salvo.',
       status: 'Perfil salvo.',
     });
-    expect(journeyMessages({ ...base, notice: 'Perfil salvo.' })).toEqual({ strip: '', status: 'Perfil salvo.' });
+    expect(journeyMessages({ ...base, notice: 'Perfil salvo.' })).toEqual({
+      strip: '',
+      status: 'Perfil salvo.',
+    });
   });
 
-  it('erro e estado da sessão vencem o aviso', () => {
-    const session = 'INDISPONÍVEL · O Beyond não conseguiu carregar seu registro agora';
-    expect(journeyMessages({ ...base, session, notice: 'Perfil salvo.', noticeFresh: true })).toEqual({
-      strip: session,
-      status: session,
+  it('erro e estado da sessão vencem o aviso; a sessão vai curta à faixa e inteira ao leitor', () => {
+    const session = {
+      strip: 'INDISPONÍVEL · Registro fora do ar',
+      status: 'INDISPONÍVEL · O Beyond não conseguiu carregar seu registro agora',
+    };
+    expect(
+      journeyMessages({ ...base, session, notice: 'Perfil salvo.', noticeFresh: true }),
+    ).toEqual({
+      strip: session.strip,
+      status: session.status,
     });
-    expect(journeyMessages({ ...base, error: 'Use uma imagem de até 8 MB.', session, notice: 'x', noticeFresh: true }).strip).toBe(
-      'Use uma imagem de até 8 MB.',
-    );
+    expect(
+      journeyMessages({
+        ...base,
+        error: 'Use uma imagem de até 8 MB.',
+        session,
+        notice: 'x',
+        noticeFresh: true,
+      }).strip,
+    ).toBe('Use uma imagem de até 8 MB.');
   });
 
   it('na edição o aviso não aparece', () => {
-    expect(journeyMessages({ ...base, notice: 'Perfil salvo.', noticeFresh: true, editing: true })).toEqual({
+    expect(
+      journeyMessages({ ...base, notice: 'Perfil salvo.', noticeFresh: true, editing: true }),
+    ).toEqual({
       strip: '',
       status: '',
     });
