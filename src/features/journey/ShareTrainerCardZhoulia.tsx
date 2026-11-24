@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { focusCardFrameItem, TrainerCardFrame } from '../../console/screens/journey/TrainerCardFrame';
+import {
+  CardFrameButton,
+  focusCardFrameItem,
+  TrainerCardFrame,
+} from '../../console/screens/journey/TrainerCardFrame';
 import type { JourneyProfilePreview } from './journeyProfilePreview';
 import {
   emitZhouliaTrainerCard,
@@ -25,10 +29,16 @@ export function ShareTrainerCardZhoulia({
 
   const downloadRef = useRef<HTMLButtonElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
 
-  // A ação pronta ganha o cursor: BAIXAR PNG quando o cartão chega, TENTAR NOVAMENTE quando a emissão falha.
+  // A ação pronta ganha o cursor: BAIXAR PNG quando o cartão chega, TENTAR NOVAMENTE quando a emissão falha; emitindo
+  // de novo (depois do TENTAR), o cursor fica no fechar da moldura, nunca no vazio.
   useEffect(() => {
-    const ready = result ? downloadRef.current : error ? retryRef.current : null;
+    const ready = result
+      ? downloadRef.current
+      : error
+        ? retryRef.current
+        : stageRef.current?.closest('dialog')?.querySelector<HTMLElement>('[data-console-back]');
     if (ready) focusCardFrameItem(ready);
   }, [result, error]);
 
@@ -88,7 +98,7 @@ export function ShareTrainerCardZhoulia({
       closeClassName="journey-zhoulia-card-close"
       onClose={onClose}
     >
-      <div className="journey-zhoulia-card-stage" aria-live="polite">
+      <div ref={stageRef} className="journey-zhoulia-card-stage" aria-live="polite">
         {!result && !error ? (
           <div className="journey-zhoulia-card-status">
             <strong>REGISTRO VALIDADO — LIGA DE ZHOULIA</strong>
@@ -100,15 +110,14 @@ export function ShareTrainerCardZhoulia({
           <div className="journey-zhoulia-card-status is-error" role="alert">
             <strong>EMISSÃO INTERROMPIDA</strong>
             <span>{error}</span>
-            <button
+            <CardFrameButton
               ref={retryRef}
-              type="button"
               data-cursor=""
               data-card-action=""
-              onClick={() => setRetryKey((value) => value + 1)}
+              onPress={() => setRetryKey((value) => value + 1)}
             >
               TENTAR NOVAMENTE
-            </button>
+            </CardFrameButton>
           </div>
         ) : null}
 
@@ -126,28 +135,26 @@ export function ShareTrainerCardZhoulia({
 
       {result ? (
         <div className="journey-zhoulia-card-actions" data-cursor-cols="2">
-          <button
+          <CardFrameButton
             ref={downloadRef}
             className="journey-zhoulia-card-download"
             data-cursor=""
             data-card-action=""
             data-lcd-title="BAIXAR PNG"
             data-lcd="Salva o Trainer Card como imagem."
-            type="button"
-            onClick={download}
+            onPress={download}
           >
             BAIXAR PNG
-          </button>
-          <button
+          </CardFrameButton>
+          <CardFrameButton
             className="journey-zhoulia-card-dismiss"
             data-cursor=""
             data-lcd-title="FECHAR"
             data-lcd="Fecha o Trainer Card e volta à Jornada."
-            type="button"
-            onClick={onClose}
+            onPress={onClose}
           >
             FECHAR
-          </button>
+          </CardFrameButton>
         </div>
       ) : null}
     </TrainerCardFrame>

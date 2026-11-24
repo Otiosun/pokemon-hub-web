@@ -1,5 +1,16 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  createContext,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
+import { trapTab } from '../../dialogGuard';
 import { useConsoleDialog } from '../../useConsoleDialog';
 import { focusCursor } from '../../useConsoleInput';
 import '../../../styles/tokens.css';
@@ -8,6 +19,36 @@ import './trainer-card-frame.css';
 /** A tela do console, se o cartão está dentro dela (a página de UAT do CI desenha o cartão fora do console). */
 function consoleScreen(): HTMLElement | null {
   return typeof document === 'undefined' ? null : document.getElementById('console-screen');
+}
+
+/** A guarda de 180 ms da moldura (dialogGuard): os botões do cartão perguntam antes de agir. */
+const FrameAcceptsContext = createContext<() => boolean>(() => true);
+
+/**
+ * Botão do cartão dentro da moldura (BAIXAR PNG, FECHAR, TENTAR NOVAMENTE): o toque que abriu o cartão não vale
+ * dentro dele (M1) — A, Enter ou clique nos primeiros 180 ms são ignorados, como no ChooseMenu e na ConfirmBox.
+ */
+export function CardFrameButton({
+  onPress,
+  ...rest
+}: Omit<ComponentProps<'button'>, 'onClick' | 'type'> & { onPress(): void }) {
+  const accepts = useContext(FrameAcceptsContext);
+  return (
+    <button
+      type="button"
+      {...rest}
+      onClick={() => {
+        if (accepts()) onPress();
+      }}
+    />
+  );
+}
+
+/** Os itens do cursor que estão de fato na tela (o fechar some da vista no Zhoulia pronto em tela baixa). */
+function visibleCursorItems(root: HTMLElement): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>('[data-cursor]')).filter(
+    (el) => el.getClientRects().length > 0,
+  );
 }
 
 /**
@@ -49,16 +90,35 @@ export function TrainerCardFrame({
   const closedRef = useRef(false);
   const close = useRef(onClose);
   close.current = onClose;
-  const requestClose = () => {
+  const requestClose = useRef(() => {
     if (closedRef.current) return;
     closedRef.current = true;
     close.current();
-  };
+  }).current;
 
-  const { onKeyDown } = useConsoleDialog(
+  const { accepts } = useConsoleDialog(
     frameRef,
     () => frameRef.current?.querySelector<HTMLElement>('[data-card-action]') ?? closeRef.current,
   );
+
+  // Tab preso só entre os itens à vista: um item escondido (display: none) não prende nem deixa o foco escapar.
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDialogElement>) => {
+    if (event.key !== 'Tab') return;
+    const items = visibleCursorItems(event.currentTarget);
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    const next = trapTab({ count: items.length, index, shift: event.shiftKey });
+    if (next === null) return;
+    const target = items[next];
+    if (!target) return;
+    event.preventDefault();
+    focusCardFrameItem(target);
+  };
+
+  // O fechar: o A/clique do mesmo toque que abriu o cartão não fecha (o Escape da janela fecha sempre).
+  const onCloseClick = () => {
+    if (!accepts()) return;
+    requestClose();
+  };
 
   // Na tela do console: a moldura nasce onde a tela está rolada agora (e acompanha se a tela muda de tamanho).
   useLayoutEffect(() => {
@@ -78,7 +138,7 @@ export function TrainerCardFrame({
     };
     window.addEventListener('keydown', onWindowKey);
     return () => window.removeEventListener('keydown', onWindowKey);
-  });
+  }, [requestClose]);
 
   const content = (
     <div
@@ -107,13 +167,13 @@ export function TrainerCardFrame({
           data-lcd-title="FECHAR"
           data-lcd="Fecha o Trainer Card e volta à Jornada."
           aria-label="Fechar Trainer Card"
-          onClick={requestClose}
+          onClick={onCloseClick}
         >
           <svg viewBox="0 0 7 7" aria-hidden="true" focusable="false" shapeRendering="crispEdges">
             <path d="M0 0h1v1H0zM1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 5h1v1H5zM6 6h1v1H6zM6 0h1v1H6zM5 1h1v1H5zM4 2h1v1H4zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z" />
           </svg>
         </button>
-        {children}
+        <FrameAcceptsContext.Provider value={accepts}>{children}</FrameAcceptsContext.Provider>
       </dialog>
     </div>
   );

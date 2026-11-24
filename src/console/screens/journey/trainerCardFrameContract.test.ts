@@ -70,9 +70,41 @@ describe('Trainer Card na moldura do console', () => {
     }
   });
 
+  it('guarda de 180 ms (dialogGuard): o toque que abriu o cartão não fecha nem baixa', () => {
+    // o fechar da moldura pergunta ao accepts() do useConsoleDialog antes de fechar
+    expect(frame).toContain('const { accepts } = useConsoleDialog(');
+    expect(frame).toMatch(
+      /const onCloseClick = \(\) => \{\s*if \(!accepts\(\)\) return;\s*requestClose\(\);/,
+    );
+    expect(frame).toContain('onClick={onCloseClick}');
+    // os botões do cartão passam pelo mesmo accepts() (contexto da moldura)
+    expect(frame).toMatch(/onClick=\{\(\) => \{\s*if \(accepts\(\)\) onPress\(\);/);
+    expect(frame).toContain('<FrameAcceptsContext.Provider value={accepts}>');
+    for (const name of ['download', 'dismiss']) {
+      expect(zhoulia).toMatch(
+        new RegExp(`<CardFrameButton[^>]*className="journey-zhoulia-card-${name}"`, 's'),
+      );
+    }
+    expect(zhoulia).toMatch(/<CardFrameButton[^>]*ref=\{retryRef\}/s);
+    expect(zhoulia).not.toMatch(/<button[\s>]/);
+  });
+
+  it('Tab preso só entre os itens à vista (o × escondido em tela baixa não prende nem deixa escapar)', () => {
+    expect(frame).toContain('el.getClientRects().length > 0');
+    expect(frame).toContain('const items = visibleCursorItems(event.currentTarget);');
+    expect(frame).toContain('trapTab({ count: items.length, index, shift: event.shiftKey })');
+    expect(frame).toContain('onKeyDown={onKeyDown}');
+  });
+
   it('a Jornada: dicas do cartão aberto e o cursor volta ao botão do cartão', () => {
     expect(page).toContain("consoleHints(['A', 'baixar'], ['B', 'fechar'])");
     expect(page).toContain("consoleHints(['B', 'fechar'])");
+    // "A baixar" só com o cursor no BAIXAR PNG
+    expect(page).toContain('cursorOnDownload ? CARD_READY_HINTS : CARD_HINTS');
+    // o perfil do cartão é fixado ao abrir: redesenhar a Jornada (dicas, cursor) não emite o Zhoulia de novo
+    expect(page).toContain('setShareProfile(profile);');
+    expect(page).toContain('profile={shareProfile}');
+    expect(page).toContain("classList.contains('journey-zhoulia-card-download')");
     expect(page).toMatch(/closeShareCard[\s\S]*itemByKey\(sectionRef\.current, 'card'\)/);
   });
 

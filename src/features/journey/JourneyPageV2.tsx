@@ -110,7 +110,7 @@ const TEXT_HINTS = consoleHints(
   ['Esc', 'sai do campo', 'desk'],
   ['B', 'voltar', 'desk'],
 );
-// o Trainer Card aberto: A baixa o PNG do Zhoulia pronto; B fecha
+// o Trainer Card aberto: com o cursor no BAIXAR PNG do Zhoulia, A baixa; B fecha sempre
 const CARD_READY_HINTS = consoleHints(['A', 'baixar'], ['B', 'fechar']);
 const CARD_HINTS = consoleHints(['B', 'fechar']);
 const SAVED_NOTICE = 'Perfil salvo.';
@@ -216,8 +216,11 @@ export function JourneyPageV2({
     return () => window.clearTimeout(timer);
   }, [notice]);
   const [showShareCard, setShowShareCard] = useState(false);
-  // o PNG do Zhoulia ficou pronto com o cartão aberto (a dica "A baixar" aparece)
-  const [shareCardReady, setShareCardReady] = useState(false);
+  // O perfil do cartão é fixado ao abrir: a Jornada redesenha (dicas, cursor) e monta um perfil novo a cada vez, e o
+  // cartão Zhoulia emitiria de novo a cada perfil novo.
+  const [shareProfile, setShareProfile] = useState(profile);
+  // o cursor está no BAIXAR PNG do Zhoulia (a dica "A baixar" aparece só aí)
+  const [cursorOnDownload, setCursorOnDownload] = useState(false);
   const isZhoulia = profile.originRegion?.trim().toLowerCase() === 'zhoulia';
   const [hasEmittedTrainerCard, setHasEmittedTrainerCard] = useState(() =>
     isZhoulia ? hasTrainerCardBeenEmitted(profile.trainerId) : false,
@@ -326,17 +329,31 @@ export function JourneyPageV2({
       }
       return;
     }
-    setShareCardReady(false);
+    setShareProfile(profile);
     setShowShareCard(true);
   };
 
-  // A emissão do Zhoulia avisa pela janela (o mesmo aviso que marca o cartão como emitido).
+  // As dicas seguem o cursor dentro do cartão: "A baixar" só com ele no BAIXAR PNG (no FECHAR e no ×, A fecha).
   useEffect(() => {
-    if (!showShareCard || !isZhoulia) return;
-    const onEmitted = () => setShareCardReady(true);
-    window.addEventListener(TRAINER_CARD_EMITTED_EVENT, onEmitted);
-    return () => window.removeEventListener(TRAINER_CARD_EMITTED_EVENT, onEmitted);
-  }, [showShareCard, isZhoulia]);
+    if (!showShareCard) {
+      setCursorOnDownload(false);
+      return;
+    }
+    const read = () =>
+      setCursorOnDownload(
+        document.activeElement instanceof HTMLElement &&
+          document.activeElement.classList.contains('journey-zhoulia-card-download'),
+      );
+    // o foco que sai sem chegar a outro item (o botão some) é lido um quadro depois
+    const later = () => requestAnimationFrame(read);
+    read();
+    document.addEventListener('focusin', read);
+    document.addEventListener('focusout', later);
+    return () => {
+      document.removeEventListener('focusin', read);
+      document.removeEventListener('focusout', later);
+    };
+  }, [showShareCard]);
 
   // ================= a tela do console =================
   const route = useConsoleRoute();
@@ -488,7 +505,7 @@ export function JourneyPageV2({
     requestAnimationFrame(() => {
       const screen = consoleScreen();
       const el = itemByKey(sectionRef.current, 'card');
-      if (screen && el) focusCursor(screen, el);
+      if (screen && el) focusCursor(screen, el, { scroll: false });
     });
   };
 
@@ -508,7 +525,7 @@ export function JourneyPageV2({
 
   const nested = depth > 0;
   const hints = useMemo(() => {
-    if (showShareCard) return isZhoulia && shareCardReady ? CARD_READY_HINTS : CARD_HINTS;
+    if (showShareCard) return cursorOnDownload ? CARD_READY_HINTS : CARD_HINTS;
     if (view === 'battle') return BATTLE_HINTS;
     if (view === 'edit') {
       if (editDialog === 'text') return TEXT_HINTS;
@@ -520,7 +537,7 @@ export function JourneyPageV2({
     return onTab
       ? consoleHints(['◀ ▶', 'aba'], ['✚', 'escolher'], back)
       : consoleHints(['✚', 'escolher'], ['A', 'abrir'], back);
-  }, [view, onTab, nested, editDialog, showShareCard, isZhoulia, shareCardReady]);
+  }, [view, onTab, nested, editDialog, showShareCard, cursorOnDownload]);
   const battleLcd = battle
     ? { title: 'BATALHA', text: `TURNO ${battle.turnNumber} · ${battleTypeLabel(battle.battleType)}` }
     : LCD;
@@ -670,7 +687,7 @@ export function JourneyPageV2({
 
       {showShareCard ? (
         <ShareTrainerCardV2
-          profile={profile}
+          profile={shareProfile}
           coverUrl={cover.url}
           avatarUrl={avatar.url}
           onClose={closeShareCard}
