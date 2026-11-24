@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import page from '../../../features/journey/JourneyPageV2.tsx?raw';
+import shellInput from '../../useConsoleInput.ts?raw';
 import battle from './JourneyBattle.tsx?raw';
 import edit from './JourneyEdit.tsx?raw';
 import license from './JourneyLicense.tsx?raw';
@@ -406,5 +407,13 @@ describe('Jornada — rodada 4 do portão (D6)', () => {
     expect(css).toMatch(
       /@container license \(max-width: 499px\) \{\s*#console-screen\[data-short\] \.journey-card-top small \{\s*position: absolute;\s*width: 1px;\s*height: 1px;\s*overflow: hidden;\s*clip-path: inset\(50%\);\s*white-space: nowrap;/,
     );
+  });
+});
+
+describe('Jornada — rodada 4b do portão', () => {
+  it('PERFIL: ▲▼ visitam toda linha na ordem de leitura (a grade de 12 trilhas do pc não faz o cursor pular)', () => {
+    expect(edit).toMatch(/<ul\s+className="journey-edit-rows"\s+data-cursor-cols="reading"/);
+    expect(shellInput).toMatch(/group\.dataset\.cursorCols === 'reading'/);
+    expect(shellInput).toContain('readingStep(at, direction, visualRows(');
   });
 });

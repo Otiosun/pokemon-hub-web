@@ -420,7 +420,11 @@ export function JourneyEdit({
       </div>
 
       <div className="journey-edit-main">
-        <ul className="journey-edit-rows" data-cursor-cols="1" aria-label="Personalizar perfil">
+        <ul
+          className="journey-edit-rows"
+          data-cursor-cols="reading"
+          aria-label="Personalizar perfil"
+        >
           {rows.map((row) => {
             const label = profileRowLabel(row);
             if (row === 'cover' || row === 'avatar') {

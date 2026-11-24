@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { effectiveColumns, isCursorDisabled, nextCursorIndex } from './cursorGrid';
+import {
+  effectiveColumns,
+  isCursorDisabled,
+  nextCursorIndex,
+  readingStep,
+  visualRows,
+} from './cursorGrid';
 
 describe('isCursorDisabled (aria-disabled continua no cursor; só o disabled nativo sai)', () => {
   const el = (disabled: boolean, aria: string | null) => ({ disabled, getAttribute: () => aria });
@@ -59,5 +65,36 @@ describe('effectiveColumns (data-cursor-cols coerente com a grade desenhada)', (
     expect(effectiveColumns('2', null)).toBe(2);
     expect(effectiveColumns(undefined, '100px 100px')).toBe(2);
     expect(effectiveColumns('x', '')).toBe(1);
+  });
+});
+
+describe('readingStep / visualRows (r4b: o PERFIL do pc, grade de 12 trilhas com itens de larguras diferentes)', () => {
+  // TÍTULO IDADE ALTURA | APARÊNCIA | DESCRIÇÃO | COR BANNER FOTO
+  const tops = [100, 100.4, 99.8, 170, 240, 310, 310, 310];
+
+  it('agrupa os itens em fileiras visuais pelo alto (com folga de 4px)', () => {
+    expect(visualRows(tops)).toEqual([0, 0, 0, 1, 2, 3, 3, 3]);
+  });
+
+  it('▲▼ andam um item na ordem de leitura: toda linha é alcançada só com ▲▼', () => {
+    const rows = visualRows(tops);
+    const seen = [0];
+    let at = 0;
+    for (let i = 0; i < 10; i += 1) {
+      at = readingStep(at, 'down', rows);
+      seen.push(at);
+    }
+    expect([...new Set(seen)]).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(readingStep(7, 'down', rows)).toBe(7); // o último: a casca passa à lista seguinte (o pé)
+    expect(readingStep(3, 'up', rows)).toBe(2);
+    expect(readingStep(0, 'up', rows)).toBe(0);
+  });
+
+  it('◀▶ só dentro da mesma fileira visual', () => {
+    const rows = visualRows(tops);
+    expect(readingStep(0, 'right', rows)).toBe(1);
+    expect(readingStep(2, 'right', rows)).toBe(2);
+    expect(readingStep(3, 'left', rows)).toBe(3);
+    expect(readingStep(6, 'left', rows)).toBe(5);
   });
 });

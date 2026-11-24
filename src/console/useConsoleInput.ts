@@ -6,7 +6,13 @@ import {
   lockHoldsKey,
   shiftSelect,
 } from './consoleInput';
-import { effectiveColumns, isCursorDisabled, nextCursorIndex } from './cursorGrid';
+import {
+  effectiveColumns,
+  isCursorDisabled,
+  nextCursorIndex,
+  readingStep,
+  visualRows,
+} from './cursorGrid';
 import {
   describeFocus,
   modalBlocksConsole,
@@ -175,7 +181,12 @@ export function stepCursor(
   const group = groupOf(current, screen);
   const members = items.filter((el) => groupOf(el, screen) === group);
   const at = members.indexOf(current);
-  const next = members[nextCursorIndex(at, direction, members.length, columnsOf(group))];
+  // r4b: a lista em ordem de leitura (o PERFIL do pc, itens de larguras diferentes) anda um item por ▲▼
+  const index =
+    group.dataset.cursorCols === 'reading'
+      ? readingStep(at, direction, visualRows(members.map((el) => el.getBoundingClientRect().top)))
+      : nextCursorIndex(at, direction, members.length, columnsOf(group));
+  const next = members[index];
   if (next && next !== current) return next;
   if (direction === 'down') {
     const last = members[members.length - 1];

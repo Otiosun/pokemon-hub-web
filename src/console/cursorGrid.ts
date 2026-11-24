@@ -64,3 +64,36 @@ export function adjustAxisFor(
 export function isCursorDisabled(el: { disabled?: boolean }): boolean {
   return el.disabled === true;
 }
+
+/** A fileira visual de cada item (na ordem do documento), pelo alto da caixa: uma fileira nova a mais de 4px abaixo. */
+export function visualRows(tops: readonly number[]): number[] {
+  let row = -1;
+  let rowTop = Number.NEGATIVE_INFINITY;
+  return tops.map((top) => {
+    if (top > rowTop + 4) {
+      row += 1;
+      rowTop = top;
+    }
+    return row;
+  });
+}
+
+/**
+ * Lista em ordem de leitura (`data-cursor-cols="reading"`, r4b): a grade tem itens de larguras diferentes (o PERFIL
+ * do pc, 12 trilhas), então ▲▼ andam um item na ordem do documento — toda linha é alcançada só com ▲▼ — e ◀▶ andam
+ * só dentro da mesma fileira visual. Na ponta, devolve o próprio item (a casca passa à lista vizinha).
+ */
+export function readingStep(
+  current: number,
+  action: 'up' | 'down' | 'left' | 'right',
+  rows: readonly number[],
+): number {
+  const count = rows.length;
+  if (count <= 0) return -1;
+  const at = Math.min(Math.max(Math.floor(current), 0), count - 1);
+  const step = action === 'up' || action === 'left' ? -1 : 1;
+  const to = at + step;
+  if (to < 0 || to >= count) return at;
+  if ((action === 'left' || action === 'right') && rows[to] !== rows[at]) return at;
+  return to;
+}
