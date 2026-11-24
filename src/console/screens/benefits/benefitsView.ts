@@ -105,10 +105,10 @@ export function benefitRows(benefits: readonly PlayerBenefit[], now: number): Be
     );
 }
 
-/** ATIVOS e REGISTRADOS da faixa, com dois dígitos (como hoje). */
+/** ATIVOS e REGISTRADOS da faixa e dos minis, sem zero à esquerda (a regra dos números da etapa, r3 arte 4). */
 export function benefitCounts(rows: readonly BenefitRow[]): { active: string; total: string } {
   const active = rows.filter((row) => row.state === 'active').length;
-  return { active: String(active).padStart(2, '0'), total: String(rows.length).padStart(2, '0') };
+  return { active: String(active), total: String(rows.length) };
 }
 
 /** O que o leitor de tela ouve: muda só quando um estado muda, nunca com o tempo restante. */

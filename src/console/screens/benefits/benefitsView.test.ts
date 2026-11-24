@@ -185,12 +185,12 @@ describe('benefitLines e benefitFacts (G8: o detalhe nunca contradiz o estado)',
 });
 
 describe('benefitCounts e benefitsAnnouncement', () => {
-  it('contagens com dois dígitos', () => {
+  it('contagens sem zero à esquerda (uma regra só para faixas e minis, r3 arte 4)', () => {
     expect(benefitCounts(benefitRows([xp, luck, revoked], NOW))).toEqual({
-      active: '02',
-      total: '03',
+      active: '2',
+      total: '3',
     });
-    expect(benefitCounts([])).toEqual({ active: '00', total: '00' });
+    expect(benefitCounts([])).toEqual({ active: '0', total: '0' });
   });
 
   it('o tique de 15 s não muda o anúncio; vencer muda', () => {
