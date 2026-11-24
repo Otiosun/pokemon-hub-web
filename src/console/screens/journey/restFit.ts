@@ -34,8 +34,8 @@ export function restFit(input: {
 
 /**
  * Aplica o `restFit` à coluna `ref` (os filhos dela são os itens): os filhos 1…index ganham `[data-rest-fit]`, que
- * soma `--rest-gap` à margem de cima (journey-screen.css). Medido antes de pintar, na abertura e quando a tela muda
- * de tamanho (e quando as fontes chegam); a rolagem livre não é tocada. `foldOf` diz onde a primeira tela acaba
+ * soma `--rest-gap` à margem de cima (journey-screen.css). Medido antes de pintar, na abertura e, com a tela no alto,
+ * quando a tela ou um item mudam de tamanho (e quando as fontes chegam); a rolagem livre não é tocada. `foldOf` diz onde a primeira tela acaba
  * (a borda da tela, ou a máscara do pé preso do PERFIL), em px a partir do alto da tela.
  */
 export function useRestFit(
@@ -47,7 +47,17 @@ export function useRestFit(
     const box = ref.current;
     const screen = box?.closest<HTMLElement>('#console-screen');
     if (!box || !screen) return;
+    let opened = false;
+    // uma mudança vista com a tela rolada espera a tela voltar ao alto
+    let pending = false;
     const refit = () => {
+      // depois da abertura, só com a tela no alto (o estado parado): rolada, nada acima da vista se mexe
+      if (opened && screen.scrollTop > 0) {
+        pending = true;
+        return;
+      }
+      opened = true;
+      pending = false;
       const children = Array.from(box.children) as HTMLElement[];
       for (const child of children) child.removeAttribute('data-rest-fit');
       box.style.removeProperty('--rest-gap');
@@ -67,10 +77,17 @@ export function useRestFit(
     void document.fonts?.ready.then(() => {
       if (live) refit();
     });
+    const onScroll = () => {
+      if (pending && screen.scrollTop <= 0) refit();
+    };
+    screen.addEventListener('scroll', onScroll, { passive: true });
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(refit) : null;
     observer?.observe(screen);
+    // um item que muda de altura (o erro de IDADE escrito no cartão) refaz a conta
+    for (const child of Array.from(box.children)) observer?.observe(child);
     return () => {
       live = false;
+      screen.removeEventListener('scroll', onScroll);
       observer?.disconnect();
     };
   }, [ref, fold]);
