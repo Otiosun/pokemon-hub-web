@@ -111,6 +111,13 @@ describe('ficha do Pokémon do jogador como tela do console', () => {
     expect(page).toContain('submittingRef');
     expect(page).not.toContain('<dialog');
     expect(page).not.toContain('aria-modal');
+    // Outra escolha salvando: a caixa não fica parada na tela sem responder (só a que salva continua).
+    expect(page).toContain('decision && !moveLearningBlocked && (saving || !locked)');
+  });
+
+  it('a busca tira acentos com o escape visível (não com marcas invisíveis no código)', () => {
+    expect(page).toContain(".replace(/[\\u0300-\\u036f]/g, '')");
+    expect(page).not.toMatch(/[\u0300-\u036f]/);
   });
 
   it('as mesmas frases de antes', () => {

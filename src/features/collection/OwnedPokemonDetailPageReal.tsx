@@ -418,7 +418,7 @@ export function OwnedPokemonDetailPage({
     const speciesDex = speciesRaw ? Number.parseInt(speciesRaw, 10) : null;
     const needle = session.query
       .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
+      .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
       .trim();
 
@@ -427,11 +427,11 @@ export function OwnedPokemonDetailPage({
       if (!needle) return true;
       const nickname = item.nickname
         .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
+        .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase();
       const species = item.species
         .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
+        .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase();
       return nickname.includes(needle) || species.includes(needle);
     });
@@ -617,7 +617,8 @@ export function OwnedPokemonDetailPage({
                   />
                 ) : null}
 
-                {decision && !moveLearningBlocked ? (
+                {/* Outra escolha salvando: a caixa sai (não fica na tela sem responder) e volta quando ela termina. */}
+                {decision && !moveLearningBlocked && (saving || !locked) ? (
                   <ConfirmBox
                     key={confirmKey}
                     question={
