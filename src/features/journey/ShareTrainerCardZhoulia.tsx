@@ -187,6 +187,8 @@ export function ShareTrainerCardZhoulia({
             data-card-action=""
             data-lcd-title="BAIXAR PNG"
             data-lcd="Salva o Trainer Card como imagem."
+            // nome fixo: a troca para "▶ PNG SALVO" é só visual (o status da moldura já diz "PNG salvo.", a11y r3)
+            aria-label="Baixar PNG"
             onPress={download}
           >
             {saved ? '▶ PNG SALVO' : 'BAIXAR PNG'}

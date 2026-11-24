@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { trainerCardFacts } from './trainerCardFacts';
+import { factsPlacement, trainerCardFacts } from './trainerCardFacts';
 
 const badge = (key: string, earned: boolean) => ({ key, name: key, earned });
 
@@ -37,5 +37,33 @@ describe('trainerCardFacts (G5: o cartão legível no celular em pé)', () => {
       { term: 'Região', value: 'Não disponível' },
       { term: 'Local', value: 'Não disponível' },
     ]);
+  });
+});
+
+describe('factsPlacement (r3: empurrar a ficha pela medida, não por limites fixos de altura)', () => {
+  it('a ficha que cabe inteira na primeira tela fica onde está', () => {
+    expect(factsPlacement({ clientHeight: 800, tagTop: 600, factsEnd: 790 })).toEqual({
+      push: 0,
+      hint: false,
+    });
+  });
+
+  it('a que não cabe começa na tela seguinte: a etiqueta 4px abaixo da dobra', () => {
+    expect(factsPlacement({ clientHeight: 600, tagTop: 450, factsEnd: 640 })).toEqual({
+      push: 154,
+      hint: true,
+    });
+  });
+
+  it('o aviso ▼ ficha só aparece com papel vazio bastante acima da dobra (≥ 44px)', () => {
+    // a etiqueta nasceria 30px acima da dobra: o vão de papel vazio é pequeno, sem aviso
+    expect(factsPlacement({ clientHeight: 600, tagTop: 570, factsEnd: 760 })).toEqual({
+      push: 34,
+      hint: false,
+    });
+  });
+
+  it('encostar na dobra (sombra a menos de 4px dela) também empurra', () => {
+    expect(factsPlacement({ clientHeight: 600, tagTop: 400, factsEnd: 598 }).push).toBe(204);
   });
 });

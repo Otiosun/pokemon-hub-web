@@ -14,6 +14,7 @@ import { trapTab } from '../../dialogGuard';
 import { PlateText } from '../../PlateText';
 import { useConsoleDialog } from '../../useConsoleDialog';
 import { focusCursor } from '../../useConsoleInput';
+import { factsPlacement } from './trainerCardFacts';
 import '../../../styles/tokens.css';
 import './trainer-card-frame.css';
 
@@ -56,11 +57,53 @@ export function CardFrameButton({
   );
 }
 
-/** Os itens do cursor que estão de fato na tela (o fechar some da vista no Zhoulia pronto em tela baixa). */
+/**
+ * Os itens do Tab que estão de fato na tela (o fechar some da vista no Zhoulia pronto em tela baixa). A ficha em texto
+ * é item de leitura do cursor (▼ leva até ela), mas não para o Tab: nada se ativa nela (r3, a11y 2).
+ */
 function visibleCursorItems(root: HTMLElement): HTMLElement[] {
-  return Array.from(root.querySelectorAll<HTMLElement>('[data-cursor]')).filter(
-    (el) => el.getClientRects().length > 0,
-  );
+  return Array.from(
+    root.querySelectorAll<HTMLElement>('[data-cursor]:not([data-card-facts])'),
+  ).filter((el) => el.getClientRects().length > 0);
+}
+
+/**
+ * A ficha em texto embaixo do cartão (celular em pé): se ela não cabe inteira na primeira tela da moldura, começa na
+ * tela seguinte (--facts-push) e o papel vazio ganha o aviso "▼ FICHA" — decidido pela medida da moldura, em qualquer
+ * tamanho (r3, code-r3 M1), não por limites de altura. Mede sem o empurrão (tudo síncrono: nada pisca).
+ */
+function placeFacts(frame: HTMLElement): void {
+  // tirar o empurrão encurta a moldura por um instante: a rolagem de agora volta no fim
+  const scrollTop = frame.scrollTop;
+  try {
+    measureFacts(frame);
+  } finally {
+    frame.scrollTop = scrollTop;
+  }
+}
+
+function measureFacts(frame: HTMLElement): void {
+  frame.style.removeProperty('--facts-push');
+  frame.removeAttribute('data-facts-next');
+  frame.removeAttribute('data-facts-hint');
+  const dialog = frame.querySelector<HTMLElement>(':scope > dialog');
+  const facts = frame.querySelector<HTMLElement>('.cs-card-frame-facts');
+  const tag = frame.querySelector<HTMLElement>('.cs-card-frame-tag');
+  if (!dialog || !facts || !tag) return;
+  // só com a ficha embaixo do cartão (o CSS diz quando é assim); no pc ela fica ao lado
+  if (getComputedStyle(dialog).getPropertyValue('--facts-stack').trim() !== '1') return;
+  if (facts.getClientRects().length === 0 || tag.getClientRects().length === 0) return;
+  const origin = frame.getBoundingClientRect().top + frame.clientTop - frame.scrollTop;
+  const { push, hint } = factsPlacement({
+    clientHeight: frame.clientHeight,
+    tagTop: tag.getBoundingClientRect().top - origin,
+    // a sombra dura de 3px da ficha conta
+    factsEnd: facts.getBoundingClientRect().bottom - origin + 3,
+  });
+  if (push <= 0) return;
+  frame.style.setProperty('--facts-push', `${push}px`);
+  frame.setAttribute('data-facts-next', '');
+  if (hint) frame.setAttribute('data-facts-hint', '');
 }
 
 /**
@@ -148,6 +191,39 @@ export function TrainerCardFrame({
     observer?.observe(host);
     return () => observer?.disconnect();
   }, [host]);
+
+  // A ficha em texto: na tela seguinte quando não cabe (medida de novo quando a moldura ou o conteúdo mudam).
+  useEffect(() => {
+    const frame = frameRef.current;
+    const dialog = frame?.querySelector<HTMLElement>(':scope > dialog');
+    if (!frame || !dialog) return;
+    let raf = 0;
+    const run = () => {
+      raf = 0;
+      placeFacts(frame);
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(run);
+    };
+    placeFacts(frame);
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    observer?.observe(frame);
+    for (const child of Array.from(dialog.children)) observer?.observe(child);
+    // o Zhoulia ganha as ações (e o PNG) depois: os filhos novos também são medidos
+    const mutations =
+      typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(() => {
+            for (const child of Array.from(dialog.children)) observer?.observe(child);
+            schedule();
+          })
+        : null;
+    mutations?.observe(dialog, { childList: true, subtree: true });
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      observer?.disconnect();
+      mutations?.disconnect();
+    };
+  }, []);
 
   // Escape na janela (como antes): fecha também fora do console, na página de UAT.
   useEffect(() => {

@@ -165,7 +165,9 @@ describe('Trainer Card — rodada 2 do portão (R5)', () => {
     expect(frameCss).toContain('var(--facts-push, 0px)');
     expect(frameCss).toContain('min-height: calc(100cqh - 21px);');
     expect(page).toContain('more: showShareCard ? cardMore : moreBelow && editDialog === null,');
-    expect(page).toContain("facts: consoleHints(['▲', 'cartão'], ['B', 'fechar'])");
+    expect(page).toContain(
+      "facts: consoleHints(['▲', 'cartão', 'touch'], ['▲', 'cartão', 'desk'], ['B', 'fechar'])",
+    );
   });
 });
 
@@ -199,6 +201,40 @@ describe('Trainer Card — rodada 3 do portão', () => {
     expect(showing.length).toBeGreaterThanOrEqual(2);
     for (const block of showing)
       expect(block.body).toMatch(/\.cs-card-frame-facts \{[^}]*display: block;/);
+  });
+});
+
+describe('Trainer Card — rodada 3 do portão (F9, F10, F12)', () => {
+  it('F9: a ficha vai à tela seguinte pela medida da moldura (sem limites 439/579) e o vazio avisa ▼ FICHA', () => {
+    expect(frameCss).not.toMatch(/max-height: (439|579)px/);
+    expect(frame).toContain('factsPlacement({');
+    expect(frame).toContain("frame.setAttribute('data-facts-next', '')");
+    expect(frame).toContain("frame.style.setProperty('--facts-push', `${push}px`)");
+    expect(frame).toMatch(/new ResizeObserver\(schedule\)/);
+    // a decisão só vale com a ficha embaixo do cartão (celular em pé): o CSS diz quando é assim
+    expect(frameCss).toContain('--facts-stack: 1;');
+    expect(frameCss).toMatch(
+      /\.cs-card-frame\[data-facts-next\] \.cs-card-frame-facts \{\s*box-sizing: border-box;\s*min-height: calc\(100cqh - 21px\);/,
+    );
+    // o aviso esmaecido no pé do papel vazio, mudo para o leitor de tela (a ficha já é item do cursor)
+    expect(frameCss).toContain('content: "▼ FICHA" / "";');
+    expect(frameCss).toMatch(/\.cs-card-frame\[data-facts-hint\] > dialog::after \{/);
+  });
+
+  it('F10: na ficha rolada o celular também mostra "▲ cartão · B fechar"', () => {
+    expect(page).toContain(
+      "facts: consoleHints(['▲', 'cartão', 'touch'], ['▲', 'cartão', 'desk'], ['B', 'fechar'])",
+    );
+  });
+
+  it('F13: BAIXAR tem nome fixo "Baixar PNG" (o "▶ PNG SALVO" é só visual; o status já anuncia)', () => {
+    expect(zhoulia).toMatch(
+      /className="journey-zhoulia-card-download"[^>]*aria-label="Baixar PNG"/s,
+    );
+  });
+
+  it('F12: Tab da moldura não para na ficha (o ▼ do cursor continua levando até ela)', () => {
+    expect(frame).toContain("'[data-cursor]:not([data-card-facts])'");
   });
 });
 

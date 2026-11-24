@@ -130,12 +130,13 @@ const TEXT_HINTS = consoleHints(
 // o cursor nos botões OK / VOLTAR da entrada de texto
 const TEXT_BUTTON_HINTS = consoleHints(['A', 'ok'], ['B', 'voltar']);
 // o Trainer Card aberto (G5): a dica do A segue o cursor (baixar, tentar de novo); no × só "B fechar" (o A e o B
-// fazem o mesmo ali, R5); na ficha em texto, ▲ volta ao cartão; B fecha sempre
+// fazem o mesmo ali, R5); na ficha em texto, ▲ volta ao cartão — também no celular, onde o direcional sai da barra
+// (r3): o ▲ vai como dica do celular e do computador; B fecha sempre
 const CARD_HINTS: Record<CardCursor, ReturnType<typeof consoleHints>> = {
   download: consoleHints(['A', 'baixar'], ['B', 'fechar']),
   close: consoleHints(['B', 'fechar']),
   retry: consoleHints(['A', 'tentar de novo'], ['B', 'fechar']),
-  facts: consoleHints(['▲', 'cartão'], ['B', 'fechar']),
+  facts: consoleHints(['▲', 'cartão', 'touch'], ['▲', 'cartão', 'desk'], ['B', 'fechar']),
   none: consoleHints(['B', 'fechar']),
 };
 /** Onde está o cursor dentro do Trainer Card. */

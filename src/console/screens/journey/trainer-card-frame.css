@@ -536,33 +536,33 @@
   }
 }
 
-/* a ficha que não cabe na primeira tela começa na seguinte (celular em pé baixo; o Zhoulia com as ações): o empurrão
-   é a altura que falta para a etiqueta passar do fim da primeira tela (cabeçalho, cartão e, no Zhoulia, as ações) */
-@container card-frame ((max-aspect-ratio: 1 / 1) or (max-width: 440px)) and (max-height: 439px) {
-  .cs-card-frame .journey-card-v2-dialog {
-    /* o que vem antes da ficha: o cabeçalho (fechar), os vãos, o cartão e a folga da etiqueta */
-    --facts-above: calc(var(--frame-close) + 2 * var(--frame-gap) + var(--card-w) / 1.68 + 3px);
-    --facts-push: max(0px, calc(100cqh + var(--frame-pad) + 4px - var(--facts-above)));
+/* a ficha que não cabe inteira na primeira tela começa na seguinte: a moldura mede (TrainerCardFrame, placeFacts) e
+   põe --facts-push (a etiqueta 4px abaixo da dobra) e [data-facts-next] — em qualquer tamanho, sem limites de altura
+   (r3, code-r3 M1). --facts-stack diz ao script que a ficha está embaixo do cartão. */
+@container card-frame (max-aspect-ratio: 1 / 1) or (max-width: 440px) {
+  .cs-card-frame > dialog {
+    --facts-stack: 1;
   }
-  /* a segunda tela é a ficha inteira: rolada até o fim, a etiqueta fica no alto e nada do cartão aparece */
-  .cs-card-frame .journey-card-v2-dialog .cs-card-frame-facts {
-    box-sizing: border-box;
-    min-height: calc(100cqh - 21px);
-  }
-}
 
-@container card-frame ((max-aspect-ratio: 1 / 1) or (max-width: 440px)) and (max-height: 579px) {
-  .cs-card-frame .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-actions) {
-    /* o que vem antes da ficha: o cabeçalho, os vãos, o PNG, as ações e a folga da etiqueta */
-    --facts-card: calc(var(--card-w) * 1086 / 1448 + var(--frame-action));
-    --facts-above: calc(var(--frame-close) + 3 * var(--frame-gap) + var(--facts-card) + 3px);
-    --facts-push: max(0px, calc(100cqh + var(--frame-pad) + 4px - var(--facts-above)));
-  }
-  .cs-card-frame
-    .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-actions)
-    .cs-card-frame-facts {
+  /* a segunda tela é a ficha inteira: rolada até o fim, a etiqueta fica no alto e nada do cartão aparece */
+  .cs-card-frame[data-facts-next] .cs-card-frame-facts {
     box-sizing: border-box;
     min-height: calc(100cqh - 21px);
+  }
+
+  /* o papel vazio da primeira tela avisa onde a ficha está: "▼ FICHA" esmaecido no pé do vazio, logo acima da dobra
+     (o ▼ da barra de dicas e o ▼ do cursor levam até ela; o leitor de tela já tem a ficha como item) */
+  .cs-card-frame[data-facts-hint] > dialog::after {
+    position: absolute;
+    top: calc(100cqh + var(--frame-pad) - 30px);
+    right: 0;
+    left: 0;
+    color: var(--ink-2);
+    font: 9px / 1.6 var(--font-pixel);
+    text-align: center;
+    opacity: 0.7;
+    content: "▼ FICHA" / "";
+    pointer-events: none;
   }
 }
 
