@@ -5,8 +5,11 @@ import page from '../../../features/store/ChampionStorePage.tsx?raw';
 import main from '../../../main.tsx?raw';
 import statusStrip from '../collection/StatusStrip.tsx?raw';
 import detailCard from '../DetailCard.tsx?raw';
+import screenState from '../ScreenState.tsx?raw';
 import storeCart from './StoreCart.tsx?raw';
+import storeDetail from './StoreOfferDetail.tsx?raw';
 import { STORE_COPY } from './storeView';
+import useStoreCartSource from './useStoreCart.ts?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade
 // (vite.config.ts: test.css.include cobre os CSS do console e os tokens).
@@ -114,7 +117,7 @@ describe('CHAMPION STORE: contrato da página', () => {
     expect(page).toContain('<StripCount label="GAMEPASSES"');
     expect(page).toContain('<StripCount label="CARRINHO"');
     expect(page).toContain('store-cart-link strip-link');
-    expect(page).toContain('Abrir carrinho com ${');
+    expect(page).toContain('Ver carrinho, ${');
     expect(page).toContain("green: 'STORE'");
     expect(page).toContain("screenTransition.request({ kind: 'grow'");
     expect(page).toContain("screenTransition.request({ kind: 'shrink' }");
@@ -144,8 +147,7 @@ describe('CHAMPION STORE: o CARRINHO (Task 3)', () => {
       'navigator.clipboard',
       'cartSummary',
       'createActionLatch',
-      'Diminuir quantidade',
-      'Aumentar quantidade',
+      'stepNames(',
       'REMOVER',
       'TOTAL ATUAL',
       'STORE_COPY.priceChanged',
@@ -192,7 +194,9 @@ describe('CHAMPION STORE: o CARRINHO (Task 3)', () => {
     // sem números de desenho para um pé preso embaixo, sem a faixa do recado deslocada 8px
     expect(css).not.toContain('scroll-padding-bottom');
     expect(css).not.toMatch(/\.cs-strip\.has-message\s*\{[^}]*top:\s*8px/);
-    expect(storeCart).toContain('useStickyHeads(rootRef, message)');
+    // gate r1 (S7): a faixa nunca troca ITENS/TOTAL por um recado nem fica presa
+    expect(storeCart).not.toContain('useStickyHeads');
+    expect(storeCart).toContain('message=""');
   });
 
   it('o recado da cópia sai sozinho (copiado e erro) e ESVAZIAR passa pela trava', () => {
@@ -209,7 +213,7 @@ describe('CHAMPION STORE: CSS (DA §3, §6, §9)', () => {
     expect(page).not.toContain('--store-about-h');
     expect(page).not.toContain('ResizeObserver');
     expect(css).not.toContain('--store-about-h');
-    expect(css).toMatch(/\.store-grid\s*\{[^}]*grid-auto-rows:\s*1fr/);
+    expect(css).toMatch(/\.store-grid\s*\{[^}]*grid-auto-rows:\s*auto/);
     expect(css).not.toMatch(/\[data-short\][^{]*\.store-about-lead\s*\{/);
   });
 
@@ -250,5 +254,136 @@ describe('CHAMPION STORE: CSS (DA §3, §6, §9)', () => {
     }
     expect(css).toMatch(/image-rendering:\s*pixelated/);
     expect(css).toMatch(/\.pass\s*\{[^}]*scroll-margin/);
+  });
+});
+
+/** O corpo da primeira regra cujo seletor é exatamente `selector` (fora de @container/@media ou dentro deles). */
+function ruleBody(selector: string): string {
+  return cssBlocks(css).find((block) => block.selector === selector)?.body ?? '';
+}
+
+describe('CHAMPION STORE: portão r1 — composição e arte (S1–S12)', () => {
+  it('S1: o palco da ficha tem a altura da arte (preso só no alto); a arte tem tamanho real e carrega já', () => {
+    expect(ruleBody('.dt.is-store > .dt-art')).toMatch(/align-self:\s*start/);
+    expect(ruleBody('.dt.is-store > .dt-art')).toMatch(/min-height:\s*0/);
+    const pcStage = ruleBody('#console-screen:not([data-short]) .cs-detail .dt.is-store > .dt-art');
+    expect(pcStage).toMatch(/align-self:\s*start/);
+    expect(pcStage).toMatch(/place-items:\s*start center/);
+    // o palco inteiro preso no alto enquanto o texto rola; a arte nunca presa dentro dele (o r1 a grudava no pé)
+    expect(pcStage).toMatch(/position:\s*sticky;\s*top:\s*10px/);
+    for (const { selector, body } of cssBlocks(css)) {
+      if (/store-detail-art|store-ball/.test(selector))
+        expect(body, selector).not.toContain('sticky');
+      if (/dt-art/.test(selector)) expect(body, selector).not.toMatch(/bottom:\s*\d/);
+    }
+    expect(storeDetail).not.toContain('loading="lazy"');
+    expect(storeDetail.match(/fetchPriority="high"/g) ?? []).toHaveLength(2);
+    expect(storeDetail.match(/width=\{art\.width\}/g) ?? []).toHaveLength(3);
+  });
+
+  it('S2: uma bola só, de tampa vermelha, no ladrilho da noite (também no carrinho vazio)', () => {
+    expect(ruleBody('.store-ball-top')).toMatch(/fill:\s*var\(--red\)/);
+    expect(ruleBody('.store-ball-tile')).toMatch(/background:\s*var\(--store-night\)/);
+    expect(storeDetail).toContain('className="store-ball-floor"');
+    expect(page).toContain('art={<StoreBallTile size="state" />}');
+    expect(screenState).toContain('art?: ReactNode');
+  });
+
+  it('S3: a Terastalização com recorte próprio', () => {
+    const crop = ruleBody('.dt.is-store .store-detail-art.is-crop-top');
+    expect(crop).toMatch(/aspect-ratio:\s*16 \/ 9/);
+    expect(crop).toMatch(/object-fit:\s*cover/);
+  });
+
+  it('S4: o cartão de abertura fora da lista; nome em até 2 linhas', () => {
+    expect(page.indexOf('className="store-about-cell"')).toBeLessThan(
+      page.indexOf('className="store-grid"'),
+    );
+    expect(page).not.toMatch(/<li className="store-about-cell"/);
+    expect(ruleBody('.pass-name')).toMatch(/-webkit-line-clamp:\s*2/);
+  });
+
+  it('S5: a peça de crescer/encolher e o véu ficam escuros dentro da loja', () => {
+    const morph = ruleBody('.cs-glass:has(.store-screen) .cs-morph');
+    expect(morph).toMatch(/background:\s*var\(--store-deep\)/);
+    expect(morph).toMatch(/border-color:\s*var\(--neon\)/);
+    expect(ruleBody('.cs-glass:has(.store-screen) .cs-morph-veil')).toMatch(
+      /background:\s*var\(--store-night\)/,
+    );
+  });
+
+  it('S6: o véu do ESVAZIAR é pontilhado, do tamanho da loja (não estica a rolagem)', () => {
+    expect(ruleBody('.store-screen')).toMatch(/position:\s*relative/);
+    expect(ruleBody('.store-cart-veil')).toMatch(/inset:\s*0/);
+    expect(css).not.toContain('-200vh');
+    expect(ruleBody('.store-cart-veil pattern rect')).toMatch(/fill:\s*var\(--store-night\)/);
+    expect(storeCart).toMatch(/<pattern id=\{ditherId\} width="4" height="4"/);
+  });
+
+  it('S7/S10: o retorno da cópia fica no botão e no LCD; rótulos curtos', () => {
+    expect(storeCart).toContain('data-lcd={copyInfo.text}');
+    expect(css).not.toContain('has-message');
+    expect(storeDetail).toContain('addButtonText(addState)');
+  });
+
+  it('S8: as minis do LCD seguem uma regra só e nunca quebram', () => {
+    expect(page).toContain('minis: storeMinis(cart)');
+    expect(ruleBody('.cs-dex:has(.store-screen) .cs-minis i')).toMatch(/white-space:\s*nowrap/);
+  });
+
+  it('S11/S12: a placa do vazio é só texto; preço da ficha 12px; − com cursor não parece apagado', () => {
+    const plate = ruleBody('.store-cart .cs-plate');
+    expect(plate).toMatch(/border:\s*0/);
+    expect(plate).toMatch(/box-shadow:\s*none/);
+    expect(ruleBody('#console-screen .cs-detail .dt.is-store .dt-fact:first-child dd')).toMatch(
+      /font:\s*12px/,
+    );
+    const stepFocus = cssBlocks(css).find((block) =>
+      block.selector.startsWith('#console-screen .store-step[data-cursor]:focus-visible'),
+    );
+    expect(stepFocus?.body).toMatch(/background:\s*var\(--white\)/);
+  });
+});
+
+describe('CHAMPION STORE: portão r1 — interação e acessibilidade (S13–S21)', () => {
+  it('S13: o carrinho abre num item de leitura (o título da 1ª linha), nunca num controle que remove', () => {
+    expect(storeCart).toMatch(
+      /className="store-line-title store-read"\s+tabIndex=\{-1\}\s+data-cursor=""/,
+    );
+  });
+
+  it('S14: as dicas dizem o verbo do A do item sob o cursor', () => {
+    expect(page).toContain('storeHints(hintA)');
+    expect(page).not.toContain("['A', 'escolher']");
+    for (const verb of ['−1', '+1', 'remover', 'copiar', 'esvaziar']) {
+      expect(storeCart).toContain(
+        `data-hint-a${verb === '+1' ? "={line.canIncrease ? '+1'" : `="${verb}"`}`,
+      );
+    }
+    expect(storeDetail).toContain("'adicionar'");
+    expect(storeDetail).toContain('data-hint-a="ver carrinho"');
+    expect(page).toContain("hint: 'abrir'");
+  });
+
+  it('S15: outra aba muda o carrinho: recado curto, sem prender a faixa', () => {
+    expect(useStoreCartSource).toContain('setExternal((n) => n + 1)');
+    expect(page).toContain('TAB_NOTICE_MS = 2200');
+  });
+
+  it('S16: a plaquinha de ADICIONAR pisca 2 degraus e fica parada no movimento reduzido', () => {
+    expect(ruleBody('.store-add-count.is-bump')).toMatch(/steps\(2, jump-none\)/);
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.store-add-count\.is-bump\s*\{\s*animation:\s*none/,
+    );
+  });
+
+  it('S18–S21: nomes com o texto visível, uma região viva só, variantes como radiogroup', () => {
+    expect(page).toContain('aria-label={`Ver carrinho, ${');
+    expect(detailCard).toContain('announce = true');
+    expect(storeDetail).toContain('announce={false}');
+    expect(storeDetail).toContain('role="radiogroup"');
+    expect(storeDetail).toContain('aria-checked={entry.code === variant}');
+    expect(storeDetail).not.toContain('aria-pressed');
+    expect(storeCart).toContain('<span className="cs-sr">quantidade 1</span>');
   });
 });

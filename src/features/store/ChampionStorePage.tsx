@@ -9,7 +9,11 @@ import { GoIcon, StatusStrip, StripCount } from '../../console/screens/collectio
 import { indexHints } from '../../console/screens/pokedex/pokedexIndexView';
 import { ScreenState } from '../../console/screens/ScreenState';
 import { StoreCart } from '../../console/screens/store/StoreCart';
-import { StoreOfferDetail, StorePixelBall } from '../../console/screens/store/StoreOfferDetail';
+import {
+  StoreBallTile,
+  StoreOfferDetail,
+  StorePixelBall,
+} from '../../console/screens/store/StoreOfferDetail';
 import { STORE_INTRO, STORE_OFFERS } from '../../console/screens/store/storeOffers';
 import {
   addButtonState,
@@ -18,6 +22,9 @@ import {
   STORE_COPY,
   type StoreCard,
   storeCards,
+  storeHints,
+  storeMinis,
+  storeSpoken,
   storeTitle,
 } from '../../console/screens/store/storeView';
 import { useStoreCart } from '../../console/screens/store/useStoreCart';
@@ -45,9 +52,10 @@ const LIST_LCD = {
   text: 'As Gamepasses de Pokémon Beyond. O carrinho só prepara o pedido para o atendimento.',
 };
 const ABOUT_LCD = 'O que são as Gamepasses e como elas funcionam.';
-const PASS_HINTS = consoleHints(['✚', 'escolher'], ['A', 'escolher'], ['B', 'voltar']);
 const ABOUT_HINTS = consoleHints(['✚', 'ler'], ['B', 'voltar']);
-const CART_HINTS = consoleHints(['✚', 'escolher'], ['A', 'escolher'], ['B', 'voltar']);
+/** O recado de quando outra aba muda o carrinho: na barra de dicas e na fala, por 2,2 s (a faixa não muda). */
+const TAB_NOTICE = 'Carrinho atualizado em outra aba';
+const TAB_NOTICE_MS = 2200;
 /** As dicas da pergunta ESVAZIAR (as da ConfirmBox, como no PERFIL). */
 const CONFIRM_HINTS = consoleHints(['✚', 'escolher'], ['A', 'confirmar'], ['B', 'não']);
 const EMPTY_LCD = 'Volta para o catálogo das Gamepasses.';
@@ -98,7 +106,7 @@ function CardPrice({ parts }: { parts: StoreCard['priceParts'] }) {
   );
 }
 
-/** A miniatura do cartão: o sprite de pixel, a ilustração 88 × 88, ou a Poké Ball de pixel sem arte. */
+/** A miniatura do cartão: o sprite de pixel, a ilustração 176 × 176 (nítida no celular), ou a Poké Ball de pixel. */
 function CardArt({ card }: { card: StoreCard }) {
   if (!card.art) return <StorePixelBall />;
   return (
@@ -106,11 +114,17 @@ function CardArt({ card }: { card: StoreCard }) {
       className={card.art.pixel ? 'is-pixel' : undefined}
       src={card.art.thumb}
       alt=""
-      width={card.art.pixel ? 60 : 64}
-      height={card.art.pixel ? 60 : 64}
+      width={card.art.pixel ? 30 : 176}
+      height={card.art.pixel ? 30 : 176}
       decoding="async"
     />
   );
+}
+
+/** "MECÂNICA" → "Mecânica" (a categoria no nome do cartão). */
+function sentenceCase(text: string): string {
+  const lower = text.toLocaleLowerCase('pt-BR');
+  return lower.charAt(0).toLocaleUpperCase('pt-BR') + lower.slice(1);
 }
 
 /**
@@ -119,7 +133,7 @@ function CardArt({ card }: { card: StoreCard }) {
  * e B encolhe de volta, com o cursor no cartão. O carrinho é o de hoje (localStorage), sem rede: a loja não cobra.
  */
 export function ChampionStorePage() {
-  const { cart, add, setQuantity, remove, clear } = useStoreCart();
+  const { cart, add, setQuantity, remove, clear, external } = useStoreCart();
   const [view, setView] = useState<StoreView>({ kind: 'list' });
   const [variant, setVariant] = useState<string | undefined>(undefined);
   // A última adição da ficha: a região do leitor de tela diz o carrinho novo (e não o nome da Gamepass).
@@ -145,6 +159,12 @@ export function ChampionStorePage() {
   const enteredRef = useRef(false);
   // A, clique e Enter no mesmo tick em ADICIONAR somam uma unidade só (Review Focus 3).
   const addLatchRef = useRef(createActionLatch());
+  // Quantas vezes ADICIONAR somou na ficha aberta (a plaquinha do número pisca a cada uma).
+  const [bump, setBump] = useState(0);
+  // O verbo do A do item sob o cursor (`data-hint-a`): as dicas da ficha e do carrinho dizem o que o A faz.
+  const [hintA, setHintA] = useState<string | null>(null);
+  // Outra aba mudou o carrinho: o recado curto na barra de dicas e na fala.
+  const [tabNotice, setTabNotice] = useState(false);
 
   const cards = useMemo(() => storeCards(cart), [cart]);
   const count = championStoreCartCount(cart);
@@ -241,6 +261,7 @@ export function ChampionStorePage() {
     rememberScreenItem(SCREEN, key);
     screenTransition.request({ kind: 'grow', from: anchor.getBoundingClientRect() }, Date.now());
     setAdded(false);
+    setBump(0);
     setVariant(undefined);
     setCartStatus(null);
     setView(next);
@@ -299,7 +320,24 @@ export function ChampionStorePage() {
     sfx.play('select');
     add(product.code, chosen);
     setAdded(true);
+    setBump((n) => n + 1);
   };
+
+  // O cursor andou (ou o item sob ele mudou: + no máximo, NO CARRINHO): as dicas leem o verbo do A de novo.
+  useLayoutEffect(() => {
+    const active = document.activeElement;
+    const inside = active instanceof HTMLElement && sectionRef.current?.contains(active);
+    const next = inside ? (active.dataset.hintA ?? null) : null;
+    setHintA((current) => (current === next ? current : next));
+  });
+
+  // Outra aba mudou o carrinho: o recado fica 2,2 s e sai sozinho (cada mudança nova recomeça a conta).
+  useEffect(() => {
+    if (external === 0) return;
+    setTabNotice(true);
+    const timer = window.setTimeout(() => setTabNotice(false), TAB_NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [external]);
 
   // O carrinho esvaziou com ele aberto (SIM no ESVAZIAR, − ou REMOVER na última linha, outra aba): o cursor vai ao
   // VER GAMEPASSES da tela vazia.
@@ -323,6 +361,7 @@ export function ChampionStorePage() {
     () => consoleHints(['✚', 'escolher'], ['A', 'ver'], ...indexHints({ view: 'state', depth })),
     [depth],
   );
+  const actionHints = useMemo(() => consoleHints(...storeHints(hintA)), [hintA]);
   const title =
     view.kind === 'about'
       ? 'GAMEPASSES'
@@ -334,16 +373,17 @@ export function ChampionStorePage() {
   useConsoleChrome({
     title: view.kind === 'pass' ? 'CHAMPION STORE' : title,
     green: 'STORE',
-    hints:
-      view.kind === 'list'
-        ? listHints
-        : view.kind === 'pass'
-          ? PASS_HINTS
-          : view.kind === 'about'
-            ? ABOUT_HINTS
-            : cartAsking && !cartEmpty
-              ? CONFIRM_HINTS
-              : CART_HINTS,
+    hints: tabNotice ? (
+      <span className="cs-hint store-hint-notice">{TAB_NOTICE}</span>
+    ) : view.kind === 'list' ? (
+      listHints
+    ) : view.kind === 'about' ? (
+      ABOUT_HINTS
+    ) : view.kind === 'cart' && cartAsking && !cartEmpty ? (
+      CONFIRM_HINTS
+    ) : (
+      actionHints
+    ),
     lcd:
       view.kind === 'pass' && passLcd
         ? passLcd
@@ -352,11 +392,8 @@ export function ChampionStorePage() {
           : view.kind === 'cart'
             ? { title: 'CARRINHO', text: STORE_COPY.checkoutNote }
             : LIST_LCD,
-    // no carrinho o total já está na faixa e no resumo: o mini da direita diz os itens
-    minis:
-      view.kind === 'cart'
-        ? { left: 'CARRINHO', right: `${count} ${count === 1 ? 'ITEM' : 'ITENS'}` }
-        : { left: `CARRINHO ${count}`, right: total },
+    // uma regra só em toda a loja: ITENS n à esquerda, o total à direita (curtas: nunca quebram)
+    minis: storeMinis(cart),
     // com a pergunta ESVAZIAR aberta a tela está travada pelo véu: o ▼ apaga
     more: moreBelow && !(view.kind === 'cart' && cartAsking && !cartEmpty),
     ...(view.kind === 'list' ? {} : { subview: view.kind }),
@@ -364,11 +401,12 @@ export function ChampionStorePage() {
 
   // Uma só região do leitor de tela, fora dos ramos: a lista com a contagem, a sub-tela aberta, ou o carrinho depois
   // de ADICIONAR (a fala do Rotom da ficha é a descrição dela, nunca lida de novo aqui).
-  const srText =
-    view.kind === 'pass' && product
+  const srText = tabNotice
+    ? `${TAB_NOTICE}. ${cartAnnouncement(cart)}`
+    : view.kind === 'pass' && product
       ? added
         ? cartAnnouncement(cart)
-        : `${passTitle}, ${passPrice}.`
+        : storeSpoken(`${passTitle}, ${passPrice}.`)
       : view.kind === 'about'
         ? 'Sobre as Gamepasses.'
         : view.kind === 'cart'
@@ -382,6 +420,12 @@ export function ChampionStorePage() {
       ref={sectionRef}
       className={`store-screen is-${view.kind}`}
       aria-label="Champion Store"
+      // o cursor chegou a outro item: as dicas dizem o verbo do A dele
+      onFocus={(event) => {
+        const next =
+          event.target instanceof HTMLElement ? (event.target.dataset.hintA ?? null) : null;
+        setHintA((current) => (current === next ? current : next));
+      }}
     >
       <h1 className="cs-sr">{title}</h1>
       <p className="cs-sr" role="status">
@@ -408,7 +452,9 @@ export function ChampionStorePage() {
                 data-cursor=""
                 data-lcd-title="CARRINHO"
                 data-lcd={`${count} ${count === 1 ? 'item' : 'itens'} · ${total}`}
-                aria-label={`Abrir carrinho com ${count} ${count === 1 ? 'item' : 'itens'}`}
+                data-hint-a="ver carrinho"
+                // o nome começa pelo texto visível (VER CARRINHO), WCAG 2.5.3
+                aria-label={`Ver carrinho, ${count} ${count === 1 ? 'item' : 'itens'}`}
                 onClick={(event) => openCartFromList(event.currentTarget)}
               >
                 <span className="strip-link-text">VER CARRINHO</span>
@@ -416,34 +462,40 @@ export function ChampionStorePage() {
               </button>
             }
           />
+          {/* o cartão de abertura fica fora da lista (ela conta só as 23 Gamepasses), num grupo próprio do cursor:
+              ▼ dele vai à 1ª Gamepass, ▲ da 1ª fileira volta a ele */}
+          <div className="store-about-cell" data-cursor-cols="1">
+            <button
+              ref={cardRef(ABOUT)}
+              type="button"
+              className="store-about"
+              data-cursor=""
+              data-lcd-title="GAMEPASSES"
+              data-lcd={ABOUT_LCD}
+              aria-label="Sobre as Gamepasses"
+              onClick={(event) => openFrom(ABOUT, event.currentTarget, { kind: 'about' })}
+            >
+              <span className="store-about-art" aria-hidden="true">
+                <img
+                  src={STORE_INTRO.card.src}
+                  alt=""
+                  width={STORE_INTRO.card.width}
+                  height={STORE_INTRO.card.height}
+                  decoding="async"
+                />
+              </span>
+              <span className="store-about-text">
+                <small className="store-about-tag">
+                  <PlateText text="SOBRE AS GAMEPASSES" />
+                </small>
+                <b className="store-about-title">{STORE_INTRO.title}</b>
+                <span className="store-about-lead" aria-hidden="true">
+                  {ABOUT_LCD}
+                </span>
+              </span>
+            </button>
+          </div>
           <ul className="store-grid" data-cursor-cols="2" aria-label="Gamepasses">
-            {/* o cartão de abertura ocupa a 1ª fileira inteira, num grupo próprio do cursor: as setas da grade
-                contam só as Gamepasses */}
-            <li className="store-about-cell" data-cursor-cols="1">
-              <button
-                ref={cardRef(ABOUT)}
-                type="button"
-                className="store-about"
-                data-cursor=""
-                data-lcd-title="GAMEPASSES"
-                data-lcd={ABOUT_LCD}
-                aria-label="Sobre as Gamepasses"
-                onClick={(event) => openFrom(ABOUT, event.currentTarget, { kind: 'about' })}
-              >
-                <span className="store-about-art" aria-hidden="true">
-                  <img src={STORE_INTRO.arts[0]?.src} alt="" decoding="async" />
-                </span>
-                <span className="store-about-text">
-                  <small className="store-about-tag">
-                    <PlateText text="SOBRE AS GAMEPASSES" />
-                  </small>
-                  <b className="store-about-title">{STORE_INTRO.title}</b>
-                  <span className="store-about-lead" aria-hidden="true">
-                    {ABOUT_LCD}
-                  </span>
-                </span>
-              </button>
-            </li>
             {cards.map((card) => (
               <li key={card.code}>
                 <button
@@ -455,7 +507,7 @@ export function ChampionStorePage() {
                   data-store-code={card.code}
                   data-lcd-title={card.lcd.title}
                   data-lcd={card.lcd.text}
-                  aria-label={`${card.name}, ${card.price}${card.inCart > 0 ? `, ${card.inCart} no carrinho` : ''}`}
+                  aria-label={`${card.name}, ${sentenceCase(card.category)}, ${card.price}${card.inCart > 0 ? `, ${card.inCart} no carrinho` : ''}`}
                   onClick={(event) =>
                     openFrom(card.code, event.currentTarget, { kind: 'pass', code: card.code })
                   }
@@ -540,6 +592,7 @@ export function ChampionStorePage() {
                 variant={chosen}
                 addState={addState}
                 lcd={passLcd}
+                bump={bump}
                 onVariant={(code) => {
                   setAdded(false);
                   setVariant(code);
@@ -555,8 +608,15 @@ export function ChampionStorePage() {
                 <ScreenState
                   plate={STORE_COPY.emptyTitle}
                   mark="ball"
+                  // a bola da loja (a mesma da ficha sem arte), no ladrilho da noite
+                  art={<StoreBallTile size="state" />}
                   lines={[STORE_COPY.emptyLine]}
-                  action={{ label: 'VER GAMEPASSES', lcd: EMPTY_LCD, onPress: backToList }}
+                  action={{
+                    label: 'VER GAMEPASSES',
+                    lcd: EMPTY_LCD,
+                    hint: 'abrir',
+                    onPress: backToList,
+                  }}
                 />
               ) : (
                 <StoreCart

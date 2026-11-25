@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { copyLabel, nextCursorSku } from './storeView';
+import { copyLabel, copyLcd, copySpoken, nextCursorSku } from './storeView';
 
 describe('nextCursorSku: o cursor numa linha que sumiu (outra aba, REMOVER, − até zero)', () => {
   it('vai para a linha seguinte', () => {
@@ -30,9 +30,23 @@ describe('nextCursorSku: o cursor numa linha que sumiu (outra aba, REMOVER, − 
 });
 
 describe('copyLabel: o rótulo de COPIAR RESUMO', () => {
-  it('os três estados, com os textos de hoje', () => {
+  it('os três estados; o erro em placa curta, numa linha (gate r1, S10)', () => {
     expect(copyLabel('idle')).toBe('COPIAR RESUMO');
     expect(copyLabel('copied')).toBe('RESUMO COPIADO');
-    expect(copyLabel('failed')).toBe('NÃO FOI POSSÍVEL COPIAR');
+    expect(copyLabel('failed')).toBe('NÃO COPIOU');
+  });
+
+  it('S7: o retorno fica no botão e no LCD (o texto de hoje do erro vai ao LCD) e na fala', () => {
+    expect(copyLcd('idle')).toEqual({
+      title: 'RESUMO',
+      text: 'Copia o pedido para mandar ao atendimento.',
+    });
+    expect(copyLcd('copied').title).toBe('RESUMO COPIADO');
+    expect(copyLcd('failed')).toEqual({
+      title: 'NÃO COPIOU',
+      text: 'Não foi possível copiar. Tente de novo, ou anote os itens para o atendimento.',
+    });
+    expect(copySpoken('copied')).toBe('Resumo copiado.');
+    expect(copySpoken('failed')).toBe('Não foi possível copiar o resumo.');
   });
 });

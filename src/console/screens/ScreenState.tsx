@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { PlateText } from '../PlateText';
 import { plateClass, plateFont } from '../plateFont';
 import { RotomDialog } from '../RotomDialog';
@@ -33,18 +34,24 @@ function BallMark() {
 export function ScreenState({
   plate,
   mark,
+  art,
   lines,
   action,
 }: {
   plate: string;
   mark: 'ball' | 'question';
+  /** Um desenho próprio da tela no lugar da marca (a bola da Champion Store); sem ele, a marca de sempre. */
+  art?: ReactNode;
   lines: readonly string[];
-  action?: { label: string; lcd: string; onPress(): void };
+  /** `hint` = o verbo do A nas dicas da tela (`data-hint-a`). */
+  action?: { label: string; lcd: string; hint?: string; onPress(): void };
 }) {
   return (
     <section className="cs-screen-state" aria-label={plate}>
       <div className="cs-screen-state-main">
-        {mark === 'ball' ? (
+        {art ? (
+          art
+        ) : mark === 'ball' ? (
           <BallMark />
         ) : (
           <span className="cs-mark-question" aria-hidden="true">
@@ -60,6 +67,7 @@ export function ScreenState({
             className={`cs-screen-state-action${plateFont(action.label) === 'game' ? ' is-game' : ''}`}
             data-cursor=""
             data-lcd={action.lcd}
+            data-hint-a={action.hint}
             onClick={action.onPress}
           >
             <PlateText text={action.label} />

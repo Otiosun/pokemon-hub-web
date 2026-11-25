@@ -14,6 +14,8 @@ export type StoreCartApi = {
   setQuantity(sku: string, quantity: number): void;
   remove(sku: string): void;
   clear(): void;
+  /** Quantas vezes outra aba mudou o carrinho desde a abertura (a página dá o recado curto a cada uma). */
+  external: number;
 };
 
 /**
@@ -27,6 +29,7 @@ export function useStoreCart(): StoreCartApi {
   );
   // O carrinho atual fora do ciclo do React: dois toques no mesmo tick somam sobre o valor certo.
   const cartRef = useRef(cart);
+  const [external, setExternal] = useState(0);
 
   const commit = useCallback(
     (change: (current: readonly ChampionStoreCartLine[]) => ChampionStoreCartLine[]) => {
@@ -49,6 +52,7 @@ export function useStoreCart(): StoreCartApi {
       if (!next) return;
       cartRef.current = next;
       setCart(next);
+      setExternal((n) => n + 1);
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
@@ -70,5 +74,5 @@ export function useStoreCart(): StoreCartApi {
   );
   const clear = useCallback(() => commit(() => []), [commit]);
 
-  return { cart, add, setQuantity, remove, clear };
+  return { cart, add, setQuantity, remove, clear, external };
 }

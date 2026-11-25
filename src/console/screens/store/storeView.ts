@@ -217,10 +217,62 @@ export function cartSummary(cart: ChampionStoreCart): string {
   ].join('\n');
 }
 
-/** A fala curta do carrinho para leitores de tela. */
+/** A fala curta do carrinho para leitores de tela (vírgula, nunca o "·": o leitor diria "ponto"). */
 export function cartAnnouncement(cart: ChampionStoreCart): string {
   const count = championStoreCartCount(cart);
-  return `Carrinho com ${count} ${count === 1 ? 'item' : 'itens'} · ${formatBrl(championStoreCartTotal(cart))}`;
+  return `Carrinho com ${count} ${count === 1 ? 'item' : 'itens'}, ${formatBrl(championStoreCartTotal(cart))}`;
+}
+
+/** O texto da tela na fala: o "·" dos títulos ("Ovo Pokémon · Ovo Raro") vira vírgula. */
+export function storeSpoken(text: string): string {
+  return text.replace(/\s+·\s+/g, ', ');
+}
+
+/** As minis do LCD em toda a loja (lista, ficha e carrinho): `ITENS n` à esquerda, o total à direita. */
+export function storeMinis(cart: ChampionStoreCart): { left: string; right: string } {
+  return {
+    left: `ITENS ${championStoreCartCount(cart)}`,
+    right: formatBrl(championStoreCartTotal(cart)),
+  };
+}
+
+/**
+ * As dicas da ficha e do carrinho: o A diz o verbo do item sob o cursor (`data-hint-a`); num texto de leitura o A não
+ * faz nada, então só ✚ ler e B voltar. Nunca "✚ escolher · A escolher".
+ */
+export function storeHints(hintA: string | null): readonly (readonly [string, string])[] {
+  if (!hintA) {
+    return [
+      ['✚', 'ler'],
+      ['B', 'voltar'],
+    ];
+  }
+  return [
+    ['✚', 'escolher'],
+    ['A', hintA],
+    ['B', 'voltar'],
+  ];
+}
+
+/** O texto visível de ADICIONAR: com contagem, só "ADICIONAR" (a plaquinha ao lado leva o número; uma linha só). */
+export function addButtonText(state: AddState): string {
+  return state.count !== null && state.label === 'ADICIONAR AO CARRINHO'
+    ? 'ADICIONAR'
+    : state.label;
+}
+
+/** Os nomes de − e + de uma linha: o efeito e a quantidade de agora; − no 1 tira a linha. */
+export function stepNames(line: { title: string; quantity: number; canIncrease: boolean }): {
+  dec: string;
+  inc: string;
+} {
+  return {
+    dec:
+      line.quantity <= 1
+        ? `Tirar ${line.title} do carrinho`
+        : `Diminuir ${line.title}, agora ${line.quantity}`,
+    inc: `Aumentar ${line.title}, agora ${line.quantity}${line.canIncrease ? '' : ', no máximo'}`,
+  };
 }
 
 /**
@@ -250,11 +302,28 @@ export function nextCursorSku(
 
 export type CopyState = 'idle' | 'copied' | 'failed';
 
-/** O rótulo de COPIAR RESUMO (os textos de hoje): copiado volta ao normal em 2,2 s. */
-export function copyLabel(
-  state: CopyState,
-): 'COPIAR RESUMO' | 'RESUMO COPIADO' | 'NÃO FOI POSSÍVEL COPIAR' {
+/** O rótulo de COPIAR RESUMO, numa linha: copiado volta ao normal em 2,2 s; o erro é a placa curta. */
+export function copyLabel(state: CopyState): 'COPIAR RESUMO' | 'RESUMO COPIADO' | 'NÃO COPIOU' {
   if (state === 'copied') return STORE_COPY.copied;
-  if (state === 'failed') return STORE_COPY.copyFailed;
+  if (state === 'failed') return 'NÃO COPIOU';
   return 'COPIAR RESUMO';
+}
+
+/** O LCD com o cursor em COPIAR RESUMO: o que ele faz, ou o retorno da cópia (o texto de hoje do erro, por extenso). */
+export function copyLcd(state: CopyState): { title: string; text: string } {
+  if (state === 'copied') {
+    return { title: STORE_COPY.copied, text: 'Cole na conversa com o atendimento.' };
+  }
+  if (state === 'failed') {
+    return {
+      title: 'NÃO COPIOU',
+      text: 'Não foi possível copiar. Tente de novo, ou anote os itens para o atendimento.',
+    };
+  }
+  return { title: 'RESUMO', text: 'Copia o pedido para mandar ao atendimento.' };
+}
+
+/** A fala da cópia para o leitor de tela. */
+export function copySpoken(state: Exclude<CopyState, 'idle'>): string {
+  return state === 'copied' ? 'Resumo copiado.' : 'Não foi possível copiar o resumo.';
 }

@@ -10,6 +10,8 @@
 
 .store-screen {
   container: store / inline-size;
+  /* o véu do ESVAZIAR mede a loja (inset 0): nunca estica a rolagem */
+  position: relative;
   box-sizing: border-box;
   min-height: 100%;
   padding: 10px 10px 16px;
@@ -29,6 +31,28 @@
   to {
     outline-color: var(--white);
   }
+}
+
+/* ================= abrir/fechar um cartão na loja (S5): a peça e o véu escuros, nunca o clarão creme ============ */
+.cs-glass:has(.store-screen) .cs-morph {
+  border-color: var(--neon);
+  background: var(--store-deep);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.cs-glass:has(.store-screen) .cs-morph-veil {
+  background: var(--store-night);
+}
+
+/* ================= as minis do LCD na loja (S8): ITENS n · total, numa linha só ================= */
+.cs-dex:has(.store-screen) .cs-minis i {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* ================= o recado de outra aba na barra de dicas (S15): 2,2 s, a faixa não muda ================= */
+.cs-hints .store-hint-notice {
+  color: var(--neon-soft);
 }
 
 /* ================= faixa: GAMEPASSES n · CARRINHO n (· TOTAL) e VER CARRINHO ================= */
@@ -140,13 +164,13 @@
   background: var(--store-night);
 }
 
-/* ================= a grade (protótipo .store-grid): fileiras iguais, o cartão de abertura na 1ª inteira =========== */
+/* ================= a grade (protótipo .store-grid): cada fileira na altura do seu conteúdo ================= */
 .store-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  /* fileiras iguais, a do cartão de abertura também: ele tem a altura de um cartão (só medidas de desenho, nada
-     medido por script) */
-  grid-auto-rows: 1fr;
+  /* a fileira tem a altura do maior cartão dela; o estica da grade deixa os cartões da fileira iguais e o preço de
+     cada um no pé (os preços alinham) — sem vão morto entre o nome e o preço (gate r1, S4) */
+  grid-auto-rows: auto;
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -158,8 +182,10 @@
   min-width: 0;
 }
 
+/* o cartão de abertura, antes da lista das Gamepasses (fora da <ul>: ela conta só as 23) */
 .store-about-cell {
-  grid-column: 1 / -1;
+  display: grid;
+  margin-bottom: 10px;
 }
 
 /* o cartão (protótipo .pass): etiqueta da categoria, miniatura, nome e preço */
@@ -245,10 +271,14 @@
 /* o nome logo abaixo da miniatura; o preço no pé do cartão (as fileiras têm a mesma altura: o respiro fica entre os
    dois, e os preços de uma fileira se alinham) */
 .pass-name {
+  display: -webkit-box;
+  overflow: hidden;
   align-self: start;
   max-width: 100%;
   font: 15px / 1.3 var(--font-game);
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .pass-price {
@@ -284,15 +314,14 @@
   background: var(--white);
 }
 
-/* ================= Poké Ball de pixel (as ofertas sem arte) ================= */
+/* ================= Poké Ball de pixel (as ofertas sem arte e o carrinho vazio): a única bola da loja =========
+   12 × 12 com uma fileira de sombra de chão (viewBox 12 × 13), sempre em escala inteira: 4px por pixel (grade), 3px
+   (grade baixa), 6px (grade do pc, carrinho vazio), 8px (ficha no pc), 10px (ficha no celular); na grade a moldura
+   da noite é o ladrilho */
 .store-ball {
+  display: block;
   width: 48px;
-  height: 48px;
-}
-
-.store-ball.is-detail {
-  width: 96px;
-  height: 96px;
+  height: 52px;
 }
 
 .store-ball-line {
@@ -300,12 +329,42 @@
 }
 
 .store-ball-top {
-  fill: var(--neon);
+  fill: var(--red);
+}
+
+.store-ball-floor {
+  fill: var(--store-deep);
 }
 
 .store-ball-bottom,
-.store-ball-button {
+.store-ball-shine {
   fill: var(--white);
+}
+
+.store-ball-shade {
+  fill: var(--cream-2);
+}
+
+/* o ladrilho da noite atrás da bola (ficha sem arte, carrinho vazio): borda ink e sombra dura, como as molduras */
+.store-ball-tile {
+  display: grid;
+  box-sizing: border-box;
+  place-items: center;
+  padding: 12px 16px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--store-night);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.store-ball-tile.is-detail > .store-ball {
+  width: 120px;
+  height: 130px;
+}
+
+.store-ball-tile.is-state > .store-ball {
+  width: 72px;
+  height: 78px;
 }
 
 /* ================= o cartão de abertura: "Sobre as Gamepasses" ================= */
@@ -313,18 +372,19 @@
   display: grid;
   width: 100%;
   /* celular em pé: a arte numa faixa paisagem em cima, o texto embaixo */
-  grid-template-rows: minmax(56px, 1fr) auto;
+  grid-template-rows: auto auto;
   gap: 8px;
   padding: 8px;
   scroll-margin: 10px;
 }
 
-/* a arte preenche a faixa que o cartão tiver (não dita a altura: a imagem fica por cima); o recorte é sempre uma
-   faixa paisagem da arte paisagem, no alto onde está o Rayquaza */
+/* a arte preenche a faixa (a imagem fica por cima, não dita a altura): no celular uma faixa de proporção fixa, ao lado
+   do texto na altura dele; o recorte é sempre uma faixa paisagem da arte, no alto onde está o Rayquaza */
 .store-about-art {
   position: relative;
   align-self: stretch;
   min-height: 56px;
+  aspect-ratio: 5 / 2;
   box-sizing: border-box;
   overflow: hidden;
   border: 3px solid var(--ink);
@@ -470,18 +530,19 @@
   color: var(--white);
 }
 
-/* o preço (o 1º fato) com a regra de todo preço da loja: placa Press Start 10 neon clara, como no cartão e nas
-   variantes */
+/* o preço (o 1º fato): placa Press Start neon clara, a maior da ficha (12px; o cartão e as variantes ficam em 10) */
 #console-screen .cs-detail .dt.is-store .dt-fact:first-child dd {
   color: var(--neon-soft);
-  font: 10px / 1.9 var(--font-pixel);
+  font: 12px / 1.6 var(--font-pixel);
 }
 
-/* o palco da arte: o roxo fundo, a arte inteira numa moldura de cartão */
+/* o palco da arte: o roxo fundo na altura da própria arte (a largura e a altura reais vêm na <img>), nunca um vão
+   roxo acima ou abaixo dela */
 .dt.is-store > .dt-art {
   width: 100%;
   height: auto;
-  min-height: 132px;
+  min-height: 0;
+  align-self: start;
   padding: 10px;
   border-color: var(--neon);
   background: var(--store-deep);
@@ -500,6 +561,13 @@
   border: 3px solid var(--ink);
   border-radius: 6px;
   box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* a Terastalização tem 40% de preto embaixo (a arte acaba na linha ~400 de 545): a ficha mostra só o alto */
+.dt.is-store .store-detail-art.is-crop-top {
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: 50% 0;
 }
 
 /* o sprite de 30px em 4×, inteiro e pixelado */
@@ -592,11 +660,11 @@
   content: "";
 }
 
-.store-variant[aria-pressed="true"] {
+.store-variant[aria-checked="true"] {
   border-color: var(--neon-soft);
 }
 
-.store-variant[aria-pressed="true"]::before {
+.store-variant[aria-checked="true"]::before {
   background: var(--neon-soft);
 }
 
@@ -683,6 +751,23 @@
   background: var(--store-night);
 }
 
+/* a cada ADICIONAR a plaquinha nasce de novo e pisca 2 degraus (0,34 s), como o LCD da casca */
+.store-add-count.is-bump {
+  animation: store-count-bump 0.34s steps(2, jump-none) both;
+}
+
+@keyframes store-count-bump {
+  from {
+    color: var(--store-night);
+    background: var(--white);
+  }
+
+  to {
+    color: var(--white);
+    background: var(--store-night);
+  }
+}
+
 .store-add-note {
   margin: 0;
   color: var(--neon-soft);
@@ -725,12 +810,13 @@
   flex: 1 0 auto;
 }
 
-/* a placa CARRINHO VAZIO no cartão da loja (roxo fundo, borda neon, sombra dura ink) */
+/* a placa CARRINHO VAZIO é estado, não botão: só o texto branco, sem borda nem sombra (o VER GAMEPASSES é a ação) */
 .store-cart .cs-plate {
-  border-color: var(--neon);
+  padding: 0;
+  border: 0;
   color: var(--white);
-  background: var(--store-deep);
-  box-shadow: 3px 3px 0 var(--ink);
+  background: none;
+  box-shadow: none;
 }
 
 .store-cart .cs-screen-state-action {
@@ -761,32 +847,6 @@
   flex-direction: column;
 }
 
-/* a faixa da cópia: o recado no roxo fundo, letra branca (o filete vira o vermelho no erro) */
-.store-strip-msg {
-  color: var(--white);
-  background: var(--store-deep);
-  box-shadow:
-    -8px 0 0 var(--strip-edge),
-    0 3px 0 var(--neon),
-    3px 0 0 var(--neon),
-    3px 3px 0 var(--neon),
-    -8px 3px 0 var(--neon),
-    6px 6px 0 var(--ink);
-}
-
-.cs-strip.store-strip.is-error {
-  --strip-edge: var(--red);
-}
-
-/* com o recado, a faixa fica presa no alto como as cabeças presas das outras telas (o `top` e a folga do cursor vêm
-   de useStickyHeads); a sombra de 3px da noite em volta tapa os cantos arredondados (nada do que rola aparece neles) */
-.store-cart-body > .cs-strip.has-message {
-  z-index: 5;
-  box-shadow:
-    3px 3px 0 var(--ink),
-    0 0 0 3px var(--store-night);
-}
-
 /* as linhas: um cartão por item — título, preço de cada e subtotal, o aviso da linha, e os controles embaixo */
 .store-cart-lines {
   display: grid;
@@ -813,8 +873,12 @@
   box-shadow: 3px 3px 0 var(--ink);
 }
 
-.store-line-title {
+/* o título é o item de leitura da linha (o carrinho abre com o cursor nele): a moldura do cursor em volta do texto */
+.store-line-title.store-read {
   grid-area: title;
+  justify-self: start;
+  margin: -2px -6px 0;
+  padding: 2px 6px;
   font: 17px / 1.3 var(--font-game);
   overflow-wrap: anywhere;
 }
@@ -946,8 +1010,8 @@
 
 #console-screen .store-step[data-cursor]:focus-visible:not(.is-off),
 #console-screen .store-step[data-cursor][data-cursor-on]:focus:not(.is-off) {
-  color: var(--white);
-  background: var(--store-night);
+  color: var(--store-night);
+  background: var(--white);
 }
 
 #console-screen .store-line-remove[data-cursor]:focus-visible,
@@ -1052,8 +1116,9 @@
   font: 15px / 1.4 var(--font-game);
 }
 
-/* ESVAZIAR? — o véu da noite cobre a tela inteira atrás da pergunta (acima e abaixo das ações), a tela não rola; a
-   pergunta nasce logo acima das ações, na largura delas */
+/* ESVAZIAR? — o véu pontilhado de pixel (2 × 2, metade dos pontos da noite, sem degradê nem desfoque) cobre a loja
+   inteira atrás da pergunta (inset 0: do tamanho da loja, não estica a rolagem) e deixa o carrinho à vista; a tela não
+   rola; o resumo fica acima do véu, com a pergunta logo acima das ações (no computador, sobre o cartão do resumo) */
 #console-screen:has(.store-cart-veil) {
   overflow: hidden;
 }
@@ -1061,11 +1126,14 @@
 .store-cart-veil {
   position: absolute;
   z-index: 5;
-  top: -200vh;
-  right: -100vw;
-  bottom: -200vh;
-  left: -100vw;
-  background: var(--store-night);
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.store-cart-veil pattern rect {
+  fill: var(--store-night);
 }
 
 /* a caixa da pergunta continua branca, com a letra ink (a loja escreve em branco) */
@@ -1093,16 +1161,18 @@
   }
 }
 
+/* o cartão deitado: a miniatura à esquerda na altura do cartão; à direita a etiqueta, o nome e o preço (nenhuma metade
+   do cartão vazia, gate r1 S4) */
 @container store (min-width: 440px) {
   .pass {
     grid-template-columns: 64px minmax(0, 1fr);
     grid-template-rows: auto 1fr auto;
     grid-template-areas:
-      "tag tag"
+      "art tag"
       "art name"
       "art price";
     justify-items: start;
-    align-items: center;
+    align-items: start;
     column-gap: 10px;
     row-gap: 4px;
     text-align: left;
@@ -1119,12 +1189,11 @@
 
   .pass-name {
     grid-area: name;
-    align-self: end;
   }
 
   .pass-price {
     grid-area: price;
-    align-self: start;
+    align-self: end;
     align-items: flex-start;
   }
 
@@ -1133,6 +1202,12 @@
     grid-template-rows: none;
     align-items: center;
     gap: 16px;
+  }
+
+  /* a arte ao lado do texto, na altura dele */
+  .store-about-art {
+    min-height: 96px;
+    aspect-ratio: auto;
   }
 
   .pass-from {
@@ -1157,6 +1232,28 @@
   .store-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+
+  /* o computador: a miniatura de 96px (a de 176 fica nítida), a bola em 9px por pixel */
+  #console-screen:not([data-short]) .pass {
+    grid-template-columns: 96px minmax(0, 1fr);
+    column-gap: 12px;
+    padding: 8px 10px 8px 8px;
+  }
+
+  #console-screen:not([data-short]) .pass-art {
+    width: 96px;
+    height: 96px;
+  }
+
+  #console-screen:not([data-short]) .pass-art > img.is-pixel {
+    width: 90px;
+    height: 90px;
+  }
+
+  #console-screen:not([data-short]) .pass-art > .store-ball {
+    width: 72px;
+    height: 78px;
+  }
 }
 
 /* ================= a ficha na tela larga (≥ 440px): arte à esquerda, o texto embaixo na largura toda ========== */
@@ -1179,7 +1276,7 @@
 
   .dt.is-store > .dt-art {
     min-height: 0;
-    align-self: stretch;
+    align-self: start;
     padding: 8px;
   }
 }
@@ -1207,14 +1304,18 @@
     justify-self: start;
   }
 
-  /* o palco: o roxo fundo na altura toda; a arte fica à vista enquanto o texto rola ao lado */
+  /* o palco (gate r1, S1): o roxo fundo na altura da própria arte, no alto da coluna (como a ficha da Bolsa) — nenhum
+     vão roxo acima ou abaixo da arte; lendo o texto longo ao lado, o palco inteiro fica preso no alto (só em cima: a
+     arte nunca desce até o pé de um palco vazio) */
   #console-screen:not([data-short]) .cs-detail .dt.is-store > .dt-art {
+    position: sticky;
+    top: 10px;
     display: grid;
-    place-items: center;
-    /* clip, não hidden: o palco não vira área de rolagem e a arte presa (sticky) segue a tela */
-    overflow: clip;
+    place-items: start center;
+    overflow: hidden;
     height: auto;
-    min-height: 260px;
+    min-height: 0;
+    align-self: start;
     padding: 16px;
     border-radius: 10px;
     background: var(--store-deep);
@@ -1224,16 +1325,11 @@
     content: none;
   }
 
-  #console-screen:not([data-short]) .dt.is-store .store-detail-art,
-  #console-screen:not([data-short]) .dt.is-store > .dt-art > .store-ball {
-    position: sticky;
-    top: 16px;
-    bottom: 16px;
-    display: block;
-  }
-
+  /* a arte inteira cabe na tela com o palco (a quadrada da Insígnia não passa da borda de baixo) */
   #console-screen:not([data-short]) .dt.is-store .store-detail-art:not(.is-pixel) {
+    width: auto;
     max-width: 100%;
+    max-height: 300px;
   }
 
   #console-screen:not([data-short]) .dt.is-store .store-detail-art.is-pixel {
@@ -1241,9 +1337,9 @@
     height: 180px;
   }
 
-  #console-screen:not([data-short]) .dt.is-store > .dt-art > .store-ball {
-    width: 144px;
-    height: 144px;
+  #console-screen:not([data-short]) .dt.is-store .store-ball-tile.is-detail > .store-ball {
+    width: 96px;
+    height: 104px;
   }
 
   #console-screen:not([data-short]) .dt.is-store > .dt-category {
@@ -1304,9 +1400,19 @@
     height: 60px;
   }
 
-  #console-screen[data-short] .dt.is-store > .dt-art > .store-ball {
+  /* a bola no ladrilho da noite do tamanho do quadrinho de 64px, em 4px por pixel */
+  #console-screen[data-short] .dt.is-store .store-ball-tile.is-detail {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  #console-screen[data-short] .dt.is-store .store-ball-tile.is-detail > .store-ball {
     width: 48px;
-    height: 48px;
+    height: 52px;
   }
 
   /* o cartão baixo: a miniatura de 48px */
@@ -1345,9 +1451,27 @@
 }
 
 /* ================= tela baixa (deitado, 320×568, 360×640) ================= */
+/* o cartão de abertura compacto: a arte num quadro de 96px ao lado da etiqueta e do título (a primeira tela mostra o
+   alto da 1ª fileira de Gamepasses, não só a arte) */
+#console-screen[data-short] .store-about {
+  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-rows: none;
+  align-items: center;
+  gap: 10px;
+}
+
+#console-screen[data-short] .store-about-art {
+  min-height: 64px;
+  aspect-ratio: auto;
+}
+
+#console-screen[data-short] .store-about-title {
+  font-size: 15px;
+}
+
 #console-screen[data-short] .pass-art > .store-ball {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 39px;
 }
 
 #console-screen[data-short] .store-screen.is-pass {
@@ -1407,11 +1531,30 @@
     grid-area: note;
     margin-top: 12px;
   }
+
+  /* ESVAZIAR? no computador: a pergunta centrada sobre o cartão do resumo (as ações deixam de ser a âncora; o cartão é
+     o bloco de posição); a pergunta e o SIM/NÃO lado a lado cobrem o cartão */
+  .store-cart-foot > .store-cart-actions {
+    position: static;
+  }
+
+  .store-cart-actions > .cs-confirm {
+    top: 50%;
+    right: 9px;
+    bottom: auto;
+    left: 9px;
+    translate: 0 -50%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   #console-screen .store-screen [data-cursor]:not(.cs-rotom):focus-visible,
   #console-screen .store-screen [data-cursor]:not(.cs-rotom)[data-cursor-on]:focus {
+    animation: none;
+  }
+
+  /* a plaquinha do número de ADICIONAR fica parada */
+  .store-add-count.is-bump {
     animation: none;
   }
 

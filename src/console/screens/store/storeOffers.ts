@@ -3,14 +3,29 @@
  * Preço e nome vêm de `championStoreCatalog.ts`; aqui só o texto de cada oferta, a categoria e a arte local.
  */
 
-/** Arte de uma oferta: inteira na ficha, miniatura 88 × 88 na grade; `still` = quadro parado do GIF. */
-export type StoreArt = { full: string; thumb: string; alt: string; pixel: boolean; still?: string };
+/**
+ * Arte de uma oferta: inteira na ficha (com a largura e a altura reais, a página não pula quando ela chega), miniatura
+ * 176 × 176 na grade; `still` = quadro parado do Gênesis; `crop: 'top'` = a arte tem uma faixa vazia embaixo e a ficha
+ * mostra só o alto dela (store-screen.css).
+ */
+export type StoreArt = {
+  full: string;
+  thumb: string;
+  alt: string;
+  pixel: boolean;
+  width: number;
+  height: number;
+  still?: string;
+  crop?: 'top';
+};
 
 export type StoreOffer = {
   code: string;
   category: string;
   paragraphs: readonly string[];
   bullets?: readonly string[];
+  /** A placa da lista de bullets: o rótulo do texto de hoje ("CONTÉM", "CONTEÚDO"…); sem ele, INCLUI. */
+  bulletsTitle?: string;
   variants?: readonly { code: string; description: string }[];
   duration?: string;
   art: StoreArt | null;
@@ -18,23 +33,55 @@ export type StoreOffer = {
 
 const ROOT = '/champion-store';
 
-/** Arte de ilustração local: a inteira e a miniatura `thumbs/{nome}-88.webp`. */
-function illustration(file: string, alt: string): StoreArt {
+/** Largura × altura reais das artes inteiras (conferidas com PIL): a `<img>` da ficha reserva o lugar certo. */
+const ART_SIZES: Readonly<Record<string, readonly [number, number]>> = {
+  'terastallization.jpg': [735, 545],
+  'z-move.jpg': [736, 511],
+  'gigantamax.jpg': [736, 490],
+  'blessing-luck.jpg': [735, 413],
+  'save-premium.jpg': [736, 430],
+  'gym-badge.jpg': [736, 736],
+  'save-red.jpg': [736, 471],
+  'pokemon-egg.jpg': [783, 391],
+  'double-xp.jpg': [600, 254],
+  'rotomdex-ultra.webp': [512, 317],
+  'save-ash.webp': [512, 288],
+  'save-brock.webp': [512, 315],
+  'save-cynthia.webp': [512, 288],
+};
+/** Os sprites das Poké Balls dos pacotes: 30 × 30. */
+const SPRITE_SIZE = 30;
+
+/** Arte de ilustração local: a inteira e a miniatura `thumbs/{nome}-176.webp`. */
+function illustration(file: string, alt: string, crop?: 'top'): StoreArt {
   const name = file.replace(/\.[a-z]+$/, '');
-  return { full: `${ROOT}/${file}`, thumb: `${ROOT}/thumbs/${name}-88.webp`, alt, pixel: false };
+  const [width, height] = ART_SIZES[file] ?? [0, 0];
+  return {
+    full: `${ROOT}/${file}`,
+    thumb: `${ROOT}/thumbs/${name}-176.webp`,
+    alt,
+    pixel: false,
+    width,
+    height,
+    ...(crop ? { crop } : {}),
+  };
 }
 
 /** Poké Ball de pixel dos pacotes: o próprio sprite serve de miniatura. */
 function sprite(file: string, alt: string): StoreArt {
   const src = `${ROOT}/sprites/${file}`;
-  return { full: src, thumb: src, alt, pixel: true };
+  return { full: src, thumb: src, alt, pixel: true, width: SPRITE_SIZE, height: SPRITE_SIZE };
 }
 
 export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'TERA',
     category: 'MECÂNICA',
-    art: illustration('terastallization.jpg', 'Arte de Terastalização do catálogo Pokémon Beyond'),
+    art: illustration(
+      'terastallization.jpg',
+      'Arte de Terastalização do catálogo Pokémon Beyond',
+      'top',
+    ),
     paragraphs: [
       'Transforme seu Pokémon em uma verdadeira jóia de batalha. Terastalização é uma transformação temporária na qual o Pokémon assume uma forma cristalizada e manifesta um Tera type. Esse tipo pode ser igual a um de seus tipos originais ou completamente diferente, permitindo criar estratégias que normalmente não seriam possíveis. Um Pokémon Água/Voador, por exemplo, pode possuir Tera Type Elétrico.',
     ],
@@ -77,17 +124,20 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
     code: 'GEN',
     category: 'CRIAÇÃO',
     art: {
-      full: `${ROOT}/pokemon-genesis.gif`,
-      thumb: `${ROOT}/thumbs/pokemon-genesis-88.webp`,
+      // o GIF de hoje (523 KB) em WebP animado (277 KB), gerado com PIL do próprio GIF; o quadro parado é o mesmo
+      full: `${ROOT}/thumbs/pokemon-genesis.webp`,
+      thumb: `${ROOT}/thumbs/pokemon-genesis-176.webp`,
       still: `${ROOT}/thumbs/pokemon-genesis-still.webp`,
       alt: 'Arte animada de Pokémon Gênesis do catálogo Pokémon Beyond',
       pixel: false,
+      width: 500,
+      height: 259,
     },
     paragraphs: [
       'Crie um Pokémon que nunca existiu.',
       'Já imaginou encontrar um Pokémon e saber que foi você quem criou aquela espécie? Com o Pokémon Gênesis, você recebe o direito de desenvolver uma espécie Pokémon completamente original para fazer parte de Pokémon Beyond.',
-      'Você poderá definir:',
     ],
+    bulletsTitle: 'VOCÊ PODERÁ DEFINIR',
     bullets: [
       'Nome • Aparência • Tipos • Habilidades • Personalidade • Características • Conceito • Linha evolutiva',
       'É possível desenvolver uma linha evolutiva de até 3 estágios, criando desde a forma básica até sua evolução final.',
@@ -108,8 +158,8 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
     paragraphs: [
       'Red é um dos maiores nomes da história Pokémon, agora, parte de seu legado pode acompanhar você desde o começo da sua própria jornada.',
       'O Save Red é um pacote especial contendo conteúdos inspirados na trajetória de Red, reunindo Pokémon e itens selecionados para jogadores que querem começar sua aventura carregando um legado diferente.',
-      'Contém:',
     ],
+    bulletsTitle: 'CONTÉM',
     bullets: [
       'Pokémons da jornada de Red em nível inicial para desbloquear.',
       'Conteúdos exclusivos do Save',
@@ -186,11 +236,8 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
     code: 'CAP',
     category: 'POKÉ BALLS',
     art: sprite('great-ball.png', 'Sprite de Great Ball representando o Pack do Capturador'),
-    paragraphs: [
-      '7× Poké Balls variadas.',
-      'Um conjunto equilibrado para exploração e captura.',
-      'Conteúdo:',
-    ],
+    paragraphs: ['7× Poké Balls variadas.', 'Um conjunto equilibrado para exploração e captura.'],
+    bulletsTitle: 'CONTEÚDO',
     bullets: ['2× Great Ball', '2× Ultra Ball', '3× Poké Balls especiais'],
   },
   {
@@ -225,11 +272,8 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
     code: 'COL',
     category: 'POKÉ BALLS',
     art: sprite('premier-ball.png', 'Sprite de Premier Ball representando a Caixa do Colecionador'),
-    paragraphs: [
-      '8× Poké Balls + 1 Ball exclusiva.',
-      'Uma caixa especial para colecionadores.',
-      'Conteúdo:',
-    ],
+    paragraphs: ['8× Poké Balls + 1 Ball exclusiva.', 'Uma caixa especial para colecionadores.'],
+    bulletsTitle: 'CONTEÚDO',
     bullets: [
       '4× Poké Balls especiais',
       '4× Poké Balls de categorias variadas',
@@ -240,7 +284,8 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
     code: 'KIT',
     category: 'POKÉ BALLS',
     art: null,
-    paragraphs: ['Conteúdo:'],
+    paragraphs: [],
+    bulletsTitle: 'CONTEÚDO',
     bullets: [
       '4× Great Ball',
       '4× Ultra Ball',
@@ -268,8 +313,8 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
     paragraphs: [
       'Ash Ketchum percorreu regiões inteiras, enfrentou alguns dos maiores treinadores do mundo e construiu seu próprio caminho até o topo. Agora, parte dessa trajetória pode acompanhar você desde o primeiro passo da sua jornada.',
       'O Save Ash é um pacote especial contendo conteúdos inspirados na trajetória de Ash, reunindo Pokémon e itens associados às suas principais aventuras para jogadores que querem começar sua jornada carregando o legado de um verdadeiro viajante.',
-      'Contém:',
     ],
+    bulletsTitle: 'CONTÉM',
     bullets: [
       'Pokémon da jornada de Ash em nível inicial para desbloquear.',
       'Conteúdos exclusivos do Save Ash.',
@@ -287,8 +332,8 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
     paragraphs: [
       'Brock é um dos grandes nomes de Kanto, conhecido por sua experiência e determinação como Líder de Ginásio. Agora, parte de seu legado pode acompanhar você desde o início da sua própria jornada.',
       'O Save Brock reúne Pokémon e conteúdos inspirados em sua trajetória, perfeito para treinadores que desejam começar sua aventura carregando a força de uma verdadeira rocha.',
-      'Contém:',
     ],
+    bulletsTitle: 'CONTÉM',
     bullets: [
       'Pokémon da jornada de Brock em nível inicial.',
       'Conteúdos exclusivos do Save.',
@@ -305,8 +350,8 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
     paragraphs: [
       'Cynthia é uma das maiores Campeãs da história Pokémon, reconhecida por sua experiência, conhecimento e uma das equipes mais poderosas de Sinnoh. Agora, parte de seu legado pode acompanhar você desde o início da sua própria jornada.',
       'O Save Cynthia reúne Pokémon e conteúdos inspirados em sua trajetória como Campeã, para aqueles que desejam começar sua aventura seguindo os passos de uma verdadeira lenda.',
-      'Contém:',
     ],
+    bulletsTitle: 'CONTÉM',
     bullets: [
       'Pokémon da jornada de Cynthia em nível inicial.',
       'Conteúdos exclusivos do Save.',
@@ -315,13 +360,15 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   },
 ];
 
-/** O texto e as 3 artes de abertura da loja de hoje ("Sobre as Gamepasses"). */
+/** O texto e as 3 artes de abertura da loja de hoje ("Sobre as Gamepasses"); `card` = a miniatura do cartão da grade. */
 export const STORE_INTRO: {
   title: string;
   howTitle: string;
   about: readonly string[];
   how: readonly string[];
   arts: readonly { src: string; alt: string }[];
+  /** A arte do cartão "Sobre as Gamepasses" na grade: a 1ª arte em WebP de 560px (a inteira fica para a página). */
+  card: { src: string; width: number; height: number };
 } = {
   title: 'GAMEPASS — POKÉMON BEYOND',
   howTitle: 'COMO FUNCIONAM?',
@@ -333,8 +380,18 @@ export const STORE_INTRO: {
     'Ao adquirir uma Gamepass, o jogador recebe todos os benefícios descritos na página correspondente. Alguns conteúdos podem ser entregues imediatamente após a confirmação da compra, enquanto outros podem representar acessos permanentes a sistemas ou áreas específicas do RPG. Após a compra, os itens geralmente são entregues em até 64 horas após o pagamento.',
   ],
   arts: [
-    { src: `${ROOT}/intro-community.jpg`, alt: 'Arte de abertura do catálogo Pokémon Beyond' },
-    { src: `${ROOT}/intro-world.jpg`, alt: 'Arte do catálogo Pokémon Beyond' },
-    { src: `${ROOT}/intro-journey.jpg`, alt: 'Arte da explicação das Gamepasses' },
+    {
+      src: `${ROOT}/intro-community.jpg`,
+      alt: 'Rayquaza voando entre as nuvens sobre um treinador de bicicleta à beira-mar, em pixel art',
+    },
+    {
+      src: `${ROOT}/intro-world.jpg`,
+      alt: 'Rayquaza diante do planeta visto do espaço, com meteoros cruzando o céu',
+    },
+    {
+      src: `${ROOT}/intro-journey.jpg`,
+      alt: 'Treinadores e muitos Pokémon reunidos numa rua da cidade',
+    },
   ],
+  card: { src: `${ROOT}/thumbs/intro-community-560.webp`, width: 560, height: 315 },
 };

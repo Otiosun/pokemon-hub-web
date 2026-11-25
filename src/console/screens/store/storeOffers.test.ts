@@ -33,7 +33,7 @@ describe('ofertas da Champion Store', () => {
         ? [offer.art.full, offer.art.thumb, ...(offer.art.still ? [offer.art.still] : [])]
         : [],
     );
-    sources.push(...STORE_INTRO.arts.map((art) => art.src));
+    sources.push(...STORE_INTRO.arts.map((art) => art.src), STORE_INTRO.card.src);
     for (const src of sources) {
       expect(src.startsWith('http'), src).toBe(false);
       expect(exists(src), src).toBe(true);
@@ -52,8 +52,65 @@ describe('ofertas da Champion Store', () => {
       expect(art?.thumb, code).toBe(art?.full);
     }
     expect(byCode.get('GEN')?.art?.still).toBe('/champion-store/thumbs/pokemon-genesis-still.webp');
-    expect(byCode.get('TERA')?.art?.thumb).toBe('/champion-store/thumbs/terastallization-88.webp');
+    expect(byCode.get('TERA')?.art?.thumb).toBe('/champion-store/thumbs/terastallization-176.webp');
     expect(byCode.get('ASH')?.art?.full).toBe('/champion-store/save-ash.webp');
+  });
+
+  it('gate r1 (S1, S3, S17, S21): tamanho real de cada arte, recorte da Terastalização, Gênesis leve, miniaturas 176', () => {
+    for (const offer of STORE_OFFERS) {
+      if (!offer.art) continue;
+      expect(offer.art.width, offer.code).toBeGreaterThan(0);
+      expect(offer.art.height, offer.code).toBeGreaterThan(0);
+      if (offer.art.pixel)
+        expect([offer.art.width, offer.art.height], offer.code).toEqual([30, 30]);
+      else expect(offer.art.thumb, offer.code).toMatch(/-176\.webp$/);
+    }
+    const byCode = new Map(STORE_OFFERS.map((offer) => [offer.code, offer]));
+    expect(byCode.get('TERA')?.art?.crop).toBe('top');
+    expect(STORE_OFFERS.filter((offer) => offer.art?.crop).map((offer) => offer.code)).toEqual([
+      'TERA',
+    ]);
+    expect(byCode.get('ASH')?.art).toMatchObject({ width: 512, height: 288 });
+    // o GIF de 523 KB vira o WebP animado gerado dele; o quadro parado continua o mesmo arquivo
+    expect(byCode.get('GEN')?.art).toMatchObject({
+      full: '/champion-store/thumbs/pokemon-genesis.webp',
+      still: '/champion-store/thumbs/pokemon-genesis-still.webp',
+      width: 500,
+      height: 259,
+    });
+    expect(STORE_INTRO.card).toEqual({
+      src: '/champion-store/thumbs/intro-community-560.webp',
+      width: 560,
+      height: 315,
+    });
+  });
+
+  it('gate r1 (S9): nenhum rótulo órfão ("Contém:") antes da lista — o rótulo vira a placa', () => {
+    for (const offer of STORE_OFFERS) {
+      for (const paragraph of offer.paragraphs) expect(paragraph, offer.code).not.toMatch(/:\s*$/);
+      if (offer.bulletsTitle) expect(offer.bullets?.length, offer.code).toBeGreaterThan(0);
+    }
+    const titles = Object.fromEntries(
+      STORE_OFFERS.map((offer) => [offer.code, offer.bulletsTitle]),
+    );
+    expect(titles).toMatchObject({
+      GEN: 'VOCÊ PODERÁ DEFINIR',
+      RED: 'CONTÉM',
+      ASH: 'CONTÉM',
+      BROCK: 'CONTÉM',
+      CYN: 'CONTÉM',
+      CAP: 'CONTEÚDO',
+      COL: 'CONTEÚDO',
+      KIT: 'CONTEÚDO',
+    });
+    expect(STORE_OFFERS.find((offer) => offer.code === 'KIT')?.paragraphs).toEqual([]);
+  });
+
+  it('gate r1 (S21): as artes de abertura dizem o que mostram', () => {
+    for (const art of STORE_INTRO.arts) {
+      expect(art.alt).not.toMatch(/catálogo|explicação/);
+      expect(art.alt.length).toBeGreaterThan(20);
+    }
   });
 
   it('o texto do XP em Dobro é o que a tela já mostrava', () => {

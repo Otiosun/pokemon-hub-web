@@ -7,13 +7,18 @@ import {
 import { STORE_OFFERS } from './storeOffers';
 import {
   addButtonState,
+  addButtonText,
   cartAnnouncement,
   cartLineViews,
   cartSummary,
   offerFacts,
   STORE_COPY,
+  stepNames,
   storeCards,
   storeDisplayPrice,
+  storeHints,
+  storeMinis,
+  storeSpoken,
   storeTitle,
 } from './storeView';
 
@@ -215,9 +220,10 @@ describe('resumo e anúncio', () => {
   });
 
   it('anúncio com singular e plural', () => {
-    expect(plain(cartAnnouncement([]))).toBe('Carrinho com 0 itens · R$ 0,00');
-    expect(plain(cartAnnouncement([line('TERA', 1)]))).toBe('Carrinho com 1 item · R$ 50,00');
-    expect(plain(cartAnnouncement([line('2XP', 2)]))).toBe('Carrinho com 2 itens · R$ 80,00');
+    // gate r1 (S21): a fala usa vírgula, nunca o "·" (o leitor de tela diz "ponto")
+    expect(plain(cartAnnouncement([]))).toBe('Carrinho com 0 itens, R$ 0,00');
+    expect(plain(cartAnnouncement([line('TERA', 1)]))).toBe('Carrinho com 1 item, R$ 50,00');
+    expect(plain(cartAnnouncement([line('2XP', 2)]))).toBe('Carrinho com 2 itens, R$ 80,00');
   });
 
   it('textos fixos de hoje', () => {
@@ -231,5 +237,69 @@ describe('resumo e anúncio', () => {
     expect(STORE_COPY.emptyLine).toBe('Escolha uma Gamepass ou pacote no catálogo.');
     expect(STORE_COPY.copied).toBe('RESUMO COPIADO');
     expect(STORE_COPY.copyFailed).toBe('NÃO FOI POSSÍVEL COPIAR');
+  });
+});
+
+describe('gate r1: dicas, minis, rótulos e nomes dos controles', () => {
+  it('S14: o A diz o verbo do item sob o cursor; sem verbo (texto de leitura), só ✚ ler e B', () => {
+    expect(storeHints('adicionar')).toEqual([
+      ['✚', 'escolher'],
+      ['A', 'adicionar'],
+      ['B', 'voltar'],
+    ]);
+    expect(storeHints(null)).toEqual([
+      ['✚', 'ler'],
+      ['B', 'voltar'],
+    ]);
+    for (const verb of [
+      'adicionar',
+      'ver carrinho',
+      '−1',
+      '+1',
+      'remover',
+      'copiar',
+      'esvaziar',
+      'marcar',
+    ]) {
+      expect(storeHints(verb)).not.toContainEqual(['A', 'escolher']);
+    }
+  });
+
+  it('S8: as minis do LCD seguem uma regra só (ITENS n · total), curtas para nunca quebrar', () => {
+    expect(storeMinis([])).toEqual({ left: 'ITENS 0', right: 'R$ 0,00' });
+    const minis = storeMinis([line('2XP', 3), line('TERA', 1)]);
+    expect(minis.left).toBe('ITENS 4');
+    expect(plain(minis.right)).toBe('R$ 170,00');
+  });
+
+  it('S10: ADICIONAR com contagem fica numa palavra (a plaquinha leva o número)', () => {
+    expect(addButtonText(addButtonState(product('2XP'), undefined, [line('2XP', 3)]))).toBe(
+      'ADICIONAR',
+    );
+    expect(addButtonText(addButtonState(product('2XP'), undefined, []))).toBe(
+      'ADICIONAR AO CARRINHO',
+    );
+    expect(addButtonText(addButtonState(product('TERA'), undefined, [line('TERA', 1)]))).toBe(
+      'NO CARRINHO',
+    );
+  });
+
+  it('S20: − e + dizem o efeito e a quantidade; − no 1 diz que tira a linha', () => {
+    expect(stepNames({ title: 'XP em Dobro', quantity: 3, canIncrease: true })).toEqual({
+      dec: 'Diminuir XP em Dobro, agora 3',
+      inc: 'Aumentar XP em Dobro, agora 3',
+    });
+    expect(stepNames({ title: 'XP em Dobro', quantity: 1, canIncrease: true }).dec).toBe(
+      'Tirar XP em Dobro do carrinho',
+    );
+    expect(stepNames({ title: 'XP em Dobro', quantity: 52, canIncrease: false }).inc).toBe(
+      'Aumentar XP em Dobro, agora 52, no máximo',
+    );
+  });
+
+  it('S21: a fala troca o "·" do título por vírgula', () => {
+    expect(storeSpoken('Ovo Pokémon · Ovo Raro, R$ 30,00.')).toBe(
+      'Ovo Pokémon, Ovo Raro, R$ 30,00.',
+    );
   });
 });

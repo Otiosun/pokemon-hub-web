@@ -19,6 +19,7 @@ export function DetailCard({
   genericArt = false,
   tone,
   children,
+  announce = true,
 }: {
   category: string;
   art: ReactNode;
@@ -34,6 +35,8 @@ export function DetailCard({
   tone?: 'store';
   /** O miolo da ficha (a descrição, as escolhas, as ações), desenhado entre os fatos e a fala do Rotom. */
   children?: ReactNode;
+  /** A fala do Rotom vai à região viva dela; `false` quando a página já diz a ficha na região única (G16). */
+  announce?: boolean;
 }) {
   // Press Start só em placa curta MAIÚSCULA (o acento desenhado, G6); com minúsculas, DotGothic 15px
   const gameFont = plateFont(category) === 'game';
@@ -59,7 +62,7 @@ export function DetailCard({
       </dl>
       {children ? <div className="dt-body">{children}</div> : null}
       <div className="dt-talk">
-        <RotomDialog lines={lines} lcd={lcd} />
+        <RotomDialog lines={lines} lcd={lcd} announce={announce} />
       </div>
     </article>
   );
