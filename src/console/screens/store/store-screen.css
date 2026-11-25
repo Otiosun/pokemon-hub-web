@@ -571,6 +571,8 @@
   aspect-ratio: 16 / 9;
   object-fit: cover;
   object-position: 50% 0;
+  /* o quadrinho de 64px da tela baixa também corta só o alto (onde há suporte; senão, o recorte do centro) */
+  object-view-box: inset(0 0 26% 0);
 }
 
 /* o sprite de 30px em 4×, inteiro e pixelado */
