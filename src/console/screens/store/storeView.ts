@@ -317,7 +317,7 @@ export function copyLcd(state: CopyState): { title: string; text: string } {
   if (state === 'failed') {
     return {
       title: 'NÃO COPIOU',
-      text: 'Não foi possível copiar. Tente de novo, ou anote os itens para o atendimento.',
+      text: 'Não foi possível copiar. Tente de novo.',
     };
   }
   return { title: 'RESUMO', text: 'Copia o pedido para mandar ao atendimento.' };

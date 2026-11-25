@@ -44,7 +44,7 @@ describe('copyLabel: o rótulo de COPIAR RESUMO', () => {
     expect(copyLcd('copied').title).toBe('RESUMO COPIADO');
     expect(copyLcd('failed')).toEqual({
       title: 'NÃO COPIOU',
-      text: 'Não foi possível copiar. Tente de novo, ou anote os itens para o atendimento.',
+      text: 'Não foi possível copiar. Tente de novo.',
     });
     expect(copySpoken('copied')).toBe('Resumo copiado.');
     expect(copySpoken('failed')).toBe('Não foi possível copiar o resumo.');
