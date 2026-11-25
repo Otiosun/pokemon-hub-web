@@ -21,11 +21,14 @@ import {
   offerFacts,
   STORE_COPY,
   type StoreCard,
+  sentenceCase,
+  storeBarTitle,
   storeCards,
   storeHints,
   storeMinis,
   storeSpoken,
   storeTitle,
+  thumbLoading,
 } from '../../console/screens/store/storeView';
 import { useStoreCart } from '../../console/screens/store/useStoreCart';
 import { sfx } from '../../console/sfx';
@@ -108,7 +111,7 @@ function CardPrice({ parts }: { parts: StoreCard['priceParts'] }) {
 }
 
 /** A miniatura do cartão: o sprite de pixel, a ilustração 176 × 176 (nítida no celular), ou a Poké Ball de pixel. */
-function CardArt({ card }: { card: StoreCard }) {
+function CardArt({ card, loading }: { card: StoreCard; loading: 'lazy' | undefined }) {
   if (!card.art) return <StorePixelBall />;
   return (
     <img
@@ -118,15 +121,31 @@ function CardArt({ card }: { card: StoreCard }) {
       width={card.art.pixel ? 30 : 176}
       height={card.art.pixel ? 30 : 176}
       decoding="async"
+      loading={loading}
     />
   );
 }
 
-/** "MECÂNICA" → "Mecânica" (a categoria no nome do cartão). */
-function sentenceCase(text: string): string {
-  const lower = text.toLocaleLowerCase('pt-BR');
-  return lower.charAt(0).toLocaleUpperCase('pt-BR') + lower.slice(1);
+/** A tela bate com a consulta de mídia? (um limite de desenho, como o DESK_MEDIA do ChooseMenu; nada é medido) */
+function useMedia(query: string): boolean {
+  const [matches, setMatches] = useState(
+    () => typeof window.matchMedia === 'function' && window.matchMedia(query).matches,
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const list = window.matchMedia(query);
+    const update = () => setMatches(list.matches);
+    update();
+    list.addEventListener('change', update);
+    return () => list.removeEventListener('change', update);
+  }, [query]);
+  return matches;
 }
+
+/** O computador (o mesmo limite da casca): a primeira tela da grade mostra 2 fileiras de 4. */
+const DESK_MEDIA = '(min-width: 900px) and (min-height: 520px)';
+/** O celular estreito (320): CHAMPION STORE não cabe na barra. */
+const NARROW_MEDIA = '(max-width: 359px)';
 
 /**
  * Champion Store como a tela STORE do console (protótipo SCREENS.store + detail kind 'pass'): a faixa com
@@ -151,6 +170,9 @@ export function ChampionStorePage() {
   const depth = useConsoleDepth();
   // o TOTAL na faixa só na tela larga (≥ WIDE_SCREEN_PX): no celular em pé ele fica no mini do LCD
   const wide = useWideScreen();
+  // a primeira tela da grade carrega já, o resto quando chega perto (T7); a barra curta no celular estreito (T4)
+  const desk = useMedia(DESK_MEDIA);
+  const narrow = useMedia(NARROW_MEDIA);
   const sectionRef = useRef<HTMLElement>(null);
   const cardsRef = useRef(new Map<string, HTMLElement>());
   // A rolagem da lista quando uma sub-tela abriu: volta junto com o cursor (a sub-tela abre no topo).
@@ -324,7 +346,9 @@ export function ChampionStorePage() {
     setBump((n) => n + 1);
   };
 
-  // O cursor andou (ou o item sob ele mudou: + no máximo, NO CARRINHO): as dicas leem o verbo do A de novo.
+  // O cursor andou (ou o item sob ele mudou: + no máximo, NO CARRINHO): as dicas leem o verbo do A de novo. Sem
+  // dependências de propósito (code-r2 #4): o verbo muda com o item sob o cursor, que nenhum estado daqui descreve;
+  // o setHintA funcional não desenha de novo quando o verbo é o mesmo.
   useLayoutEffect(() => {
     const active = document.activeElement;
     const inside = active instanceof HTMLElement && sectionRef.current?.contains(active);
@@ -372,7 +396,8 @@ export function ChampionStorePage() {
           ? 'CARRINHO'
           : 'CHAMPION STORE';
   useConsoleChrome({
-    title: view.kind === 'pass' ? 'CHAMPION STORE' : title,
+    // a barra: o nome da loja na ficha; abaixo de 360px a forma curta (o h1 escondido segue com o nome inteiro)
+    title: storeBarTitle(view.kind === 'pass' ? 'CHAMPION STORE' : title, narrow),
     green: 'STORE',
     // com a pergunta ESVAZIAR aberta as dicas são sempre as dela (o recado de outra aba vai só para a fala)
     hints:
@@ -499,7 +524,7 @@ export function ChampionStorePage() {
             </button>
           </div>
           <ul className="store-grid" data-cursor-cols="2" aria-label="Gamepasses">
-            {cards.map((card) => (
+            {cards.map((card, index) => (
               <li key={card.code}>
                 <button
                   ref={cardRef(card.code)}
@@ -521,7 +546,7 @@ export function ChampionStorePage() {
                   {/* a marca ×n fica presa no canto da miniatura (nunca sobre a etiqueta da categoria) */}
                   <span className="pass-media">
                     <span className="pass-art">
-                      <CardArt card={card} />
+                      <CardArt card={card} loading={thumbLoading(index, desk)} />
                     </span>
                     {card.inCart > 0 ? <span className="pass-count">×{card.inCart}</span> : null}
                   </span>

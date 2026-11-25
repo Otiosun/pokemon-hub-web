@@ -95,6 +95,8 @@ export function StoreCart({
   // volta ao ESVAZIAR já sem o inert).
   const [lockedOn, setLockedOn] = useState(false);
   const locked = asking > 0 && lockedOn;
+  // o carrinho ainda está na tela? (a cópia termina depois: nada de estado num carrinho que já saiu)
+  const mountedRef = useRef(true);
   // A, clique e Enter no mesmo tick em −, + ou REMOVER: só o primeiro vale (um toque = uma unidade)
   const latchRef = useRef(createActionLatch());
   // depois que uma linha some, o toque que ainda chega (tecla segura) não age na linha que tomou o lugar dela
@@ -177,6 +179,13 @@ export function StoreCart({
     setLockedOn(asking > 0);
   }, [asking]);
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   // A caixa nasce no pé do resumo, por cima das ações. No celular (o resumo em fluxo, depois das linhas) as ações descem
   // até o pé da tela antes de ela abrir: a caixa cabe inteira à vista, nunca passa da borda de cima. No computador o
   // cartão do resumo é preso no alto e a caixa toma o lugar dele. (Rolagem, não empurrão: exceção consciente, code-r1 #3.)
@@ -216,11 +225,15 @@ export function StoreCart({
       const summary = cartSummary(cartRef.current);
       const n = copy.n + 1;
       const done = (state: Exclude<CopyState, 'idle'>) => {
+        // a área de transferência respondeu depois de o carrinho sair (B, esvaziou): nada a mostrar nem a dizer
+        if (!mountedRef.current) return;
         sfx.play(state === 'copied' ? 'select' : 'error');
         setCopy({ state, n });
         // a mesma frase duas vezes seguidas também é dita: a região esvazia agora e recebe a frase no quadro seguinte
         onStatus('');
-        requestAnimationFrame(() => onStatus(copySpoken(state)));
+        requestAnimationFrame(() => {
+          if (mountedRef.current) onStatus(copySpoken(state));
+        });
       };
       const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
       if (!clipboard || typeof clipboard.writeText !== 'function') {

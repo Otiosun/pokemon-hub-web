@@ -49,8 +49,8 @@ export function storeTitle(product: ChampionStoreProduct, variantCode?: string):
   return variant ? `${product.title} · ${variant.label}` : product.title;
 }
 
-/** "MECÂNICA" → "Mecânica" (para o LCD). */
-function sentenceCase(text: string): string {
+/** "MECÂNICA" → "Mecânica" (o LCD, o nome do cartão e o nome falado do bloco da ficha: uma função só). */
+export function sentenceCase(text: string): string {
   const lower = text.toLocaleLowerCase('pt-BR');
   return lower.charAt(0).toLocaleUpperCase('pt-BR') + lower.slice(1);
 }
@@ -261,7 +261,7 @@ export function addButtonText(state: AddState): string {
     : state.label;
 }
 
-/** Os nomes de − e + de uma linha: o efeito e a quantidade de agora; − no 1 tira a linha. */
+/** Os nomes de − e + de uma linha: o efeito e a quantidade ("quantidade 3"); − no 1 tira a linha. */
 export function stepNames(line: { title: string; quantity: number; canIncrease: boolean }): {
   dec: string;
   inc: string;
@@ -270,8 +270,8 @@ export function stepNames(line: { title: string; quantity: number; canIncrease: 
     dec:
       line.quantity <= 1
         ? `Tirar ${line.title} do carrinho`
-        : `Diminuir ${line.title}, agora ${line.quantity}`,
-    inc: `Aumentar ${line.title}, agora ${line.quantity}${line.canIncrease ? '' : ', no máximo'}`,
+        : `Diminuir ${line.title}, quantidade ${line.quantity}`,
+    inc: `Aumentar ${line.title}, quantidade ${line.quantity}${line.canIncrease ? '' : ', no máximo'}`,
   };
 }
 
@@ -326,4 +326,14 @@ export function copyLcd(state: CopyState): { title: string; text: string } {
 /** A fala da cópia para o leitor de tela. */
 export function copySpoken(state: Exclude<CopyState, 'idle'>): string {
   return state === 'copied' ? 'Resumo copiado.' : 'Não foi possível copiar o resumo.';
+}
+
+/** O título da barra: na tela estreita (abaixo de 360px) CHAMPION STORE vira STORE e cabe sem corte. */
+export function storeBarTitle(title: string, narrow: boolean): string {
+  return narrow && title === 'CHAMPION STORE' ? 'STORE' : title;
+}
+
+/** Quantas miniaturas da grade carregam já (a primeira tela): 4 no celular, 8 no computador; as outras, tardias. */
+export function thumbLoading(index: number, desk: boolean): 'lazy' | undefined {
+  return index >= (desk ? 8 : 4) ? 'lazy' : undefined;
 }

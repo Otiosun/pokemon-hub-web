@@ -498,4 +498,16 @@ describe('CHAMPION STORE: portão r2', () => {
     expect(storeDetail).toContain('<span className="store-stage">');
     expect(page).not.toContain('ResizeObserver');
   });
+
+  it('T6/T7: arte da ficha sem alt repetido; miniaturas tardias com loading lazy', () => {
+    expect(storeDetail).not.toContain('alt={art.alt}');
+    // o sprite e a ilustração da ficha (a bola de pixel é aria-hidden)
+    expect(storeDetail.match(/alt=""/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    expect(page).toContain('loading={thumbLoading(index, desk)}');
+  });
+
+  it('T9: a cópia não mexe no estado depois de o carrinho sair da tela', () => {
+    expect(storeCart).toContain('mountedRef.current');
+    expect(storeCart).toMatch(/if \(!mountedRef\.current\) return;/);
+  });
 });

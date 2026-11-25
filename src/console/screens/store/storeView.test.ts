@@ -13,13 +13,16 @@ import {
   cartSummary,
   offerFacts,
   STORE_COPY,
+  sentenceCase,
   stepNames,
+  storeBarTitle,
   storeCards,
   storeDisplayPrice,
   storeHints,
   storeMinis,
   storeSpoken,
   storeTitle,
+  thumbLoading,
 } from './storeView';
 
 const plain = (text: string) => text.replace(/\u00a0/g, ' ');
@@ -286,14 +289,14 @@ describe('gate r1: dicas, minis, rótulos e nomes dos controles', () => {
 
   it('S20: − e + dizem o efeito e a quantidade; − no 1 diz que tira a linha', () => {
     expect(stepNames({ title: 'XP em Dobro', quantity: 3, canIncrease: true })).toEqual({
-      dec: 'Diminuir XP em Dobro, agora 3',
-      inc: 'Aumentar XP em Dobro, agora 3',
+      dec: 'Diminuir XP em Dobro, quantidade 3',
+      inc: 'Aumentar XP em Dobro, quantidade 3',
     });
     expect(stepNames({ title: 'XP em Dobro', quantity: 1, canIncrease: true }).dec).toBe(
       'Tirar XP em Dobro do carrinho',
     );
     expect(stepNames({ title: 'XP em Dobro', quantity: 52, canIncrease: false }).inc).toBe(
-      'Aumentar XP em Dobro, agora 52, no máximo',
+      'Aumentar XP em Dobro, quantidade 52, no máximo',
     );
   });
 
@@ -301,5 +304,33 @@ describe('gate r1: dicas, minis, rótulos e nomes dos controles', () => {
     expect(storeSpoken('Ovo Pokémon · Ovo Raro, R$ 30,00.')).toBe(
       'Ovo Pokémon, Ovo Raro, R$ 30,00.',
     );
+  });
+});
+
+describe('portão r2 (T4, T7, T10)', () => {
+  it('T4: abaixo de 360px a barra diz STORE (o h1 escondido segue com o nome inteiro)', () => {
+    expect(storeBarTitle('CHAMPION STORE', true)).toBe('STORE');
+    expect(storeBarTitle('CHAMPION STORE', false)).toBe('CHAMPION STORE');
+    // os títulos curtos não mudam
+    expect(storeBarTitle('CARRINHO', true)).toBe('CARRINHO');
+    expect(storeBarTitle('GAMEPASSES', true)).toBe('GAMEPASSES');
+  });
+
+  it('T7: as miniaturas carregam já só na primeira tela (celular: 4; computador: 8)', () => {
+    expect([0, 1, 2, 3].map((index) => thumbLoading(index, false))).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(thumbLoading(4, false)).toBe('lazy');
+    expect(thumbLoading(7, true)).toBeUndefined();
+    expect(thumbLoading(8, true)).toBe('lazy');
+    expect(thumbLoading(22, true)).toBe('lazy');
+  });
+
+  it('T10 (code-r2 #5): uma sentenceCase só', () => {
+    expect(sentenceCase('MECÂNICA')).toBe('Mecânica');
+    expect(sentenceCase('CONTÉM')).toBe('Contém');
   });
 });

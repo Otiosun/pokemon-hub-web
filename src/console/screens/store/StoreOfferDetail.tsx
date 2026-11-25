@@ -3,7 +3,7 @@ import { type ChampionStoreProduct, formatBrl } from '../../../features/store/ch
 import { PlateText } from '../../PlateText';
 import { DetailCard } from '../DetailCard';
 import type { StoreArt, StoreOffer } from './storeOffers';
-import { type AddState, addButtonText, STORE_COPY } from './storeView';
+import { type AddState, addButtonText, STORE_COPY, sentenceCase } from './storeView';
 
 /**
  * A Poké Ball de pixel da loja (12 × 12, com brilho, sombra e uma fileira de sombra de chão embaixo: viewBox 12 × 13):
@@ -51,6 +51,7 @@ export function StoreBallTile({ size }: { size: 'detail' | 'state' }) {
  * A arte inteira da ficha, carregada já (é o alto da ficha) e com a largura e a altura reais (nada pula quando ela
  * chega): o sprite de pixel em escala inteira, a ilustração na moldura de cartão (o Gênesis animado vira o quadro
  * parado com movimento reduzido; a Terastalização mostra só o alto), ou a Poké Ball de pixel quando não há arte.
+ * A arte é decorativa (`alt=""`): o nome da ficha já diz o que ela é (T6; o alt não fala "animada" do quadro parado).
  */
 function OfferArt({ art }: { art: StoreArt | null }) {
   if (!art) return <StoreBallTile size="detail" />;
@@ -59,7 +60,7 @@ function OfferArt({ art }: { art: StoreArt | null }) {
       <img
         className="store-detail-art is-pixel"
         src={art.full}
-        alt={art.alt}
+        alt=""
         width={art.width}
         height={art.height}
         decoding="async"
@@ -80,7 +81,7 @@ function OfferArt({ art }: { art: StoreArt | null }) {
       <img
         className={`store-detail-art${art.crop === 'top' ? ' is-crop-top' : ''}`}
         src={art.full}
-        alt={art.alt}
+        alt=""
         width={art.width}
         height={art.height}
         decoding="async"
@@ -88,12 +89,6 @@ function OfferArt({ art }: { art: StoreArt | null }) {
       />
     </picture>
   );
-}
-
-/** "CONTÉM" → "Contém" (o nome do bloco para o leitor de tela). */
-function sentenceCase(text: string): string {
-  const lower = text.toLocaleLowerCase('pt-BR');
-  return lower.charAt(0).toLocaleUpperCase('pt-BR') + lower.slice(1);
 }
 
 /** O Gênesis junta as partes num item só ("Nome • Aparência • …"): na ficha, uma por linha. */
