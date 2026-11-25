@@ -147,7 +147,13 @@ export function StoreOfferDetail({
       tone="store"
       lcd={lcd}
       category={offer.category}
-      art={<OfferArt art={offer.art} />}
+      art={
+        // o palco: no celular é o próprio quadro da arte (display: contents); no computador, o cartão roxo que centra
+        // na primeira tela da coluna e fica preso ao rolar o texto longo (store-screen.css, T5)
+        <span className="store-stage">
+          <OfferArt art={offer.art} />
+        </span>
+      }
       name={title}
       facts={facts}
       lines={[STORE_COPY.checkoutNote]}

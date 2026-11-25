@@ -393,3 +393,109 @@ describe('CHAMPION STORE: portão r1 — interação e acessibilidade (S13–S21
     expect(storeCart).toContain('<span className="cs-sr">quantidade 1</span>');
   });
 });
+
+describe('CHAMPION STORE: portão r2', () => {
+  it('T1: ESVAZIAR — uma caixa só (pergunta no alto, SIM/NÃO lado a lado), o resto sob o véu e inerte', () => {
+    // a pergunta é filha do resumo (não das ações): ela cobre o pé inteiro, nunca fica entre pedaços dele
+    const actions = storeCart.indexOf('className="store-cart-actions"');
+    const confirm = storeCart.indexOf('<ConfirmBox');
+    const note = storeCart.indexOf('className="store-cart-note"');
+    expect(actions).toBeGreaterThan(0);
+    expect(confirm).toBeGreaterThan(actions);
+    expect(confirm).toBeLessThan(note);
+    expect(storeCart.slice(actions, confirm)).toMatch(/ESVAZIAR\s*<\/button>\s*<\/div>/);
+    // tudo do carrinho fora da caixa fica inerte (linhas, aviso, TOTAL, ações e a nota)
+    expect(storeCart.match(/inert=\{locked\}/g) ?? []).toHaveLength(5);
+    // a caixa: o cartão da loja, por cima do véu, em todos os tamanhos
+    const box = ruleBody('.store-cart-foot > .cs-confirm');
+    expect(box).toMatch(/position:\s*absolute/);
+    expect(box).toMatch(/background:\s*var\(--store-deep\)/);
+    expect(box).toMatch(/border:\s*3px solid var\(--neon\)/);
+    expect(box).toMatch(/z-index:\s*7/);
+    expect(ruleBody('.store-cart-foot > .cs-confirm > .cs-confirm-choices')).toMatch(
+      /flex-direction:\s*row/,
+    );
+    // nada mais acima do véu: as ações perderam o z-index 6; a pergunta não se ancora mais nas ações
+    expect(ruleBody('.store-cart-actions > .store-cart-action')).not.toMatch(/z-index/);
+    expect(ruleBody('.store-cart-body.is-asking > .store-cart-foot > :not(.cs-confirm)')).toMatch(
+      /visibility:\s*hidden/,
+    );
+    expect(css).not.toContain('.store-cart-actions > .cs-confirm');
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.store-cart-foot > \.cs-confirm\s*\{\s*animation:\s*none/,
+    );
+  });
+
+  it('T2: recado de outra aba com a pergunta aberta: as dicas da pergunta ficam; o recado vai só para a fala', () => {
+    expect(page).toMatch(
+      /hints:\s*view\.kind === 'cart' && cartAsking && !cartEmpty \? \(\s*CONFIRM_HINTS\s*\) : tabNotice/,
+    );
+  });
+
+  it('T3: a Poké Ball de pixel sempre em escala inteira e no máximo 8px por pixel; sem arte, uma moldura só', () => {
+    const sizes = cssBlocks(css)
+      .filter(
+        ({ selector }) => /\.store-ball\s*$/.test(selector) || /> \.store-ball$/.test(selector),
+      )
+      .map(({ selector, body }) => ({
+        selector,
+        width: Number(body.match(/width:\s*(\d+)px/)?.[1] ?? Number.NaN),
+        height: Number(body.match(/height:\s*(\d+)px/)?.[1] ?? Number.NaN),
+      }));
+    expect(sizes.length).toBeGreaterThan(5);
+    for (const { selector, width, height } of sizes) {
+      expect(width % 12, selector).toBe(0);
+      expect(width, selector).toBeLessThanOrEqual(96);
+      expect(height, selector).toBe((width / 12) * 13);
+    }
+    // grade do pc 4px; ficha no celular 8px; deitado 6px; carrinho vazio na tela baixa 4px
+    expect(ruleBody('#console-screen:not([data-short]) .pass-art > .store-ball')).toMatch(
+      /width:\s*48px/,
+    );
+    expect(ruleBody('.store-ball-tile.is-detail > .store-ball')).toMatch(/width:\s*96px/);
+    const shortDetail = cssBlocks(css).filter(
+      ({ selector }) =>
+        selector ===
+        '#console-screen[data-short] .dt.is-store .store-ball-tile.is-detail > .store-ball',
+    );
+    // o quadrinho de 64 (tela baixa estreita) 4px; a ficha deitada 6px
+    expect(shortDetail.map(({ body }) => body.match(/width:\s*(\d+)px/)?.[1])).toEqual([
+      '48',
+      '72',
+    ]);
+    expect(ruleBody('#console-screen[data-short] .store-ball-tile.is-state > .store-ball')).toMatch(
+      /width:\s*48px/,
+    );
+    // sem arte: o palco é a noite (sem ladrilho dentro), na altura de uma foto 16:9 do mesmo tamanho de tela
+    expect(ruleBody('.dt.is-store > .dt-art:has(> .store-stage > .store-ball-tile)')).toMatch(
+      /background:\s*var\(--store-night\)/,
+    );
+    const tile = ruleBody('.dt.is-store .store-ball-tile.is-detail');
+    expect(tile).toMatch(/aspect-ratio:\s*16 \/ 9/);
+    expect(tile).toMatch(/border:\s*0/);
+    expect(tile).toMatch(/box-shadow:\s*none/);
+  });
+
+  it('T5: no pc o palco centra na altura da primeira tela do texto (sem noite vazia embaixo), preso ao rolar', () => {
+    const pcStage =
+      cssBlocks(css).find(
+        ({ selector, body }) =>
+          selector === '#console-screen:not([data-short]) .cs-detail .dt.is-store > .dt-art' &&
+          body.includes('max-height'),
+      )?.body ?? '';
+    expect(css).toMatch(
+      /@media \(min-width: 900px\) and \(min-height: 520px\) \{\s*@container store \(min-width: 720px\)/,
+    );
+    expect(pcStage).toMatch(/align-self:\s*stretch/);
+    expect(pcStage).toMatch(/min-height:\s*min-content/);
+    expect(pcStage).toMatch(/max-height:\s*calc\(/);
+    expect(pcStage).toMatch(/place-items:\s*center/);
+    expect(pcStage).toMatch(/position:\s*sticky;\s*top:\s*10px/);
+    expect(pcStage).toMatch(/background:\s*none/);
+    expect(ruleBody('#console-screen:not([data-short]) .dt.is-store .store-stage')).toMatch(
+      /background:\s*var\(--store-deep\)/,
+    );
+    expect(storeDetail).toContain('<span className="store-stage">');
+    expect(page).not.toContain('ResizeObserver');
+  });
+});

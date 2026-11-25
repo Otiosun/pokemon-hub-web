@@ -318,9 +318,10 @@
 }
 
 /* ================= Poké Ball de pixel (as ofertas sem arte e o carrinho vazio): a única bola da loja =========
-   12 × 12 com uma fileira de sombra de chão (viewBox 12 × 13), sempre em escala inteira: 4px por pixel (grade), 3px
-   (grade baixa), 6px (grade do pc, carrinho vazio), 8px (ficha no pc), 10px (ficha no celular); na grade a moldura
-   da noite é o ladrilho */
+   12 × 12 com uma fileira de sombra de chão (viewBox 12 × 13), sempre em escala inteira e no máximo 8px por pixel
+   (gate r2, T3): 4px na grade (também no pc), 3px na grade baixa, 8px na ficha (celular e pc), 6px na ficha deitada,
+   4px no quadrinho de 64 da tela baixa, 6px no carrinho vazio (4px na tela baixa); na grade a moldura da noite é o
+   ladrilho */
 .store-ball {
   display: block;
   width: 48px;
@@ -361,8 +362,24 @@
 }
 
 .store-ball-tile.is-detail > .store-ball {
-  width: 120px;
-  height: 130px;
+  width: 96px;
+  height: 104px;
+}
+
+/* sem arte (Poké Ball Personalizada, Kit do Treinador, Master Ball): uma moldura só — o palco é a própria noite, sem
+   ladrilho dentro, na altura de uma foto 16:9 do mesmo tamanho de tela, com a bola no meio */
+.dt.is-store > .dt-art:has(> .store-stage > .store-ball-tile) {
+  background: var(--store-night);
+}
+
+.dt.is-store .store-ball-tile.is-detail {
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .store-ball-tile.is-state > .store-ball {
@@ -551,7 +568,8 @@
   background: var(--store-deep);
 }
 
-.store-detail-picture {
+.store-detail-picture,
+.store-stage {
   display: contents;
 }
 
@@ -1072,7 +1090,6 @@
 
 .store-cart-actions > .store-cart-action {
   position: relative;
-  z-index: 6;
   min-height: 48px;
   box-sizing: border-box;
   padding: 8px 10px;
@@ -1132,7 +1149,7 @@
 
 /* ESVAZIAR? — o véu pontilhado de pixel (2 × 2, metade dos pontos da noite, sem degradê nem desfoque) cobre a loja
    inteira atrás da pergunta (inset 0: do tamanho da loja, não estica a rolagem) e deixa o carrinho à vista; a tela não
-   rola; o resumo fica acima do véu, com a pergunta logo acima das ações (no computador, sobre o cartão do resumo) */
+   rola; só a caixa da pergunta fica acima do véu (o resto do carrinho, inerte, fica pontilhado) */
 #console-screen:has(.store-cart-veil) {
   overflow: hidden;
 }
@@ -1155,16 +1172,50 @@
   color: var(--ink);
 }
 
-.store-cart-actions > .cs-confirm {
+/* a caixa (gate r2, T1): um desenho só em todos os tamanhos — o cartão da loja com a pergunta numa linha no alto e
+   SIM/NÃO lado a lado embaixo, na largura toda; nada de outro elemento entre os dois. No celular ela nasce no pé do
+   resumo, por cima das ações; no computador toma o lugar do cartão do resumo */
+.store-cart-foot > .cs-confirm {
   position: absolute;
   z-index: 7;
   right: 0;
-  bottom: calc(100% + 8px);
+  bottom: 0;
   left: 0;
+  display: grid;
+  box-sizing: border-box;
+  align-content: center;
+  gap: 8px;
   margin: 0;
+  padding: 8px;
+  border: 3px solid var(--neon);
+  border-radius: 6px;
+  background: var(--store-deep);
+  box-shadow: 3px 3px 0 var(--ink);
+  animation: cs-box-in 0.18s steps(3) both;
 }
 
-/* no celular só as ações (z 6) e a pergunta (z 7) ficam acima do véu; o aviso e o TOTAL ficam pontilhados com o resto */
+/* atrás da caixa o resumo some (o aviso, o TOTAL e as ações): nenhum pedaço dele aparece cortado em volta dela */
+.store-cart-body.is-asking > .store-cart-foot > :not(.cs-confirm) {
+  visibility: hidden;
+}
+
+.store-cart-foot > .cs-confirm > .cs-confirm-question {
+  min-height: 0;
+  padding: 10px 12px;
+  animation: none;
+}
+
+.store-cart-foot > .cs-confirm > .cs-confirm-choices {
+  flex-direction: row;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  animation: none;
+}
+
+.store-cart-foot > .cs-confirm > .cs-confirm-choices > [data-cursor] {
+  flex: 1 1 0;
+}
 
 /* ================= tela larga (celular deitado, computador): o cartão deita; 3 colunas a partir de 560 ========= */
 @container store (min-width: 560px) {
@@ -1245,7 +1296,7 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  /* o computador: a miniatura de 96px (a de 176 fica nítida), a bola em 9px por pixel */
+  /* o computador: a miniatura de 96px (a de 176 fica nítida); a bola em 4px por pixel, do peso dos sprites */
   #console-screen:not([data-short]) .pass {
     grid-template-columns: 96px minmax(0, 1fr);
     column-gap: 12px;
@@ -1263,8 +1314,8 @@
   }
 
   #console-screen:not([data-short]) .pass-art > .store-ball {
-    width: 72px;
-    height: 78px;
+    width: 48px;
+    height: 52px;
   }
 }
 
@@ -1349,11 +1400,6 @@
     height: 180px;
   }
 
-  #console-screen:not([data-short]) .dt.is-store .store-ball-tile.is-detail > .store-ball {
-    width: 96px;
-    height: 104px;
-  }
-
   #console-screen:not([data-short]) .dt.is-store > .dt-category {
     font-size: 10px;
   }
@@ -1416,6 +1462,8 @@
   #console-screen[data-short] .dt.is-store .store-ball-tile.is-detail {
     width: 100%;
     height: 100%;
+    /* o quadrinho é quadrado: o 16:9 da ficha larga não vale aqui (senão a coluna da grade alarga e a bola sai do meio) */
+    aspect-ratio: auto;
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -1444,8 +1492,13 @@
   }
 }
 
-/* deitado (tela larga e baixa): a miniatura de 48px ao lado do nome */
+/* deitado (tela larga e baixa): a miniatura de 48px ao lado do nome; a bola da ficha em 6px por pixel */
 @container store (min-width: 440px) {
+  #console-screen[data-short] .dt.is-store .store-ball-tile.is-detail > .store-ball {
+    width: 72px;
+    height: 78px;
+  }
+
   #console-screen[data-short] .pass {
     grid-template-columns: 48px minmax(0, 1fr);
     padding-block: 6px;
@@ -1484,6 +1537,12 @@
 #console-screen[data-short] .pass-art > .store-ball {
   width: 36px;
   height: 39px;
+}
+
+/* o carrinho vazio na tela baixa: a bola em 4px por pixel (a caixa do Rotom cabe inteira na primeira tela) */
+#console-screen[data-short] .store-ball-tile.is-state > .store-ball {
+  width: 48px;
+  height: 52px;
 }
 
 #console-screen[data-short] .store-screen.is-pass {
@@ -1544,23 +1603,57 @@
     margin-top: 12px;
   }
 
-  /* ESVAZIAR? no computador: a pergunta centrada sobre o cartão do resumo (as ações deixam de ser a âncora; o cartão é
-     o bloco de posição); a pergunta e o SIM/NÃO lado a lado cobrem o cartão */
-  /* o cartão inteiro acima do véu, com a pergunta sobre ele */
+  /* ESVAZIAR? no computador: a caixa toma o lugar do cartão do resumo (a mesma borda; cresce para baixo, sobre a
+     nota, quando o cartão é mais baixo que ela); o cartão sobe acima do véu só para levá-la */
   .store-cart-body.is-asking > .store-cart-foot {
     z-index: 8;
   }
 
-  .store-cart-foot > .store-cart-actions {
-    position: static;
-  }
-
-  .store-cart-actions > .cs-confirm {
-    top: 50%;
-    right: 9px;
+  .store-cart-foot > .cs-confirm {
+    top: -3px;
+    right: -3px;
     bottom: auto;
-    left: 9px;
-    translate: 0 -50%;
+    left: -3px;
+    min-height: calc(100% + 6px);
+  }
+}
+
+/* ================= a ficha no computador (gate r2, T5): o palco centra na primeira tela da coluna ================
+   A coluna da arte é uma caixa transparente da altura da tela visível (a tela do console no computador mede
+   37,3 × --u − 91px: medido em 7 tamanhos, de 960×600 a 1920×1080), presa ao rolar; o palco (o cartão roxo na altura
+   da arte) fica no meio dela. Texto curto: o palco no meio do texto (sem noite vazia embaixo); texto longo: o palco no
+   meio da primeira tela e preso ao ler. Nunca menor que o palco (min-height: min-content). Só CSS, nada medido. */
+@media (min-width: 900px) and (min-height: 520px) {
+  @container store (min-width: 720px) {
+    #console-screen:not([data-short]) .cs-detail .dt.is-store > .dt-art {
+      position: sticky;
+      top: 10px;
+      display: grid;
+      place-items: center;
+      overflow: visible;
+      min-height: min-content;
+      max-height: calc(37.3 * var(--u) - 137px);
+      align-self: stretch;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    #console-screen:not([data-short]) .dt.is-store .store-stage {
+      display: grid;
+      box-sizing: border-box;
+      width: 100%;
+      place-items: center;
+      padding: 16px;
+      border: 3px solid var(--neon);
+      border-radius: 10px;
+      background: var(--store-deep);
+    }
+
+    #console-screen:not([data-short]) .dt.is-store .store-stage:has(> .store-ball-tile) {
+      background: var(--store-night);
+    }
   }
 }
 
@@ -1572,6 +1665,11 @@
 
   /* a plaquinha do número de ADICIONAR fica parada */
   .store-add-count.is-bump {
+    animation: none;
+  }
+
+  /* a caixa do ESVAZIAR aparece já no lugar */
+  .store-cart-foot > .cs-confirm {
     animation: none;
   }
 

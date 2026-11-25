@@ -53,7 +53,8 @@ const LIST_LCD = {
 };
 const ABOUT_LCD = 'O que são as Gamepasses e como elas funcionam.';
 const ABOUT_HINTS = consoleHints(['✚', 'ler'], ['B', 'voltar']);
-/** O recado de quando outra aba muda o carrinho: na barra de dicas e na fala, por 2,2 s (a faixa não muda). */
+/** O recado de quando outra aba muda o carrinho: na fala e na barra de dicas (fora da pergunta ESVAZIAR, que fica
+ * com as dicas dela), por 2,2 s (a faixa não muda). */
 const TAB_NOTICE = 'Carrinho atualizado em outra aba';
 const TAB_NOTICE_MS = 2200;
 /** As dicas da pergunta ESVAZIAR (as da ConfirmBox, como no PERFIL). */
@@ -373,17 +374,19 @@ export function ChampionStorePage() {
   useConsoleChrome({
     title: view.kind === 'pass' ? 'CHAMPION STORE' : title,
     green: 'STORE',
-    hints: tabNotice ? (
-      <span className="cs-hint store-hint-notice">{TAB_NOTICE}</span>
-    ) : view.kind === 'list' ? (
-      listHints
-    ) : view.kind === 'about' ? (
-      ABOUT_HINTS
-    ) : view.kind === 'cart' && cartAsking && !cartEmpty ? (
-      CONFIRM_HINTS
-    ) : (
-      actionHints
-    ),
+    // com a pergunta ESVAZIAR aberta as dicas são sempre as dela (o recado de outra aba vai só para a fala)
+    hints:
+      view.kind === 'cart' && cartAsking && !cartEmpty ? (
+        CONFIRM_HINTS
+      ) : tabNotice ? (
+        <span className="cs-hint store-hint-notice">{TAB_NOTICE}</span>
+      ) : view.kind === 'list' ? (
+        listHints
+      ) : view.kind === 'about' ? (
+        ABOUT_HINTS
+      ) : (
+        actionHints
+      ),
     lcd:
       view.kind === 'pass' && passLcd
         ? passLcd

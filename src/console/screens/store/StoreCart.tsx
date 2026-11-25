@@ -90,6 +90,11 @@ export function StoreCart({
   const [copy, setCopy] = useState<{ state: CopyState; n: number }>({ state: 'idle', n: 0 });
   // a pergunta ESVAZIAR: 0 fechada; cada abertura ganha um número novo (caixa nova)
   const [asking, setAsking] = useState(0);
+  // o carrinho atrás da pergunta fica inerte (nada clicável nem focável atrás do diálogo aria-modal). Liga um desenho
+  // depois de a caixa abrir (ela já guardou quem a abriu e pôs o cursor no NÃO) e desliga junto com ela (o cursor
+  // volta ao ESVAZIAR já sem o inert).
+  const [lockedOn, setLockedOn] = useState(false);
+  const locked = asking > 0 && lockedOn;
   // A, clique e Enter no mesmo tick em −, + ou REMOVER: só o primeiro vale (um toque = uma unidade)
   const latchRef = useRef(createActionLatch());
   // depois que uma linha some, o toque que ainda chega (tecla segura) não age na linha que tomou o lugar dela
@@ -167,9 +172,14 @@ export function StoreCart({
     return () => onAsking?.(false);
   }, [asking, onAsking]);
 
-  // A pergunta nasce logo acima das ações. No celular (o resumo em fluxo, depois das linhas) as ações descem até o pé da
-  // tela antes de ela abrir: a pergunta cabe inteira acima delas, nunca passa da borda de cima. No computador o cartão
-  // do resumo é preso no alto e a pergunta fica sobre ele. (Rolagem, não empurrão: exceção consciente, code-r1 #3.)
+  // o inert liga depois do efeito da caixa (filho: roda antes deste)
+  useEffect(() => {
+    setLockedOn(asking > 0);
+  }, [asking]);
+
+  // A caixa nasce no pé do resumo, por cima das ações. No celular (o resumo em fluxo, depois das linhas) as ações descem
+  // até o pé da tela antes de ela abrir: a caixa cabe inteira à vista, nunca passa da borda de cima. No computador o
+  // cartão do resumo é preso no alto e a caixa toma o lugar dele. (Rolagem, não empurrão: exceção consciente, code-r1 #3.)
   useLayoutEffect(() => {
     if (!asking) return;
     const foot = rootRef.current?.querySelector<HTMLElement>('.store-cart-foot');
@@ -245,7 +255,12 @@ export function StoreCart({
           </>
         }
       />
-      <ul className="store-cart-lines" data-cursor-cols="reading" aria-label="Itens do carrinho">
+      <ul
+        className="store-cart-lines"
+        data-cursor-cols="reading"
+        aria-label="Itens do carrinho"
+        inert={locked}
+      >
         {lines.map((line) => {
           // os nomes falados: o "·" do título vira vírgula
           const spoken = storeSpoken(line.title);
@@ -358,12 +373,16 @@ export function StoreCart({
       </ul>
       {/* o resumo: no celular logo depois das linhas, em fluxo; no computador, o cartão preso no alto da coluna */}
       <div className="store-cart-foot">
-        {changed ? <p className="store-cart-warn">{STORE_COPY.priceChanged}</p> : null}
-        <p className="store-cart-total">
+        {changed ? (
+          <p className="store-cart-warn" inert={locked}>
+            {STORE_COPY.priceChanged}
+          </p>
+        ) : null}
+        <p className="store-cart-total" inert={locked}>
           <span className="store-cart-total-plate">TOTAL ATUAL</span>
           <b className="store-cart-total-value">{total}</b>
         </p>
-        <div className="store-cart-actions" data-cursor-cols="2">
+        <div className="store-cart-actions" data-cursor-cols="2" inert={locked}>
           <button
             type="button"
             className={`store-cart-action store-cart-copy is-${copy.state}`}
@@ -389,22 +408,26 @@ export function StoreCart({
           >
             ESVAZIAR
           </button>
-          {asking ? (
-            <ConfirmBox
-              key={asking}
-              // esvaziar não se desfaz: o cursor começa no NÃO
-              defaultNo
-              question="Esvaziar o carrinho?"
-              onAnswer={(yes) => {
-                setAsking(0);
-                // o carrinho já vazio (outra aba esvaziou) não tem o que esvaziar
-                if (yes && cartRef.current.length > 0) onClear();
-              }}
-            />
-          ) : null}
         </div>
+        {asking ? (
+          // uma caixa só, por cima do resumo inteiro (no pc, no lugar do cartão; no celular, no pé, sobre as ações):
+          // a pergunta no alto e SIM/NÃO lado a lado embaixo
+          <ConfirmBox
+            key={asking}
+            // esvaziar não se desfaz: o cursor começa no NÃO
+            defaultNo
+            question="Esvaziar o carrinho?"
+            onAnswer={(yes) => {
+              setAsking(0);
+              // o carrinho já vazio (outra aba esvaziou) não tem o que esvaziar
+              if (yes && cartRef.current.length > 0) onClear();
+            }}
+          />
+        ) : null}
       </div>
-      <p className="store-cart-note">{STORE_COPY.checkoutNote}</p>
+      <p className="store-cart-note" inert={locked}>
+        {STORE_COPY.checkoutNote}
+      </p>
       {asking ? (
         // ESVAZIAR?: o véu pontilhado de pixel (2 × 2, metade dos pontos na cor da noite) cobre a loja inteira atrás da
         // pergunta e deixa o carrinho à vista; ele mede a própria loja (inset 0), não estica a rolagem
