@@ -1162,9 +1162,7 @@
   margin: 0;
 }
 
-.store-cart-body.is-asking > .store-cart-foot {
-  z-index: 8;
-}
+/* no celular só as ações (z 6) e a pergunta (z 7) ficam acima do véu; o aviso e o TOTAL ficam pontilhados com o resto */
 
 /* ================= tela larga (celular deitado, computador): o cartão deita; 3 colunas a partir de 560 ========= */
 @container store (min-width: 560px) {
@@ -1546,6 +1544,11 @@
 
   /* ESVAZIAR? no computador: a pergunta centrada sobre o cartão do resumo (as ações deixam de ser a âncora; o cartão é
      o bloco de posição); a pergunta e o SIM/NÃO lado a lado cobrem o cartão */
+  /* o cartão inteiro acima do véu, com a pergunta sobre ele */
+  .store-cart-body.is-asking > .store-cart-foot {
+    z-index: 8;
+  }
+
   .store-cart-foot > .store-cart-actions {
     position: static;
   }
