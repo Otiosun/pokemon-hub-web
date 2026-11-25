@@ -365,6 +365,12 @@ describe('CHAMPION STORE: portão r1 — interação e acessibilidade (S13–S21
     expect(page).toContain("hint: 'abrir'");
   });
 
+  it('S22 (code-r1 #8): o carrinho salvo estragado é regravado saneado ao abrir, como a ponte de hoje', () => {
+    expect(useStoreCartSource).toContain(
+      'if (raw && raw !== JSON.stringify(cartRef.current)) writeStoredCart(storage, cartRef.current);',
+    );
+  });
+
   it('S15: outra aba muda o carrinho: recado curto, sem prender a faixa', () => {
     expect(useStoreCartSource).toContain('setExternal((n) => n + 1)');
     expect(page).toContain('TAB_NOTICE_MS = 2200');

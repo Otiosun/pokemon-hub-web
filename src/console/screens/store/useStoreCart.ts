@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   addChampionStoreSku,
+  CHAMPION_STORE_CART_STORAGE_KEY,
   type ChampionStoreCartLine,
   removeChampionStoreSku,
   setChampionStoreQuantity,
@@ -41,6 +42,16 @@ export function useStoreCart(): StoreCartApi {
     },
     [],
   );
+
+  // Como a ponte de hoje (code-r1 #8): um carrinho salvo estragado é regravado já saneado ao abrir.
+  useEffect(() => {
+    const storage = safeStorage('local');
+    let raw: string | null = null;
+    try {
+      raw = storage?.getItem(CHAMPION_STORE_CART_STORAGE_KEY) ?? null;
+    } catch {}
+    if (raw && raw !== JSON.stringify(cartRef.current)) writeStoredCart(storage, cartRef.current);
+  }, []);
 
   useEffect(() => {
     const storage = safeStorage('local');

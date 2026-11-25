@@ -919,8 +919,8 @@
   background: var(--neon-soft);
 }
 
-/* − n + à esquerda, REMOVER na ponta; o cursor que chega a um controle mostra a linha inteira (a cabeça dela acima
-   e o pé preso abaixo) */
+/* − n + à esquerda, REMOVER na ponta; o cursor que chega a um controle mostra a linha inteira (a cabeça dela acima,
+   o fim do cartão abaixo) */
 .store-line-controls {
   display: flex;
   min-width: 0;
@@ -1109,7 +1109,7 @@
   background: var(--store-night);
 }
 
-/* a nota do atendimento, abaixo das ações (com o pé preso, ela aparece no fim da rolagem) */
+/* a nota do atendimento, abaixo das ações (no computador, abaixo do cartão do resumo) */
 .store-cart-note {
   margin: 10px 0 0;
   color: var(--neon-soft);

@@ -167,8 +167,9 @@ export function StoreCart({
     return () => onAsking?.(false);
   }, [asking, onAsking]);
 
-  // A pergunta nasce logo acima das ações. Com o pé solto (tela baixa), as ações descem até o pé da tela antes de ela
-  // abrir: a pergunta cabe inteira acima delas, nunca passa da borda de cima (com o pé preso, elas já estão lá).
+  // A pergunta nasce logo acima das ações. No celular (o resumo em fluxo, depois das linhas) as ações descem até o pé da
+  // tela antes de ela abrir: a pergunta cabe inteira acima delas, nunca passa da borda de cima. No computador o cartão
+  // do resumo é preso no alto e a pergunta fica sobre ele. (Rolagem, não empurrão: exceção consciente, code-r1 #3.)
   useLayoutEffect(() => {
     if (!asking) return;
     const foot = rootRef.current?.querySelector<HTMLElement>('.store-cart-foot');
