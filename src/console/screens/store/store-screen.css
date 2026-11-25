@@ -45,8 +45,11 @@
 }
 
 /* ================= as minis do LCD na loja (S8): ITENS n · total, numa linha só ================= */
+/* o total com milhar ("R$ 2.180,00", 11 letras) cabe na telinha: respiro lateral menor e a letra um degrau abaixo */
 .cs-dex:has(.store-screen) .cs-minis i {
   overflow: hidden;
+  padding-inline: calc(0.4 * var(--u));
+  font-size: max(9px, 0.9 * var(--u));
   white-space: nowrap;
 }
 
@@ -1101,6 +1104,15 @@
   border-color: var(--neon);
   color: var(--white);
   background: var(--store-deep);
+}
+
+/* celular estreito (320, 360): COPIAR RESUMO / RESUMO COPIADO e ESVAZIAR numa linha cada (placa 9px, respiro menor) */
+@container store (max-width: 359px) {
+  .store-cart-actions > .store-cart-action,
+  .store-cart-actions > .store-cart-clear {
+    padding-inline: 6px;
+    font-size: 9px;
+  }
 }
 
 #console-screen .store-cart-actions > .store-cart-action[data-cursor]:focus-visible,
