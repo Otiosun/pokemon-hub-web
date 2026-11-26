@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { isFmLibraryRecoveryRoute } from '../../console/fm/fmStation';
 import { BeyondFmPlaylistEngine } from './beyondFmPlaylistEngine';
 import { BeyondFmMediaSession } from './beyondFmMediaSession';
 import {
@@ -30,10 +31,8 @@ function clockText(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 }
 
-/** An explicit recovery URL keeps technical controls out of the public player. */
-export function isFmLibraryRecoveryRoute(search: string): boolean {
-  return new URLSearchParams(search).get('fm-library') === 'recovery';
-}
+// A regra mora na estação da FM (etapa 6); o export fica aqui para quem já importava daqui.
+export { isFmLibraryRecoveryRoute };
 
 const ROTOM_SPRITE =
   'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/479.png';
