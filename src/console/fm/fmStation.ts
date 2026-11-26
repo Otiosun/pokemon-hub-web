@@ -120,8 +120,15 @@ export function createFmStation() {
       };
     },
     commands,
-    connect(next: FmCommands | null): void {
+    /**
+     * Liga os comandos do controlador. Devolve quem desliga: só desliga se ainda for o mesmo (um efeito velho do
+     * StrictMode ou de uma remontagem nunca solta o controlador que conectou depois). `connect(null)` solta qualquer um.
+     */
+    connect(next: FmCommands | null): () => void {
       connected = next;
+      return () => {
+        if (connected === next) connected = null;
+      };
     },
   };
 }

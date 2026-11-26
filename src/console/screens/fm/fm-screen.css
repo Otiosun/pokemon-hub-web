@@ -1,0 +1,843 @@
+/*
+ * BEYOND FM, sub-tela do MENU (DA §5 "Beyond FM"; protótipo .fm, .fm-cover, .fm-onair, .fm-eq, .fm-n).
+ * Papel creme, cartões brancos de borda 3px ink e sombra dura --cream-2; nada de desfoque nem degradê.
+ * Celular: uma coluna que rola com a tela (sem pé preso). Computador: o deck à esquerda, as faixas à direita.
+ */
+
+/* a sub-tela é o próprio papel do MENU: a coluna rola com ele, nada fica preso no pé */
+.hub-menu-sub.fm {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fm-deck,
+.fm-side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---------- o que está no ar: capa + faixa + equalizador ---------- */
+.fm-now {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.fm-cover {
+  position: relative;
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border: 3px solid var(--ink);
+  background: var(--ink);
+  image-rendering: pixelated;
+}
+
+.fm-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* a placa de estado: uma etiqueta presa no canto de cima da capa, inteira mesmo mais larga que ela
+   (TOQUE PARA OUVIR passa por cima da folga de cima do cartão, nunca do nome da faixa) */
+.fm-plate {
+  position: absolute;
+  top: -17px;
+  left: -3px;
+  z-index: 1;
+  padding: 5px 6px 4px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  color: var(--cream);
+  font: 9px / 1 var(--font-pixel);
+  white-space: nowrap;
+  background: var(--ink);
+}
+
+.fm-plate.is-on {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+.fm-info {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 14px;
+}
+
+.fm-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: 17px / 1.3 var(--font-game);
+  font-weight: normal;
+}
+
+.fm-artist {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+  font: 15px / 1.35 var(--font-game);
+}
+
+/* ---------- equalizador: 12 barras de pixel, só CSS, andando em degraus enquanto toca ---------- */
+.fm-eq {
+  display: flex;
+  height: 24px;
+  margin-top: auto;
+  padding-top: 6px;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.fm-eq i {
+  display: block;
+  flex: 1 1 0;
+  height: 100%;
+  background: var(--teal);
+  transform: scaleY(0.17);
+  transform-origin: 50% 100%;
+}
+
+.fm-eq i:nth-child(3n + 2) {
+  transform: scaleY(0.34);
+}
+
+.fm-eq i:nth-child(4n + 3) {
+  transform: scaleY(0.5);
+}
+
+.fm[data-playback="playing"] .fm-eq i {
+  animation: fm-eq 0.96s steps(1, end) infinite;
+}
+
+.fm[data-playback="playing"] .fm-eq i:nth-child(2n) {
+  animation-duration: 0.72s;
+  animation-delay: -0.24s;
+}
+
+.fm[data-playback="playing"] .fm-eq i:nth-child(3n) {
+  animation-duration: 1.2s;
+  animation-delay: -0.48s;
+}
+
+.fm[data-playback="playing"] .fm-eq i:nth-child(5n + 1) {
+  animation-delay: -0.6s;
+}
+
+@keyframes fm-eq {
+  0% {
+    transform: scaleY(0.34);
+  }
+  25% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.5);
+  }
+  75% {
+    transform: scaleY(0.84);
+  }
+}
+
+/* ---------- linha do tempo (no pé do cartão): barra de pixel, sem transição (anda a cada tique) ---------- */
+.fm-time {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font: 10px / 1 var(--font-pixel);
+}
+
+.fm-bar {
+  display: block;
+  height: 12px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  background: var(--white);
+}
+
+.fm-bar i {
+  display: block;
+  height: 100%;
+  background: var(--red);
+}
+
+/* ---------- controles: ◀◀ ▶/❚❚ ▶▶ SOM ---------- */
+.fm-keys {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fm-keys.is-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.fm-key {
+  display: grid;
+  min-width: 0;
+  min-height: 48px;
+  place-items: center;
+  padding: 0 4px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 10px / 1 var(--font-pixel);
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fm-key:active {
+  translate: 0 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+/* tocando (▶ vira ❚❚) e mudo: a tecla fica apertada, como um botão de rádio */
+.fm-key[aria-pressed="true"] {
+  background: var(--cream-hi);
+  box-shadow: inset 0 3px 0 var(--cream-2);
+}
+
+.fm-mute[aria-pressed="true"] {
+  color: var(--red-dark);
+}
+
+/* o cursor numa tecla: vermelho, como os tiles do MENU */
+.fm-key:focus-visible,
+.fm-key[data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+/* ícones de pixel desenhados em degraus de 2px (o Press Start não tem ◀ ▶) */
+.fm-ico {
+  display: block;
+  background: currentColor;
+}
+
+.fm-ico.is-play {
+  width: 12px;
+  height: 14px;
+  clip-path: polygon(
+    0 0,
+    3px 0,
+    3px 2px,
+    6px 2px,
+    6px 4px,
+    9px 4px,
+    9px 6px,
+    12px 6px,
+    12px 8px,
+    9px 8px,
+    9px 10px,
+    6px 10px,
+    6px 12px,
+    3px 12px,
+    3px 14px,
+    0 14px
+  );
+}
+
+.fm-ico.is-pause {
+  box-sizing: border-box;
+  width: 12px;
+  height: 14px;
+  border-inline: 4px solid currentColor;
+  background: none;
+}
+
+.fm-ico.is-prev,
+.fm-ico.is-next {
+  display: flex;
+  gap: 0;
+  background: none;
+}
+
+.fm-ico.is-prev {
+  transform: scaleX(-1);
+}
+
+.fm-ico.is-prev::before,
+.fm-ico.is-prev::after,
+.fm-ico.is-next::before,
+.fm-ico.is-next::after {
+  content: "";
+  display: block;
+  width: 8px;
+  height: 10px;
+  background: currentColor;
+  clip-path: polygon(
+    0 0,
+    2px 0,
+    2px 2px,
+    5px 2px,
+    5px 4px,
+    8px 4px,
+    8px 6px,
+    5px 6px,
+    5px 8px,
+    2px 8px,
+    2px 10px,
+    0 10px
+  );
+}
+
+/* ---------- VOLUME: a linha de opção do console, com 13 células de pixel ---------- */
+.fm-volume {
+  margin: 0;
+}
+
+.fm-cells {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+.fm-cells i {
+  display: block;
+  width: 8px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  background: var(--cream);
+}
+
+.fm-cells i.is-on {
+  background: var(--teal);
+}
+
+.fm-cells.is-muted i.is-on {
+  background: var(--ink-2);
+}
+
+/* ---------- faixas ---------- */
+.fm-head {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  font: 9px / 1 var(--font-pixel);
+}
+
+.fm-tracks {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.fm-track {
+  display: grid;
+  width: 100%;
+  min-height: 52px;
+  box-sizing: border-box;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 6px 8px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  text-align: left;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.fm-track.is-current {
+  background: var(--party-tint);
+}
+
+.fm-track-n {
+  font: 10px / 1 var(--font-pixel);
+  text-align: center;
+}
+
+.fm-track-n.is-note {
+  color: var(--red-dark);
+  font: 17px / 1 var(--font-game);
+}
+
+.fm-track-name {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.fm-track-name b {
+  overflow-wrap: anywhere;
+  font: 17px / 1.25 var(--font-game);
+  font-weight: normal;
+}
+
+.fm-track-name small {
+  color: var(--ink-2);
+  font: 15px / 1.3 var(--font-game);
+}
+
+.fm-track-time {
+  font: 10px / 1 var(--font-pixel);
+}
+
+/* o cursor numa faixa: o cartão inteiro fica vermelho, como as linhas do MENU */
+.fm-track:focus-visible,
+.fm-track[data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+.fm-track:focus-visible small,
+.fm-track[data-cursor-on]:focus small,
+.fm-track:focus-visible .fm-track-n.is-note,
+.fm-track[data-cursor-on]:focus .fm-track-n.is-note {
+  color: var(--white);
+}
+
+/* a frase da linha VOLUME em letra de jogo legível (o MENU usa 13px nas Opções) */
+.fm .hub-menu-row-main small {
+  font: 15px / 1.3 var(--font-game);
+}
+
+/* ---------- crédito da faixa livre ---------- */
+.fm-credit {
+  margin: 0;
+  font: 15px / 1.4 var(--font-game);
+  text-wrap: balance;
+}
+
+.fm-credit a {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- recuperação da biblioteca (só pelo link de recuperação) ---------- */
+.fm-recovery {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.fm-recovery p {
+  margin: 0;
+  font: 15px / 1.4 var(--font-game);
+}
+
+.fm-recovery .fm-recovery-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.fm-recovery-plate,
+.fm-recovery-tag {
+  padding-top: 3px;
+  font: 9px / 1.2 var(--font-pixel);
+}
+
+.fm-recovery-tag {
+  color: var(--teal);
+}
+
+.fm-recovery-key {
+  min-height: 44px;
+  padding: 8px 10px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 9px / 1.4 var(--font-pixel);
+  background: var(--cream-hi);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.fm-recovery-key:disabled {
+  color: var(--ink-2);
+  cursor: default;
+}
+
+.fm-recovery-key:focus-visible,
+.fm-recovery-key[data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+.fm-note {
+  margin: 0;
+  font: 15px / 1.4 var(--font-game);
+}
+
+.fm-note.is-error {
+  color: var(--red-dark);
+}
+
+/* ---------- a fala do Rotom (uma linha): a caixa de sempre, mais justa ---------- */
+.fm-talk .cs-rotom {
+  min-height: 0;
+  margin: 0;
+  padding: 16px 12px 20px;
+  font-size: 15px;
+}
+
+/* ================= celular: VOLUME numa linha só (nome · ◀ células ▶); a frase sai (o LCD e o nome dizem) ======= */
+@media (max-width: 899px), (max-height: 519px) {
+  .fm-volume .hub-menu-row {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "main prev value next";
+    padding: 0 2px 0 10px;
+  }
+
+  .fm-volume .hub-menu-row-main {
+    padding-block: 0;
+  }
+
+  /* as peças vão às áreas pelo nome também no celular deitado (onde o MENU as solta em fila) */
+  .fm-volume .hub-menu-row > .hub-menu-row-main {
+    grid-area: main;
+  }
+
+  .fm-volume .hub-menu-row > .hub-menu-row-arrow:nth-of-type(2) {
+    grid-area: prev;
+  }
+
+  .fm-volume .hub-menu-row > .hub-menu-row-value {
+    grid-area: value;
+  }
+
+  .fm-volume .hub-menu-row > .hub-menu-row-arrow:last-child {
+    grid-area: next;
+  }
+
+  .fm-volume .hub-menu-row-main small {
+    display: none;
+  }
+
+  .fm-cells i {
+    width: 6px;
+  }
+}
+
+/* ================= computador: deck à esquerda (~45%) com a fala embaixo; volume e faixas à direita ========= */
+@media (min-width: 900px) and (min-height: 520px) {
+  .hub-menu-sub.fm {
+    display: grid;
+    grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "deck side"
+      "talk side";
+    align-items: start;
+    gap: 14px 22px;
+  }
+
+  .fm-deck {
+    grid-area: deck;
+  }
+
+  .fm-side {
+    grid-area: side;
+  }
+
+  .fm-talk {
+    grid-area: talk;
+  }
+
+  .fm-cover {
+    width: 144px;
+    height: 144px;
+  }
+
+  .fm-title {
+    font-size: 20px;
+  }
+
+  /* a fala no tamanho das outras telas do pc */
+  .fm-talk .cs-rotom {
+    font-size: 20px;
+  }
+
+  .fm-eq {
+    height: 40px;
+  }
+
+  .fm-time {
+    font-size: 12px;
+  }
+
+  .fm-key {
+    font-size: 12px;
+  }
+
+  .fm-ico {
+    scale: 1.5;
+  }
+
+  /* a cabeça das faixas leva o crédito da faixa livre à direita (a ordem do cursor continua: faixas, crédito) */
+  .fm-side {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 10px 12px;
+  }
+
+  .fm-side > * {
+    grid-column: 1 / -1;
+  }
+
+  .fm-side > .fm-volume {
+    grid-row: 1;
+    margin: 0;
+  }
+
+  .fm-side > .fm-head {
+    grid-row: 2;
+    grid-column: 1;
+    margin: 0;
+    font-size: 12px;
+  }
+
+  .fm-side > .fm-credit {
+    grid-row: 2;
+    grid-column: 2;
+    justify-self: end;
+    text-align: right;
+  }
+
+  .fm-tracks {
+    gap: 6px;
+  }
+
+  /* uma linha por faixa (nome e artista lado a lado): as 5 faixas cabem na primeira tela */
+  .fm-track {
+    min-height: 44px;
+    padding-block: 3px;
+  }
+
+  .fm-track-name {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 12px;
+  }
+
+  .fm-track-n,
+  .fm-track-time {
+    font-size: 12px;
+  }
+}
+
+/* ================= celular deitado: deck à esquerda; a fala, o volume e as faixas à direita ================= */
+@media (orientation: landscape) and (max-height: 519px) and (min-width: 700px) {
+  .hub-menu-sub.fm {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "deck talk"
+      "deck side";
+    align-items: start;
+    gap: 10px 14px;
+  }
+
+  .fm-deck {
+    grid-area: deck;
+  }
+
+  .fm-side {
+    grid-area: side;
+  }
+
+  .fm-talk {
+    grid-area: talk;
+  }
+
+  .fm-volume {
+    margin: 0;
+  }
+}
+
+/* ================= tela baixa (360×640, 320×568, deitado): o deck mais justo — a primeira tela termina num
+   controle inteiro (a lista longa continua embaixo) ================= */
+#console-screen[data-short] .hub-menu-sub.fm,
+#console-screen[data-short] .fm-deck,
+#console-screen[data-short] .fm-side {
+  gap: 8px;
+}
+
+#console-screen[data-short] .fm-now {
+  margin-top: 4px;
+  padding: 6px;
+}
+
+#console-screen[data-short] .fm-key {
+  min-height: 44px;
+}
+
+#console-screen[data-short] .fm-deck {
+  gap: 6px;
+}
+
+/* o cartão fica do tamanho da capa e a fala mais justa: a primeira tela termina inteira nela */
+#console-screen[data-short] .fm-info {
+  padding-top: 10px;
+}
+
+#console-screen[data-short] .fm-eq {
+  height: 20px;
+  padding-top: 4px;
+}
+
+#console-screen[data-short] .fm-time {
+  margin-top: 6px;
+}
+
+#console-screen[data-short] .fm-talk .cs-rotom {
+  padding: 12px 10px 8px;
+  line-height: 1.3;
+}
+
+/* ================= celular estreito ================= */
+@media (max-width: 380px) {
+  .fm-now {
+    gap: 10px;
+  }
+
+  .fm-keys {
+    gap: 8px;
+  }
+
+  .fm-track {
+    gap: 8px;
+    padding-inline: 6px 8px;
+  }
+}
+
+/* ================= celular em pé minúsculo (< 341px) e deitado (coluna estreita): o VOLUME volta a duas linhas
+   (nome em cima, ◀ células ▶ embaixo) — numa linha as 13 células não cabem com os alvos de 44px ================= */
+@media (max-width: 340px), (orientation: landscape) and (max-height: 519px) {
+  .fm-volume .hub-menu-row {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      "main main main main"
+      ". prev value next";
+    padding: 2px 2px 0 10px;
+  }
+
+  .fm-volume .hub-menu-row-main {
+    padding-top: 6px;
+  }
+}
+
+/* ================= movimento reduzido: o equalizador fica parado ================= */
+@media (prefers-reduced-motion: reduce) {
+  .fm[data-playback="playing"] .fm-eq i {
+    animation: none;
+  }
+
+  .fm-key:active {
+    translate: none;
+  }
+}
+
+/* ================= celular em pé minúsculo (< 341px) e deitado: a linha do tempo passa para o pé do cartão, na
+   largura toda (ao lado da capa ela não cabe) ================= */
+@media (max-width: 340px), (orientation: landscape) and (max-height: 519px) {
+  .fm-now {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 10px;
+  }
+
+  .fm-cover {
+    grid-row: 1 / span 3;
+  }
+
+  .fm-info {
+    display: contents;
+  }
+
+  .fm-title,
+  .fm-artist,
+  .fm-eq {
+    grid-column: 2;
+  }
+
+  .fm-title {
+    padding-top: 12px;
+  }
+
+  .fm-eq {
+    height: 18px;
+    align-self: end;
+  }
+
+  .fm-time {
+    grid-column: 1 / -1;
+  }
+
+  #console-screen[data-short] .fm-now {
+    margin-top: 2px;
+  }
+}
+
+/* 320×568 em pé: a etiqueta ROTOM (que sobe 12px da caixa) também fica abaixo da dobra — a primeira tela termina
+   nas teclas */
+@media (max-width: 340px) and (orientation: portrait) {
+  #console-screen[data-short] .fm-talk {
+    padding-top: 12px;
+  }
+}
+
+/* ================= celular deitado: a lista mais justa (as faixas param inteiras na borda) ================= */
+@media (orientation: landscape) and (max-height: 519px) and (min-width: 700px) {
+  #console-screen[data-short] .fm-side,
+  #console-screen[data-short] .fm-tracks {
+    gap: 6px;
+  }
+
+  #console-screen[data-short] .hub-menu-sub.fm {
+    row-gap: 4px;
+  }
+
+  #console-screen[data-short] .fm-head {
+    margin-top: 0;
+  }
+
+  #console-screen[data-short] .fm-volume .hub-menu-row-main {
+    padding-top: 4px;
+  }
+
+  /* o crédito desce um pouco: com uma faixa só, a primeira tela termina nela e não corta o link */
+  #console-screen[data-short] .fm-credit {
+    margin-top: 10px;
+  }
+}

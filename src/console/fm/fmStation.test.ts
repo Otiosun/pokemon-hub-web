@@ -112,6 +112,23 @@ describe('estação da FM', () => {
   });
 });
 
+describe('dois controladores em seguida (StrictMode, remontagem)', () => {
+  it('o desligar do primeiro não solta o segundo', () => {
+    const station = createFmStation();
+    const first = fakeCommands();
+    const second = fakeCommands();
+    const releaseFirst = station.connect(first);
+    const releaseSecond = station.connect(second);
+    releaseFirst();
+    station.commands.toggle();
+    expect(second.toggle).toHaveBeenCalledTimes(1);
+    expect(first.toggle).not.toHaveBeenCalled();
+    releaseSecond();
+    station.commands.toggle();
+    expect(second.toggle).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('gesto num controle da FM', () => {
   it('alvo dentro de [data-fm-control]', () => {
     expect(isFmControlGesture(fakeElement(true), null)).toBe(true);

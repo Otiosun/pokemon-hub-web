@@ -15,6 +15,10 @@ describe('sub-telas do MENU', () => {
     expect(menuBack('help')).toEqual({ view: 'main', close: false });
   });
 
+  it('B na Beyond FM volta ao MENU sem fechar', () => {
+    expect(menuBack('fm')).toEqual({ view: 'main', close: false });
+  });
+
   it('B no MENU principal fecha o menu', () => {
     expect(menuBack('main')).toEqual({ view: 'main', close: true });
   });

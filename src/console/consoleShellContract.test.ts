@@ -69,10 +69,8 @@ describe('rodada 3 do portão: casca', () => {
     expect(shellSource).toContain('() => heldRef.current');
   });
 
-  it('Q1: com o console montado, o botão da Beyond FM fica no alto, ao lado da lente (nunca no d-pad)', () => {
-    expect(cssSource).toMatch(
-      /html\.cs-mounted \.beyond-music-player\[data-expanded='false'\]\s*\{[^}]*top:[^}]*bottom: auto/,
-    );
-    expect(cssSource).toMatch(/html\.cs-mounted \.beyond-music-launcher\s*\{[^}]*width: 44px;[^}]*height: 44px/);
+  it('Q1: a casca não tem regra da FM flutuante (a Beyond FM é uma tela do MENU)', () => {
+    expect(cssSource).not.toContain('beyond-music');
+    expect(cssSource).not.toContain('beyond-fm');
   });
 });

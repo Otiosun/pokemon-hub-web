@@ -15,6 +15,7 @@ import { createPortal } from 'react-dom';
 import { MenuHelp } from '../console/screens/MenuHelp';
 import { menuHistoryState } from '../console/hubDepth';
 import { MenuOptions } from '../console/screens/MenuOptions';
+import { MenuFm } from '../console/screens/fm/FmScreen';
 import {
   menuBack,
   type MenuView,
@@ -104,7 +105,21 @@ const SYSTEMS_ITEM = {
   asset: '/assets/console/icons/key-item-rotom-catalog.png',
 };
 
-const VIEW_ITEMS: { view: Exclude<MenuView, 'main'>; label: string; description: string; asset: string }[] = [
+const VIEW_ITEMS: {
+  view: Exclude<MenuView, 'main'>;
+  label: string;
+  /** Parte do nome que some no celular (como CHAMPION STORE). */
+  prefix?: string;
+  description: string;
+  asset: string;
+}[] = [
+  {
+    view: 'fm',
+    prefix: 'BEYOND',
+    label: 'FM',
+    description: 'A rádio do Beyond enquanto você explora.',
+    asset: '/assets/console/icons/key-item-poke-flute.png',
+  },
   {
     view: 'options',
     label: 'OPÇÕES',
@@ -129,6 +144,7 @@ const VIEW_LABELS: Record<MenuView, string> = {
   main: 'Menu principal do Pokémon Beyond',
   options: 'Opções do console',
   help: 'Ajuda do Rotom',
+  fm: 'Beyond FM',
 };
 
 /** Aquece a rota de um destino do Hub (o mesmo aquecimento dos itens do menu e dos atalhos). */
@@ -364,6 +380,7 @@ function HubMenuDialog({ inConsole }: { inConsole: boolean }) {
                     key={item.view}
                     type="button"
                     className={`hub-menu-tile is-${item.view}`}
+                    aria-label={item.prefix ? `${item.prefix} ${item.label}` : undefined}
                     data-menu-view={item.view}
                     data-cursor=""
                     data-lcd={item.description}
@@ -372,7 +389,10 @@ function HubMenuDialog({ inConsole }: { inConsole: boolean }) {
                     onPointerEnter={describe(item.description)}
                   >
                     <img src={item.asset} alt="" loading="eager" decoding="async" />
-                    <span>{item.label}</span>
+                    <span>
+                      {item.prefix ? <span className="hub-menu-tile-prefix">{item.prefix} </span> : null}
+                      {item.label}
+                    </span>
                   </button>
                 ))
               : null}
@@ -408,6 +428,7 @@ function HubMenuDialog({ inConsole }: { inConsole: boolean }) {
 
       {view === 'options' ? <MenuOptions /> : null}
       {view === 'help' ? <MenuHelp onSystems={openSystems} /> : null}
+      {view === 'fm' ? <MenuFm /> : null}
     </dialog>
   );
 
@@ -502,6 +523,8 @@ export function HubNavigation({ active, destinations, children }: HubNavigationP
     const focusFrame = window.requestAnimationFrame(() => {
       const panel = panelRef.current;
       if (!panel) return;
+      // cada sub-tela abre no alto do papel (uma fala que pegou o cursor antes não deixa a tela rolada)
+      panel.scrollTop = 0;
       const back = view === 'main' && cameFrom !== 'main'
         ? panel.querySelector<HTMLElement>(`[data-menu-view="${cameFrom}"]`)
         : null;

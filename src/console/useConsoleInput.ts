@@ -227,6 +227,8 @@ export const CONSOLE_DIALOG_DOCKS = '.box-choose-dock, .team-choose-dock, .journ
 export function anchoredDialogOf(el: HTMLElement): HTMLElement | null {
   const dialog = el.closest<HTMLElement>('[data-console-dialog]');
   if (!dialog) return null;
+  // O MENU cobre a tela inteira e rola como uma tela (a BEYOND FM é mais alta que o vidro): não é ancorado.
+  if (dialog.id === 'hub-global-menu') return null;
   if (dialog.closest(CONSOLE_DIALOG_DOCKS)) return dialog;
   const position = typeof getComputedStyle === 'function' ? getComputedStyle(dialog).position : '';
   return position === 'absolute' || position === 'fixed' ? dialog : null;

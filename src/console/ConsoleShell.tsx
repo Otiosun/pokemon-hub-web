@@ -42,6 +42,8 @@ import { plateFont } from './plateFont';
 import { knownLevelMini } from './screenMemory';
 import { isAudioActivation, sfx } from './sfx';
 import { readItemLcd } from './consoleLcd';
+import { useFmSelect } from './fm/fmStation';
+import { fmHints, fmLcd } from './fm/fmView';
 import {
   type Box,
   onShrinkTarget,
@@ -272,7 +274,24 @@ const MENU_CHROME: Record<MenuView, { title: string; hints: ReactNode; lcd: stri
     lcd: 'O Rotom explica os botões do console.',
     key: 'help',
   },
+  // as dicas e o LCD de verdade dependem do item com o cursor e da faixa (fmMenuChrome)
+  fm: {
+    title: 'BEYOND FM',
+    hints: fmHints(null, false),
+    lcd: 'A rádio do Beyond enquanto você explora.',
+    key: 'fm',
+  },
 };
+
+/**
+ * BEYOND FM no MENU: o A diz o verbo do item sob o cursor (`data-hint-a`; a fala do Rotom só se lê), a linha de volume
+ * troca as dicas pelas de ajuste (`data-cursor-adjust`), e o LCD diz a faixa que toca.
+ */
+function fmMenuChrome(focus: HTMLElement | null, lcd: string): (typeof MENU_CHROME)['fm'] {
+  const adjust = focus?.hasAttribute('data-cursor-adjust') === true;
+  const hintA = focus?.dataset.hintA ?? (focus?.classList.contains('cs-rotom') ? 'ler' : null);
+  return { title: 'BEYOND FM', hints: fmHints(hintA, adjust), lcd, key: 'fm' };
+}
 
 /** A consulta `(hover: hover)`, criada uma vez por efeito (null sem matchMedia). */
 const hoverQuery = () => (typeof window.matchMedia === 'function' ? window.matchMedia('(hover: hover)') : null);
@@ -299,6 +318,48 @@ function HintsMore({ screenKey, seen }: { screenKey: string; seen: Set<string> }
       ▼
     </i>
   );
+}
+
+/**
+ * ▼ da BEYOND FM no MENU (a lista de faixas pode terminar na borda): o papel do MENU (o <dialog>) rola sozinho, então a
+ * conta é dele. Só o indicador — nada é esticado nem empurrado —, como `useScreenMore` faz com a tela das páginas.
+ */
+function useMenuMore(active: boolean): boolean {
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    if (!active) {
+      setMore(false);
+      return;
+    }
+    let panel: HTMLElement | null = null;
+    let observer: ResizeObserver | null = null;
+    let frame = 0;
+    const check = () => {
+      if (panel) setMore(panel.scrollTop + panel.clientHeight < panel.scrollHeight - 8);
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(check);
+    };
+    // a sub-tela entra no mesmo commit: liga um quadro depois
+    const start = requestAnimationFrame(() => {
+      panel = document.getElementById('hub-global-menu');
+      if (!panel) return;
+      check();
+      panel.addEventListener('scroll', schedule, { passive: true });
+      observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+      observer?.observe(panel);
+      const content = panel.querySelector('.hub-menu-sub');
+      if (content) observer?.observe(content);
+    });
+    return () => {
+      cancelAnimationFrame(start);
+      cancelAnimationFrame(frame);
+      panel?.removeEventListener('scroll', schedule);
+      observer?.disconnect();
+    };
+  }, [active]);
+  return more;
 }
 
 /**
@@ -840,12 +901,23 @@ export function ConsoleShell({
     () => heldRef.current,
   );
 
-  const menuChrome = menu?.open ? MENU_CHROME[menu.view] : null;
+  const fmLcdText = useFmSelect((s) => fmLcd(s).text);
+  const menuFocus = focusItem?.isConnected && screenRef.current?.contains(focusItem) ? focusItem : null;
+  const menuChrome = menu?.open
+    ? menu.view === 'fm'
+      ? fmMenuChrome(menuFocus, fmLcdText)
+      : MENU_CHROME[menu.view]
+    : null;
   const title = menuChrome?.title ?? chrome?.title ?? info.title;
   const hints = menuChrome?.hints ?? chrome?.hints ?? (depth > 0 ? DEFAULT_HINTS : ROOT_HINTS);
   const showMore = !titleOn && !menuChrome && chrome?.more === true;
   // O ▼ pisca 3× só na primeira vez em cada tela (rota + sub-tela, F7); depois aparece parado.
   const moreKey = `${path.split(/[?#]/)[0]}|${chrome?.subview ?? ''}`;
+  // A BEYOND FM no MENU também mostra o ▼ quando o papel dela continua embaixo (a lista termina na borda).
+  const fmOpen = menu?.open === true && menu.view === 'fm';
+  const fmMore = useMenuMore(fmOpen);
+  const hintsMore = showMore || (!titleOn && fmOpen && fmMore);
+  const hintsMoreKey = fmOpen ? 'menu|fm' : moreKey;
   const moreSeenRef = useRef(new Set<string>());
   const green = titleOn
     ? TITLE_CHROME.green
@@ -971,10 +1043,12 @@ export function ConsoleShell({
                     {titleOn ? <TitleScreen phase={titleBoot.phase} onStart={titleBoot.start} /> : null}
                   </div>
                   {/* ▼ "tem mais embaixo" na ponta da barra de dicas (E1): fora do conteúdo, nunca cobre nada */}
-                  <div className={`cs-hints${showMore ? ' has-more' : ''}`}>
+                  <div className={`cs-hints${hintsMore ? ' has-more' : ''}`}>
                     {/* as dicas cortam antes do ▼ (a linha tem a própria borda): nada encosta nele (F7) */}
                     <span className="cs-hints-row">{hints}</span>
-                    {showMore ? <HintsMore key={moreKey} screenKey={moreKey} seen={moreSeenRef.current} /> : null}
+                    {hintsMore ? (
+                      <HintsMore key={hintsMoreKey} screenKey={hintsMoreKey} seen={moreSeenRef.current} />
+                    ) : null}
                   </div>
                 </div>
                 {/* A cortina cobre a tela inteira (barra, área e dicas), como no protótipo; é irmã

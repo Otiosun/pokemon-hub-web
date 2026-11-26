@@ -38,6 +38,12 @@ describe('MENU como tela do console', () => {
     expect(shell).toContain('<HubMenuScreen');
   });
 
+  it('a Beyond FM é uma sub-tela do MENU e Opções usa a mesma linha de opção', () => {
+    expect(nav).toContain("view: 'fm'");
+    expect(nav).toContain('<MenuFm />');
+    expect(options).toMatch(/import \{ OptionRow \} from '\.\/OptionRow'/);
+  });
+
   it('Ajuda e Opções têm o conteúdo pedido', () => {
     expect(help).toContain('href="/sistemas"');
     expect(options).toContain('SKIN');

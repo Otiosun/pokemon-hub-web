@@ -1,5 +1,5 @@
 /** Sub-telas do MENU do console. */
-export type MenuView = 'main' | 'options' | 'help';
+export type MenuView = 'main' | 'options' | 'help' | 'fm';
 
 /** B (ou Escape): das sub-telas volta ao MENU; no MENU principal, fecha. */
 export function menuBack(view: MenuView): { view: MenuView; close: boolean } {
