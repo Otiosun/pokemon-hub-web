@@ -91,9 +91,32 @@ export function fmGreen(s: FmSnapshot): string | null {
 
 export const FM_WAIT_LINE = 'Toque em ▶ para ouvir. O navegador pede um toque antes do som.';
 
-/** A fala do Rotom (fonte única): o texto do motor, ou a espera pelo toque. */
+/** Quando a faixa não toca por um motivo que a tela não mostra (o motor fala de um "diagnóstico abaixo"). */
+export const FM_TRACK_FAIL_LINE = 'Não consegui tocar esta faixa. Tente ▶ de novo ou outra faixa.';
+/** ▶ (ou uma faixa) apertado enquanto a biblioteca ainda carrega. */
+export const FM_TUNING_LINE = 'Bzzt! Ainda estou sintonizando a rádio. Tente ▶ de novo já já.';
+
+/**
+ * Textos do motor que apontam para a tela antiga (o botão "Play", o diagnóstico, o SUBSTITUIR POR MP3) viram fala do
+ * Rotom (ruling do controlador, etapa 6; o motor fica intocado). Os outros textos do motor passam como vieram.
+ */
+const ENGINE_LINES: Readonly<Record<string, string>> = {
+  'O navegador bloqueou o som automático. Clique em Play novamente.':
+    'O navegador segurou o som. Toque em ▶ de novo para ouvir.',
+  'O navegador recusou o áudio nas duas formas de reprodução. Consulte o diagnóstico abaixo.':
+    FM_TRACK_FAIL_LINE,
+  'A reprodução falhou. Consulte o diagnóstico abaixo.': FM_TRACK_FAIL_LINE,
+  'O navegador recusou esta faixa M4A. Use SUBSTITUIR POR MP3 e importe o pacote MP3 compatível.':
+    'Este navegador não toca a faixa em M4A. Abra o link de recuperação e importe o pacote em MP3.',
+};
+
+export function fmEngineLine(issue: string): string {
+  return ENGINE_LINES[issue] ?? issue;
+}
+
+/** A fala do Rotom (fonte única): o texto do motor (em fala de jogo), ou a espera pelo toque. */
 export function fmRotomLine(s: FmSnapshot): string | null {
-  if (s.playbackIssue) return s.playbackIssue;
+  if (s.playbackIssue) return fmEngineLine(s.playbackIssue);
   if (s.playback === 'waiting') return FM_WAIT_LINE;
   return null;
 }
@@ -122,6 +145,8 @@ export function fmLcd(s: FmSnapshot): { title: 'BEYOND FM'; text: string } {
 }
 
 export function fmHints(hintA: string | null, adjust: boolean): ReactNode {
-  if (adjust) return consoleHints(['◀ ▶', 'mudar'], ['B', 'voltar'], ['A', 'trocar', 'touch']);
+  // a linha de ajuste diz o que o A dela faz (o VOLUME: "aumentar"); sem verbo, "trocar" como nas Opções
+  if (adjust)
+    return consoleHints(['◀ ▶', 'mudar'], ['B', 'voltar'], ['A', hintA ?? 'trocar', 'touch']);
   return consoleHints(['✚', 'escolher'], ['A', hintA ?? 'tocar'], ['B', 'voltar']);
 }

@@ -142,6 +142,32 @@ describe('tela FM', () => {
     expect(css).toMatch(/\.fm-cover[^{]*\{[^}]*image-rendering:\s*pixelated/);
   });
 
+  it('a capa (192px de pixel) fica em escala inteira: borda por fora da imagem, 96px (celular) ou 192px (pc)', () => {
+    const cover = blocks(css).filter((b) => /(^|[\s,])\.fm-cover$/.test(b.selector));
+    expect(cover.length).toBeGreaterThan(0);
+    expect(cover[0]?.body).toMatch(/box-sizing:\s*content-box/);
+    const sizes = cover.flatMap((b) =>
+      Array.from(b.body.matchAll(/(?:width|height):\s*(\d+)px/g), (m) => Number(m[1])),
+    );
+    expect(sizes).toEqual(expect.arrayContaining([96, 192]));
+    for (const size of sizes) expect([96, 192]).toContain(size);
+    expect(css).toMatch(/\.fm-cover img\s*\{[^}]*width:\s*100%/);
+  });
+
+  it('a primeira tela em repouso termina inteira sem medir nada: a primeira página tem a altura da tela', () => {
+    expect(css).toMatch(/\.hub-menu-screen\.is-fm\s*\{[^}]*container-type:\s*size/);
+    expect(css).toMatch(/\.fm-main\s*\{\s*min-height:\s*100cqh/);
+    // a fala do Rotom vem depois da primeira página (nada de empurrar com padding ajustado a uma tela)
+    expect(screen.indexOf('className="fm-talk"')).toBeGreaterThan(
+      screen.indexOf('className="fm-side"'),
+    );
+    expect(css).not.toMatch(/data-short\][^{]*\.fm-talk\s*\{[^}]*padding-top/);
+  });
+
+  it('o A da linha VOLUME diz o que faz', () => {
+    expect(screen).toContain('hintA="aumentar"');
+  });
+
   it('o CSS do player flutuante saiu', () => {
     expect(Object.keys(oldPlayerCss)).toEqual([]);
     expect(consoleCss.length).toBeGreaterThan(0);

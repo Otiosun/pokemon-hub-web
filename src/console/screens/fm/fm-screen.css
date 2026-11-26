@@ -1,33 +1,52 @@
 /*
  * BEYOND FM, sub-tela do MENU (DA §5 "Beyond FM"; protótipo .fm, .fm-cover, .fm-onair, .fm-eq, .fm-n).
  * Papel creme, cartões brancos de borda 3px ink e sombra dura --cream-2; nada de desfoque nem degradê.
- * Celular: uma coluna que rola com a tela (sem pé preso). Computador: o deck à esquerda, as faixas à direita.
+ * Celular: uma coluna que rola com a tela (sem pé preso). Computador: o cartão à esquerda, volume e faixas à direita.
+ *
+ * Primeira tela em repouso (lição das etapas 4–5), sem medir nada por JS: o papel do MENU vira um contêiner de
+ * tamanho e, no celular, a "primeira página" (.fm-main e, nas telas baixas, o deck) tem pelo menos a altura da tela
+ * (100cqh). O que vem depois dela — a fala do Rotom, ou as faixas nas telas baixas — começa sempre abaixo da dobra,
+ * em qualquer altura de tela; o que ficou dentro dela termina inteiro, com papel embaixo. Só uma lista longa de
+ * faixas pode terminar na borda (com o ▼ da casca).
  */
+
+/* o papel do MENU nesta sub-tela: margem própria (a mesma nos quatro lados) e contêiner de tamanho para 100cqh */
+.hub-menu-screen.is-fm {
+  --fm-pad: 12px;
+  /* o respiro em cima do cartão, para a etiqueta de estado que sobe da capa */
+  --fm-lift: 6px;
+  padding: var(--fm-pad);
+  container-type: size;
+}
 
 /* a sub-tela é o próprio papel do MENU: a coluna rola com ele, nada fica preso no pé */
 .hub-menu-sub.fm {
   display: flex;
   min-height: 0;
   flex-direction: column;
-  gap: 14px;
+  gap: 0;
 }
 
+.fm-main,
 .fm-deck,
 .fm-side {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--fm-pad);
 }
 
-/* ---------- o que está no ar: capa + faixa + equalizador ---------- */
+/* ---------- o que está no ar: um cartão com a capa, a faixa, o tempo e as teclas ---------- */
 .fm-now {
   position: relative;
-  display: flex;
+  display: grid;
   min-width: 0;
-  align-items: stretch;
-  gap: 12px;
-  margin-top: 6px;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "cover info"
+    "keys keys";
+  gap: 10px 12px;
+  margin-top: var(--fm-lift);
   padding: 10px;
   border: 3px solid var(--ink);
   border-radius: 6px;
@@ -35,9 +54,12 @@
   box-shadow: 3px 3px 0 var(--cream-2);
 }
 
+/* a capa (192px de pixel) em escala inteira: 96px de CSS no celular (1:1 numa tela de densidade 2), 192px no pc
+   (1:1); a borda fica por fora da imagem (content-box), nunca a encolhe */
 .fm-cover {
   position: relative;
-  flex: none;
+  grid-area: cover;
+  box-sizing: content-box;
   width: 96px;
   height: 96px;
   border: 3px solid var(--ink);
@@ -75,8 +97,8 @@
 
 .fm-info {
   display: flex;
+  grid-area: info;
   min-width: 0;
-  flex: 1 1 auto;
   flex-direction: column;
   gap: 2px;
   padding-top: 14px;
@@ -94,6 +116,10 @@
   overflow-wrap: anywhere;
   color: var(--ink-2);
   font: 15px / 1.35 var(--font-game);
+}
+
+.fm-keys {
+  grid-area: keys;
 }
 
 /* ---------- equalizador: 12 barras de pixel, só CSS, andando em degraus enquanto toca ---------- */
@@ -500,16 +526,29 @@
   color: var(--red-dark);
 }
 
-/* ---------- a fala do Rotom (uma linha): a caixa de sempre, mais justa ---------- */
+/* ---------- a fala do Rotom (uma fala): a caixa de sempre, mais justa, com lugar para a etiqueta ROTOM ---------- */
+.fm-talk {
+  margin-top: var(--fm-pad);
+  /* a etiqueta ROTOM sobe 12px da caixa: o lugar dela é da fala, não do que vem antes */
+  padding-top: 14px;
+}
+
 .fm-talk .cs-rotom {
   min-height: 0;
   margin: 0;
-  padding: 16px 12px 20px;
+  padding: 14px 10px 10px;
   font-size: 15px;
+  line-height: 1.3;
 }
 
-/* ================= celular: VOLUME numa linha só (nome · ◀ células ▶); a frase sai (o LCD e o nome dizem) ======= */
+/* ================= celular (em pé e deitado) ================= */
 @media (max-width: 899px), (max-height: 519px) {
+  /* a primeira página tem a altura da tela: a fala do Rotom começa sempre abaixo da dobra */
+  .fm-main {
+    min-height: 100cqh;
+  }
+
+  /* VOLUME numa linha só (nome · ◀ células ▶); a frase sai (o LCD e o nome acessível dizem) */
   .fm-volume .hub-menu-row {
     grid-template-columns: minmax(0, 1fr) auto auto auto;
     grid-template-areas: "main prev value next";
@@ -518,6 +557,10 @@
 
   .fm-volume .hub-menu-row-main {
     padding-block: 0;
+  }
+
+  .fm-volume .hub-menu-row-main small {
+    display: none;
   }
 
   /* as peças vão às áreas pelo nome também no celular deitado (onde o MENU as solta em fila) */
@@ -537,30 +580,184 @@
     grid-area: next;
   }
 
-  .fm-volume .hub-menu-row-main small {
-    display: none;
-  }
-
   .fm-cells i {
     width: 6px;
   }
 }
 
-/* ================= computador: deck à esquerda (~45%) com a fala embaixo; volume e faixas à direita ========= */
-@media (min-width: 900px) and (min-height: 520px) {
-  .hub-menu-sub.fm {
+/* ================= em pé minúsculo (< 341px) e deitado: a linha do tempo e as teclas passam para o pé do cartão, na
+   largura toda (ao lado da capa elas não cabem) ================= */
+@media (max-width: 340px), (orientation: landscape) and (max-height: 519px) {
+  .fm-now {
+    grid-template-areas:
+      "cover title"
+      "cover artist"
+      "cover eq"
+      "time time"
+      "keys keys";
+    gap: 2px 10px;
+    padding: 8px;
+  }
+
+  .fm-info {
+    display: contents;
+  }
+
+  .fm-title {
+    grid-area: title;
+    padding-top: 12px;
+  }
+
+  .fm-artist {
+    grid-area: artist;
+  }
+
+  .fm-eq {
+    grid-area: eq;
+    height: 18px;
+    align-self: end;
+  }
+
+  .fm-time {
+    grid-area: time;
+    margin-top: 6px;
+  }
+
+  .fm-keys {
+    margin-top: 8px;
+  }
+
+  /* o VOLUME volta a duas linhas (nome em cima, ◀ células ▶ embaixo): numa linha as 13 células não cabem com os
+     alvos de 44px */
+  .fm-volume .hub-menu-row {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      "main main main main"
+      ". prev value next";
+    padding: 2px 2px 0 10px;
+  }
+
+  .fm-volume .hub-menu-row-main {
+    padding-top: 6px;
+  }
+}
+
+/* ================= tela baixa em pé (360×640, 320×568): o cartão é a primeira página — chega até a dobra (as
+   teclas no pé dele) e o volume começa abaixo dela, com qualquer nome de faixa ================= */
+@media (orientation: portrait) {
+  #console-screen[data-short] .fm-now {
+    /* a tela menos o respiro de cima da etiqueta: o próximo item começa na dobra */
+    min-height: calc(100cqh - var(--fm-lift));
+    align-content: space-between;
+    padding: 8px;
+  }
+}
+
+/* ================= em pé minúsculo (320×568): o cartão inteiro cabe na tela (margens e teclas no mínimo) ======== */
+@media (max-width: 340px) and (orientation: portrait) {
+  .hub-menu-screen.is-fm {
+    --fm-pad: 8px;
+    --fm-lift: 2px;
+  }
+
+  #console-screen[data-short] .fm-now {
+    padding: 6px;
+  }
+
+  .fm-time {
+    margin-top: 4px;
+  }
+
+  .fm-keys {
+    margin-top: 6px;
+  }
+
+  .fm-key {
+    min-height: 44px;
+  }
+}
+
+/* ================= celular deitado: o cartão à esquerda; o volume e as faixas à direita; a fala depois ======= */
+@media (orientation: landscape) and (max-height: 519px) and (min-width: 700px) {
+  .fm-main {
     display: grid;
-    grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     grid-template-areas:
-      "deck side"
+      "now vol"
+      "now side";
+    align-items: start;
+    gap: 8px 14px;
+  }
+
+  .fm-deck {
+    display: contents;
+  }
+
+  .fm-now {
+    grid-area: now;
+  }
+
+  .fm-volume {
+    grid-area: vol;
+  }
+
+  .fm-side {
+    grid-area: side;
+    gap: 6px;
+  }
+
+  .fm-head {
+    margin-top: 0;
+  }
+}
+
+/* ================= computador: o cartão à esquerda (a capa de 192px pede ~54%) com a fala embaixo; volume e faixas à direita ======== */
+@media (min-width: 900px) and (min-height: 520px) {
+  .hub-menu-screen.is-fm {
+    --fm-pad: 14px;
+    padding: 18px 20px;
+  }
+
+  .hub-menu-sub.fm {
+    display: grid;
+    grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "now vol"
+      "now side"
       "talk side";
     align-items: start;
     gap: 14px 22px;
   }
 
+  .fm-main,
   .fm-deck {
-    grid-area: deck;
+    display: contents;
+  }
+
+  .fm-now {
+    grid-area: now;
+    grid-template-areas:
+      "cover info"
+      "cover keys";
+    grid-template-rows: auto 1fr;
+    gap: 10px 16px;
+    padding: 12px;
+  }
+
+  .fm-cover {
+    width: 192px;
+    height: 192px;
+  }
+
+  .fm-keys {
+    align-self: end;
+    gap: 8px;
+  }
+
+  .fm-volume {
+    grid-area: vol;
   }
 
   .fm-side {
@@ -569,11 +766,7 @@
 
   .fm-talk {
     grid-area: talk;
-  }
-
-  .fm-cover {
-    width: 144px;
-    height: 144px;
+    margin-top: 0;
   }
 
   .fm-title {
@@ -586,7 +779,7 @@
   }
 
   .fm-eq {
-    height: 40px;
+    height: 32px;
   }
 
   .fm-time {
@@ -613,20 +806,15 @@
     grid-column: 1 / -1;
   }
 
-  .fm-side > .fm-volume {
-    grid-row: 1;
-    margin: 0;
-  }
-
   .fm-side > .fm-head {
-    grid-row: 2;
+    grid-row: 1;
     grid-column: 1;
     margin: 0;
     font-size: 12px;
   }
 
   .fm-side > .fm-credit {
-    grid-row: 2;
+    grid-row: 1;
     grid-column: 2;
     justify-self: end;
     text-align: right;
@@ -655,82 +843,8 @@
   }
 }
 
-/* ================= celular deitado: deck à esquerda; a fala, o volume e as faixas à direita ================= */
-@media (orientation: landscape) and (max-height: 519px) and (min-width: 700px) {
-  .hub-menu-sub.fm {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      "deck talk"
-      "deck side";
-    align-items: start;
-    gap: 10px 14px;
-  }
-
-  .fm-deck {
-    grid-area: deck;
-  }
-
-  .fm-side {
-    grid-area: side;
-  }
-
-  .fm-talk {
-    grid-area: talk;
-  }
-
-  .fm-volume {
-    margin: 0;
-  }
-}
-
-/* ================= tela baixa (360×640, 320×568, deitado): o deck mais justo — a primeira tela termina num
-   controle inteiro (a lista longa continua embaixo) ================= */
-#console-screen[data-short] .hub-menu-sub.fm,
-#console-screen[data-short] .fm-deck,
-#console-screen[data-short] .fm-side {
-  gap: 8px;
-}
-
-#console-screen[data-short] .fm-now {
-  margin-top: 4px;
-  padding: 6px;
-}
-
-#console-screen[data-short] .fm-key {
-  min-height: 44px;
-}
-
-#console-screen[data-short] .fm-deck {
-  gap: 6px;
-}
-
-/* o cartão fica do tamanho da capa e a fala mais justa: a primeira tela termina inteira nela */
-#console-screen[data-short] .fm-info {
-  padding-top: 10px;
-}
-
-#console-screen[data-short] .fm-eq {
-  height: 20px;
-  padding-top: 4px;
-}
-
-#console-screen[data-short] .fm-time {
-  margin-top: 6px;
-}
-
-#console-screen[data-short] .fm-talk .cs-rotom {
-  padding: 12px 10px 8px;
-  line-height: 1.3;
-}
-
 /* ================= celular estreito ================= */
 @media (max-width: 380px) {
-  .fm-now {
-    gap: 10px;
-  }
-
   .fm-keys {
     gap: 8px;
   }
@@ -738,22 +852,6 @@
   .fm-track {
     gap: 8px;
     padding-inline: 6px 8px;
-  }
-}
-
-/* ================= celular em pé minúsculo (< 341px) e deitado (coluna estreita): o VOLUME volta a duas linhas
-   (nome em cima, ◀ células ▶ embaixo) — numa linha as 13 células não cabem com os alvos de 44px ================= */
-@media (max-width: 340px), (orientation: landscape) and (max-height: 519px) {
-  .fm-volume .hub-menu-row {
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
-    grid-template-areas:
-      "main main main main"
-      ". prev value next";
-    padding: 2px 2px 0 10px;
-  }
-
-  .fm-volume .hub-menu-row-main {
-    padding-top: 6px;
   }
 }
 
@@ -765,79 +863,5 @@
 
   .fm-key:active {
     translate: none;
-  }
-}
-
-/* ================= celular em pé minúsculo (< 341px) e deitado: a linha do tempo passa para o pé do cartão, na
-   largura toda (ao lado da capa ela não cabe) ================= */
-@media (max-width: 340px), (orientation: landscape) and (max-height: 519px) {
-  .fm-now {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 2px 10px;
-  }
-
-  .fm-cover {
-    grid-row: 1 / span 3;
-  }
-
-  .fm-info {
-    display: contents;
-  }
-
-  .fm-title,
-  .fm-artist,
-  .fm-eq {
-    grid-column: 2;
-  }
-
-  .fm-title {
-    padding-top: 12px;
-  }
-
-  .fm-eq {
-    height: 18px;
-    align-self: end;
-  }
-
-  .fm-time {
-    grid-column: 1 / -1;
-  }
-
-  #console-screen[data-short] .fm-now {
-    margin-top: 2px;
-  }
-}
-
-/* 320×568 em pé: a etiqueta ROTOM (que sobe 12px da caixa) também fica abaixo da dobra — a primeira tela termina
-   nas teclas */
-@media (max-width: 340px) and (orientation: portrait) {
-  #console-screen[data-short] .fm-talk {
-    padding-top: 12px;
-  }
-}
-
-/* ================= celular deitado: a lista mais justa (as faixas param inteiras na borda) ================= */
-@media (orientation: landscape) and (max-height: 519px) and (min-width: 700px) {
-  #console-screen[data-short] .fm-side,
-  #console-screen[data-short] .fm-tracks {
-    gap: 6px;
-  }
-
-  #console-screen[data-short] .hub-menu-sub.fm {
-    row-gap: 4px;
-  }
-
-  #console-screen[data-short] .fm-head {
-    margin-top: 0;
-  }
-
-  #console-screen[data-short] .fm-volume .hub-menu-row-main {
-    padding-top: 4px;
-  }
-
-  /* o crédito desce um pouco: com uma faixa só, a primeira tela termina nela e não corta o link */
-  #console-screen[data-short] .fm-credit {
-    margin-top: 10px;
   }
 }

@@ -54,6 +54,7 @@ import {
 } from './consoleTransition';
 import { titlePress } from './titleBoot';
 import { cursorItems, focusCursor, stepCursor, useConsoleKeyboard } from './useConsoleInput';
+import { useScreenMore } from './useScreenMore';
 import './console.css';
 
 const ITEM_ICONS = '/assets/console/icons';
@@ -293,6 +294,15 @@ function fmMenuChrome(focus: HTMLElement | null, lcd: string): (typeof MENU_CHRO
   return { title: 'BEYOND FM', hints: fmHints(hintA, adjust), lcd, key: 'fm' };
 }
 
+/** O conteúdo da BEYOND FM no MENU (lido na hora: a sub-tela entra pelo portal do MENU). */
+const FM_CONTENT: { readonly current: HTMLElement | null } = {
+  get current() {
+    return typeof document === 'undefined'
+      ? null
+      : document.querySelector<HTMLElement>('#hub-global-menu .hub-menu-sub.fm');
+  },
+};
+
 /** A consulta `(hover: hover)`, criada uma vez por efeito (null sem matchMedia). */
 const hoverQuery = () => (typeof window.matchMedia === 'function' ? window.matchMedia('(hover: hover)') : null);
 
@@ -318,48 +328,6 @@ function HintsMore({ screenKey, seen }: { screenKey: string; seen: Set<string> }
       ▼
     </i>
   );
-}
-
-/**
- * ▼ da BEYOND FM no MENU (a lista de faixas pode terminar na borda): o papel do MENU (o <dialog>) rola sozinho, então a
- * conta é dele. Só o indicador — nada é esticado nem empurrado —, como `useScreenMore` faz com a tela das páginas.
- */
-function useMenuMore(active: boolean): boolean {
-  const [more, setMore] = useState(false);
-  useEffect(() => {
-    if (!active) {
-      setMore(false);
-      return;
-    }
-    let panel: HTMLElement | null = null;
-    let observer: ResizeObserver | null = null;
-    let frame = 0;
-    const check = () => {
-      if (panel) setMore(panel.scrollTop + panel.clientHeight < panel.scrollHeight - 8);
-    };
-    const schedule = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(check);
-    };
-    // a sub-tela entra no mesmo commit: liga um quadro depois
-    const start = requestAnimationFrame(() => {
-      panel = document.getElementById('hub-global-menu');
-      if (!panel) return;
-      check();
-      panel.addEventListener('scroll', schedule, { passive: true });
-      observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
-      observer?.observe(panel);
-      const content = panel.querySelector('.hub-menu-sub');
-      if (content) observer?.observe(content);
-    });
-    return () => {
-      cancelAnimationFrame(start);
-      cancelAnimationFrame(frame);
-      panel?.removeEventListener('scroll', schedule);
-      observer?.disconnect();
-    };
-  }, [active]);
-  return more;
 }
 
 /**
@@ -915,7 +883,8 @@ export function ConsoleShell({
   const moreKey = `${path.split(/[?#]/)[0]}|${chrome?.subview ?? ''}`;
   // A BEYOND FM no MENU também mostra o ▼ quando o papel dela continua embaixo (a lista termina na borda).
   const fmOpen = menu?.open === true && menu.view === 'fm';
-  const fmMore = useMenuMore(fmOpen);
+  // o papel do MENU rola sozinho: o ▼ olha a rolagem dele e o tamanho da sub-tela FM (só o indicador)
+  const fmMore = useScreenMore(FM_CONTENT, fmOpen ? 'fm' : '', 'hub-global-menu');
   const hintsMore = showMore || (!titleOn && fmOpen && fmMore);
   const hintsMoreKey = fmOpen ? 'menu|fm' : moreKey;
   const moreSeenRef = useRef(new Set<string>());

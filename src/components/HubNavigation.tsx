@@ -14,6 +14,7 @@ import {
 import { createPortal } from 'react-dom';
 import { MenuHelp } from '../console/screens/MenuHelp';
 import { menuHistoryState } from '../console/hubDepth';
+import { focusCursor } from '../console/useConsoleInput';
 import { MenuOptions } from '../console/screens/MenuOptions';
 import { MenuFm } from '../console/screens/fm/FmScreen';
 import {
@@ -534,7 +535,9 @@ export function HubNavigation({ active, destinations, children }: HubNavigationP
       const fallback = panel.querySelector<HTMLElement>(
         '[data-cursor], a[href], button:not([hidden]):not([data-console-back])',
       );
-      focusMenuItem(back ?? preferred ?? fallback);
+      // de volta ao MENU: o cursor no tile de onde se veio, rolado até ele ficar inteiro (tela baixa)
+      if (back) focusCursor(panel, back);
+      else focusMenuItem(preferred ?? fallback);
     });
     return () => window.cancelAnimationFrame(focusFrame);
   }, [open, view]);

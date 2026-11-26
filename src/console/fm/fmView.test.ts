@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { type FmSnapshot, fmInitial } from './fmStation';
 import {
+  FM_TRACK_FAIL_LINE,
   fmAnnouncement,
   fmCanSkip,
   fmClock,
+  fmEngineLine,
   fmGreen,
   fmLcd,
   fmLevel,
@@ -101,6 +103,44 @@ describe('telinha verde, Rotom, anúncio e LCD', () => {
     ).toBe('A rádio pública não respondeu.');
     expect(fmRotomLine(snap({ playback: 'waiting' }))).toBe(WAIT_LINE);
     expect(fmRotomLine(snap({ activeId: 'cynthia', playback: 'playing' }))).toBeNull();
+  });
+
+  it('textos do motor que apontam para a tela antiga viram fala do Rotom; os outros passam', () => {
+    expect(fmEngineLine('O navegador bloqueou o som automático. Clique em Play novamente.')).toBe(
+      'O navegador segurou o som. Toque em ▶ de novo para ouvir.',
+    );
+    expect(
+      fmEngineLine(
+        'O navegador recusou o áudio nas duas formas de reprodução. Consulte o diagnóstico abaixo.',
+      ),
+    ).toBe(FM_TRACK_FAIL_LINE);
+    expect(fmEngineLine('A reprodução falhou. Consulte o diagnóstico abaixo.')).toBe(
+      FM_TRACK_FAIL_LINE,
+    );
+    expect(
+      fmEngineLine(
+        'O navegador recusou esta faixa M4A. Use SUBSTITUIR POR MP3 e importe o pacote MP3 compatível.',
+      ),
+    ).toBe(
+      'Este navegador não toca a faixa em M4A. Abra o link de recuperação e importe o pacote em MP3.',
+    );
+    expect(
+      fmEngineLine('Rádio pública indisponível no momento. Verifique a conexão e tente novamente.'),
+    ).toBe('Rádio pública indisponível no momento. Verifique a conexão e tente novamente.');
+    expect(
+      fmRotomLine(
+        snap({
+          playback: 'waiting',
+          playbackIssue: 'A reprodução falhou. Consulte o diagnóstico abaixo.',
+        }),
+      ),
+    ).toBe(FM_TRACK_FAIL_LINE);
+    for (const line of [
+      fmEngineLine('O navegador bloqueou o som automático. Clique em Play novamente.'),
+      FM_TRACK_FAIL_LINE,
+    ]) {
+      expect(line).not.toMatch(/Play|diagnóstico|SUBSTITUIR|Clique/);
+    }
   });
 
   it('anúncio: importError primeiro, depois a troca, depois o estado', () => {

@@ -5,11 +5,16 @@ import { type RefObject, useEffect, useState } from 'react';
  * Olha a rolagem de #console-screen e o tamanho do conteúdo (`contentRef`); recalcula um quadro depois de cada
  * mudança. `contentKey` muda quando a tela troca de conteúdo (aba, sub-tela) e refaz a ligação.
  */
-export function useScreenMore(contentRef: RefObject<HTMLElement | null>, contentKey: string): boolean {
+export function useScreenMore(
+  contentRef: RefObject<HTMLElement | null>,
+  contentKey: string,
+  /** O que rola: a tela do console (as páginas) ou o papel do MENU (`hub-global-menu`, a BEYOND FM). */
+  scrollerId = 'console-screen',
+): boolean {
   const [more, setMore] = useState(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a chave do conteúdo é o gatilho
   useEffect(() => {
-    const screen = document.getElementById('console-screen');
+    const screen = document.getElementById(scrollerId);
     const content = contentRef.current;
     // sem o conteúdo (sub-tela FILTROS, esqueleto, NADA ACHADO): nada a rolar, o ▼ de antes sai (I2)
     if (!screen || !content) {
@@ -32,6 +37,6 @@ export function useScreenMore(contentRef: RefObject<HTMLElement | null>, content
       screen.removeEventListener('scroll', schedule);
       observer?.disconnect();
     };
-  }, [contentRef, contentKey]);
+  }, [contentRef, contentKey, scrollerId]);
   return more;
 }

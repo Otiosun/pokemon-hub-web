@@ -362,6 +362,9 @@ export function BeyondMusicPlayer(): null {
     const next = { ...settingsRef.current, enabled: true };
     settingsRef.current = next;
     setSettings(next);
+    // como o ▶: a fala de erro anterior sai e a placa diz LIGANDO até o motor responder
+    setPlaybackIssue('');
+    setStatus('starting');
     void engine.select(id).then((state) => {
       setStatus(state === 'running' ? 'playing' : state === 'closed' ? 'unavailable' : 'waiting');
       setPlaybackIssue(engine.playbackIssue);
