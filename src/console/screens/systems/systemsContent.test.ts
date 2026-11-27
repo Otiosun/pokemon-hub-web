@@ -197,3 +197,18 @@ describe('conteúdo dos Sistemas', () => {
     expect(SYSTEMS_INTRO.trainer.art?.still).toBe('/systems-doc/still/01-crie-seu-treinador.webp');
   });
 });
+
+describe('portão r2 da etapa 6 (B4): o cabeçalho de cada guia usa uma frase, não o nome do guia de novo', () => {
+  it('a abertura não repete o nome do guia (ele já está na barra de título)', () => {
+    for (const item of SYSTEMS_GUIDES) {
+      const lead = item.pages[0];
+      expect(lead?.title, item.key).not.toBe(item.title);
+    }
+    // Profissões: a frase sai do próprio texto do guia ("caminhos próprios dentro de Pokémon Beyond")
+    expect(guide('profissoes').pages[0]?.title).toBe('CAMINHOS PRÓPRIOS NO BEYOND');
+    expect(guide('profissoes').pages[0]?.plate).toBe('ESPECIALIZAÇÃO DO TREINADOR');
+    expect(guide('profissoes').pages[0]?.paragraphs?.[0]).toContain(
+      'caminhos próprios dentro de Pokémon Beyond',
+    );
+  });
+});

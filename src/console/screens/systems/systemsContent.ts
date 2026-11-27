@@ -338,7 +338,9 @@ const PROFESSIONS_GUIDE: SystemsGuide = {
     {
       id: 'abertura',
       plate: 'ESPECIALIZAÇÃO DO TREINADOR',
-      title: 'PROFISSÕES',
+      // a frase do próprio texto ("caminhos próprios dentro de Pokémon Beyond"), como "Desenvolvimento em cena" nos
+      // Treinamentos: o nome do guia já está na barra (portão r2 da etapa 6, B4)
+      title: 'CAMINHOS PRÓPRIOS NO BEYOND',
       art: art('17-profissoes-transicao.jpg', 'Arte de abertura das profissões de Pokémon Beyond'),
       paragraphs: [
         'As profissões definem caminhos próprios dentro de Pokémon Beyond. Cada uma abre uma forma diferente de participar do mundo, com atividades, regras e sistemas ligados à especialização escolhida.',
