@@ -164,6 +164,7 @@ body:has(.pd-gate),
   border-radius: 4px;
   background: var(--cream);
   font-family: var(--font-pixel);
+  overflow-wrap: normal;
   font-size: 10px;
   line-height: 1.6;
 }
@@ -321,6 +322,7 @@ body:has(.pd-gate),
 
 .pd-nav-name {
   font-family: var(--font-pixel);
+  overflow-wrap: normal;
   font-size: 10px;
   line-height: 1.6;
 }
@@ -345,6 +347,7 @@ body:has(.pd-gate),
 .pd-title {
   margin: 8px 0 0;
   font-family: var(--font-pixel);
+  overflow-wrap: normal;
   font-size: 12px;
   font-weight: 400;
   line-height: 1.6;
@@ -372,6 +375,7 @@ body:has(.pd-gate),
 .pd-panel-title {
   margin: 0 0 12px;
   font-family: var(--font-pixel);
+  overflow-wrap: normal;
   font-size: 12px;
   font-weight: 400;
   line-height: 1.6;
@@ -416,9 +420,12 @@ body:has(.pd-gate),
   color: var(--ink);
   cursor: pointer;
   font-family: var(--font-pixel);
+  overflow-wrap: normal;
   font-size: 12px;
   line-height: 1.6;
   box-shadow: 2px 2px 0 var(--ink);
+  /* placa em pixel nunca parte palavra: se faltar largura, quebra entre palavras (r3, E1) */
+  word-break: normal;
 }
 
 .pd-btn-go {
@@ -554,6 +561,7 @@ body:has(.pd-gate),
 
 .pd-confirm-plate {
   font-family: var(--font-pixel);
+  overflow-wrap: normal;
   font-size: 12px;
   line-height: 1.6;
 }
@@ -655,6 +663,7 @@ body:has(.pd-gate),
   color: var(--ink);
   cursor: pointer;
   font-family: var(--font-pixel);
+  overflow-wrap: normal;
   font-size: 10px;
   line-height: 1.6;
 }
@@ -710,6 +719,7 @@ body:has(.pd-gate),
 .pd-gate-text {
   margin: 0;
   font-family: var(--font-pixel);
+  overflow-wrap: normal;
   font-size: 12px;
   line-height: 1.6;
 }
@@ -780,14 +790,20 @@ body:has(.pd-gate),
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  /* o respiro até o selo LIBERADO vem daqui (16px; 12px nos celulares estreitos) */
+  column-gap: 16px;
+}
+
+@media (max-width: 399px) {
+  .pd-card-head {
+    column-gap: 12px;
+  }
 }
 
 /* o nome do módulo numa linha só ("MUNDO E BATALHA"); sem espaço, o selo desce */
 .pd-card-name {
   flex: 1 1 auto;
   min-width: 0;
-  /* folga mínima de 16px até o selo LIBERADO (8 daqui + 8 do gap) */
-  padding-right: 8px;
   overflow-wrap: normal;
   white-space: nowrap;
   font-family: var(--font-pixel);
@@ -800,6 +816,7 @@ body:has(.pd-gate),
   border: 2px solid currentcolor;
   border-radius: 4px;
   font-family: var(--font-pixel);
+  overflow-wrap: normal;
   font-size: 10px;
   line-height: 1.6;
 }
@@ -854,6 +871,7 @@ body:has(.pd-gate),
 
 .pd-field-label {
   font-family: var(--font-pixel);
+  overflow-wrap: normal;
   font-size: 12px;
   line-height: 1.6;
 }
@@ -1007,6 +1025,7 @@ body:has(.pd-gate),
   background: var(--white);
   color: var(--teal);
   font-family: var(--font-pixel);
+  overflow-wrap: normal;
   font-size: 12px;
   line-height: 1.6;
   text-decoration: none;
@@ -1280,6 +1299,7 @@ body:has(.pd-gate),
 
 .pd-choice-plate {
   font-family: var(--font-pixel);
+  overflow-wrap: normal;
   font-size: 12px;
   font-weight: 400;
   line-height: 1.6;
@@ -1637,7 +1657,9 @@ body:has(.pd-gate),
     top: 16px;
     max-height: calc(100vh - 32px);
     overflow: auto;
-    padding: 0 4px 4px 0;
+    /* 4px nos quatro lados: o anel de foco e a sombra dos painéis não são cortados; a margem negativa devolve o espaço (r3, E3) */
+    padding: 4px;
+    margin: -4px;
   }
 }
 
@@ -1692,6 +1714,8 @@ body:has(.pd-gate),
 }
 
 .pd-team-person-line .pd-seal {
+  /* +1px em cima e embaixo: o til de RECEPÇÃO não encosta na borda do selo */
+  padding-block: 4px;
   color: var(--ink);
 }
 
@@ -1720,12 +1744,11 @@ body:has(.pd-gate),
   margin-bottom: 0;
 }
 
-/* a busca de poderes e os dois botões de marcar lado a lado enquanto couberem */
+/* a busca de poderes ocupa a largura toda; os dois botões de marcar ficam numa linha própria, abaixo dela (r3, E1) */
 .pd-team-tools {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 12px 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
 }
 
 .pd-team-tool-buttons {
@@ -1805,6 +1828,7 @@ body:has(.pd-gate),
 
 .pd-team-ops-help {
   margin: 0 0 4px;
+  font-size: 14px;
 }
 
 .pd-team-caps {
@@ -1916,6 +1940,7 @@ body:has(.pd-gate),
 
 .pd-advanced-plate {
   font-family: var(--font-pixel);
+  overflow-wrap: normal;
   font-size: 12px;
   line-height: 1.6;
 }
@@ -2072,6 +2097,7 @@ body:has(.pd-gate),
   border-radius: 4px;
   background: var(--cream);
   font-family: var(--font-pixel);
+  overflow-wrap: normal;
   font-size: 12px;
   line-height: 1;
 }
@@ -2116,6 +2142,7 @@ body:has(.pd-gate),
 .pd-guide-module-title {
   margin: 0;
   font-family: var(--font-pixel);
+  overflow-wrap: normal;
   font-size: 12px;
   font-weight: 400;
   line-height: 1.6;
@@ -2435,6 +2462,7 @@ body:has(.pd-gate),
 .pd-premium-subtitle {
   margin: 0;
   font-family: var(--font-pixel);
+  overflow-wrap: normal;
   font-size: 12px;
   font-weight: 400;
   line-height: 1.6;
@@ -2642,6 +2670,7 @@ body:has(.pd-gate),
 
 .pd-nav-summary-plate {
   font-family: var(--font-pixel);
+  overflow-wrap: normal;
   font-size: 12px;
   line-height: 1.6;
 }
@@ -2728,6 +2757,7 @@ body:has(.pd-gate),
 
   .pd-nav-name {
     font-family: var(--font-pixel);
+    overflow-wrap: normal;
     font-size: 9px;
   }
 
@@ -2741,10 +2771,16 @@ body:has(.pd-gate),
 }
 
 /* celular deitado (600–899px de largura, tela baixa): o cabeçalho fica numa linha só (D4): a contagem de permissões
-   some nessa faixa e a volta ao Hub divide a linha com a placa e o nome */
+   vira só texto para o leitor de tela nessa faixa e a volta ao Hub divide a linha com a placa e o nome */
 @media (min-width: 600px) and (max-width: 899px) and (max-height: 500px) {
   .pd-who-grants {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .pd-head-end {
@@ -2803,7 +2839,7 @@ body:has(.pd-gate),
   }
 
   .pd-team-tool-buttons .pd-btn {
-    flex: 1 1 12em;
+    flex: 1 1 100%;
   }
 
   .pd-team .pd-adjust-actions .pd-btn {

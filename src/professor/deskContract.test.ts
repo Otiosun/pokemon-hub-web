@@ -404,7 +404,11 @@ describe('portão r2 — acentos, cartões e cabeçalho deitado', () => {
 
   it('cartão do início: o nome do módulo guarda 16px até o selo', () => {
     const name = rules(css).find((rule) => rule.selector === '.pd-card-name');
-    expect(name?.body).toContain('padding-right: 8px');
+    // r3 (E2): sem padding-right; quem dá o respiro é o column-gap do cabeçalho (16px, 12px abaixo de 400px)
+    expect(name?.body).not.toContain('padding-right');
+    const head = rules(css).find((rule) => rule.selector === '.pd-card-head');
+    expect(head?.body).toMatch(/column-gap: 16px;/);
+    expect(css).toMatch(/@media \(max-width: 399px\) \{\s*\.pd-card-head \{\s*column-gap: 12px;/);
   });
 
   it('deitado (600–899px, tela baixa): cabeçalho numa linha, sem a contagem de permissões', () => {
@@ -412,7 +416,41 @@ describe('portão r2 — acentos, cartões e cabeçalho deitado', () => {
       css.indexOf('@media (min-width: 600px) and (max-width: 899px) and (max-height: 500px)') + 1,
     );
     expect(band.length).toBeGreaterThan(1);
-    expect(band).toMatch(/^[^@]*\.pd-who-grants \{\s*display: none;/);
+    // r3 (E6): a contagem some só para quem enxerga; o leitor de tela continua lendo
+    expect(band).not.toMatch(/\.pd-who-grants \{[^}]*display: none/);
+    expect(band).toMatch(/^[^@]*\.pd-who-grants \{[^}]*clip-path: inset\(50%\);/);
     expect(band).toMatch(/^[^@]*\.pd-head-end \{[^}]*width: auto;/);
+  });
+});
+
+describe('portão r3 — placa em pixel nunca parte palavra; coluna presa e menores', () => {
+  it('toda regra com Press Start usa overflow-wrap: normal (nada herda anywhere)', () => {
+    const pixel = rules(css).filter((rule) => rule.body.includes('--font-pixel'));
+    expect(pixel.length).toBeGreaterThan(10);
+    for (const rule of pixel) {
+      expect(rule.body, rule.selector).toMatch(/overflow-wrap: normal;/);
+    }
+    const btn = rules(css).find((rule) => rule.selector === '.pd-btn');
+    expect(btn?.body).toContain('word-break: normal;');
+  });
+
+  it('MARCAR/LIMPAR ENCONTRADOS: linha própria abaixo da busca, 100% da largura no celular', () => {
+    const tools = rules(css).find((rule) => rule.selector === '.pd-team-tools');
+    expect(tools?.body).not.toMatch(/grid-template-columns: minmax\(0, 1fr\) auto/);
+    expect(css).not.toMatch(/\.pd-team-tool-buttons \.pd-btn \{[^}]*12em/);
+    expect(css).toMatch(/\.pd-team-tool-buttons \.pd-btn \{\s*flex: 1 1 100%;/);
+  });
+
+  it('coluna presa da Equipe: folga de 4px nos quatro lados (o foco não é cortado)', () => {
+    const side = css.slice(css.indexOf('@media (min-width: 900px) {\n  .pd-team-side'));
+    expect(side).toMatch(/padding: 4px;/);
+    expect(side).toMatch(/margin: -4px;/);
+  });
+
+  it('menores: ajuda das operações em 14px e selo RECEPÇÃO com +1px de padding vertical', () => {
+    const help = rules(css).find((rule) => rule.selector === '.pd-team-ops-help');
+    expect(help?.body).toContain('font-size: 14px');
+    const seal = rules(css).find((rule) => rule.selector === '.pd-team-person-line .pd-seal');
+    expect(seal?.body).toContain('padding-block: 4px');
   });
 });
