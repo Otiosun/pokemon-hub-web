@@ -142,12 +142,12 @@ describe('battleCorrection', () => {
     fail({ reason: ' ' }, 'Informe o motivo da correção.');
   });
   it('limites de HP, contador e PP', () => {
-    fail({ hp: '0' }, 'HP deve ficar entre 1 e 50.');
-    fail({ hp: '51' }, 'HP deve ficar entre 1 e 50.');
-    fail({ status: 'BURN', statusCounter: '16' }, 'O contador de status deve ficar entre 0 e 15.');
+    fail({ hp: '0' }, 'O PS deve ficar entre 1 e 50.');
+    fail({ hp: '51' }, 'O PS deve ficar entre 1 e 50.');
+    fail({ status: 'BURN', statusCounter: '16' }, 'O contador do estado deve ficar entre 0 e 15.');
     fail({ moveSlot: '1', movePp: '11' }, 'Informe um PP válido para o golpe selecionado.');
     fail({ moveSlot: '3', movePp: '1' }, 'Informe um PP válido para o golpe selecionado.');
-    fail({}, 'Escolha pelo menos uma correção: HP, status ou PP.');
+    fail({}, 'Escolha pelo menos uma correção: PS, estado ou PP.');
   });
   it('PP sem máximo vai até 99', () => {
     expect(battleCorrection({ ...base, moveSlot: '2', movePp: '99' })).toEqual({
@@ -308,7 +308,7 @@ describe('nenhuma mensagem tem texto de máquina', () => {
       expect(result.ok).toBe(false);
       if (!result.ok) texts.push(result.message);
     }
-    const banned = /_|PVP|DRAFT|wallet|subject|release|\bslots?\b|[0-9a-f]{8}-/i;
+    const banned = /_|PVP|DRAFT|wallet|subject|release|\bslots?\b|\bHP\b|\bstatus\b|[0-9a-f]{8}-/i;
     for (const text of texts) {
       if (text === null) continue;
       expect(text, text).not.toMatch(banned);

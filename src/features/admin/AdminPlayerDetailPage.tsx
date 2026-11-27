@@ -7,12 +7,13 @@ import {
 import { DeskGate, useDeskAccess } from '../../professor/DeskGate';
 import { useDeskAnnounce } from '../../professor/DeskStatus';
 import { ProfessorDesk } from '../../professor/ProfessorDesk';
+import { BattleTab } from '../../professor/player360/BattleTab';
 import { InventoryTab } from '../../professor/player360/InventoryTab';
-import { LiveSummaryPanel, RepairsEmpty } from '../../professor/player360/interimPanels';
 import { PlayerBackLink, PlayerHero, SheetPhrase } from '../../professor/player360/PlayerHero';
 import { PlayerTabs } from '../../professor/player360/PlayerTabs';
 import { PokemonTab } from '../../professor/player360/PokemonTab';
 import { ProfileTab } from '../../professor/player360/ProfileTab';
+import { RepairTab } from '../../professor/player360/RepairTab';
 import { WalletTab } from '../../professor/player360/WalletTab';
 import { AdminBattleCorrection } from './AdminBattleCorrection';
 import { AdminPlayerAdjustments } from './AdminPlayerAdjustments';
@@ -180,10 +181,10 @@ export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
               </PokemonTab>
             ),
             batalha: (
-              <>
-                <LiveSummaryPanel player={shown} />
+              <BattleTab player={shown}>
                 <AdminBattleCorrection
                   playerId={shown.player.id}
+                  playerName={shown.profile.trainerName}
                   capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
                   activeBattle={shown.activeBattle}
                   pokemon={shown.pokemon}
@@ -191,14 +192,13 @@ export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
                     void loadPlayer();
                   }}
                 />
-              </>
+              </BattleTab>
             ),
             reparos: (
-              <>
-                <RepairsEmpty player={shown} />
+              <RepairTab>
                 <AdminRepairOperations
-                  key={`${shown.activeBattle?.id ?? 'no-battle'}:${shown.activeBattle?.version ?? '0'}:${shown.activeEncounter?.id ?? 'no-encounter'}:${shown.activeEncounter?.revision ?? '0'}`}
                   playerId={shown.player.id}
+                  playerName={shown.profile.trainerName}
                   capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
                   activeBattle={shown.activeBattle}
                   activeEncounter={shown.activeEncounter}
@@ -206,7 +206,7 @@ export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
                     void loadPlayer();
                   }}
                 />
-              </>
+              </RepairTab>
             ),
           }}
         />

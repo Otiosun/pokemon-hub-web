@@ -103,7 +103,7 @@ export function battleCorrection(input: {
   if (input.hp.trim()) {
     const parsed = Number(input.hp);
     if (!Number.isInteger(parsed) || parsed < 1 || parsed > selected.maxHp) {
-      return fail(`HP deve ficar entre 1 e ${selected.maxHp}.`);
+      return fail(`O PS deve ficar entre 1 e ${selected.maxHp}.`);
     }
     correction.currentHp = parsed;
   }
@@ -114,7 +114,7 @@ export function battleCorrection(input: {
     } else {
       const counter = input.statusCounter.trim() ? Number(input.statusCounter) : null;
       if (counter !== null && (!Number.isInteger(counter) || counter < 0 || counter > 15)) {
-        return fail('O contador de status deve ficar entre 0 e 15.');
+        return fail('O contador do estado deve ficar entre 0 e 15.');
       }
       correction.majorStatus = { key: input.status, counter };
     }
@@ -131,7 +131,7 @@ export function battleCorrection(input: {
   }
 
   if (Object.keys(correction).length === 1) {
-    return fail('Escolha pelo menos uma correção: HP, status ou PP.');
+    return fail('Escolha pelo menos uma correção: PS, estado ou PP.');
   }
   return { ok: true, correction };
 }

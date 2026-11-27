@@ -995,7 +995,7 @@ a.pd-card:hover {
   font-size: 16px;
 }
 
-/* ponte: as peças de ação de hoje dentro das abas, legíveis na mesa até as tarefas 5–8 as refazerem.
+/* base dos controles dentro das abas (alvo de 44px, Atkinson 16px, nada mais largo que a aba).
    :where() deixa a especificidade em zero (as classes da mesa, como .pd-btn, continuam valendo). */
 :where(.pd-tabpanel) :where(input, select, textarea, button) {
   max-width: 100%;
@@ -1010,23 +1010,6 @@ a.pd-card:hover {
 
 /* nada de largura mínima automática: um <select> de nome comprido não empurra a aba para fora da tela */
 :where(.pd-tabpanel) :where(div, label, header, section, form, fieldset, nav, article) {
-  min-width: 0;
-}
-
-:where(.pd-tabpanel) :where(.admin-player-adjustments) {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-  padding: 20px;
-  border: 2px solid var(--ink);
-  border-radius: 4px;
-  background: var(--white);
-  box-shadow: 3px 3px 0 var(--cream-2);
-}
-
-:where(.pd-tabpanel) :where(.admin-player-adjustments label) {
-  display: grid;
-  gap: 4px;
   min-width: 0;
 }
 
@@ -1285,6 +1268,35 @@ a.pd-card:hover {
   border-left-color: var(--gold);
 }
 
+/* ── abas Batalha e Reparos (Player 360): agora, correção e reparos ───── */
+
+/* sem batalha mas com encontro: a frase e, embaixo, os fatos do encontro */
+.pd-panel-body > .pd-empty + .pd-facts {
+  margin-top: 12px;
+}
+
+/* atenção (PVP, encontro em batalha): texto --gold-ui em negrito, com a faixa dourada sem texto ao lado */
+.pd-warn {
+  margin: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-left: 8px solid var(--gold);
+  border-radius: 4px;
+  color: var(--gold-ui);
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* o reparo bloqueado: o botão desabilitado de verdade (nunca recebe o foco de volta), apagado sem a sombra */
+.pd-btn:disabled,
+.pd-btn:disabled:hover {
+  cursor: not-allowed;
+  background: var(--cream-2);
+  color: var(--ink-2);
+  box-shadow: none;
+}
+
 /* ── menu recolhido no celular (<details> nativo) ─────────────────────── */
 
 .pd-nav-summary {
@@ -1502,10 +1514,6 @@ a.pd-card:hover {
   .pd-fact {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
-  }
-
-  :where(.pd-tabpanel) :where(.admin-player-adjustments) {
-    padding: 16px;
   }
 
   .pd-adjust-actions .pd-btn {

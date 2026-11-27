@@ -2,13 +2,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PlayerResults } from '../../features/admin/AdminPlayersPage';
 import type { AdminPlayer360 } from '../../player-api/playerPortalAdminPlayersClient';
+import { BattleTab } from './BattleTab';
 import { InventoryTab } from './InventoryTab';
-import { LiveSummaryPanel, RepairsEmpty } from './interimPanels';
 import { PlayerBackLink, PlayerHero, SheetPhrase } from './PlayerHero';
 import { PlayerTabs } from './PlayerTabs';
 import { PokemonTab } from './PokemonTab';
 import { ProfileTab } from './ProfileTab';
 import { EMPTY_PLAYER, FULL_PLAYER } from './player360Fixtures';
+import { RepairTab } from './RepairTab';
 import { WalletTab } from './WalletTab';
 
 const pages = import.meta.glob(
@@ -37,8 +38,8 @@ function sheet(player: AdminPlayer360) {
           carteira: <WalletTab player={player}>{null}</WalletTab>,
           inventario: <InventoryTab player={player}>{null}</InventoryTab>,
           pokemon: <PokemonTab player={player}>{null}</PokemonTab>,
-          batalha: <LiveSummaryPanel player={player} />,
-          reparos: <RepairsEmpty player={player} />,
+          batalha: <BattleTab player={player}>{null}</BattleTab>,
+          reparos: <RepairTab>{null}</RepairTab>,
         }}
       />
     </>,
@@ -107,7 +108,7 @@ describe('a ficha Player 360', () => {
     expect(text).toContain('Nenhuma carteira registrada.');
     expect(text).toContain('Inventário vazio.');
     expect(text).toContain('Nenhum Pokémon nesta ficha.');
-    expect(text).toContain('Nenhuma batalha nem encontro em andamento.');
+    expect(text).toContain('Nenhuma batalha agora.');
     expect(empty).not.toContain('AO VIVO');
     expect(empty).not.toContain('pd-tab-badge');
     expect(empty).not.toMatch(ENUMS);
