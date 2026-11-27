@@ -176,5 +176,7 @@ export function teamSaveProblem(input: {
 export function reasonHint(reason: string, min: number, max: number): string {
   const length = reason.trim().length;
   const unit = min === 1 ? 'caractere' : 'caracteres';
-  return length < min ? `Mínimo de ${min} ${unit} · ${length}/${min}` : `${length}/${max}`;
+  // com mínimo 1 o contador já basta ("0/2000"); com mais, diz quanto falta
+  if (min <= 1 || length >= min) return `${length}/${max}`;
+  return `Mínimo de ${min} ${unit} · ${length}/${min}`;
 }

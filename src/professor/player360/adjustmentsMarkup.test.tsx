@@ -76,7 +76,8 @@ describe('ajustes auditados: marcação', () => {
     expect(html).toContain('placeholder="50 ou -20"');
     expect(visible(html)).toContain('MOTIVO');
     expect(html).toContain('maxLength="2000"');
-    expect(visible(html)).toContain('Mínimo de 1 caractere · 0/1');
+    expect(visible(html)).toContain('0/2000');
+    expect(visible(html)).not.toContain('Mínimo de 1 caractere');
     expect(visible(html)).toContain('APLICAR AJUSTE');
   });
 

@@ -659,7 +659,7 @@ export function AdminPokemonGrantAndEffects({
         >
           {catalogProblem}
           <div className="pd-adjust">
-            <div className="pd-mon-fields">
+            <div className="pd-mon-fields pd-effect-fields">
               <label className="pd-field pd-mon-wide">
                 {plate('POKéMON')}
                 <select

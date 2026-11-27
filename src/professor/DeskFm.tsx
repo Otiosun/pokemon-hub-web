@@ -17,13 +17,15 @@ export function DeskFm() {
         <span aria-hidden="true">♪ </span>
         {title}
       </span>
+      {/* só o ícone à vista (a mesma moldura de 44px do VOLTAR); o nome muda e é lido (estado só no nome) */}
       <button
         type="button"
         className="pd-fm-toggle"
         data-fm-control=""
         onClick={() => fmStation.commands.toggle()}
       >
-        {playing ? 'Pausar música' : 'Tocar música'}
+        <span aria-hidden="true">{playing ? '❚❚' : '▶'}</span>
+        <span className="pd-sr">{playing ? 'Pausar música' : 'Tocar música'}</span>
       </button>
     </div>
   );

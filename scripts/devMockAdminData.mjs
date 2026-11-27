@@ -307,7 +307,7 @@ const FORMS = SPECIES.map((s, i) => ({
 const EFFECTS = [
   { effectId: uid('c7', 1), slug: 'xp-boost-leve', scope: 'PLAYER' },
   { effectId: uid('c7', 2), slug: 'protecao-de-batalha', scope: 'POKEMON' },
-  { effectId: uid('c7', 3), slug: 'efeito-desconhecido-9', scope: 'AREA' },
+  { effectId: uid('c7', 3), slug: 'sorte-na-captura', scope: 'AREA' },
 ];
 
 function releases(now) {
@@ -315,7 +315,7 @@ function releases(now) {
     {
       releaseId: uid('c8', 1),
       releaseNo: '3',
-      name: 'Atualizacao de inverno',
+      name: 'Atualização de inverno',
       status: 'DRAFT',
       revision: '2',
       parentReleaseId: uid('c8', 2),
@@ -327,7 +327,7 @@ function releases(now) {
     {
       releaseId: uid('c8', 3),
       releaseNo: '2',
-      name: 'Atualizacao de outono',
+      name: 'Atualização de outono',
       status: 'VALIDATED',
       revision: '5',
       parentReleaseId: uid('c8', 2),
@@ -339,7 +339,7 @@ function releases(now) {
     {
       releaseId: uid('c8', 2),
       releaseNo: '1',
-      name: 'Lancamento',
+      name: 'Lançamento',
       status: 'PUBLISHED',
       revision: '9',
       parentReleaseId: null,

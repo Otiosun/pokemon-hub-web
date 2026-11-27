@@ -179,7 +179,8 @@ describe('contrato das páginas de Jogadores', () => {
 
   it('a lista: textos pedidos e região única', () => {
     for (const text of [
-      'BUSCAR TREINADOR',
+      'ENCONTRAR JOGADOR',
+      'NOME',
       'SITUAÇÃO',
       "'Todos'",
       "'Ativos'",

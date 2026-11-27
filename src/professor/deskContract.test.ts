@@ -266,3 +266,70 @@ describe('peças da Central', () => {
     expect(Object.keys(oldCss)).toEqual([]);
   });
 });
+
+const raw = (path: string) =>
+  (
+    import.meta.glob(
+      [
+        '/src/features/admin/AdminPlayersPage.tsx',
+        '/src/features/admin/AdminContentPage.tsx',
+        '/src/professor/DeskFm.tsx',
+        '/scripts/devMockAdminData.mjs',
+      ],
+      { query: '?raw', import: 'default', eager: true },
+    ) as Record<string, string>
+  )[path] ?? '';
+
+describe('portão r1 — cabeçalho, textos e formulários', () => {
+  it('rádio do cabeçalho: botão só de ícone (▶/❚❚) de 44px, com o nome em texto escondido', () => {
+    const fm = raw('/src/professor/DeskFm.tsx');
+    expect(fm).toContain("{playing ? '❚❚' : '▶'}");
+    expect(fm).toMatch(
+      /<span className="pd-sr">\{playing \? 'Pausar música' : 'Tocar música'\}<\/span>/,
+    );
+    const toggle = rules(css).find((rule) => rule.selector === '.pd-fm-toggle');
+    expect(toggle?.body).toContain('min-width: 44px');
+  });
+
+  it('celular: rádio e VOLTAR na mesma linha', () => {
+    const phone = css.slice(css.indexOf('/* ── celular (< 900px): o menu vira lista'));
+    expect(phone).toMatch(/\.pd-head-end \{[^}]*flex-wrap: nowrap/);
+  });
+
+  it('DAR/TIRAR e outras escolhas não esticam (alinhadas no topo)', () => {
+    const row = rules(css).find((rule) => rule.selector === '.pd-choice-row');
+    expect(row?.body).toContain('align-items: flex-start');
+  });
+
+  it('Manual: o botão de cada módulo fica preso ao pé do cartão', () => {
+    const module = rules(css).find((rule) => rule.selector === '.pd-guide-module');
+    expect(module?.body).toContain('flex-direction: column');
+    const open = rules(css).find((rule) => rule.selector === '.pd-guide-open');
+    expect(open?.body).toContain('margin-top: auto');
+  });
+
+  it('celular: o cartão de jogador mostra a seta "›"', () => {
+    const phone = css.slice(css.indexOf('/* ── celular (< 900px): jogadores e ficha'));
+    expect(phone).not.toMatch(/\.pd-row-arrow \{[^}]*display: none/);
+  });
+
+  it('Jogadores: o painel e o campo não repetem "busca"', () => {
+    const players = raw('/src/features/admin/AdminPlayersPage.tsx');
+    expect(players).not.toContain('title="BUSCA"');
+    expect(players).not.toContain('BUSCAR TREINADOR');
+  });
+
+  it('Conteúdo: o motivo não parece já preenchido', () => {
+    expect(raw('/src/features/admin/AdminContentPage.tsx')).not.toContain(
+      'placeholder="Motivo administrativo"',
+    );
+  });
+
+  it('dados de exemplo com acentos e efeitos com nome de verdade', () => {
+    const mock = raw('/scripts/devMockAdminData.mjs');
+    expect(mock.length).toBeGreaterThan(100);
+    expect(mock).not.toMatch(/Atualizacao|Lancamento|efeito-desconhecido/);
+    expect(mock).toContain('Atualização de inverno');
+    expect(mock).toContain('Lançamento');
+  });
+});

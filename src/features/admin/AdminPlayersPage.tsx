@@ -201,11 +201,11 @@ export function AdminPlayersPage() {
           access={admin.admin}
           trainerName={trainerName}
         >
-          <DeskPanel title="BUSCA">
+          <DeskPanel title="ENCONTRAR JOGADOR">
             <form className="pd-search" onSubmit={submit}>
               <label className="pd-field">
                 <span className="pd-field-label">
-                  <PlateText text="BUSCAR TREINADOR" />
+                  <PlateText text="NOME" />
                 </span>
                 <input
                   className="pd-input"

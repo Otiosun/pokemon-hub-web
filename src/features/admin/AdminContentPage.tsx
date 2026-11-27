@@ -191,7 +191,7 @@ export function ContentReleasePanel({
               value={reason}
               maxLength={REASON_MAX}
               rows={3}
-              placeholder="Motivo administrativo"
+              placeholder="Ex.: versão de inverno revisada pela equipe."
               aria-describedby={hintId}
               readOnly={locked}
               onChange={(event) => onReason(event.target.value)}
