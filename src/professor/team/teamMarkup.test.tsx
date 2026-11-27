@@ -1,0 +1,335 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import {
+  TeamAddPanel,
+  type TeamAddPanelProps,
+  TeamList,
+  TeamPowersPanel,
+  type TeamPowersPanelProps,
+  TeamReceptionPanel,
+  type TeamReceptionPanelProps,
+} from '../../features/admin/AdminTeamPage';
+import type { AdminPlayerSearchItem } from '../../player-api/playerPortalAdminPlayersClient';
+import type {
+  AdminTeamCapability,
+  AdminTeamPrincipal,
+} from '../../player-api/playerPortalAdminTeamClient';
+import {
+  categoryFor,
+  diffLine,
+  groupCapabilities,
+  powersDiff,
+  powersText,
+  TEAM_CONFLICT,
+  teamFailureText,
+} from './teamView';
+
+const sources = import.meta.glob(
+  ['/src/features/admin/AdminTeamPage.tsx', '/src/features/admin/*.css'],
+  { query: '?raw', import: 'default', eager: true },
+) as Record<string, string>;
+const source = sources['/src/features/admin/AdminTeamPage.tsx'] ?? '';
+
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+const KEY = />[a-z_]+\.[a-z_.]+</;
+const visible = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+const uid = (p: string, n: number) => `${p}000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const LONG = 'PtolomeuAmbrosioCassiopeiaDalmacioEvaristo'.slice(0, 40);
+
+const CATALOG: AdminTeamCapability[] = [
+  { key: 'central.view', riskTier: 0 },
+  { key: 'player.read', riskTier: 0 },
+  { key: 'wallet.adjust', riskTier: 2 },
+  { key: 'audit.read', riskTier: 1 },
+  { key: 'batch.execute.low_risk', riskTier: 2 },
+  { key: 'future.capability.unknown', riskTier: 2 },
+];
+
+const OWNER: AdminTeamPrincipal = {
+  principalId: uid('b1', 1),
+  displayName: 'Marisol Teste',
+  status: 'ACTIVE',
+  owner: true,
+  receptionStaff: false,
+  revision: '4',
+  capabilities: CATALOG.map((c) => c.key),
+};
+const STAFF: AdminTeamPrincipal = {
+  principalId: uid('b1', 2),
+  displayName: LONG,
+  status: 'ACTIVE',
+  owner: false,
+  receptionStaff: true,
+  revision: '7',
+  capabilities: ['player.read', 'future.capability.unknown'],
+};
+const OFF: AdminTeamPrincipal = {
+  principalId: uid('b1', 3),
+  displayName: 'Iolanda Ensaio',
+  status: 'DISABLED',
+  owner: false,
+  receptionStaff: false,
+  revision: '1',
+  capabilities: ['audit.read'],
+};
+
+function candidate(n: number, name: string): AdminPlayerSearchItem {
+  return {
+    playerId: uid('a1', n),
+    status: 'ACTIVE',
+    trainerName: name,
+    originRegionId: null,
+    trainerLevel: 12,
+    insigniaPoints: '1500',
+    areaId: null,
+    activeEncounterId: null,
+    activeEncounterStatus: null,
+    activeBattleId: null,
+    activeBattleStatus: null,
+    identities: [],
+    createdAt: '2026-11-20T10:00:00.000Z',
+  };
+}
+
+const noop = () => undefined;
+
+function powers(over: Partial<TeamPowersPanelProps> = {}) {
+  return renderToStaticMarkup(
+    <TeamPowersPanel
+      selected={STAFF}
+      catalog={CATALOG}
+      draft={new Set(STAFF.capabilities)}
+      query=""
+      reason=""
+      saving={false}
+      feedback={null}
+      onQuery={noop}
+      onToggle={noop}
+      onApplyVisible={noop}
+      onReason={noop}
+      onSave={noop}
+      {...over}
+    />,
+  );
+}
+
+function reception(over: Partial<TeamReceptionPanelProps> = {}) {
+  return renderToStaticMarkup(
+    <TeamReceptionPanel
+      selected={STAFF}
+      reason=""
+      saving={false}
+      feedback={null}
+      onReason={noop}
+      onToggle={noop}
+      {...over}
+    />,
+  );
+}
+
+function add(over: Partial<TeamAddPanelProps> = {}) {
+  return renderToStaticMarkup(
+    <TeamAddPanel
+      query=""
+      results={[]}
+      playerId=""
+      reception={false}
+      reason=""
+      busy={null}
+      feedback={null}
+      onQuery={noop}
+      onSearch={noop}
+      onPick={noop}
+      onReception={noop}
+      onReason={noop}
+      onAdd={noop}
+      {...over}
+    />,
+  );
+}
+
+describe('equipe · vista pura', () => {
+  it('categorias de hoje', () => {
+    expect(categoryFor('central.view')).toBe('ACESSO');
+    expect(categoryFor('pokedex.read')).toBe('JOGADORES');
+    expect(categoryFor('effects.apply')).toBe('POKÉMON');
+    expect(categoryFor('batch.preview')).toBe('ECONOMIA');
+    expect(categoryFor('battle.correct_state')).toBe('MUNDO E BATALHA');
+    expect(categoryFor('content.publish')).toBe('CONTEÚDO');
+    expect(categoryFor('admin_team.manage')).toBe('ADMINISTRAÇÃO');
+    expect(categoryFor('future.capability.unknown')).toBe('OUTROS');
+  });
+
+  it('a busca casa com a chave ou com o rótulo, na ordem das categorias', () => {
+    expect(groupCapabilities(CATALOG, '').map((g) => g.category)).toEqual([
+      'ACESSO',
+      'JOGADORES',
+      'ECONOMIA',
+      'ADMINISTRAÇÃO',
+      'OUTROS',
+    ]);
+    expect(groupCapabilities(CATALOG, 'auditoria').flatMap((g) => g.capabilities)).toEqual([
+      { key: 'audit.read', riskTier: 1 },
+    ]);
+    expect(groupCapabilities(CATALOG, 'wallet').flatMap((g) => g.capabilities)).toHaveLength(1);
+  });
+
+  it('quantos entram e saem, em linguagem de gente', () => {
+    const diff = powersDiff(
+      ['player.read', 'audit.read'],
+      new Set(['player.read', 'wallet.adjust']),
+    );
+    expect(diff).toEqual({ added: ['wallet.adjust'], removed: ['audit.read'] });
+    expect(diffLine(diff.added)).toBe('1 poder: Dar/remover dinheiro');
+    expect(diffLine([])).toBe('Nenhum');
+    expect(diffLine(CATALOG.map((c) => c.key))).toMatch(/^6 poderes: .+ e mais 1$/);
+    expect(diffLine(CATALOG.map((c) => c.key))).not.toMatch(/[a-z]\.[a-z]/);
+    expect(powersText(0)).toBe('0 poderes');
+  });
+
+  it('recusas sem código; conflito com a frase de hoje', () => {
+    expect(teamFailureText('save', { status: 'conflict' })).toBe(TEAM_CONFLICT);
+    expect(TEAM_CONFLICT).toBe(
+      'As permissões mudaram em outra sessão. Reabra a tela antes de salvar novamente.',
+    );
+    const text = teamFailureText('add', { status: 'rejected', code: 'MOCK_WRITE_BLOCKED' });
+    expect(text).not.toMatch(/MOCK|_/);
+    expect(teamFailureText('reception', { status: 'forbidden' })).toBe(
+      'Você não possui autorização para alterar a Recepção.',
+    );
+  });
+});
+
+describe('equipe · marcação', () => {
+  it('lista: nome, dono protegido, quantos poderes e selo da Recepção, sem UUID nem enum', () => {
+    const html = renderToStaticMarkup(
+      <TeamList
+        principals={[OWNER, STAFF, OFF]}
+        selectedId={STAFF.principalId}
+        locked={false}
+        focusId={null}
+        onSelect={noop}
+      />,
+    );
+    const text = visible(html);
+    expect(text).toContain('Marisol Teste');
+    expect(text).toContain(LONG);
+    expect(text).toContain('DONO · PROTEGIDO');
+    expect(text).toContain('2 poderes');
+    expect(text).toContain('1 poder');
+    expect(text).toContain('RECEPÇÃO');
+    expect(text).toContain('Desativado');
+    expect(text).not.toMatch(/ACTIVE|DISABLED/);
+    expect(html).not.toMatch(UUID);
+    expect(html).toContain('aria-pressed="true"');
+  });
+
+  it('poderes: rótulos humanos, nenhuma chave visível, contagem por categoria', () => {
+    const html = powers();
+    expect(html).not.toMatch(KEY);
+    expect(visible(html)).not.toMatch(/\b[a-z_]+\.[a-z_.]+\b/);
+    expect(html).toContain('Ver jogadores');
+    expect(html).toContain('Permissão: Future capability unknown');
+    expect(html).toContain('MARCAR VISÍVEIS');
+    expect(html).toContain('DESMARCAR VISÍVEIS');
+    expect(html).toContain('SALVAR PODERES');
+    expect(visible(html)).toContain('1/1');
+    expect(visible(html)).toContain('2 de 6 marcados');
+    expect(html).toContain('maxLength="2000"');
+    expect(html).toContain('type="search"');
+    expect(html).not.toMatch(UUID);
+    expect(html).not.toMatch(/role="status"|aria-live/);
+  });
+
+  it('dono selecionado: nenhuma caixa, "Donos são protegidos."', () => {
+    const html = powers({ selected: OWNER, draft: new Set(OWNER.capabilities) });
+    expect(html).not.toContain('<input type="checkbox"');
+    expect(html).toContain('Donos são protegidos.');
+    expect(html).not.toContain('SALVAR PODERES');
+    expect(html).not.toMatch(KEY);
+  });
+
+  it('salvando: o conjunto travado e o botão sem disabled', () => {
+    const html = powers({ saving: true });
+    expect(html).toMatch(/<fieldset[^>]*aria-disabled="true"[^>]*inert=""/);
+    expect(html).toContain('SALVANDO…');
+    expect(html).not.toMatch(/<button[^>]*disabled=""/);
+  });
+
+  it('conflito mostra a frase de hoje', () => {
+    expect(powers({ feedback: { tone: 'error', text: TEAM_CONFLICT } })).toContain(TEAM_CONFLICT);
+  });
+
+  it('Recepção: incluir (teal) ou tirar (vermelho), motivo de 2000', () => {
+    const inside = reception();
+    expect(inside).toContain('TIRAR DA RECEPÇÃO');
+    expect(inside).toContain('pd-btn-danger');
+    expect(inside).toContain('maxLength="2000"');
+    const outside = reception({ selected: OFF });
+    expect(outside).toContain('INCLUIR NA RECEPÇÃO');
+    expect(outside).toContain('pd-btn-go');
+    expect(outside).not.toMatch(/role="status"|aria-live|UUID/);
+  });
+
+  it('adicionar: busca, escolha por nome, Recepção, motivo e ADICIONAR', () => {
+    const empty = add();
+    expect(empty).toContain('type="search"');
+    expect(empty).not.toContain('ADICIONAR</');
+    const html = add({
+      results: [candidate(1, 'Aurora Vento'), candidate(2, LONG)],
+      playerId: uid('a1', 1),
+    });
+    expect(html).toContain('Aurora Vento');
+    expect(html).toContain(LONG);
+    expect(html).toContain('type="radio"');
+    expect(html).toContain('Também atender fichas da Recepção');
+    expect(html).toContain('maxLength="2000"');
+    expect(html).toContain('ADICIONAR');
+    expect(visible(html)).not.toMatch(UUID);
+    expect(html).not.toMatch(/<button[^>]*disabled=""/);
+  });
+});
+
+describe('equipe · contrato com o código', () => {
+  it('as mesmas chamadas de hoje', () => {
+    expect(source).toContain('getAdminTeam()');
+    expect(source).toMatch(
+      /replaceAdminTeamCapabilities\(\{\s*principalId: selected\.principalId,\s*capabilities: \[\.\.\.draft\]\.sort\(\),\s*reason: reason\.trim\(\),\s*expectedRevision: selected\.revision,\s*\}\)/,
+    );
+    expect(source).toMatch(
+      /addAdminTeamPrincipal\(\{\s*playerId: addPlayerId,\s*capabilities: \[\],\s*reason: addReason\.trim\(\),\s*receptionStaff: addReception,\s*\}\)/,
+    );
+    expect(source).toMatch(
+      /setAdminTeamReceptionStaff\(\{\s*principalId: selected\.principalId,\s*active: !selected\.receptionStaff,\s*reason: staffReason\.trim\(\),\s*\}\)/,
+    );
+    expect(source).toContain("searchAdminPlayers({ query, status: 'ACTIVE', limit: 20 })");
+  });
+
+  it('só donos, pelo DeskGate; o 403 da equipe também é o 404', () => {
+    expect(source).toMatch(/<DeskGate[\s\S]*allowed=\{owner && teamLoad !== 'forbidden'\}/);
+    expect(source).toContain("admin.status === 'admin' && admin.admin.owner");
+    expect(source).not.toContain('HiddenAdminRoute');
+  });
+
+  it('confirmação nas três escritas; sem código cru, sem disabled nativo, sem a chave', () => {
+    expect(source.match(/<DeskConfirm/g)).toHaveLength(1);
+    expect(source).toMatch(/kind: 'save'/);
+    expect(source).toMatch(/kind: 'add'/);
+    expect(source).toMatch(/kind: 'reception'/);
+    expect(source).not.toMatch(/\$\{result\.code\}/);
+    expect(source).not.toMatch(/[^-]disabled=\{/);
+    expect(source).not.toContain('{capability.key}</');
+    expect(source).toContain('teamSaveProblem(');
+  });
+
+  it('a lista dos que já estão na equipe sai da busca (pelo nome, como hoje)', () => {
+    expect(source).toMatch(
+      /existingNames\.has\(player\.trainerName\.toLocaleLowerCase\('pt-BR'\)\)/,
+    );
+  });
+
+  it('o CSS antigo da equipe foi apagado', () => {
+    expect(Object.keys(sources)).not.toContain('/src/features/admin/admin-team.css');
+    expect(source).not.toContain('admin-team.css');
+  });
+});

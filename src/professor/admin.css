@@ -1409,6 +1409,167 @@ a.pd-card:hover {
   margin-top: 16px;
 }
 
+/* ── equipe (/admin/team, só donos): pessoas, poderes, Recepção, adicionar ── */
+
+/* computador: as pessoas e o adicionar numa coluna estreita; os poderes e a Recepção na larga */
+.pd-team {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  min-width: 0;
+}
+
+.pd-team-side,
+.pd-team-main {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.pd-team-people {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* o cartão da pessoa: o nome em cima, os poderes e os selos embaixo; o escolhido ganha a faixa teal */
+.pd-team-person {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+  font-family: var(--font-work);
+  font-size: 16px;
+  text-align: left;
+}
+
+.pd-team-person:hover {
+  background: var(--cream);
+}
+
+.pd-team-person[aria-pressed="true"] {
+  box-shadow: inset 6px 0 0 var(--teal);
+  padding-left: 18px;
+}
+
+.pd-team-person[aria-disabled="true"] {
+  cursor: default;
+}
+
+.pd-team-person-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pd-team-person-line .pd-seal {
+  color: var(--ink);
+}
+
+.pd-team-off {
+  color: var(--gold-ui);
+  font-weight: 700;
+}
+
+/* quem está escolhido, no topo dos poderes e da Recepção */
+.pd-team-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 0 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pd-team-protected {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+.pd-team .pd-phrase > p:last-child {
+  margin-bottom: 0;
+}
+
+/* a busca de poderes e os dois botões de marcar lado a lado enquanto couberem */
+.pd-team-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 16px;
+}
+
+.pd-team-tool-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pd-team-groups {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.pd-team-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pd-team-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.pd-team-caps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* adicionar: a lista de quem pode entrar e o "também atende a Recepção" */
+.pd-team-add {
+  margin-top: 16px;
+}
+
+.pd-team-add .pd-batch-players {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pd-team-check {
+  align-self: start;
+}
+
+.pd-team-side .pd-batch-search {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pd-team-side .pd-batch-search .pd-btn {
+  justify-self: start;
+}
+
 /* ── menu recolhido no celular (<details> nativo) ─────────────────────── */
 
 .pd-nav-summary {
@@ -1552,6 +1713,32 @@ a.pd-card:hover {
   }
 
   .pd-batch-actions .pd-btn {
+    width: 100%;
+  }
+}
+
+/* ── celular (< 900px): equipe ───────────────────────────────────────── */
+
+@media (max-width: 899px) {
+  .pd-team {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .pd-team-side,
+  .pd-team-main {
+    gap: 16px;
+  }
+
+  .pd-team-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pd-team-tool-buttons .pd-btn {
+    flex: 1 1 12em;
+  }
+
+  .pd-team .pd-adjust-actions .pd-btn {
     width: 100%;
   }
 }
