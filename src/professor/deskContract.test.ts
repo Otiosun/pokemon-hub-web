@@ -151,6 +151,74 @@ describe('admin.css — a mesa não se mexe e só usa tokens', () => {
   });
 });
 
+/** O CSS sem os blocos `@media (hover: hover) { … }` (chaves balanceadas). */
+function withoutHoverMedia(text: string): string {
+  const clean = text.replace(/\/\*[\s\S]*?\*\//g, '');
+  let out = '';
+  let index = 0;
+  for (;;) {
+    const start = clean.indexOf('@media (hover: hover)', index);
+    if (start === -1) return out + clean.slice(index);
+    out += clean.slice(index, start);
+    let depth = 0;
+    let cursor = clean.indexOf('{', start);
+    for (; cursor < clean.length; cursor += 1) {
+      if (clean[cursor] === '{') depth += 1;
+      else if (clean[cursor] === '}') {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+    }
+    index = cursor + 1;
+  }
+}
+
+describe('admin.css — estados parados (portão r1)', () => {
+  it('todo :hover mora dentro de @media (hover: hover) (o toque não deixa nada preso)', () => {
+    expect(css).toContain('@media (hover: hover)');
+    expect(withoutHoverMedia(css)).not.toContain(':hover');
+  });
+
+  it('botões: :active sem sombra ou afundado; hover dos cheios com um tom mais escuro de token', () => {
+    const active = rules(css).filter((rule) =>
+      /\.pd-btn(?:-go|-danger)?:active/.test(rule.selector),
+    );
+    expect(active.length).toBeGreaterThan(0);
+    for (const rule of active) {
+      expect(rule.body).toMatch(/box-shadow\s*:\s*(none|inset 2px 2px 0 var\(--ink\))/);
+    }
+    const go = rules(css).find((rule) => rule.selector === '.pd-btn-go:hover');
+    expect(go?.body).toMatch(
+      /background\s*:\s*color-mix\(in srgb, var\(--teal\) \d+%, var\(--ink\)\)/,
+    );
+    const danger = rules(css).find((rule) => rule.selector === '.pd-btn-danger:hover');
+    expect(danger?.body).toContain('var(--red-dark)');
+  });
+
+  it('abas: hover em creme; a aberta com a faixa vermelha de 4px no topo, numa regra só', () => {
+    const hover = rules(css).find((rule) => rule.selector === '.pd-tab:hover');
+    expect(hover?.body).toContain('background: var(--cream)');
+    const open = rules(css).filter((rule) => rule.selector === '.pd-tab[aria-selected="true"]');
+    expect(open.length).toBe(1);
+    expect(open[0]?.body).toContain('box-shadow: inset 0 4px 0 var(--red-ui)');
+    expect(css).not.toMatch(/aria-selected="true"\][^{]*\{[^}]*var\(--teal\)/);
+  });
+
+  it('texto teal nunca fica sobre creme no hover (4,0:1): lista e resultado da Premium seguem brancos', () => {
+    for (const selector of ['.pd-row:hover', '.pd-premium-result:hover']) {
+      const rule = rules(css).find((entry) => entry.selector === selector);
+      expect(rule, selector).toBeDefined();
+      expect(rule?.body, selector).not.toContain('var(--cream)');
+    }
+  });
+
+  it('a placa da Central é um link de 44px', () => {
+    const brand = rules(css).find((rule) => rule.selector === '.pd-brand');
+    expect(brand?.body).toContain('min-height: 44px');
+    expect(brand?.body).toContain('text-decoration: none');
+  });
+});
+
 describe('peças da Central', () => {
   it('o diálogo prende o fundo, trava o SIM e guarda a trava num ref', () => {
     const confirm = source('DeskConfirm.tsx');

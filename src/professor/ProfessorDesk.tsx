@@ -68,6 +68,23 @@ function DeskMenu({
           ) : null}
         </summary>
         <ul className="pd-nav-list">
+          <li>
+            <a
+              className={module === 'home' ? 'pd-nav-item is-active' : 'pd-nav-item'}
+              href="/admin"
+              aria-current={module === 'home' ? 'page' : undefined}
+            >
+              {/* a lente da placa, no lugar do ícone: o começo da Central */}
+              <span className="pd-nav-home" aria-hidden="true">
+                <span className="pd-lens" />
+              </span>
+              <span className="pd-nav-text">
+                <span className="pd-nav-name">
+                  <PlateText text="INÍCIO" />
+                </span>
+              </span>
+            </a>
+          </li>
           {DESK_MODULES.map((entry) => {
             const state = deskModuleState(entry, access);
             const byPlayer = BY_PLAYER.has(entry.id);
@@ -80,7 +97,7 @@ function DeskMenu({
             if (!state.available || state.href === null) {
               return (
                 <li key={entry.id}>
-                  <span className="pd-nav-item is-closed" aria-disabled="true">
+                  <span className="pd-nav-item is-closed">
                     <DeskIcon src={entry.icon} />
                     <span className="pd-nav-text">
                       {name}
@@ -158,12 +175,12 @@ export function ProfessorDesk({
           Pular para o conteúdo
         </a>
         <header className="pd-head">
-          <div className="pd-brand">
+          <a className="pd-brand" href="/admin">
             <span className="pd-lens" aria-hidden="true" />
             <span className="pd-plate">
               <PlateText text="CENTRAL DO PROFESSOR" />
             </span>
-          </div>
+          </a>
           <div className="pd-who">
             <strong className="pd-who-name">{deskTrainerName(trainerName)}</strong>
             <span className="pd-seal">

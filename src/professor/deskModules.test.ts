@@ -47,7 +47,7 @@ describe('DESK_MODULES', () => {
     expect(DESK_MODULES.map((module) => module.icon)).toEqual(
       [
         'key-item-rotom-catalog',
-        'storage-pokemon-box',
+        'key-item-bicycle',
         'ball-poke',
         'hold-item-lucky-egg',
         'medicine-potion',

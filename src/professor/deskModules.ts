@@ -37,8 +37,8 @@ export const DESK_MODULES: readonly DeskModule[] = [
     detail: 'Perfis, acesso, progressão, localização e suporte.',
     prefixes: ['player.', 'progression.', 'pokedex.'],
     href: '/admin/players',
-    cta: 'ABRIR PLAYER 360',
-    icon: icon('storage-pokemon-box'),
+    cta: 'ABRIR JOGADORES',
+    icon: icon('key-item-bicycle'),
   },
   {
     id: 'pokemon',
@@ -46,7 +46,7 @@ export const DESK_MODULES: readonly DeskModule[] = [
     detail: 'Roster, edição, movimentos, efeitos e ciclo de vida.',
     prefixes: ['pokemon.', 'effect.', 'effects.'],
     href: '/admin/players',
-    cta: 'ESCOLHER JOGADOR',
+    cta: 'ABRIR POKéMON',
     icon: icon('ball-poke'),
   },
   {
@@ -55,7 +55,7 @@ export const DESK_MODULES: readonly DeskModule[] = [
     detail: 'Ajustes individuais e recompensas em massa com preview.',
     prefixes: ['inventory.', 'wallet.', 'economy.', 'reward.', 'batch.', 'progression.'],
     href: '/admin/rewards',
-    cta: 'ABRIR RECOMPENSAS',
+    cta: 'ABRIR ECONOMIA',
     icon: icon('hold-item-lucky-egg'),
   },
   {
@@ -64,7 +64,7 @@ export const DESK_MODULES: readonly DeskModule[] = [
     detail: 'Encontros, batalhas, regiões e correções operacionais.',
     prefixes: ['world.', 'encounter.', 'battle.'],
     href: '/admin/players',
-    cta: 'ABRIR SUPORTE AO JOGADOR',
+    cta: 'ABRIR BATALHAS',
     icon: icon('medicine-potion'),
   },
   {
@@ -91,7 +91,7 @@ export const DESK_MODULES: readonly DeskModule[] = [
     detail: 'Equipe, capacidades e operações sensíveis.',
     prefixes: ['admin_', 'admin.', 'community.', 'batch.', 'UAT_'],
     href: '/admin/team',
-    cta: 'GERENCIAR PODERES',
+    cta: 'ABRIR EQUIPE',
     icon: icon('ball-master'),
   },
 ];

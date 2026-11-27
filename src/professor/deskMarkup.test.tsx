@@ -48,10 +48,33 @@ describe('ProfessorDesk', () => {
     expect(html).not.toContain('null');
   });
 
-  it('menu: os 8 módulos, o ativo com aria-current e o Premium só com a entrada', () => {
+  it('a placa CENTRAL DO PROFESSOR leva de volta a /admin', () => {
+    const html = desk(OWNER);
+    expect(html).toMatch(/<a class="pd-brand" href="\/admin">/);
+    const start = html.indexOf('class="pd-brand"');
+    const brand = html.slice(start, html.indexOf('</a>', start));
+    expect(brand).toContain('CENTRAL DO PROFESSOR');
+  });
+
+  it('INÍCIO é o primeiro item do menu e fica ativo em /admin', () => {
+    const html = desk(OWNER);
+    const list = html.slice(html.indexOf('class="pd-nav-list"'));
+    const first = list.slice(0, list.indexOf('</li>'));
+    expect(first).toContain('href="/admin"');
+    expect(first).toContain('INÍCIO');
+    expect(first).not.toContain('aria-current');
+    const home = desk(OWNER, 'home');
+    const homeList = home.slice(home.indexOf('class="pd-nav-list"'));
+    const homeFirst = homeList.slice(0, homeList.indexOf('</li>'));
+    expect(homeFirst).toContain('aria-current="page"');
+    expect(homeFirst).toContain('is-active');
+    expect(count(home, 'aria-current="page"')).toBe(1);
+  });
+
+  it('menu: INÍCIO + os 8 módulos, o ativo com aria-current e o Premium só com a entrada', () => {
     const html = desk(OWNER);
     expect(html).toContain('aria-label="Módulos da Central"');
-    expect(count(html, 'class="pd-nav-item')).toBe(8);
+    expect(count(html, 'class="pd-nav-item')).toBe(9);
     expect(count(html, 'aria-current="page"')).toBe(1);
     expect(html).toMatch(
       /<a[^>]*aria-current="page"[^>]*href="\/admin\/audit"|<a[^>]*href="\/admin\/audit"[^>]*aria-current="page"/,
@@ -61,7 +84,7 @@ describe('ProfessorDesk', () => {
     vi.stubEnv('VITE_PREMIUM_STAGING_UI', '1');
     vi.stubEnv('VITE_PREMIUM_STAGING_TARGET', 'preview');
     const withPremium = desk(OWNER);
-    expect(count(withPremium, 'class="pd-nav-item')).toBe(9);
+    expect(count(withPremium, 'class="pd-nav-item')).toBe(10);
     expect(withPremium).toContain('href="/admin/premium"');
     expect(count(withPremium, 'TESTES')).toBe(0);
     expect(count(withPremium, 'testes')).toBe(1); // o selo é lido uma vez só
@@ -69,12 +92,13 @@ describe('ProfessorDesk', () => {
     expect(desk(STAFF)).not.toContain('/admin/premium');
   });
 
-  it('módulos fechados: aria-disabled, sem href e "sem acesso"', () => {
+  it('módulos fechados: sem href, sem aria-disabled (não são controles) e "sem acesso"', () => {
     const html = desk(STAFF);
-    const closed = html.match(/<span[^>]*aria-disabled="true"[^>]*>/g) ?? [];
+    const closed = html.match(/<span class="pd-nav-item is-closed"[^>]*>/g) ?? [];
     // staff: sem economia, mundo, conteúdo, pokémon e equipe
     expect(closed.length).toBe(5);
     for (const tag of closed) expect(tag).not.toContain('href');
+    expect(html).not.toContain('aria-disabled');
     expect(count(html, 'sem acesso')).toBe(5);
   });
 
@@ -125,8 +149,8 @@ describe('ProfessorDesk', () => {
     expect(summary).toContain('Auditoria');
     // a lista mora dentro do <details> (uma cópia só)
     const fold = html.slice(html.indexOf('<details'), html.indexOf('</details>'));
-    expect(count(fold, 'class="pd-nav-item')).toBe(8);
-    expect(count(html, 'class="pd-nav-item')).toBe(8);
+    expect(count(fold, 'class="pd-nav-item')).toBe(9);
+    expect(count(html, 'class="pd-nav-item')).toBe(9);
     expect(desk(OWNER, 'players')).toMatch(/pd-nav-summary-now">Jogadores</);
   });
 });
@@ -270,6 +294,22 @@ describe('AdminPage (/admin)', () => {
     expect(html).toContain('ABRIR AUDITORIA');
     expect(html).not.toContain('/admin/premium');
     for (const img of html.match(/<img[^>]*>/g) ?? []) expect(img).toContain('width="32"');
+  });
+
+  it('cartão aberto: nome curto pelo aria-labelledby (nome + CTA) e o rodapé por último', () => {
+    const html = renderToStaticMarkup(
+      createElement(AdminHome, { access: STAFF, trainerName: 'Carvalho', premiumMode: null }),
+    );
+    const cards = html.match(/<a class="pd-card"[^>]*>/g) ?? [];
+    expect(cards.length).toBe(3);
+    for (const card of cards) {
+      const ids = card.match(/aria-labelledby="([^"]+)"/)?.[1]?.split(' ') ?? [];
+      expect(ids.length).toBe(2);
+      for (const id of ids) expect(html).toContain(`id="${id}"`);
+    }
+    // os CTAs curtos, que não quebram
+    expect(html).toContain('ABRIR JOGADORES');
+    expect(html).not.toContain('ABRIR SUPORTE AO JOGADOR');
   });
 
   it('cartão Premium só para o dono com a entrada', () => {

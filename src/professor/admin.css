@@ -107,11 +107,15 @@ body:has(.pd-gate),
   background: var(--white);
 }
 
+/* a placa é o caminho de volta ao início da Central (/admin) */
 .pd-brand {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: none;
 }
 
 /* a lente do console, pequena: um círculo azul com o brilho duro de cima */
@@ -131,6 +135,14 @@ body:has(.pd-gate),
   line-height: 1.6;
   letter-spacing: 0;
   overflow-wrap: normal;
+}
+
+@media (hover: hover) {
+  .pd-brand:hover .pd-plate {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
 }
 
 .pd-who {
@@ -217,10 +229,12 @@ body:has(.pd-gate),
   white-space: nowrap;
 }
 
-.pd-fm-toggle:hover,
-.pd-back:hover {
-  background: var(--teal);
-  color: var(--white);
+@media (hover: hover) {
+  .pd-fm-toggle:hover,
+  .pd-back:hover {
+    background: var(--teal);
+    color: var(--white);
+  }
 }
 
 /* ── corpo: menu lateral + conteúdo ───────────────────────────────────── */
@@ -264,14 +278,28 @@ body:has(.pd-gate),
   text-decoration: none;
 }
 
-a.pd-nav-item:hover {
-  background: var(--cream);
+@media (hover: hover) {
+  a.pd-nav-item:hover {
+    background: var(--cream);
+  }
+
+  a.pd-nav-item.is-active:hover {
+    background: var(--red-ui);
+  }
 }
 
-.pd-nav-item.is-active,
-a.pd-nav-item.is-active:hover {
+.pd-nav-item.is-active {
   background: var(--red-ui);
   color: var(--white);
+}
+
+/* o INÍCIO: a lente da placa numa caixa do tamanho dos ícones (32×32) */
+.pd-nav-home {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
 }
 
 .pd-nav-item.is-closed {
@@ -390,20 +418,33 @@ a.pd-nav-item.is-active:hover {
   box-shadow: 2px 2px 0 var(--ink);
 }
 
-.pd-btn:hover {
-  background: var(--cream);
-}
-
-.pd-btn-go,
-.pd-btn-go:hover {
+.pd-btn-go {
   background: var(--teal);
   color: var(--white);
 }
 
-.pd-btn-danger,
-.pd-btn-danger:hover {
+.pd-btn-danger {
   background: var(--red-ui);
   color: var(--white);
+}
+
+/* parado, sem movimento: o hover escurece o fundo (tokens) e o clique afunda o botão (a sombra vai para dentro) */
+@media (hover: hover) {
+  .pd-btn:hover {
+    background: var(--cream);
+  }
+
+  .pd-btn-go:hover {
+    background: color-mix(in srgb, var(--teal) 78%, var(--ink));
+  }
+
+  .pd-btn-danger:hover {
+    background: var(--red-dark);
+  }
+}
+
+.pd-btn:active {
+  box-shadow: inset 2px 2px 0 var(--ink);
 }
 
 /* ── confirmação ──────────────────────────────────────────────────────── */
@@ -529,13 +570,21 @@ a.pd-nav-item.is-active:hover {
   line-height: 1.6;
 }
 
+/* a aberta: branca, ligada ao painel, com a faixa vermelha de 4px no topo (parada; a mesma em todos os tamanhos) */
 .pd-tab[aria-selected="true"] {
   border-bottom-color: var(--white);
   background: var(--white);
+  box-shadow: inset 0 4px 0 var(--red-ui);
 }
 
-.pd-tab:hover {
-  background: var(--white);
+@media (hover: hover) {
+  .pd-tab:hover {
+    background: var(--cream);
+  }
+
+  .pd-tab[aria-selected="true"]:hover {
+    background: var(--white);
+  }
 }
 
 .pd-tab-badge {
@@ -598,11 +647,18 @@ a.pd-nav-item.is-active:hover {
   list-style: none;
 }
 
+.pd-cards > li {
+  display: flex;
+  min-width: 0;
+}
+
+/* coluna: cabeça, texto e o rodapé sempre preso ao pé (cartões da mesma fileira alinhados) */
 .pd-card {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   gap: 10px;
-  height: 100%;
+  min-width: 0;
   min-height: 44px;
   padding: 16px;
   border: 2px solid var(--ink);
@@ -613,9 +669,11 @@ a.pd-nav-item.is-active:hover {
   box-shadow: 3px 3px 0 var(--cream-2);
 }
 
-a.pd-card:hover {
-  border-color: var(--teal);
-  box-shadow: 3px 3px 0 var(--teal);
+@media (hover: hover) {
+  a.pd-card:hover {
+    border-color: var(--teal);
+    box-shadow: 3px 3px 0 var(--teal);
+  }
 }
 
 .pd-card.is-closed {
@@ -635,9 +693,12 @@ a.pd-card:hover {
   gap: 8px 10px;
 }
 
+/* o nome do módulo numa linha só ("MUNDO E BATALHA"); sem espaço, o selo desce */
 .pd-card-name {
-  flex: 1 1 8em;
+  flex: 1 1 auto;
   min-width: 0;
+  overflow-wrap: normal;
+  white-space: nowrap;
   font-family: var(--font-pixel);
   font-size: 12px;
   line-height: 1.6;
@@ -663,6 +724,7 @@ a.pd-card:hover {
 
 .pd-card-foot {
   display: flex;
+  margin-top: auto;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -675,10 +737,13 @@ a.pd-card:hover {
 }
 
 .pd-card-cta {
+  margin-left: auto;
   color: var(--teal);
   font-family: var(--font-pixel);
   font-size: 12px;
   line-height: 1.6;
+  overflow-wrap: normal;
+  white-space: nowrap;
 }
 
 /* ── jogadores (/admin/players): busca e lista ────────────────────────── */
@@ -767,9 +832,12 @@ a.pd-card:hover {
   text-decoration: none;
 }
 
-.pd-row:hover {
-  border-color: var(--teal);
-  background: var(--cream);
+/* hover: a borda teal mais grossa; o fundo segue branco (a seta teal sobre creme daria 4,0:1) */
+@media (hover: hover) {
+  .pd-row:hover {
+    border-color: var(--teal);
+    box-shadow: inset 0 0 0 2px var(--teal);
+  }
 }
 
 .pd-row-name {
@@ -853,9 +921,11 @@ a.pd-card:hover {
   text-decoration: none;
 }
 
-.pd-backlink:hover {
-  background: var(--teal);
-  color: var(--white);
+@media (hover: hover) {
+  .pd-backlink:hover {
+    background: var(--teal);
+    color: var(--white);
+  }
 }
 
 .pd-hero {
@@ -1082,8 +1152,10 @@ a.pd-card:hover {
   cursor: pointer;
 }
 
-.pd-choice-option:hover {
-  background: var(--cream);
+@media (hover: hover) {
+  .pd-choice-option:hover {
+    background: var(--cream);
+  }
 }
 
 .pd-choice-option:has(input:checked) {
@@ -1146,11 +1218,18 @@ a.pd-card:hover {
 }
 
 .pd-btn[aria-disabled="true"],
-.pd-btn[aria-disabled="true"]:hover {
+.pd-btn[aria-disabled="true"]:active {
   cursor: default;
   background: var(--cream-2);
   color: var(--ink-2);
   box-shadow: none;
+}
+
+@media (hover: hover) {
+  .pd-btn[aria-disabled="true"]:hover {
+    background: var(--cream-2);
+    color: var(--ink-2);
+  }
 }
 
 .pd-feedback {
@@ -1290,11 +1369,18 @@ a.pd-card:hover {
 
 /* o reparo bloqueado: o botão desabilitado de verdade (nunca recebe o foco de volta), apagado sem a sombra */
 .pd-btn:disabled,
-.pd-btn:disabled:hover {
+.pd-btn:disabled:active {
   cursor: not-allowed;
   background: var(--cream-2);
   color: var(--ink-2);
   box-shadow: none;
+}
+
+@media (hover: hover) {
+  .pd-btn:disabled:hover {
+    background: var(--cream-2);
+    color: var(--ink-2);
+  }
 }
 
 /* ── recompensas em massa (/admin/rewards): quem recebe, recompensa, revisão ── */
@@ -1340,8 +1426,10 @@ a.pd-card:hover {
   cursor: pointer;
 }
 
-.pd-batch-player:hover {
-  background: var(--cream);
+@media (hover: hover) {
+  .pd-batch-player:hover {
+    background: var(--cream);
+  }
 }
 
 .pd-batch-player:has(input:checked) {
@@ -1453,8 +1541,10 @@ a.pd-card:hover {
   text-align: left;
 }
 
-.pd-team-person:hover {
-  background: var(--cream);
+@media (hover: hover) {
+  .pd-team-person:hover {
+    background: var(--cream);
+  }
 }
 
 .pd-team-person[aria-pressed="true"] {
@@ -1992,8 +2082,12 @@ a.pd-card:hover {
   text-align: left;
 }
 
-.pd-premium-result:hover {
-  background: var(--cream);
+/* hover: a borda teal; o fundo segue branco (o ESCOLHER teal sobre creme daria 4,0:1) */
+@media (hover: hover) {
+  .pd-premium-result:hover {
+    border-color: var(--teal);
+    box-shadow: inset 0 0 0 2px var(--teal);
+  }
 }
 
 .pd-premium-result-name {
@@ -2217,8 +2311,10 @@ a.pd-card:hover {
   border-left: 8px solid var(--teal);
 }
 
-.pd-premium-case:hover {
-  background: var(--cream);
+@media (hover: hover) {
+  .pd-premium-case:hover {
+    background: var(--cream);
+  }
 }
 
 .pd-premium-timeline {
@@ -2593,7 +2689,7 @@ a.pd-card:hover {
     display: none;
   }
 
-  /* as 6 abas da ficha em grade de 2 colunas (sem a fileira quebrada pela metade); a aberta ganha a faixa teal */
+  /* as 6 abas da ficha em grade (sem a fileira quebrada pela metade) */
   .pd-tablist {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2617,9 +2713,9 @@ a.pd-card:hover {
     white-space: nowrap;
   }
 
-  .pd-tab[aria-selected="true"] {
+  /* em grade, a aberta fecha a borda de baixo; a faixa vermelha do topo é a mesma do computador */
+  .pd-tablist .pd-tab[aria-selected="true"] {
     border-bottom-color: var(--ink);
-    box-shadow: inset 0 -4px 0 var(--teal);
   }
 
   .pd-tabpanel {
