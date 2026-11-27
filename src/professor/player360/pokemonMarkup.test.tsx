@@ -278,6 +278,16 @@ describe('aba Pokémon: contrato (mesmas chamadas, confirmação e pedido proteg
     expect(grant).not.toContain('cada envio é uma entrega nova');
   });
 
+  it('a recarga fecha a confirmação aberta do mesmo alvo (etapa 8, D12)', () => {
+    expect(operations).toMatch(
+      /if \(currentVersion !== fieldsVersion && !submitting\) \{[^}]*setConfirm\(null\);/,
+    );
+    // nos efeitos, só a confirmação de efeito fecha (a da entrega é de outro alvo)
+    expect(grant).toMatch(
+      /if \(currentEffectVersion !== effectVersion && !effectBusy\) \{[^}]*setConfirm\(\(cur\) => \(cur\?\.kind === 'grant' \? cur : null\)\);/,
+    );
+  });
+
   it('a troca de versão do alvo zera o pedido guardado, nunca durante o envio', () => {
     expect(operations).toMatch(
       /if \(currentVersion !== fieldsVersion && !submitting\) \{[^}]*setPendingRequestId\(null\);[^}]*\}/,

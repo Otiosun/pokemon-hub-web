@@ -111,6 +111,25 @@ describe('deskModuleState', () => {
     expect(deskModuleState(byId('audit'), access).grants).toBe(1);
   });
 
+  it('EQUIPE: a contagem só vale para o dono; sem dono, nada conta (etapa 8, D7)', () => {
+    const caps = ['admin.role.assign', 'community.group.manage', 'batch.preview', 'player.read'];
+    expect(deskModuleState(byId('security'), { owner: false, capabilities: caps })).toEqual({
+      available: false,
+      href: null,
+      grants: 0,
+    });
+    expect(deskModuleState(byId('security'), { owner: true, capabilities: caps })).toEqual({
+      available: true,
+      href: '/admin/team',
+      grants: 3,
+    });
+    expect(deskModuleState(byId('security'), { owner: true, capabilities: [] })).toEqual({
+      available: true,
+      href: '/admin/team',
+      grants: 0,
+    });
+  });
+
   it('EQUIPE nunca abre para quem não é dono', () => {
     expect(
       deskModuleState(byId('security'), {

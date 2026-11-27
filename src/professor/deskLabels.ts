@@ -1,3 +1,5 @@
+import { formatNationalDexName } from '../features/pokedex/nationalDexRuntime';
+
 const OTHER_STATE = 'Outro estado';
 
 const PLAYER_STATUS: Record<string, string> = {
@@ -55,6 +57,11 @@ function words(value: string): string {
 
 export function slugLabel(slug: string): string {
   return words(slug);
+}
+
+/** Espécie pelo nome da Pokédex ('mr-mime' → 'Mr Mime'), como os cartões da aba Pokémon (etapa 8, D9). */
+export function speciesLabel(slug: string): string {
+  return formatNationalDexName(slug);
 }
 
 export function dexNumber(dex: number): string {

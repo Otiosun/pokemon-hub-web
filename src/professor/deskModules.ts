@@ -102,12 +102,13 @@ export function deskModuleState(
   module: DeskModule,
   access: DeskAccess,
 ): { available: boolean; href: string | null; grants: number } {
-  const grants = access.capabilities.filter((capability) =>
+  const matching = access.capabilities.filter((capability) =>
     module.prefixes.some((prefix) => capability.startsWith(prefix)),
   ).length;
   const available =
-    module.id === 'guide' ? true : module.id === 'security' ? access.owner : grants > 0;
-  return { available, href: available ? module.href : null, grants };
+    module.id === 'guide' ? true : module.id === 'security' ? access.owner : matching > 0;
+  // um módulo fechado não conta nada (a EQUIPE de quem não é dono não soma os prefixos que dividiria com a Economia)
+  return { available, href: available ? module.href : null, grants: available ? matching : 0 };
 }
 
 const ROUTE_MODULES: readonly (readonly [string, DeskModuleId | 'premium'])[] = [

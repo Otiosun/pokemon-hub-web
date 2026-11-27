@@ -160,8 +160,21 @@ export function PremiumGateReady({
 
 /** Live Premium reuses the existing Hub login. Server-side checks remain mandatory. */
 function LivePremiumOwnerGate({ children }: { children: ReactNode }) {
-  const state = usePlayerPortalAdmin();
+  return <LivePremiumGate state={usePlayerPortalAdmin()}>{children}</LivePremiumGate>;
+}
 
+/**
+ * O portão ao vivo, puro (a sessão vem de quem chama). Ele só roda dentro da mesa, depois do DeskGate: o ADM já foi
+ * confirmado. Se a consulta da sessão da Premium cai fora do ar, a frase de indisponível fica na mesa (sem ADM
+ * confirmado, o DeskGate da página continua mostrando o 404; etapa 8, D18).
+ */
+export function LivePremiumGate({
+  state,
+  children,
+}: {
+  state: ReturnType<typeof usePlayerPortalAdmin>;
+  children: ReactNode;
+}) {
   if (state.status === 'loading') {
     return (
       <PremiumGateScreen
@@ -177,7 +190,7 @@ function LivePremiumOwnerGate({ children }: { children: ReactNode }) {
       <PremiumGateScreen
         access="owner"
         title="ACESSO INDISPONÍVEL"
-        text="Não foi possível consultar as permissões do Hub. Nenhuma entrega foi realizada."
+        text="A Central Premium está indisponível agora. Nada foi alterado."
       />
     );
   }

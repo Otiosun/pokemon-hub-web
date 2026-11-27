@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { formatNationalDexName } from '../features/pokedex/nationalDexRuntime';
 import {
   activityLine,
   battleTypeLabel,
@@ -14,6 +15,7 @@ import {
   rejectionText,
   releaseStatusLabel,
   slugLabel,
+  speciesLabel,
 } from './deskLabels';
 
 const machine = (text: string) => text.includes('_') || /[0-9a-f]{8}-/.test(text);
@@ -54,6 +56,9 @@ describe('deskLabels', () => {
   it('slug, número e data', () => {
     expect(slugLabel('poke-ball')).toBe('Poke ball');
     expect(slugLabel('x_item')).toBe('X item');
+    // espécies pelo nome da Pokédex (etapa 8, D9)
+    expect(speciesLabel('mr-mime')).toBe(formatNationalDexName('mr-mime'));
+    expect(speciesLabel('mr-mime')).toBe('Mr Mime');
     expect(dexNumber(1)).toBe('Nº 1');
     const date = deskDate('2026-11-05T12:05:00Z');
     expect(date).toMatch(/^\d{1,2} de \p{L}+\.? de 2026, \d{1,2}:\d{2}$/u);

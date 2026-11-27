@@ -381,6 +381,20 @@ describe('AdminPage (/admin)', () => {
     expect(html).not.toContain('ABRIR SUPORTE AO JOGADOR');
   });
 
+  it('cartão EQUIPE do dono: "Só o dono", sem contagem de permissões (etapa 8, D7)', () => {
+    const html = renderToStaticMarkup(
+      createElement(AdminHome, {
+        access: { owner: true, capabilities: [] },
+        trainerName: 'Carvalho',
+        premiumMode: null,
+      }),
+    );
+    const team = html.slice(html.lastIndexOf('<li>'));
+    expect(team).toContain('EQUIPE');
+    expect(team).toContain('Só o dono');
+    expect(team).not.toContain('permiss');
+  });
+
   it('cartão Premium só para o dono com a entrada', () => {
     const html = renderToStaticMarkup(
       createElement(AdminHome, { access: OWNER, trainerName: null, premiumMode: 'local' }),

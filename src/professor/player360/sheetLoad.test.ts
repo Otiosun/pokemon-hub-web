@@ -119,4 +119,10 @@ describe('ficha: a recarga que falha não apaga a ficha (portão r1)', () => {
     expect(page).toContain('lastTryText(failedAt)');
     expect(page).toContain('holdRemaining(');
   });
+
+  it('durante a nova tentativa a hora velha some; volta com a hora da falha nova (etapa 8, D6)', () => {
+    expect(page).toMatch(
+      /\{retrying \? null : <span className="pd-hint">\{lastTryText\(failedAt\)\}<\/span>\}/,
+    );
+  });
 });

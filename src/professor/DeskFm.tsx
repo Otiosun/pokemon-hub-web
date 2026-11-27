@@ -13,8 +13,8 @@ export function DeskFm() {
   if (title === null) return null;
   return (
     <div className="pd-fm">
-      {/* o nome inteiro: no title (computador) e numa linha própria no celular (admin.css) */}
-      <span className="pd-fm-track" title={title}>
+      {/* o nome inteiro à vista: quebra nas palavras no computador e ganha linha própria no celular (admin.css) */}
+      <span className="pd-fm-track">
         <span aria-hidden="true">♪ </span>
         {title}
       </span>

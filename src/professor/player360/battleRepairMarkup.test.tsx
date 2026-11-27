@@ -6,7 +6,7 @@ import { buildAdminRepairOperation } from '../../features/admin/adminRepairOpera
 import type { AdminPlayer360 } from '../../player-api/playerPortalAdminPlayersClient';
 import { BattleTab, CorrectionStatusOptions, correctionSummary } from './BattleTab';
 import { EMPTY_PLAYER, FULL_PLAYER } from './player360Fixtures';
-import { RepairTab, repairMessage, repairSummary, repairTarget } from './RepairTab';
+import { repairMessage, repairSummary, repairTarget } from './RepairTab';
 
 const sources = import.meta.glob(
   [
@@ -119,16 +119,14 @@ function battleTab(player: AdminPlayer360, capabilities: readonly string[] = ALL
 
 function repairTab(player: AdminPlayer360, capabilities: readonly string[] = ALL) {
   return renderToStaticMarkup(
-    <RepairTab>
-      <AdminRepairOperations
-        playerId={player.player.id}
-        playerName="Aurora Vento"
-        capabilities={capabilities}
-        activeBattle={player.activeBattle}
-        activeEncounter={player.activeEncounter}
-        onApplied={() => undefined}
-      />
-    </RepairTab>,
+    <AdminRepairOperations
+      playerId={player.player.id}
+      playerName="Aurora Vento"
+      capabilities={capabilities}
+      activeBattle={player.activeBattle}
+      activeEncounter={player.activeEncounter}
+      onApplied={() => undefined}
+    />,
   );
 }
 
@@ -322,6 +320,30 @@ describe('aba Reparos', () => {
     expect(repairMessage('Algo ACTIVE_X estranho')).toBe(
       'Não foi possível montar este reparo. Confira a ficha.',
     );
+    // etapa 8, D14: uma frase nova do motor, mesmo sem cara de código, não passa crua
+    expect(repairMessage('O reparo ficou para depois.')).toBe(
+      'Não foi possível montar este reparo. Confira a ficha.',
+    );
+    expect(sources['/src/professor/player360/RepairTab.tsx']).not.toContain('MACHINE_LIKE');
+  });
+});
+
+describe('Reparos: o botão bloqueado se lê (etapa 8, D14)', () => {
+  const css =
+    (
+      import.meta.glob('/src/professor/admin.css', {
+        query: '?raw',
+        import: 'default',
+        eager: true,
+      }) as Record<string, string>
+    )['/src/professor/admin.css'] ?? '';
+  it('rótulo em --ink sobre o creme (10,4:1), borda tracejada; o hover não apaga', () => {
+    expect(css).toMatch(
+      /\.pd-btn\.pd-btn-danger:disabled \{[^}]*color: var\(--ink\);[^}]*border-style: dashed;/,
+    );
+    expect(css).toMatch(
+      /@media \(hover: hover\) \{\s*\.pd-btn\.pd-btn-danger:disabled:hover \{[^}]*color: var\(--ink\);/,
+    );
   });
 });
 
@@ -398,6 +420,36 @@ describe('Batalha e Reparos: contrato', () => {
     expect(detailPage).not.toMatch(/<AdminRepairOperations\s+key=/);
   });
 
+  it('a recarga fecha a confirmação aberta (etapa 8, D12)', () => {
+    expect(correction).toMatch(
+      /if \(currentVersion !== fieldsVersion && !submitting\) \{[^}]*setConfirm\(null\);/,
+    );
+    expect(repair).toMatch(
+      /if \(currentVersion !== targetVersion && !submitting\) \{[^}]*setConfirm\(null\);/,
+    );
+  });
+
+  it('outra batalha zera os campos da correção e o pedido (etapa 8, D13)', () => {
+    const reset = correction.match(
+      /if \(currentBattleId !== fieldsBattleId && !submitting\) \{([^}]*)\}/,
+    )?.[1];
+    expect(reset).toBeDefined();
+    for (const call of [
+      'setFieldsBattleId(currentBattleId);',
+      "setParticipantId(participants[0]?.participantId ?? '');",
+      "setHp('');",
+      "setStatus('UNCHANGED');",
+      "setStatusCounter('');",
+      "setMoveSlot('');",
+      "setMovePp('');",
+      'setPendingRequestId(null);',
+      'setConfirm(null);',
+    ]) {
+      expect(reset, call).toContain(call);
+    }
+    expect(correction).toContain('const currentBattleId = activeBattle?.id ?? null;');
+  });
+
   it('confirmação: DeskConfirm com a trava em useRef; reparos com danger', () => {
     for (const code of [correction, repair]) {
       expect(code).toContain('<DeskConfirm');
@@ -432,7 +484,9 @@ describe('Batalha e Reparos: contrato', () => {
 
   it('a ficha desenha as abas pelas peças novas; os painéis provisórios saíram', () => {
     expect(detailPage).toContain('<BattleTab player={shown}>');
-    expect(detailPage).toContain('<RepairTab>');
+    // etapa 8, D14: sem o invólucro fino; o painel de reparos vai direto na aba
+    expect(detailPage).not.toContain('RepairTab');
+    expect(sources['/src/professor/player360/RepairTab.tsx']).not.toContain('function RepairTab');
     expect(detailPage).not.toContain('interimPanels');
     expect(import.meta.glob('/src/professor/player360/interimPanels.tsx')).toEqual({});
   });

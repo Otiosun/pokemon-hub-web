@@ -94,6 +94,8 @@ export function AdminRepairOperations({
   if (currentVersion !== targetVersion && !submitting) {
     setTargetVersion(currentVersion);
     setPendingRequestId(null);
+    // a confirmação aberta era do alvo velho (etapa 8, D12)
+    setConfirm(null);
   }
 
   if (activeAction === null) {

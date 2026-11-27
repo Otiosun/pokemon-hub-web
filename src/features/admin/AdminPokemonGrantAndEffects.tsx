@@ -175,6 +175,8 @@ export function AdminPokemonGrantAndEffects({
     setEffectVersion(currentEffectVersion);
     setPendingApplyId(null);
     setPendingRemoveId(null);
+    // só a confirmação de efeito era deste alvo; a da entrega continua (etapa 8, D12)
+    setConfirm((cur) => (cur?.kind === 'grant' ? cur : null));
   }
 
   useEffect(() => {

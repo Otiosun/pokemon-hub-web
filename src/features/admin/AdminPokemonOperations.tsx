@@ -136,6 +136,8 @@ export function AdminPokemonOperations({
     setFieldsVersion(currentVersion);
     setFields(fieldsForPokemon(selectedPokemon));
     setPendingRequestId(null);
+    // a confirmação aberta era da versão velha (etapa 8, D12)
+    setConfirm(null);
   }
 
   if (activeAction === null) {

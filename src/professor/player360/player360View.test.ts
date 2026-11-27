@@ -9,6 +9,7 @@ import {
   PLAYER360_TABS,
   playerRow,
   pointsLabel,
+  pokemonName,
   profileLines,
   tabBadges,
 } from './player360View';
@@ -152,6 +153,14 @@ describe('rótulos humanos da ficha', () => {
       ['Mudança na mochila', 'Sem motivo registrado'],
     ]);
     expect(JSON.stringify(entries)).not.toContain(FULL_PLAYER.recentActivity[1]?.sourceId ?? '!');
+  });
+});
+
+describe('pokemonName (etapa 8, D9)', () => {
+  it('sem apelido, a espécie pelo nome da Pokédex', () => {
+    expect(pokemonName({ nickname: null, speciesSlug: 'mr-mime' })).toBe('Mr Mime');
+    expect(pokemonName({ nickname: '  ', speciesSlug: 'ho-oh' })).toBe('Ho Oh');
+    expect(pokemonName({ nickname: 'Faísca', speciesSlug: 'pikachu' })).toBe('Faísca');
   });
 });
 

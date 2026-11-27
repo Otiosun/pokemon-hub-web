@@ -51,6 +51,8 @@ const STATUS_OPTIONS: Array<{ value: AdminPlayerStatus; label: string }> = [
 ];
 
 const REASON_MAX = 2000;
+/** Quantos jogadores a lista mostra de cada vez (etapa 8, D15: 50 nomes deixavam o painel 2 a ~4000px no celular). */
+const BATCH_PAGE_SIZE = 12;
 const NO_CAPABILITIES: readonly string[] = [];
 const SEARCH_ERROR = 'Não foi possível consultar os jogadores. Nada foi alterado.';
 const NETWORK_TEXT = 'Falha de rede. Tentar de novo repete o mesmo pedido, sem duplicar.';
@@ -125,6 +127,23 @@ export function BatchTargetPanel({
 }: BatchTargetPanelProps) {
   const ids = useId();
   const selected = new Set(form.selectedIds);
+  // Só exibição: a busca, as caixas e a seleção não mudam. Uma lista nova (outra busca) volta aos 12 primeiros.
+  const [page, setPage] = useState({ players, shown: BATCH_PAGE_SIZE });
+  const shown = page.players === players ? page.shown : BATCH_PAGE_SIZE;
+  const visiblePlayers = players.slice(0, shown);
+  const listRef = useRef<HTMLUListElement>(null);
+  // o foco vai para a caixa do primeiro jogador novo (o botão some na última leva; o foco nunca cai no <body>)
+  const focusFrom = useRef<number | null>(null);
+  useEffect(() => {
+    if (focusFrom.current === null) return;
+    const boxes = listRef.current?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
+    boxes?.[focusFrom.current]?.focus();
+    focusFrom.current = null;
+  });
+  const showMore = () => {
+    focusFrom.current = shown;
+    setPage({ players, shown: shown + BATCH_PAGE_SIZE });
+  };
   const toggle = (playerId: string) =>
     onEdit({
       selectedIds: selected.has(playerId)
@@ -203,8 +222,8 @@ export function BatchTargetPanel({
                   : 'Nenhum jogador ativo encontrado.'}
               </p>
             ) : (
-              <ul className="pd-batch-players" aria-label="Jogadores ativos">
-                {players.map((player) => (
+              <ul className="pd-batch-players" aria-label="Jogadores ativos" ref={listRef}>
+                {visiblePlayers.map((player) => (
                   <li key={player.playerId}>
                     <label className="pd-batch-player">
                       <input
@@ -227,6 +246,13 @@ export function BatchTargetPanel({
                 ))}
               </ul>
             )}
+            {searchState !== 'error' && players.length > shown ? (
+              <div className="pd-batch-more">
+                <button className="pd-btn" type="button" onClick={showMore}>
+                  <PlateText text="MOSTRAR MAIS 12" />
+                </button>
+              </div>
+            ) : null}
           </>
         ) : (
           <label className="pd-field">

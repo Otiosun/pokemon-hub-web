@@ -10,7 +10,6 @@ import { PlayerBackLink, PlayerHero, SheetPhrase } from '../../professor/player3
 import { PlayerTabs } from '../../professor/player360/PlayerTabs';
 import { PokemonTab } from '../../professor/player360/PokemonTab';
 import { ProfileTab } from '../../professor/player360/ProfileTab';
-import { RepairTab } from '../../professor/player360/RepairTab';
 import {
   createLoadSequence,
   EMPTY_SHEET,
@@ -94,7 +93,9 @@ function RefreshFailed({
   return (
     <div className="pd-refresh" ref={boxRef}>
       <p className="pd-phrase" data-tone="error">
-        {REFRESH_FAILED} <span className="pd-hint">{lastTryText(failedAt)}</span>
+        {/* durante a nova tentativa a hora velha sai; a próxima falha traz a hora nova (etapa 8, D6) */}
+        {REFRESH_FAILED}{' '}
+        {retrying ? null : <span className="pd-hint">{lastTryText(failedAt)}</span>}
       </p>
       <button
         type="button"
@@ -268,18 +269,16 @@ export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
               </BattleTab>
             ),
             reparos: (
-              <RepairTab>
-                <AdminRepairOperations
-                  playerId={shown.player.id}
-                  playerName={shown.profile.trainerName}
-                  capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
-                  activeBattle={shown.activeBattle}
-                  activeEncounter={shown.activeEncounter}
-                  onApplied={() => {
-                    void loadPlayer();
-                  }}
-                />
-              </RepairTab>
+              <AdminRepairOperations
+                playerId={shown.player.id}
+                playerName={shown.profile.trainerName}
+                capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
+                activeBattle={shown.activeBattle}
+                activeEncounter={shown.activeEncounter}
+                onApplied={() => {
+                  void loadPlayer();
+                }}
+              />
             ),
           }}
         />

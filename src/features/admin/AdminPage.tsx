@@ -38,7 +38,13 @@ function ModuleCard({ module, access }: { module: DeskModule; access: DeskAccess
       <span className="pd-card-detail">{module.detail}</span>
       <span className="pd-card-foot">
         <span className="pd-card-grants">
-          {module.id === 'guide' ? 'Guia da equipe' : open ? permissionsLabel(state.grants) : null}
+          {module.id === 'guide'
+            ? 'Guia da equipe'
+            : module.id === 'security' && open
+              ? 'Só o dono'
+              : open
+                ? permissionsLabel(state.grants)
+                : null}
         </span>
         {open ? (
           <span className="pd-card-cta" id={`${ids}-cta`}>

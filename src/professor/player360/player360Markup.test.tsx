@@ -9,7 +9,6 @@ import { PlayerTabs } from './PlayerTabs';
 import { PokemonTab } from './PokemonTab';
 import { ProfileTab } from './ProfileTab';
 import { EMPTY_PLAYER, FULL_PLAYER } from './player360Fixtures';
-import { RepairTab } from './RepairTab';
 import { WalletTab } from './WalletTab';
 
 const pages = import.meta.glob(
@@ -39,7 +38,7 @@ function sheet(player: AdminPlayer360) {
           inventario: <InventoryTab player={player}>{null}</InventoryTab>,
           pokemon: <PokemonTab player={player}>{null}</PokemonTab>,
           batalha: <BattleTab player={player}>{null}</BattleTab>,
-          reparos: <RepairTab>{null}</RepairTab>,
+          reparos: null,
         }}
       />
     </>,

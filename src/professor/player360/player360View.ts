@@ -10,6 +10,7 @@ import {
   liveStateLabel,
   playerStatusLabel,
   slugLabel,
+  speciesLabel,
 } from '../deskLabels';
 import { deskTrainerName } from '../ProfessorDesk';
 
@@ -147,7 +148,7 @@ export function profileLines(player: AdminPlayer360): { term: string; value: str
 
 /** Nome de um Pokémon da ficha: apelido ou a espécie em texto humano. */
 export function pokemonName(pokemon: { nickname: string | null; speciesSlug: string }): string {
-  return pokemon.nickname?.trim() ? pokemon.nickname : slugLabel(pokemon.speciesSlug);
+  return pokemon.nickname?.trim() ? pokemon.nickname : speciesLabel(pokemon.speciesSlug);
 }
 
 /** Efeitos ativos: nome humano e em quem está (o treinador ou um Pokémon da ficha). */

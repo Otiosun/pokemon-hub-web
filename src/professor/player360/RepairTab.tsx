@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import type { AdminRepairAction } from '../../features/admin/adminRepairOperationWorkflow';
 import type { AdminPlayer360 } from '../../player-api/playerPortalAdminPlayersClient';
 import { battleTypeLabel } from '../deskLabels';
@@ -64,8 +63,8 @@ export function repairSummary(
 
 /*
  * As recusas do montador de reparos (`adminRepairOperationWorkflow.ts`, motor intocado) trazem palavras de máquina
- * (`ACTIVE`, `PVP`, o estado cru da batalha). Aqui cada uma vira texto humano; uma mensagem nova com cara de código
- * vira uma frase neutra.
+ * (`ACTIVE`, `PVP`, o estado cru da batalha). Aqui cada uma vira texto humano; uma mensagem nova (fora do mapa) vira
+ * a frase neutra, tenha ou não cara de código: nada do motor passa cru (etapa 8, D14).
  */
 const REPAIR_MESSAGES: readonly [RegExp, string][] = [
   [
@@ -85,16 +84,7 @@ const REPAIR_MESSAGES: readonly [RegExp, string][] = [
   [/^O motivo administrativo é obrigatório\.$/, 'O motivo administrativo é obrigatório.'],
 ];
 
-const MACHINE_LIKE = /[A-Z]{2,}|_|subject|[0-9a-f]{8}-/;
-
 export function repairMessage(message: string): string {
   for (const [pattern, text] of REPAIR_MESSAGES) if (pattern.test(message)) return text;
-  return MACHINE_LIKE.test(message)
-    ? 'Não foi possível montar este reparo. Confira a ficha.'
-    : message;
-}
-
-/** A aba Reparos da ficha: o painel de reparos que a página passa como filho. */
-export function RepairTab({ children }: { children: ReactNode }) {
-  return <>{children}</>;
+  return 'Não foi possível montar este reparo. Confira a ficha.';
 }

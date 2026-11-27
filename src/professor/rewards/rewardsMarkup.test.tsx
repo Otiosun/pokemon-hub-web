@@ -269,6 +269,46 @@ describe('recompensas em massa: marcação', () => {
   });
 });
 
+describe('recompensas em massa: 12 por vez (etapa 8, D15)', () => {
+  const MANY = Array.from({ length: 50 }, (_, i) => player(i + 1, `Treinador ${i + 1}`));
+
+  it('50 jogadores: 12 na lista e MOSTRAR MAIS 12', () => {
+    const html = target({ players: MANY });
+    const list = html.slice(html.indexOf('class="pd-batch-players"'));
+    expect((list.match(/<li>/g) ?? []).length).toBe(12);
+    expect(html).toContain('MOSTRAR MAIS 12');
+    expect(html).toContain('Treinador 12');
+    expect(html).not.toContain('Treinador 13<');
+  });
+
+  it('12 ou menos: sem o botão', () => {
+    expect(target({ players: MANY.slice(0, 12) })).not.toContain('MOSTRAR MAIS');
+    expect(target()).not.toContain('MOSTRAR MAIS');
+  });
+
+  it('a seleção não muda: o marcado fica marcado, o escondido continua contado', () => {
+    const p1 = MANY[0]?.playerId ?? '';
+    const p30 = MANY[29]?.playerId ?? '';
+    const html = target({
+      players: MANY,
+      form: { ...INITIAL_BATCH_FORM, selectedIds: [p1, p30] },
+    });
+    expect((html.match(/checked=""/g) ?? []).length).toBe(2); // o rádio SELECIONADOS + Treinador 1
+    expect(html).toContain('2 selecionados');
+  });
+
+  it('mostrar mais é só exibição: não edita o formulário e leva o foco ao primeiro novo', () => {
+    const more = source.slice(source.indexOf('const showMore'));
+    expect(more.length).toBeGreaterThan(20);
+    const body = more.slice(0, more.indexOf('};'));
+    expect(body).not.toContain('onEdit');
+    expect(source).toContain('MOSTRAR MAIS 12');
+    expect(source).toMatch(/type="button"[\s\S]{0,200}MOSTRAR MAIS 12/);
+    expect(source).toContain('BATCH_PAGE_SIZE');
+    expect(source).toMatch(/\.focus\(\)/);
+  });
+});
+
 describe('recompensas em massa: contrato do código', () => {
   it('as duas cargas de hoje com os mesmos argumentos', () => {
     expect(source.match(/searchAdminPlayers\(\{ status: 'ACTIVE', limit: 50 \}\)/g)).toHaveLength(

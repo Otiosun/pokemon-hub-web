@@ -191,12 +191,11 @@ body:has(.pd-gate),
   max-width: 320px;
 }
 
+/* o nome inteiro à vista também no computador: quebra nas palavras, nunca cortado com reticências (etapa 8, D5) */
 .pd-fm-track {
   min-width: 0;
-  overflow: hidden;
   font-size: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .pd-fm-toggle,
@@ -818,7 +817,9 @@ body:has(.pd-gate),
   line-height: 1.6;
 }
 
+/* quando desce para a linha de baixo (a 320), o selo continua à direita (etapa 8, D1) */
 .pd-card-state {
+  margin-left: auto;
   padding: 2px 6px;
   border: 2px solid currentcolor;
   border-radius: 4px;
@@ -859,6 +860,18 @@ body:has(.pd-gate),
   line-height: 1.6;
   overflow-wrap: normal;
   white-space: nowrap;
+}
+
+/* a 360 ou menos, um rodapé só para todos os cartões: a contagem em cima e o ABRIR à direita, embaixo (etapa 8, D2) */
+@media (max-width: 360px) {
+  .pd-card-foot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .pd-card-cta {
+    align-self: flex-end;
+  }
 }
 
 /* ── jogadores (/admin/players): busca e lista ────────────────────────── */
@@ -1523,6 +1536,19 @@ body:has(.pd-gate),
   }
 }
 
+/* o reparo bloqueado se lê: rótulo em --ink sobre o creme (10,4:1, era 5,1:1) e a borda tracejada diz "fora de uso"
+   (etapa 8, D14) */
+.pd-btn.pd-btn-danger:disabled {
+  color: var(--ink);
+  border-style: dashed;
+}
+
+@media (hover: hover) {
+  .pd-btn.pd-btn-danger:disabled:hover {
+    color: var(--ink);
+  }
+}
+
 /* ── recompensas em massa (/admin/rewards): quem recebe, recompensa, revisão ── */
 
 /* o conjunto de cada painel: sem moldura própria (o painel já é a moldura); travado durante o envio */
@@ -1533,6 +1559,11 @@ body:has(.pd-gate),
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+/* a lista mostra 12 de cada vez; o MOSTRAR MAIS 12 logo abaixo dela (etapa 8, D15) */
+.pd-batch-more {
+  display: flex;
 }
 
 /* a busca: o campo e o BUSCAR lado a lado enquanto couberem */
@@ -1766,6 +1797,7 @@ body:has(.pd-gate),
 
 /* o rótulo pode quebrar em duas linhas no celular: folga em cima e embaixo (D3) */
 .pd-team-tool-buttons .pd-btn {
+  flex: 1 1 0;
   padding-block: 8px;
 }
 
@@ -2823,7 +2855,8 @@ body:has(.pd-gate),
     justify-self: start;
   }
 
-  .pd-batch-actions .pd-btn {
+  .pd-batch-actions .pd-btn,
+  .pd-batch-more .pd-btn {
     width: 100%;
   }
 }

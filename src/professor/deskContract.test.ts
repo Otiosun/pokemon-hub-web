@@ -301,10 +301,13 @@ describe('portão r1 — cabeçalho, textos e formulários', () => {
     expect(phone).toMatch(/\.pd-back \{[^}]*margin-left: auto/);
   });
 
-  it('computador: o nome inteiro da faixa no title (D9)', () => {
-    expect(raw('/src/professor/DeskFm.tsx')).toMatch(
-      /<span className="pd-fm-track" title=\{title\}>/,
-    );
+  it('computador: o nome inteiro da faixa à vista, quebrando nas palavras (etapa 8, D5)', () => {
+    expect(raw('/src/professor/DeskFm.tsx')).toMatch(/<span className="pd-fm-track">/);
+    const track = rules(css).find((rule) => rule.selector === '.pd-fm-track');
+    expect(track?.body).not.toContain('text-overflow');
+    expect(track?.body).not.toContain('nowrap');
+    expect(track?.body).not.toMatch(/overflow: hidden/);
+    expect(track?.body).toContain('overflow-wrap: break-word');
   });
 
   it('DAR/TIRAR e outras escolhas não esticam (alinhadas no topo)', () => {
@@ -454,6 +457,28 @@ describe('portão r3 — placa em pixel nunca parte palavra; coluna presa e meno
     expect(help?.body).toContain('font-size: 14px');
     const seal = rules(css).find((rule) => rule.selector === '.pd-team-person-line .pd-seal');
     expect(seal?.body).toContain('padding-block: 4px');
+  });
+});
+
+describe('etapa 8, Task 6 — menores da arte r4', () => {
+  it('D1: o selo LIBERADO que desce fica à direita do cartão', () => {
+    const seal = rules(css).find((rule) => rule.selector === '.pd-card-state');
+    expect(seal?.body).toContain('margin-left: auto');
+  });
+
+  it('D2: a 360 ou menos, todo rodapé de cartão no mesmo padrão (contagem em cima, ABRIR à direita embaixo)', () => {
+    const at = css.indexOf('@media (max-width: 360px) {\n  .pd-card-foot');
+    expect(at).toBeGreaterThan(-1);
+    const small = css.slice(at + 1);
+    expect(small).toMatch(
+      /^[^@]*\.pd-card-foot \{[^}]*flex-direction: column;[^}]*align-items: flex-start;/,
+    );
+    expect(small).toMatch(/^[^@]*\.pd-card-cta \{[^}]*align-self: flex-end;/);
+  });
+
+  it('D3: no computador MARCAR e LIMPAR ENCONTRADOS dividem a largura da busca (mesmas guias)', () => {
+    const btn = rules(css).find((rule) => rule.selector === '.pd-team-tool-buttons .pd-btn');
+    expect(btn?.body).toMatch(/flex: 1 1 0;/);
   });
 });
 

@@ -12,6 +12,7 @@ import { PremiumCentral } from '../../features/admin/AdminPremiumStagingPage';
 import { AdminPremiumSupportLedger } from '../../features/admin/AdminPremiumSupportLedger';
 import { PremiumStagePlayerSearch } from '../../features/admin/PremiumStagePlayerSearch';
 import {
+  LivePremiumGate,
   PremiumGateReady,
   PremiumGateScreen,
 } from '../../features/admin/PremiumStagingSessionGate';
@@ -251,6 +252,49 @@ describe('Central Premium: a busca de treinador', () => {
       createElement(PremiumStagePlayerSearch, { onSelect: noop, onEditing: noop }),
     );
     expect(count(html, /role="status"/g)).toBe(1);
+  });
+});
+
+describe('Premium ao vivo fora do ar (etapa 8, D18)', () => {
+  const pageSource =
+    (
+      import.meta.glob('/src/features/admin/AdminPremiumStagingPage.tsx', {
+        query: '?raw',
+        import: 'default',
+        eager: true,
+      }) as Record<string, string>
+    )['/src/features/admin/AdminPremiumStagingPage.tsx'] ?? '';
+
+  it('ADM confirmado e a sessão da Premium indisponível: a frase na mesa, não o 404', () => {
+    const html = inDesk(
+      <LivePremiumGate state={{ status: 'unavailable', admin: null }}>
+        MIOLO-PREMIUM
+      </LivePremiumGate>,
+    );
+    expect(visible(html)).toContain(
+      'A Central Premium está indisponível agora. Nada foi alterado.',
+    );
+    expect(html).not.toContain('MIOLO-PREMIUM');
+    expect(html).not.toContain('ENDEREÇO INDISPONÍVEL');
+    expect(html).not.toMatch(/404|não existe/i);
+  });
+
+  it('sem ADM confirmado continua o 404: a mesa só abre com state.status === admin', () => {
+    expect(pageSource).toMatch(/const allowed = live\s*\?\s*state\.status === 'admin' &&/);
+    expect(pageSource).toContain('<DeskGate state={state} allowed={allowed}');
+  });
+
+  it('sessão pronta: o conteúdo; sem permissão: o aviso restrito de hoje', () => {
+    const owner = { principalId: 'p', owner: true, capabilities: ['central.view'] };
+    const ready = inDesk(
+      <LivePremiumGate state={{ status: 'admin', admin: owner }}>MIOLO-PREMIUM</LivePremiumGate>,
+    );
+    expect(ready).toContain('MIOLO-PREMIUM');
+    const denied = inDesk(
+      <LivePremiumGate state={{ status: 'not-admin', admin: null }}>MIOLO-PREMIUM</LivePremiumGate>,
+    );
+    expect(denied).toContain('ENDEREÇO INDISPONÍVEL');
+    expect(denied).not.toContain('MIOLO-PREMIUM');
   });
 });
 

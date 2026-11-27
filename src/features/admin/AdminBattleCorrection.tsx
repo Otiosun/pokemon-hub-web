@@ -67,6 +67,7 @@ export function AdminBattleCorrection({
   const [reason, setReason] = useState('');
   const [pendingRequestId, setPendingRequestId] = useState<string | null>(null);
   const [fieldsVersion, setFieldsVersion] = useState(() => versionOf(activeBattle));
+  const [fieldsBattleId, setFieldsBattleId] = useState<string | null>(activeBattle?.id ?? null);
   const [confirm, setConfirm] = useState<Draft | null>(null);
   const [state, setState] = useState<
     | { kind: 'idle' }
@@ -85,6 +86,21 @@ export function AdminBattleCorrection({
   if (currentVersion !== fieldsVersion && !submitting) {
     setFieldsVersion(currentVersion);
     setPendingRequestId(null);
+    // a confirmação aberta era da versão velha (etapa 8, D12)
+    setConfirm(null);
+  }
+  // Outra batalha: os campos da correção eram da velha e voltam ao começo, com o pedido (etapa 8, D13).
+  const currentBattleId = activeBattle?.id ?? null;
+  if (currentBattleId !== fieldsBattleId && !submitting) {
+    setFieldsBattleId(currentBattleId);
+    setParticipantId(participants[0]?.participantId ?? '');
+    setHp('');
+    setStatus('UNCHANGED');
+    setStatusCounter('');
+    setMoveSlot('');
+    setMovePp('');
+    setPendingRequestId(null);
+    setConfirm(null);
   }
 
   if (!activeBattle) return null;
