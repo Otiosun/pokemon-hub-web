@@ -112,10 +112,16 @@ describe('deskLabels', () => {
 });
 
 describe('effectLabel', () => {
-  it('efeitos conhecidos em português com acento; desconhecido vira um nome neutro, sem número', () => {
+  it('efeitos conhecidos em português com acento; desconhecido legível pelo slug; sem letras, UUID ou número vira nome neutro', () => {
     expect(effectLabel('xp-boost-leve')).toBe('Bônus leve de XP');
     expect(effectLabel('protecao-de-batalha')).toBe('Proteção de batalha');
-    expect(effectLabel('efeito-desconhecido-9')).toBe('Efeito especial');
+    // desconhecido com palavras: o nome legível do slug (o admin precisa saber qual efeito é)
+    expect(effectLabel('iron-defense')).toBe('Iron defense');
+    expect(effectLabel('efeito-desconhecido-9')).toBe('Efeito desconhecido 9');
+    // sem letras, UUID ou número: nome neutro
     expect(effectLabel('')).toBe('Efeito especial');
+    expect(effectLabel('---')).toBe('Efeito especial');
+    expect(effectLabel('1234')).toBe('Efeito especial');
+    expect(effectLabel('c7000000-0000-4000-8000-000000000003')).toBe('Efeito especial');
   });
 });

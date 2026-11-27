@@ -164,14 +164,21 @@ export function activityLine(activity: {
 }
 
 /*
- * Nomes dos efeitos: a ficha e o catálogo só trazem o slug (nenhum nome de exibição), então os conhecidos ganham um
- * nome em português aqui; o desconhecido vira um nome neutro, sem número nem slug.
+ * Nomes dos efeitos: a ficha e o catálogo só trazem o slug (nenhum nome de exibição). Os conhecidos ganham um nome em
+ * português; um desconhecido que se lê como palavras aparece legível pelo `slugLabel` (o admin precisa saber qual
+ * efeito é); só o que não tem letra, ou parece UUID, vira um nome neutro.
  */
 const EFFECTS: Record<string, string> = {
   'xp-boost-leve': 'Bônus leve de XP',
   'protecao-de-batalha': 'Proteção de batalha',
 };
 
+const UUID_LIKE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
 export function effectLabel(slug: string): string {
-  return EFFECTS[slug.trim()] ?? 'Efeito especial';
+  const clean = slug.trim();
+  const known = EFFECTS[clean];
+  if (known) return known;
+  if (!/\p{L}/u.test(clean) || UUID_LIKE.test(clean)) return 'Efeito especial';
+  return slugLabel(clean);
 }
