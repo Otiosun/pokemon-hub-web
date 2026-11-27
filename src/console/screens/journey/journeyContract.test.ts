@@ -509,3 +509,12 @@ describe('cursor de entrada: limpo quando o portal respondeu (portão r2 da etap
     expect(page).toMatch(/if \(entryExpired\) autoCursorRef\.current = null;/);
   });
 });
+
+describe('etapa 8, Task 5 (C46): nada de ref escrito no desenho', () => {
+  it('entryExpiredRef só muda dentro de um efeito (o render fica puro)', () => {
+    expect(page.match(/entryExpiredRef\.current = /g) ?? []).toHaveLength(1);
+    expect(page).toMatch(
+      /useEffect\(\(\) => \{\s*entryExpiredRef\.current = entryExpired;\s*if \(entryExpired\) autoCursorRef\.current = null;\s*\}, \[entryExpired\]\);/,
+    );
+  });
+});

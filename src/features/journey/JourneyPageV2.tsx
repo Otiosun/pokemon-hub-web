@@ -616,7 +616,7 @@ export function JourneyPageV2({
   const enteredRef = useRef(false);
   // O cursor que a entrada pôs na aba (nada pedia atenção ainda): se a ação com atenção chegar depois, ele vai a ela.
   const autoCursorRef = useRef<HTMLElement | null>(null);
-  // O portal já respondeu sem nada pedir atenção: a entrada não espera mais (M3; atualizado a cada desenho).
+  // O portal já respondeu sem nada pedir atenção: a entrada não espera mais (M3; atualizado num efeito, C46).
   const entryExpiredRef = useRef(false);
 
   const actions = journeyActions({
@@ -758,8 +758,9 @@ export function JourneyPageV2({
     battle: battleState.status,
     attention: attentionKey !== '|',
   });
-  entryExpiredRef.current = entryExpired;
+  // o desenho fica puro (C46): o ref muda no efeito, antes do quadro em que a entrada põe o cursor
   useEffect(() => {
+    entryExpiredRef.current = entryExpired;
     if (entryExpired) autoCursorRef.current = null;
   }, [entryExpired]);
   useEffect(() => {
