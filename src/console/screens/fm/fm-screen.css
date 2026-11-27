@@ -466,16 +466,17 @@
 /* o crédito é uma linha do jogo, não um link azul de navegador: ink-2 (≥ 4,5:1 no creme), sem sublinhado, o ↗ diz
    que sai do Hub, e o alvo tem 44px de altura */
 .fm-credit a {
-  display: inline-flex;
+  /* inline-block: a frase quebra como texto e o ↗ fica logo depois da última palavra */
+  display: inline-block;
   min-height: 44px;
   box-sizing: border-box;
-  align-items: center;
-  gap: 6px;
+  padding-block: 11px;
   color: var(--ink-2);
   text-decoration: none;
 }
 
 .fm-credit-out {
+  margin-left: 6px;
   color: var(--teal);
   font: 15px / 1 var(--font-game);
 }

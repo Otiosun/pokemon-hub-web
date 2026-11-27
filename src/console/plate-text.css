@@ -58,6 +58,56 @@
     0.25em 1.125em;
 }
 
+/* a barra de título no celular (12px): 0,125em = 1,5px e o desenho saía quebrado (barras e pontos soltos acima do Õ,
+   portão r1 da etapa 6). Ali o pixel do acento vira um número inteiro de px (2px a 12px, o mesmo de 16px no pc) e
+   as posições são múltiplos dele: o acento fica inteiro, colado à letra como no pc */
+@supports (width: round(nearest, 1.5px, 1px)) {
+  .cs-bar-title .pt-mark {
+    --pt-u: round(nearest, 0.125em, 1px);
+  }
+
+  .cs-bar-title .pt-mark::before {
+    width: var(--pt-u);
+    height: var(--pt-u);
+  }
+
+  .cs-bar-title .pt-mark[data-mark="acute"]::before {
+    box-shadow:
+      calc(4 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  .cs-bar-title .pt-mark[data-mark="grave"]::before {
+    box-shadow:
+      calc(2 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  .cs-bar-title .pt-mark[data-mark="circ"]::before {
+    box-shadow:
+      calc(3 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(2 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(4 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  .cs-bar-title .pt-mark[data-mark="tilde"]::before {
+    box-shadow:
+      calc(2 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(5 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(1 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(4 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  .cs-bar-title .pt-mark[data-mark="cedilla"]::before {
+    box-shadow:
+      calc(3 * var(--pt-u)) calc(7 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(8 * var(--pt-u)),
+      calc(2 * var(--pt-u)) calc(9 * var(--pt-u));
+  }
+}
+
 /* a palavra inteira, normal, para o leitor de tela */
 .pt-sr {
   position: absolute;

@@ -60,6 +60,19 @@ describe('plate-text.css (G6)', () => {
   });
 });
 
+describe('plate-text.css na barra de título (12px no celular, portão r1 da etapa 6)', () => {
+  it('o pixel do acento vira px inteiro e as posições são múltiplos dele (nada de barras soltas acima do Õ)', () => {
+    expect(css).toContain('--pt-u: round(nearest, 0.125em, 1px);');
+    for (const mark of ['acute', 'grave', 'circ', 'tilde', 'cedilla']) {
+      expect(css).toMatch(
+        new RegExp(
+          `\\.cs-bar-title \\.pt-mark\\[data-mark="${mark}"\\]::before \\{\\s*box-shadow:\\s*calc\\(`,
+        ),
+      );
+    }
+  });
+});
+
 describe('plate-text.css em cores forçadas (X2)', () => {
   it('os acentos desenhados continuam à vista (o box-shadow não é apagado), na cor do texto forçada', () => {
     expect(css).toMatch(
