@@ -34,10 +34,10 @@ const NO_DESK_ACCESS: DeskAccess = { owner: false, capabilities: [] };
  * "jogador escolhido" nos testes de marcação.
  */
 export function PremiumCentral({
-  local,
+  live,
   initialPlayer,
 }: {
-  local: boolean;
+  live: boolean;
   initialPlayer?: SearchPlayer | undefined;
 }) {
   const [draft, setDraft] = useState(initialPlayer?.playerId ?? '');
@@ -51,8 +51,8 @@ export function PremiumCentral({
 
   return (
     <div className="pd-premium">
-      <p className="pd-warn pd-premium-banner" data-mode={local ? 'live' : 'test'}>
-        {premiumModeBanner(local)}
+      <p className="pd-warn pd-premium-banner" data-mode={live ? 'live' : 'test'}>
+        {premiumModeBanner(live)}
       </p>
 
       <DeskPanel
@@ -216,12 +216,13 @@ export function PremiumGateFrame({ children }: { children: ReactNode }) {
 }
 
 export function AdminPremiumStagingPage() {
-  const local = currentPremiumManualUiMode() === 'local';
+  // o modo 'local' do Premium é o ao vivo (mexe em dados reais); o outro é o de testes isolados
+  const live = currentPremiumManualUiMode() === 'local';
   const { state, trainerName } = useDeskAccess();
   const access = state.status === 'admin' ? state.admin : NO_DESK_ACCESS;
   // Ao vivo: a mesma checagem do portão de hoje (dono + central.view), agora com o 404 do console.
   // Testes isolados: quem decide é a sessão de testes do portão, como hoje.
-  const allowed = local
+  const allowed = live
     ? state.status === 'admin' &&
       state.admin.owner &&
       state.admin.capabilities.includes('central.view')
@@ -229,10 +230,10 @@ export function AdminPremiumStagingPage() {
 
   return (
     <DeskGate state={state} allowed={allowed} loadingLabel="ABRINDO…">
-      {!local && state.status !== 'admin' ? (
+      {!live && state.status !== 'admin' ? (
         <PremiumGateFrame>
           <PremiumStagingSessionGate access="owner">
-            <PremiumCentral local={local} />
+            <PremiumCentral live={live} />
           </PremiumStagingSessionGate>
         </PremiumGateFrame>
       ) : (
@@ -243,7 +244,7 @@ export function AdminPremiumStagingPage() {
           trainerName={trainerName}
         >
           <PremiumStagingSessionGate access="owner">
-            <PremiumCentral local={local} />
+            <PremiumCentral live={live} />
           </PremiumStagingSessionGate>
         </ProfessorDesk>
       )}

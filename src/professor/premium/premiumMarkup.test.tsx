@@ -51,7 +51,7 @@ const count = (html: string, pattern: RegExp) => html.match(pattern)?.length ?? 
 
 describe('Central Premium: a página na mesa', () => {
   it('com jogador escolhido: nome, nível e situação, sem o ID na tela; só o campo manual guarda o ID', () => {
-    const html = inDesk(createElement(PremiumCentral, { local: false, initialPlayer: player }));
+    const html = inDesk(createElement(PremiumCentral, { live: false, initialPlayer: player }));
     const text = visible(html);
     expect(text).not.toMatch(UUID);
     expect(text).toContain('Aurora');
@@ -64,13 +64,13 @@ describe('Central Premium: a página na mesa', () => {
   });
 
   it('um só role="status" na página inteira, nenhum aria-live, nenhum texto de máquina', () => {
-    for (const local of [false, true]) {
-      const html = inDesk(createElement(PremiumCentral, { local, initialPlayer: player }));
+    for (const live of [false, true]) {
+      const html = inDesk(createElement(PremiumCentral, { live, initialPlayer: player }));
       expect(count(html, /role="status"/g)).toBe(1);
       expect(html).not.toContain('aria-live');
       expect(html).not.toContain('role="alert"');
       expect(visible(html)).not.toMatch(MACHINE);
-      expect(html).toContain(premiumModeBanner(local));
+      expect(html).toContain(premiumModeBanner(live));
     }
   });
 
@@ -84,7 +84,7 @@ describe('Central Premium: a página na mesa', () => {
   });
 
   it('passo 1 · DESTINATÁRIO e as 7 abas, na ordem de hoje', () => {
-    const html = inDesk(createElement(PremiumCentral, { local: false }));
+    const html = inDesk(createElement(PremiumCentral, { live: false }));
     expect(html).toContain('1 · DESTINATÁRIO');
     expect(PREMIUM_TABS.map((tab) => tab.label)).toEqual([
       'ENTREGAS',
@@ -103,7 +103,7 @@ describe('Central Premium: a página na mesa', () => {
   });
 
   it('sem jogador: o passo 1 não mostra destinatário e a busca não tem região própria', () => {
-    const html = inDesk(createElement(PremiumCentral, { local: false }));
+    const html = inDesk(createElement(PremiumCentral, { live: false }));
     expect(html).not.toContain('Trocar jogador');
     expect(html).toContain('type="search"');
     expect(count(html, /role="status"/g)).toBe(1);
@@ -112,7 +112,7 @@ describe('Central Premium: a página na mesa', () => {
   it('nome de 40 letras: o nome escolhido quebra (pd-wrap)', () => {
     const html = inDesk(
       createElement(PremiumCentral, {
-        local: false,
+        live: false,
         initialPlayer: { ...player, trainerName: LONG },
       }),
     );

@@ -14,8 +14,8 @@ export const PREMIUM_TABS = [
 export type PremiumSection = (typeof PREMIUM_TABS)[number]['id'];
 
 /** A faixa de aviso do topo, por modo (testes isolados ou ao vivo). */
-export function premiumModeBanner(local: boolean): string {
-  return local
+export function premiumModeBanner(live: boolean): string {
+  return live
     ? 'Ao vivo: entregas mudam dados reais. Confira destinatário e quantidade. Não aprova pagamentos.'
     : 'Ambiente de testes: os registros só aparecem com o servidor de testes ligado. Nenhum pagamento é confirmado aqui.';
 }
