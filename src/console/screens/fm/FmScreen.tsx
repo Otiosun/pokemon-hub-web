@@ -27,6 +27,28 @@ const EQ_BARS = Array.from({ length: 12 }, (_, index) => index);
 const isOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;
 const VOLUME_CELLS = Array.from({ length: 13 }, (_, index) => index);
 
+/** O alto-falante cortado da MUDO ligada: pixels de 2px (corpo, cone e um X), na cor da letra da tecla. */
+function MutedIcon() {
+  return (
+    <svg
+      className="fm-mute-ico"
+      viewBox="0 0 14 8"
+      aria-hidden="true"
+      focusable="false"
+      shapeRendering="crispEdges"
+    >
+      <rect x="0" y="2" width="2" height="4" />
+      <rect x="2" y="1" width="2" height="6" />
+      <rect x="4" y="0" width="2" height="8" />
+      <rect x="8" y="1" width="2" height="2" />
+      <rect x="12" y="1" width="2" height="2" />
+      <rect x="10" y="3" width="2" height="2" />
+      <rect x="8" y="5" width="2" height="2" />
+      <rect x="12" y="5" width="2" height="2" />
+    </svg>
+  );
+}
+
 /**
  * BEYOND FM: sub-tela do MENU (spec 5.3a). Pura: desenha o retrato da estação e chama os comandos; o som mora no
  * controlador (BeyondMusicPlayer, em main.tsx). Todo controle tem `data-fm-control` (o desbloqueio global não pede um
@@ -203,6 +225,7 @@ export function FmScreen({
                 aria-pressed={s.muted}
                 onClick={() => commands.toggleMute()}
               >
+                {s.muted ? <MutedIcon /> : null}
                 MUDO
               </button>
             </div>

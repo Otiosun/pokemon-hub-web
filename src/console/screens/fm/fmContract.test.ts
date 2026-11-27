@@ -271,3 +271,41 @@ describe('FM: portão r1 (gesto, botões, avisos, volume, LIGANDO, recuperação
     expect(body('.fm-talk.is-error .cs-rotom')).toMatch(/border-color:\s*var\(--red-ui\)/);
   });
 });
+
+describe('FM: portão r2 (B2: tecla apertada com o cursor em cima, sinal que não depende de cor)', () => {
+  const body = (selector: string) =>
+    blocks(css.replace(/\/\*[\s\S]*?\*\//g, ''))
+      .filter((block) => block.selector.split(',').some((part) => part.trim() === selector))
+      .map((block) => block.body)
+      .join(' ');
+
+  it('apertada + cursor tem estilo próprio: fundo escuro, sombra interna e 2px para baixo (só tokens)', () => {
+    for (const selector of [
+      '.fm-key[data-pressed="true"]:focus-visible',
+      '.fm-key[data-pressed="true"][data-cursor-on]:focus',
+      '.fm-key[aria-pressed="true"]:focus-visible',
+      '.fm-key[aria-pressed="true"][data-cursor-on]:focus',
+    ]) {
+      const rule = body(selector);
+      expect(rule, selector).toMatch(/background:\s*var\(--red-dark\)/);
+      expect(rule, selector).toMatch(/box-shadow:\s*inset [^;]*var\(--[a-z-]+\)/);
+      expect(rule, selector).toMatch(/translate:\s*0 2px/);
+      expect(rule, selector).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    }
+  });
+
+  it('MUDO ligado mostra o alto-falante cortado de pixel; o nome continua fixo, com aria-pressed', () => {
+    expect(screen).toMatch(/\{s\.muted \? <MutedIcon \/> : null\}/);
+    expect(screen).toMatch(
+      /function MutedIcon\(\)[\s\S]*?aria-hidden="true"[\s\S]*?shapeRendering="crispEdges"/,
+    );
+    expect(screen).toContain('aria-label="Mudo"');
+    expect(screen).toContain('aria-pressed={s.muted}');
+    // o ícone não muda o tamanho da tecla nem empurra o texto
+    expect(body('.fm-mute-ico')).toMatch(/position:\s*absolute/);
+  });
+
+  it('no mudo a régua de VOLUME fica apagada (~.45)', () => {
+    expect(body('.fm-cells.is-muted')).toMatch(/opacity:\s*0\.45/);
+  });
+});

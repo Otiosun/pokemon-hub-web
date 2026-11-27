@@ -259,6 +259,34 @@
   background: var(--red-ui);
 }
 
+/* apertada E com o cursor em cima: o vermelho do cursor não apaga o afundado (portão r2, B2) — o fundo escurece, a
+   sombra vai para dentro e a tecla desce 2px, como um botão de rádio travado embaixo */
+.fm-key[data-pressed="true"]:focus-visible,
+.fm-key[data-pressed="true"][data-cursor-on]:focus,
+.fm-key[aria-pressed="true"]:focus-visible,
+.fm-key[aria-pressed="true"][data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-dark);
+  box-shadow: inset 0 3px 0 var(--ink);
+  translate: 0 2px;
+}
+
+/* MUDO ligado: o alto-falante cortado de pixel em cima da palavra (o sinal que não depende de cor). Fica por cima,
+   fora do fluxo: a tecla não cresce e a palavra não sai do lugar */
+.fm-mute {
+  position: relative;
+}
+
+.fm-mute-ico {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 14px;
+  height: 8px;
+  translate: -50% 0;
+  fill: currentColor;
+}
+
 /* fora do ar: o ▶ (tentar de novo) não vira um bloco vermelho de alarme — o cursor é o anel, o fundo o de leitura */
 .fm[data-playback="unavailable"] .fm-play:focus-visible,
 .fm[data-playback="unavailable"] .fm-play[data-cursor-on]:focus {
@@ -365,6 +393,11 @@
 
 .fm-cells.is-muted i.is-on {
   background: var(--ink-2);
+}
+
+/* no mudo a régua inteira apaga: o volume guardado continua à vista, mas não está valendo (B2) */
+.fm-cells.is-muted {
+  opacity: 0.45;
 }
 
 /* ---------- faixas ---------- */
