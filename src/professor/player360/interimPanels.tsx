@@ -1,36 +1,11 @@
 import type { AdminPlayer360 } from '../../player-api/playerPortalAdminPlayersClient';
 import { DeskPanel } from '../DeskPanel';
-import { battleTypeLabel, dexNumber, liveStateLabel, placementLabel } from '../deskLabels';
-import { pokemonName } from './player360View';
+import { battleTypeLabel, liveStateLabel } from '../deskLabels';
 
 /*
- * Leituras de cada aba, só para ler (o que a ficha de hoje já mostrava: Pokémon, batalha e encontro), em texto
+ * Leituras de cada aba, só para ler (o que a ficha de hoje já mostrava: batalha e encontro), em texto
  * humano. As tarefas de cada aba (6–8) trocam estes painéis pelos definitivos.
  */
-
-export function PokemonListPanel({ player }: { player: AdminPlayer360 }) {
-  return (
-    <DeskPanel title="POKéMON DO JOGADOR">
-      {player.pokemon.length > 0 ? (
-        <ul className="pd-list">
-          {player.pokemon.map((pokemon) => (
-            <li className="pd-list-item" key={pokemon.id}>
-              <strong>{pokemonName(pokemon)}</strong>
-              <span className="pd-list-note">
-                {dexNumber(pokemon.nationalDex)} · Nível {pokemon.level}
-                {pokemon.shiny ? ' · Brilhante' : ''}
-                {pokemon.status === 'ARCHIVED' ? ' · Arquivado' : ''}
-              </span>
-              <span className="pd-list-note">{placementLabel(pokemon.placement)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="pd-empty">Nenhum Pokémon nesta ficha.</p>
-      )}
-    </DeskPanel>
-  );
-}
 
 export function LiveSummaryPanel({ player }: { player: AdminPlayer360 }) {
   const battle = player.activeBattle;

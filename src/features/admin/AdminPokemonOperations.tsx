@@ -1,15 +1,31 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { type FormEvent, useId, useMemo, useRef, useState } from 'react';
+import { type ActionLatch, createActionLatch } from '../../console/actionLatch';
+import { PlateText } from '../../console/PlateText';
+import type { AdminOperationPrepareInput } from '../../player-api/playerPortalAdminOperationsClient';
 import type { AdminPlayerPokemon } from '../../player-api/playerPortalAdminPlayersClient';
+import { DeskConfirm } from '../../professor/DeskConfirm';
+import { DeskPanel } from '../../professor/DeskPanel';
+import { useDeskAnnounce } from '../../professor/DeskStatus';
+import { majorStatusLabel, placementLabel, rejectionText } from '../../professor/deskLabels';
+import { nextRequestId, reasonHint } from '../../professor/deskRules';
+import { pointsLabel } from '../../professor/player360/player360View';
 import {
+  monLine,
+  operationSummary,
+  operationTitle,
+} from '../../professor/player360/pokemonConfirm';
+import {
+  type AdminPokemonAction,
+  type AdminPokemonOperationFields,
   buildAdminPokemonOperation,
   capabilityForPokemonAction,
   runAdminPokemonOperation,
-  type AdminPokemonAction,
-  type AdminPokemonOperationFields,
 } from './adminPokemonOperationWorkflow';
 
 type AdminPokemonOperationsProps = {
   playerId: string;
+  /** O nome aprovado do jogador, para o título da confirmação. */
+  playerName: string;
   capabilities: readonly string[];
   pokemon: AdminPlayerPokemon[];
   onApplied: () => void;
@@ -18,12 +34,30 @@ type AdminPokemonOperationsProps = {
 const ACTION_LABEL: Record<AdminPokemonAction, string> = {
   ROSTER: 'TIME / BOX',
   PROGRESS: 'NÍVEL / XP',
-  HP: 'HP',
-  STATUS: 'STATUS',
+  HP: 'PS',
+  STATUS: 'ESTADO',
   ARCHIVE: 'ARQUIVAR',
 };
 
 const ALL_ACTIONS: AdminPokemonAction[] = ['ROSTER', 'PROGRESS', 'HP', 'STATUS', 'ARCHIVE'];
+
+const MAJOR_STATUSES = ['BURN', 'POISON', 'PARALYSIS', 'SLEEP', 'FREEZE'] as const;
+
+const REASON_MAX = 2000;
+
+/** Os estados de saúde da correção: o código só como valor da opção, o texto pelo `majorStatusLabel`. */
+export function MajorStatusOptions() {
+  return (
+    <>
+      <option value="">Sem estado (limpar)</option>
+      {MAJOR_STATUSES.map((key) => (
+        <option key={key} value={key}>
+          {majorStatusLabel(key)}
+        </option>
+      ))}
+    </>
+  );
+}
 
 function fieldsForPokemon(pokemon: AdminPlayerPokemon | undefined): AdminPokemonOperationFields {
   const placement = pokemon?.placement;
@@ -39,13 +73,30 @@ function fieldsForPokemon(pokemon: AdminPlayerPokemon | undefined): AdminPokemon
   };
 }
 
+/** O Pokémon na versão que os campos copiaram: outra versão (recarga depois de uma ação) refaz os campos. */
+const versionOf = (pokemon: AdminPlayerPokemon | undefined) =>
+  pokemon ? `${pokemon.id}:${pokemon.revision}` : '';
+
+type Draft = {
+  action: AdminPokemonAction;
+  pokemon: AdminPlayerPokemon;
+  fields: AdminPokemonOperationFields;
+  request: AdminOperationPrepareInput;
+};
+
 export function AdminPokemonOperations({
   playerId,
+  playerName,
   capabilities,
   pokemon,
   onApplied,
 }: AdminPokemonOperationsProps) {
-  const activePokemon = useMemo(() => pokemon.filter((entry) => entry.status === 'ACTIVE'), [pokemon]);
+  const ids = useId();
+  const announce = useDeskAnnounce();
+  const activePokemon = useMemo(
+    () => pokemon.filter((entry) => entry.status === 'ACTIVE'),
+    [pokemon],
+  );
   const availableActions = ALL_ACTIONS.filter((action) =>
     capabilities.includes(capabilityForPokemonAction(action)),
   );
@@ -61,15 +112,51 @@ export function AdminPokemonOperations({
   const [fields, setFields] = useState<AdminPokemonOperationFields>(() =>
     fieldsForPokemon(selectedPokemon),
   );
+  const [fieldsVersion, setFieldsVersion] = useState(() => versionOf(selectedPokemon));
   const [reason, setReason] = useState('');
   const [pendingRequestId, setPendingRequestId] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<Draft | null>(null);
   const [state, setState] = useState<
     | { kind: 'idle' }
-    | { kind: 'submitting'; text: string }
-    | { kind: 'success'; text: string }
-    | { kind: 'approval'; text: string }
-    | { kind: 'error'; text: string }
+    | { kind: 'submitting' }
+    | { kind: 'success' | 'approval' | 'error'; text: string }
   >({ kind: 'idle' });
+  // um SIM = um pedido: a trava nasce no primeiro uso e só abre quando a resposta chega
+  const sendLatch = useRef<ActionLatch | null>(null);
+  // enquanto o pedido anda, os campos ficam só para ler (o foco fica onde está) e nada zera o pedido em voo
+  const submitting = state.kind === 'submitting';
+
+  // A ficha recarregou com outra versão deste Pokémon (ou ele saiu dos ativos): os campos voltam aos valores novos
+  // e o pedido guardado é outro alvo, então é zerado. A mensagem do último envio fica no painel.
+  const currentVersion = versionOf(selectedPokemon);
+  if (currentVersion !== fieldsVersion && !submitting) {
+    setFieldsVersion(currentVersion);
+    setFields(fieldsForPokemon(selectedPokemon));
+    setPendingRequestId(null);
+  }
+
+  if (activeAction === null) {
+    // só com `pokemon.create` a aba mostra só o Dar Pokémon; sem nenhuma capacidade de Pokémon, uma frase
+    if (capabilities.includes('pokemon.create')) return null;
+    return (
+      <DeskPanel title="MANUTENÇÃO">
+        <p className="pd-empty">Esta conta não pode mexer nos Pokémon desta ficha.</p>
+      </DeskPanel>
+    );
+  }
+
+  if (!selectedPokemon) {
+    return (
+      <DeskPanel title="MANUTENÇÃO">
+        <p className="pd-empty">Não há Pokémon ativo nesta ficha.</p>
+      </DeskPanel>
+    );
+  }
+
+  const show = (next: { kind: 'success' | 'approval' | 'error'; text: string }) => {
+    setState(next);
+    announce(next.text);
+  };
 
   const patchFields = (patch: Partial<AdminPokemonOperationFields>) => {
     setFields((current) => ({ ...current, ...patch }));
@@ -78,15 +165,18 @@ export function AdminPokemonOperations({
   };
 
   const switchPokemon = (pokemonId: string) => {
+    if (submitting) return;
     const nextPokemon = activePokemon.find((entry) => entry.id === pokemonId);
     setSelectedPokemonId(pokemonId);
     setFields(fieldsForPokemon(nextPokemon));
+    setFieldsVersion(versionOf(nextPokemon));
     setReason('');
     setPendingRequestId(null);
     setState({ kind: 'idle' });
   };
 
   const switchAction = (action: AdminPokemonAction) => {
+    if (submitting) return;
     setSelectedAction(action);
     setFields(fieldsForPokemon(selectedPokemon));
     setReason('');
@@ -94,32 +184,10 @@ export function AdminPokemonOperations({
     setState({ kind: 'idle' });
   };
 
-  if (!activePokemon.length || activeAction === null) {
-    return (
-      <section className="admin-player-adjustments admin-pokemon-operations is-disabled">
-        <header>
-          <div>
-            <span>MANUTENÇÃO POKÉMON</span>
-            <strong>OPERAÇÕES AUDITADAS</strong>
-          </div>
-          <small>{!activePokemon.length ? 'SEM POKÉMON ATIVO' : 'SEM PERMISSÃO'}</small>
-        </header>
-        <p>
-          {!activePokemon.length
-            ? 'Não há Pokémon ativo nesta ficha para manutenção.'
-            : 'Esta identidade não possui capabilities de manutenção Pokémon.'}
-        </p>
-      </section>
-    );
-  }
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!selectedPokemon) {
-      setState({ kind: 'error', text: 'Selecione um Pokémon ativo.' });
-      return;
-    }
-
+    // enquanto o pedido anda, o botão fica com o foco (sem `disabled`) e não abre outra confirmação
+    if (submitting) return;
     const requestId = pendingRequestId ?? crypto.randomUUID();
     const built = buildAdminPokemonOperation({
       action: activeAction,
@@ -129,266 +197,261 @@ export function AdminPokemonOperations({
       reason,
       requestId,
     });
-
     if (!built.ok) {
-      setState({ kind: 'error', text: built.message });
+      show({ kind: 'error', text: built.message });
       return;
     }
+    setConfirm({ action: activeAction, pokemon: selectedPokemon, fields, request: built.request });
+  };
 
+  const send = async (draft: Draft) => {
+    sendLatch.current ??= createActionLatch();
+    if (!sendLatch.current.enter()) return;
+
+    const requestId = draft.request.requestId;
     if (pendingRequestId === null) setPendingRequestId(requestId);
-    setState({
-      kind: 'submitting',
-      text:
-        activeAction === 'ARCHIVE'
-          ? 'VALIDANDO ARQUIVAMENTO…'
-          : 'VALIDANDO OPERAÇÃO…',
-    });
+    setState({ kind: 'submitting' });
+
+    // a resposta só mexe no pedido guardado se ele ainda for este (uma troca de alvo pode tê-lo zerado no meio)
+    const settle = (outcome: 'success' | 'rejected' | 'denied' | 'network') =>
+      setPendingRequestId((cur) => (cur === requestId ? nextRequestId(requestId, outcome) : cur));
 
     try {
-      const result = await runAdminPokemonOperation(built.request);
+      const result = await runAdminPokemonOperation(draft.request);
       if (result.status === 'applied') {
-        setPendingRequestId(null);
+        settle('success');
         setReason('');
-        setState({
-          kind: 'success',
-          text: 'Operação aplicada e registrada na trilha administrativa.',
-        });
+        show({ kind: 'success', text: 'Operação aplicada e registrada na trilha administrativa.' });
         onApplied();
         return;
       }
-
       if (result.status === 'awaiting-approval') {
-        setPendingRequestId(null);
-        setState({
+        settle('success');
+        show({
           kind: 'approval',
-          text: `Operação ${result.operationId} aguarda aprovação de outro administrador.`,
+          text: 'Esta operação espera a aprovação de outro administrador.',
         });
         return;
       }
-
       if (result.status === 'denied') {
-        setPendingRequestId(null);
-        setState({ kind: 'error', text: 'Sua sessão não possui autorização para esta operação.' });
+        settle('denied');
+        show({ kind: 'error', text: 'Sua sessão não possui autorização para esta operação.' });
         return;
       }
-
-      setPendingRequestId(null);
-      setState({ kind: 'error', text: `Operação rejeitada: ${result.code}` });
+      settle('rejected');
+      show({ kind: 'error', text: rejectionText(result.code) });
     } catch {
-      setState({
+      settle('network');
+      show({
         kind: 'error',
-        text: 'Falha de rede. O mesmo requestId será reutilizado na próxima tentativa.',
+        text: 'Falha de rede. Tentar de novo repete o mesmo pedido, sem duplicar.',
       });
+    } finally {
+      sendLatch.current.leave();
     }
   };
 
-  const submitLabel =
-    state.kind === 'submitting'
-      ? state.text
-      : activeAction === 'ARCHIVE'
-        ? 'ARQUIVAR POKÉMON'
-        : 'APLICAR CORREÇÃO';
+  const archive = activeAction === 'ARCHIVE';
+  const submitLabel = submitting
+    ? archive
+      ? 'ARQUIVANDO…'
+      : 'APLICANDO…'
+    : archive
+      ? 'ARQUIVAR POKéMON'
+      : 'APLICAR CORREÇÃO';
+  const hintId = `${ids}-hint`;
+  const numberField = (
+    label: string,
+    key: 'boxNo' | 'slotNo' | 'level' | 'xp' | 'currentHp' | 'statusCounter',
+    placeholder?: string,
+  ) => (
+    <label className="pd-field">
+      <span className="pd-field-label">
+        <PlateText text={label} />
+      </span>
+      <input
+        className="pd-input pd-num"
+        inputMode="numeric"
+        value={fields[key]}
+        readOnly={submitting}
+        onChange={(event) => patchFields({ [key]: event.target.value })}
+        autoComplete="off"
+        {...(placeholder ? { placeholder } : {})}
+      />
+    </label>
+  );
 
   return (
-    <section className="admin-player-adjustments admin-pokemon-operations">
-      <header>
-        <div>
-          <span>MANUTENÇÃO POKÉMON</span>
-          <strong>OPERAÇÕES AUDITADAS</strong>
-        </div>
-        <small>REVISION LOCK · MOTIVO OBRIGATÓRIO</small>
-      </header>
-
-      <label className="admin-pokemon-target">
-        <span>POKÉMON</span>
-        <select
-          value={selectedPokemon?.id ?? ''}
-          onChange={(event) => switchPokemon(event.target.value)}
-        >
-          {activePokemon.map((entry) => (
-            <option key={entry.id} value={entry.id}>
-              #{String(entry.nationalDex).padStart(3, '0')} · {entry.nickname ?? entry.speciesSlug} ·
-              Lv. {entry.level}
-            </option>
-          ))}
-        </select>
-        <small>
-          rev. {selectedPokemon?.revision ?? '—'} · HP {selectedPokemon?.currentHp ?? '—'} · XP{' '}
-          {selectedPokemon?.xp ?? '—'}
-        </small>
-      </label>
-
-      <nav aria-label="Operação administrativa Pokémon">
-        {availableActions.map((action) => (
-          <button
-            key={action}
-            type="button"
-            className={activeAction === action ? 'is-active' : ''}
-            onClick={() => switchAction(action)}
+    <DeskPanel title="MANUTENÇÃO" note="Motivo obrigatório. Tudo fica registrado na auditoria.">
+      <form className="pd-adjust" onSubmit={submit}>
+        <label className="pd-field">
+          <span className="pd-field-label">
+            <PlateText text="POKéMON" />
+          </span>
+          <select
+            className="pd-input"
+            value={selectedPokemon.id}
+            aria-disabled={submitting}
+            aria-describedby={`${ids}-mon`}
+            onChange={(event) => switchPokemon(event.target.value)}
           >
-            {ACTION_LABEL[action]}
-          </button>
-        ))}
-      </nav>
+            {activePokemon.map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                {monLine(entry)}
+              </option>
+            ))}
+          </select>
+          <span className="pd-hint" id={`${ids}-mon`}>
+            {placementLabel(selectedPokemon.placement)} · PS {selectedPokemon.currentHp} · XP{' '}
+            {pointsLabel(selectedPokemon.xp)}
+          </span>
+        </label>
 
-      <form onSubmit={submit}>
+        <fieldset className="pd-choice">
+          <legend className="pd-field-label">
+            <PlateText text="OPERAÇÃO" />
+          </legend>
+          <div className="pd-choice-row">
+            {availableActions.map((action) => (
+              <label key={action} className="pd-choice-option">
+                <input
+                  type="radio"
+                  name={`${ids}-action`}
+                  checked={activeAction === action}
+                  aria-disabled={submitting}
+                  onChange={() => switchAction(action)}
+                />
+                <span className="pd-choice-plate">
+                  <PlateText text={ACTION_LABEL[action]} />
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
         {activeAction === 'ROSTER' ? (
-          <>
-            <label>
-              <span>DESTINO</span>
+          <div className="pd-mon-fields">
+            <label className="pd-field">
+              <span className="pd-field-label">
+                <PlateText text="DESTINO" />
+              </span>
               <select
+                className="pd-input"
                 value={fields.placementKind}
-                onChange={(event) =>
-                  patchFields({ placementKind: event.target.value as 'TEAM' | 'BOX' })
-                }
+                aria-disabled={submitting}
+                onChange={(event) => {
+                  if (submitting) return;
+                  patchFields({ placementKind: event.target.value as 'TEAM' | 'BOX' });
+                }}
               >
-                <option value="TEAM">TIME</option>
-                <option value="BOX">BOX</option>
+                <option value="TEAM">Time</option>
+                <option value="BOX">Box</option>
               </select>
             </label>
-            {fields.placementKind === 'BOX' ? (
-              <label>
-                <span>BOX</span>
-                <input
-                  inputMode="numeric"
-                  value={fields.boxNo}
-                  onChange={(event) => patchFields({ boxNo: event.target.value })}
-                  autoComplete="off"
-                />
-              </label>
-            ) : null}
-            <label>
-              <span>SLOT</span>
-              <input
-                inputMode="numeric"
-                value={fields.slotNo}
-                onChange={(event) => patchFields({ slotNo: event.target.value })}
-                autoComplete="off"
-              />
-            </label>
-          </>
-        ) : null}
-
-        {activeAction === 'PROGRESS' ? (
-          <>
-            <label>
-              <span>NÍVEL</span>
-              <input
-                inputMode="numeric"
-                value={fields.level}
-                onChange={(event) => patchFields({ level: event.target.value })}
-                autoComplete="off"
-              />
-            </label>
-            <label>
-              <span>XP</span>
-              <input
-                inputMode="numeric"
-                value={fields.xp}
-                onChange={(event) => patchFields({ xp: event.target.value })}
-                autoComplete="off"
-              />
-            </label>
-          </>
-        ) : null}
-
-        {activeAction === 'HP' ? (
-          <label>
-            <span>HP ATUAL</span>
-            <input
-              inputMode="numeric"
-              value={fields.currentHp}
-              onChange={(event) => patchFields({ currentHp: event.target.value })}
-              autoComplete="off"
-            />
-          </label>
-        ) : null}
-
-        {activeAction === 'STATUS' ? (
-          <>
-            <label>
-              <span>STATUS PRINCIPAL</span>
-              <select
-                value={fields.majorStatus}
-                onChange={(event) =>
-                  patchFields({
-                    majorStatus: event.target.value as AdminPokemonOperationFields['majorStatus'],
-                    ...(event.target.value ? {} : { statusCounter: '' }),
-                  })
-                }
-              >
-                <option value="">LIMPAR STATUS</option>
-                <option value="BURN">BURN</option>
-                <option value="POISON">POISON</option>
-                <option value="PARALYSIS">PARALYSIS</option>
-                <option value="SLEEP">SLEEP</option>
-                <option value="FREEZE">FREEZE</option>
-              </select>
-            </label>
-            {fields.majorStatus ? (
-              <label>
-                <span>CONTADOR</span>
-                <input
-                  inputMode="numeric"
-                  value={fields.statusCounter}
-                  onChange={(event) => patchFields({ statusCounter: event.target.value })}
-                  placeholder="opcional · 0–10"
-                  autoComplete="off"
-                />
-              </label>
-            ) : null}
-          </>
-        ) : null}
-
-        {activeAction === 'ARCHIVE' ? (
-          <div className="admin-pokemon-operation-warning">
-            <strong>ARQUIVAMENTO</strong>
-            <p>
-              O Pokémon sairá do roster ativo. A operação exige a revision atual e confirmação
-              auditada antes da aplicação.
-            </p>
+            {fields.placementKind === 'BOX' ? numberField('BOX', 'boxNo') : null}
+            {numberField('ESPAÇO', 'slotNo')}
           </div>
         ) : null}
 
-        <label className="is-reason">
-          <span>MOTIVO</span>
+        {activeAction === 'PROGRESS' ? (
+          <div className="pd-mon-fields">
+            {numberField('NÍVEL', 'level')}
+            {numberField('XP', 'xp')}
+          </div>
+        ) : null}
+
+        {activeAction === 'HP' ? (
+          <div className="pd-mon-fields">{numberField('PS ATUAL', 'currentHp')}</div>
+        ) : null}
+
+        {activeAction === 'STATUS' ? (
+          <div className="pd-mon-fields">
+            <label className="pd-field">
+              <span className="pd-field-label">
+                <PlateText text="ESTADO" />
+              </span>
+              <select
+                className="pd-input"
+                value={fields.majorStatus}
+                aria-disabled={submitting}
+                onChange={(event) => {
+                  if (submitting) return;
+                  patchFields({
+                    majorStatus: event.target.value as AdminPokemonOperationFields['majorStatus'],
+                    ...(event.target.value ? {} : { statusCounter: '' }),
+                  });
+                }}
+              >
+                <MajorStatusOptions />
+              </select>
+            </label>
+            {fields.majorStatus
+              ? numberField('CONTADOR', 'statusCounter', 'opcional · 0 a 10')
+              : null}
+          </div>
+        ) : null}
+
+        {archive ? (
+          <p className="pd-mon-warning">
+            O Pokémon sai do Time e da Box e fica arquivado. A confirmação mostra o resumo antes do
+            envio.
+          </p>
+        ) : null}
+
+        <label className="pd-field">
+          <span className="pd-field-label">
+            <PlateText text="MOTIVO" />
+          </span>
           <textarea
+            className="pd-input pd-textarea"
             value={reason}
+            readOnly={submitting}
             onChange={(event) => {
               setReason(event.target.value);
               setPendingRequestId(null);
               setState({ kind: 'idle' });
             }}
-            placeholder="Explique por que esta manutenção está sendo realizada."
-            maxLength={2000}
+            placeholder="Explique por que esta manutenção está sendo feita."
+            maxLength={REASON_MAX}
+            rows={4}
+            aria-describedby={hintId}
           />
+          <span className="pd-hint" id={hintId}>
+            {reasonHint(reason, 1, REASON_MAX)}
+          </span>
         </label>
 
-        <div className="admin-adjustment-submit">
-          <div>
-            <span>{ACTION_LABEL[activeAction]}</span>
-            <small>
-              {selectedPokemon?.nickname ?? selectedPokemon?.speciesSlug} · revision{' '}
-              {selectedPokemon?.revision}
-            </small>
-          </div>
+        <div className="pd-adjust-actions">
           <button
             type="submit"
-            disabled={state.kind === 'submitting'}
-            className={activeAction === 'ARCHIVE' ? 'is-danger' : ''}
+            className={archive ? 'pd-btn pd-btn-danger' : 'pd-btn pd-btn-go'}
+            aria-disabled={submitting}
           >
-            {submitLabel}
+            <PlateText text={submitLabel} />
           </button>
         </div>
       </form>
 
-      {state.kind === 'success' ? (
-        <p className="admin-adjustment-feedback is-success">{state.text}</p>
-      ) : state.kind === 'approval' ? (
-        <p className="admin-adjustment-feedback is-approval">{state.text}</p>
-      ) : state.kind === 'error' ? (
-        <p className="admin-adjustment-feedback is-error">{state.text}</p>
+      {state.kind === 'success' || state.kind === 'approval' || state.kind === 'error' ? (
+        <p className="pd-feedback" data-tone={state.kind}>
+          {state.text}
+        </p>
       ) : null}
-    </section>
+
+      {confirm ? (
+        <DeskConfirm
+          title={operationTitle(confirm.action, confirm.pokemon, playerName)}
+          lines={operationSummary(confirm.action, confirm.pokemon, confirm.fields)}
+          reason={confirm.request.reason ?? ''}
+          yes="SIM"
+          danger={confirm.action === 'ARCHIVE'}
+          onAnswer={(yes) => {
+            const draft = confirm;
+            setConfirm(null);
+            if (yes) void send(draft);
+          }}
+        />
+      ) : null}
+    </DeskPanel>
   );
 }

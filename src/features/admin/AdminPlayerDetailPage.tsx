@@ -8,13 +8,10 @@ import { DeskGate, useDeskAccess } from '../../professor/DeskGate';
 import { useDeskAnnounce } from '../../professor/DeskStatus';
 import { ProfessorDesk } from '../../professor/ProfessorDesk';
 import { InventoryTab } from '../../professor/player360/InventoryTab';
-import {
-  LiveSummaryPanel,
-  PokemonListPanel,
-  RepairsEmpty,
-} from '../../professor/player360/interimPanels';
+import { LiveSummaryPanel, RepairsEmpty } from '../../professor/player360/interimPanels';
 import { PlayerBackLink, PlayerHero, SheetPhrase } from '../../professor/player360/PlayerHero';
 import { PlayerTabs } from '../../professor/player360/PlayerTabs';
+import { PokemonTab } from '../../professor/player360/PokemonTab';
 import { ProfileTab } from '../../professor/player360/ProfileTab';
 import { WalletTab } from '../../professor/player360/WalletTab';
 import { AdminBattleCorrection } from './AdminBattleCorrection';
@@ -160,11 +157,10 @@ export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
               </InventoryTab>
             ),
             pokemon: (
-              <>
-                <PokemonListPanel player={shown} />
+              <PokemonTab player={shown}>
                 <AdminPokemonOperations
-                  key={shown.pokemon.map((entry) => `${entry.id}:${entry.revision}`).join('|')}
                   playerId={shown.player.id}
+                  playerName={shown.profile.trainerName}
                   capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
                   pokemon={shown.pokemon}
                   onApplied={() => {
@@ -173,6 +169,7 @@ export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
                 />
                 <AdminPokemonGrantAndEffects
                   playerId={shown.player.id}
+                  playerName={shown.profile.trainerName}
                   capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
                   pokemon={shown.pokemon}
                   effects={shown.effects}
@@ -180,7 +177,7 @@ export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
                     void loadPlayer();
                   }}
                 />
-              </>
+              </PokemonTab>
             ),
             batalha: (
               <>

@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { PlayerResults } from '../../features/admin/AdminPlayersPage';
 import type { AdminPlayer360 } from '../../player-api/playerPortalAdminPlayersClient';
 import { InventoryTab } from './InventoryTab';
-import { LiveSummaryPanel, PokemonListPanel, RepairsEmpty } from './interimPanels';
+import { LiveSummaryPanel, RepairsEmpty } from './interimPanels';
 import { PlayerBackLink, PlayerHero, SheetPhrase } from './PlayerHero';
 import { PlayerTabs } from './PlayerTabs';
+import { PokemonTab } from './PokemonTab';
 import { ProfileTab } from './ProfileTab';
 import { EMPTY_PLAYER, FULL_PLAYER } from './player360Fixtures';
 import { WalletTab } from './WalletTab';
@@ -35,7 +36,7 @@ function sheet(player: AdminPlayer360) {
           perfil: <ProfileTab player={player} />,
           carteira: <WalletTab player={player}>{null}</WalletTab>,
           inventario: <InventoryTab player={player}>{null}</InventoryTab>,
-          pokemon: <PokemonListPanel player={player} />,
+          pokemon: <PokemonTab player={player}>{null}</PokemonTab>,
           batalha: <LiveSummaryPanel player={player} />,
           reparos: <RepairsEmpty player={player} />,
         }}
