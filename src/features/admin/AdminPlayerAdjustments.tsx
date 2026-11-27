@@ -369,7 +369,8 @@ export function AdminPlayerAdjustments({
 
       {confirm ? (
         <DeskConfirm
-          title={`Ajuste de ${signed(confirm.delta)} em ${confirm.target} para ${playerName}`}
+          title="CONFIRMAR AJUSTE"
+          subject={`${signed(confirm.delta)} em ${confirm.target} para ${playerName}`}
           lines={[
             { term: 'Tipo', value: KIND_LINE[confirm.kind] },
             { term: 'Alvo', value: confirm.target },

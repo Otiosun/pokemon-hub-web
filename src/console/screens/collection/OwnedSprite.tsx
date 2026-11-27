@@ -10,6 +10,8 @@ type SpriteProps = {
   pokemon: Pick<OwnedPokemonView, 'dex' | 'shiny' | 'formSlug' | 'speciesSlug'>;
   max?: number;
   eager?: boolean;
+  /** width/height do <img> (o tamanho natural do sprite); sem ele, nada muda nas telas que já usam a peça */
+  size?: number;
 };
 
 /**
@@ -47,7 +49,7 @@ export function OwnedSprite(props: SpriteProps) {
   return <SeatedSprite key={`${dex}:${shiny}:${formSlug}:${speciesSlug}`} {...props} />;
 }
 
-function SeatedSprite({ pokemon, max = 1, eager = false }: SpriteProps) {
+function SeatedSprite({ pokemon, max = 1, eager = false, size }: SpriteProps) {
   const [failed, setFailed] = useState(false);
   const [style, setStyle] = useState<CSSProperties | null>(null);
   const boxRef = useRef<HTMLSpanElement>(null);
@@ -58,7 +60,14 @@ function SeatedSprite({ pokemon, max = 1, eager = false }: SpriteProps) {
     const box = boxRef.current;
     if (!box || !img.isConnected || !img.naturalWidth) return;
     const { naturalWidth: width, naturalHeight: height } = img;
-    const fit = spriteFit({ width, height, bounds, boxWidth: box.clientWidth, boxHeight: box.clientHeight, max });
+    const fit = spriteFit({
+      width,
+      height,
+      bounds,
+      boxWidth: box.clientWidth,
+      boxHeight: box.clientHeight,
+      max,
+    });
     setStyle({
       width: width * fit.scale,
       height: height * fit.scale,
@@ -110,7 +119,12 @@ function SeatedSprite({ pokemon, max = 1, eager = false }: SpriteProps) {
     if (event.target instanceof HTMLImageElement) measure(event.target);
   };
   return (
-    <span ref={boxRef} className="owned-sprite" onErrorCapture={onErrorCapture} onLoadCapture={onLoadCapture}>
+    <span
+      ref={boxRef}
+      className="owned-sprite"
+      onErrorCapture={onErrorCapture}
+      onLoadCapture={onLoadCapture}
+    >
       <OwnedPokemonImage
         dex={pokemon.dex}
         assetRole="pixel"
@@ -122,6 +136,7 @@ function SeatedSprite({ pokemon, max = 1, eager = false }: SpriteProps) {
         loading={eager ? 'eager' : 'lazy'}
         decoding="async"
         fallbackLabel="?"
+        {...(size ? { width: size, height: size } : {})}
         {...(style ? { style } : {})}
       />
     </span>

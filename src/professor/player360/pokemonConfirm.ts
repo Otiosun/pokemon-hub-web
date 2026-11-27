@@ -154,12 +154,33 @@ export function operationSummary(
   return lines;
 }
 
-/** O título da confirmação: o que acontece, com quem e de quem. */
-export function operationTitle(
+/** O título da confirmação: o verbo em placa (maiúsculas); os nomes vão no `operationSubject`. */
+export function operationTitle(action: AdminPokemonAction): string {
+  if (action === 'ARCHIVE') return 'ARQUIVAR POKéMON';
+  if (action === 'ROSTER') return 'MOVER POKéMON';
+  return 'CORRIGIR POKéMON';
+}
+
+/** A linha abaixo do título: com quem e de quem. */
+export function operationSubject(pokemon: Named, playerName: string): string {
+  return `${monName(pokemon)} de ${playerName}`;
+}
+
+/** O sucesso diz o que aconteceu, com o nome do Pokémon. */
+export function operationDoneText(action: AdminPokemonAction, pokemon: Named): string {
+  const name = monName(pokemon);
+  if (action === 'ARCHIVE') return `${name} foi arquivado.`;
+  if (action === 'ROSTER') return `${name} mudou de lugar.`;
+  if (action === 'PROGRESS') return `Nível e XP de ${name} corrigidos.`;
+  if (action === 'HP') return `PS de ${name} corrigido.`;
+  return `Estado de ${name} corrigido.`;
+}
+
+/** Depois de arquivar, a ação volta para a primeira que não arquiva (o próximo Pokémon não fica com ARQUIVAR). */
+export function actionAfterSuccess(
   action: AdminPokemonAction,
-  pokemon: Named,
-  playerName: string,
-): string {
-  const verb = action === 'ARCHIVE' ? 'Arquivar' : action === 'ROSTER' ? 'Mover' : 'Corrigir';
-  return `${verb} ${monName(pokemon)} de ${playerName}`;
+  available: readonly AdminPokemonAction[],
+): AdminPokemonAction {
+  if (action !== 'ARCHIVE') return action;
+  return available.find((entry) => entry !== 'ARCHIVE') ?? action;
 }

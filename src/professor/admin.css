@@ -482,24 +482,46 @@ body:has(.pd-gate),
   border-top: 8px solid var(--red);
 }
 
+/* o título: o verbo em placa (maiúsculas) e, embaixo, os nomes em Atkinson */
 .pd-confirm-title {
+  display: grid;
+  gap: 4px;
   margin: 0;
+  font-weight: 400;
+}
+
+.pd-confirm-plate {
   font-family: var(--font-pixel);
   font-size: 12px;
-  font-weight: 400;
   line-height: 1.6;
 }
 
+.pd-confirm-subject {
+  font-family: var(--font-work);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* termo e valor lado a lado quando o diálogo tem largura (decidido pela largura do próprio diálogo) */
 .pd-confirm-lines {
   display: grid;
   gap: 8px;
   margin: 0;
+  container-type: inline-size;
 }
 
 .pd-confirm-line {
   display: grid;
-  grid-template-columns: minmax(0, 10em) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 9em) minmax(0, 1fr);
   gap: 4px 12px;
+}
+
+@container (max-width: 380px) {
+  .pd-confirm-line {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
 }
 
 .pd-confirm-line dt {
@@ -939,6 +961,19 @@ body:has(.pd-gate),
   box-shadow: 3px 3px 0 var(--cream-2);
 }
 
+/* a recarga falhou: a frase e o TENTAR DE NOVO logo abaixo do topo da ficha (a ficha anterior continua) */
+.pd-refresh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.pd-refresh .pd-phrase {
+  flex: 1 1 16em;
+}
+
 .pd-hero-id {
   display: grid;
   gap: 6px;
@@ -947,10 +982,10 @@ body:has(.pd-gate),
 
 .pd-hero-name {
   margin: 0;
-  font-family: var(--font-pixel);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.8;
+  font-family: var(--font-work);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
@@ -2524,10 +2559,21 @@ body:has(.pd-gate),
   .pd-confirm {
     padding: 16px;
   }
+}
 
-  .pd-confirm-line {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
+/* tela baixa (celular deitado): diálogo mais justo, NÃO/SIM cabem na primeira vista */
+@media (max-height: 500px) {
+  .pd-confirm-layer {
+    padding: 8px 16px;
+  }
+
+  .pd-confirm {
+    gap: 10px;
+    padding: 12px 16px;
+  }
+
+  .pd-confirm-lines {
+    gap: 2px;
   }
 }
 
@@ -2722,8 +2768,39 @@ body:has(.pd-gate),
     padding-top: 16px;
   }
 
+  /* com largura (celular deitado, 600–899px): as 6 abas em 3 colunas, duas fileiras */
+  @media (min-width: 600px) {
+    .pd-tablist {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
   .pd-hero {
+    gap: 12px;
     padding: 16px;
+  }
+
+  .pd-hero-name {
+    font-size: 20px;
+  }
+
+  /* os 4 quadros em 2 colunas, baixos e sem a nota: as abas sobem para a primeira tela */
+  .pd-hero-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .pd-stat {
+    padding: 8px 10px;
+  }
+
+  .pd-stat dt,
+  .pd-stat-value {
+    overflow-wrap: normal;
+  }
+
+  .pd-stat-note {
+    display: none;
   }
 
   .pd-fact {

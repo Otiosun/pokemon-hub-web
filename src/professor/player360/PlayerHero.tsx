@@ -36,9 +36,8 @@ export function PlayerHero({ player }: { player: AdminPlayer360 }) {
   return (
     <header className="pd-hero">
       <div className="pd-hero-id">
-        <h1 className="pd-hero-name">
-          <PlateText text={name} />
-        </h1>
+        {/* o nome é de gente (minúsculas, acentos): Atkinson em negrito, nunca placa */}
+        <h1 className="pd-hero-name">{name}</h1>
         <p className="pd-hero-status" data-tone={statusTone(player.player.status)}>
           <span className="pd-hero-status-label">Situação</span>{' '}
           <strong>{playerStatusLabel(player.player.status)}</strong>

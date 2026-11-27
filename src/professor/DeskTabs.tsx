@@ -29,7 +29,8 @@ export function DeskTabs({
   children,
 }: {
   label: string;
-  tabs: readonly { id: string; label: string; badge?: string }[];
+  /** `badgeNote`: o que o selo conta, só para o leitor de tela ("itens", "Pokémon"). */
+  tabs: readonly { id: string; label: string; badge?: string; badgeNote?: string }[];
   active: string;
   onChange(id: string): void;
   children: ReactNode;
@@ -68,7 +69,12 @@ export function DeskTabs({
                 <span className="pd-tab-label">
                   <PlateText text={tab.label} />
                 </span>
-                {tab.badge ? <span className="pd-tab-badge">{tab.badge}</span> : null}
+                {tab.badge ? (
+                  <span className="pd-tab-badge">
+                    {tab.badge}
+                    {tab.badgeNote ? <span className="pd-sr"> {tab.badgeNote}</span> : null}
+                  </span>
+                ) : null}
               </button>
             );
           })}

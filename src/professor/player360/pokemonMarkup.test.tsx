@@ -83,7 +83,7 @@ describe('aba Pokémon: a grade de cartões', () => {
   it('um cartão por Pokémon, com o sprite pela camada visual (OwnedSprite)', () => {
     expect(html.match(/class="pd-mon"/g)).toHaveLength(5);
     expect(html.match(/class="owned-sprite"/g)).toHaveLength(5);
-    expect(tab).toContain('<OwnedSprite pokemon={monSprite(pokemon)} max={2} />');
+    expect(tab).toContain('<OwnedSprite pokemon={monSprite(pokemon)} max={2} size={96} />');
     expect(tab).not.toMatch(/<img/);
   });
 

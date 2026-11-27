@@ -44,7 +44,7 @@ export function PokemonTab({ player, children }: { player: AdminPlayer360; child
               return (
                 <li key={pokemon.id} className="pd-mon" data-archived={archived ? '' : undefined}>
                   <span className="pd-mon-art">
-                    <OwnedSprite pokemon={monSprite(pokemon)} max={2} />
+                    <OwnedSprite pokemon={monSprite(pokemon)} max={2} size={96} />
                   </span>
                   <strong className="pd-mon-name">{monName(pokemon)}</strong>
                   <span className="pd-mon-note">

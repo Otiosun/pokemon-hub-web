@@ -288,7 +288,8 @@ export function AdminRepairOperations({
 
       {confirm ? (
         <DeskConfirm
-          title={repairTitle(confirm.action, playerName)}
+          title={repairTitle(confirm.action)}
+          subject={playerName}
           lines={confirm.lines}
           reason={confirm.request.reason ?? ''}
           yes="SIM"

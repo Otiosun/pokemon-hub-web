@@ -46,10 +46,9 @@ export function repairBlock(
   return null;
 }
 
-export function repairTitle(action: AdminRepairAction, playerName: string): string {
-  return action === 'BATTLE_CANCEL'
-    ? `Cancelar a batalha de ${playerName}`
-    : `Encerrar o encontro de ${playerName}`;
+/** O título da confirmação em placa (o nome do jogador vai na linha de baixo, em Atkinson). */
+export function repairTitle(action: AdminRepairAction): string {
+  return action === 'BATTLE_CANCEL' ? 'CANCELAR BATALHA' : 'ENCERRAR ENCONTRO';
 }
 
 export function repairSummary(

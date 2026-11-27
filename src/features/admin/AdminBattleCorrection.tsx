@@ -403,7 +403,8 @@ export function AdminBattleCorrection({
 
       {confirm ? (
         <DeskConfirm
-          title={`Corrigir a batalha de ${playerName}`}
+          title="CORRIGIR BATALHA"
+          subject={playerName}
           lines={confirm.lines}
           reason={confirm.reason}
           yes="SIM"

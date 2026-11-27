@@ -10,7 +10,10 @@ import { majorStatusLabel, placementLabel, rejectionText } from '../../professor
 import { nextRequestId, reasonHint } from '../../professor/deskRules';
 import { pointsLabel } from '../../professor/player360/player360View';
 import {
+  actionAfterSuccess,
   monLine,
+  operationDoneText,
+  operationSubject,
   operationSummary,
   operationTitle,
 } from '../../professor/player360/pokemonConfirm';
@@ -221,7 +224,9 @@ export function AdminPokemonOperations({
       if (result.status === 'applied') {
         settle('success');
         setReason('');
-        show({ kind: 'success', text: 'Operação aplicada e registrada na trilha administrativa.' });
+        // o arquivado sai da lista: a próxima escolha não começa com ARQUIVAR marcado
+        setSelectedAction(actionAfterSuccess(draft.action, availableActions));
+        show({ kind: 'success', text: operationDoneText(draft.action, draft.pokemon) });
         onApplied();
         return;
       }
@@ -440,7 +445,8 @@ export function AdminPokemonOperations({
 
       {confirm ? (
         <DeskConfirm
-          title={operationTitle(confirm.action, confirm.pokemon, playerName)}
+          title={operationTitle(confirm.action)}
+          subject={operationSubject(confirm.pokemon, playerName)}
           lines={operationSummary(confirm.action, confirm.pokemon, confirm.fields)}
           reason={confirm.request.reason ?? ''}
           yes="SIM"

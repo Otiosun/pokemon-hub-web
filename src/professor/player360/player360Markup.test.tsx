@@ -100,6 +100,20 @@ describe('a ficha Player 360', () => {
     expect(visible(html)).toContain('Nº 1');
   });
 
+  it('o selo da aba diz ao leitor de tela o que conta ("6 itens", "4 Pokémon")', () => {
+    const badges = [
+      ...html.matchAll(/<span class="pd-tab-badge">([\s\S]*?)<\/span><\/button>/g),
+    ].map((m) => m[1] ?? '');
+    expect(badges.some((b) => /<span class="pd-sr"> itens<\/span>/.test(b))).toBe(true);
+    expect(badges.some((b) => /<span class="pd-sr"> Pokémon<\/span>/.test(b))).toBe(true);
+  });
+
+  it('o nome no topo da ficha é texto comum (não placa) e as notas dos quadros continuam no HTML', () => {
+    const h1 = html.slice(html.indexOf('<h1'), html.indexOf('</h1>'));
+    expect(h1).not.toContain('<span');
+    expect(html).toContain('pd-stat-note');
+  });
+
   it('ficha vazia: frases de vazio, sem selos nas abas', () => {
     const empty = sheet(EMPTY_PLAYER);
     const text = visible(empty);
@@ -209,7 +223,8 @@ describe('contrato das páginas de Jogadores', () => {
     ]) {
       expect(detailPage).toContain(piece);
     }
-    expect(detailPage.match(/void loadPlayer\(\);/g)).toHaveLength(6);
+    // 6 onApplied + o TENTAR DE NOVO da recarga que falhou (portão r1)
+    expect(detailPage.match(/void loadPlayer\(\);/g)).toHaveLength(7);
     expect(detailPage).toContain('<PlayerTabs');
   });
 
@@ -250,11 +265,20 @@ describe('admin.css — jogadores e ficha', () => {
     return at < 0 ? '' : css.slice(at, css.indexOf('}', at));
   };
 
-  it('o nome do herói é placa de 12px que quebra em qualquer ponto', () => {
+  it('o nome do herói é Atkinson 700 (portão r1: nada de Press Start com minúsculas) e quebra em qualquer ponto', () => {
     const hero = body('.pd-hero-name');
-    expect(hero).toContain('var(--font-pixel)');
-    expect(hero).toContain('font-size: 12px');
+    expect(hero).toContain('var(--font-work)');
+    expect(hero).toContain('font-weight: 700');
     expect(hero).toContain('overflow-wrap: anywhere');
+  });
+
+  it('celular: os 4 quadros em 2 colunas, baixos e sem a nota', () => {
+    const phone = css.slice(css.indexOf('/* ── celular (< 900px): jogadores e ficha'));
+    expect(phone).toMatch(
+      /\.pd-hero-stats \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);[^}]*gap: 8px/,
+    );
+    expect(phone).toMatch(/\.pd-stat \{[^}]*padding: 8px 10px/);
+    expect(phone).toMatch(/\.pd-stat-note \{[^}]*display: none/);
   });
 
   it('as seções novas estão comentadas e a lista vira cartão no celular', () => {

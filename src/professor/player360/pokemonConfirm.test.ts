@@ -3,11 +3,14 @@ import type { AdminPokemonOperationFields } from '../../features/admin/adminPoke
 import type { AdminPlayerPokemon } from '../../player-api/playerPortalAdminPlayersClient';
 import { FULL_PLAYER } from './player360Fixtures';
 import {
+  actionAfterSuccess,
   formOptionLabel,
   grantSummary,
   monLine,
   monName,
   monSprite,
+  operationDoneText,
+  operationSubject,
   operationSummary,
   operationTitle,
 } from './pokemonConfirm';
@@ -132,12 +135,30 @@ describe('operationSummary: o resumo da manutenção', () => {
     }
   });
 
-  it('o título diz o que acontece, com quem e de quem', () => {
-    expect(operationTitle('ARCHIVE', folha, 'Aurora Vento')).toBe(
-      'Arquivar Folha 1 de Aurora Vento',
-    );
-    expect(operationTitle('ROSTER', folha, 'Aurora Vento')).toBe('Mover Folha 1 de Aurora Vento');
-    expect(operationTitle('HP', folha, 'Aurora Vento')).toBe('Corrigir Folha 1 de Aurora Vento');
+  it('o título é o verbo em placa (maiúsculas, até 4 palavras); os nomes vão na linha de baixo', () => {
+    expect(operationTitle('ARCHIVE')).toBe('ARQUIVAR POKéMON');
+    expect(operationTitle('ROSTER')).toBe('MOVER POKéMON');
+    expect(operationTitle('HP')).toBe('CORRIGIR POKéMON');
+    for (const action of ['ROSTER', 'PROGRESS', 'HP', 'STATUS', 'ARCHIVE'] as const) {
+      const title = operationTitle(action);
+      expect(title.replaceAll('é', '')).toBe(title.replaceAll('é', '').toLocaleUpperCase('pt-BR'));
+      expect(title.split(' ').length).toBeLessThanOrEqual(4);
+    }
+    expect(operationSubject(folha, 'Aurora Vento')).toBe('Folha 1 de Aurora Vento');
+  });
+
+  it('o sucesso diz o que aconteceu, com o nome do Pokémon', () => {
+    expect(operationDoneText('ARCHIVE', folha)).toBe('Folha 1 foi arquivado.');
+    expect(operationDoneText('ROSTER', folha)).toBe('Folha 1 mudou de lugar.');
+    expect(operationDoneText('PROGRESS', folha)).toBe('Nível e XP de Folha 1 corrigidos.');
+    expect(operationDoneText('HP', folha)).toBe('PS de Folha 1 corrigido.');
+    expect(operationDoneText('STATUS', folha)).toBe('Estado de Folha 1 corrigido.');
+  });
+
+  it('depois de arquivar, a ação volta para a primeira que não arquiva', () => {
+    expect(actionAfterSuccess('ARCHIVE', ['ROSTER', 'HP', 'ARCHIVE'])).toBe('ROSTER');
+    expect(actionAfterSuccess('ARCHIVE', ['ARCHIVE'])).toBe('ARCHIVE');
+    expect(actionAfterSuccess('HP', ['ROSTER', 'HP', 'ARCHIVE'])).toBe('HP');
   });
 });
 

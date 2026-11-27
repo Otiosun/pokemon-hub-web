@@ -1,9 +1,6 @@
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PlateText } from '../../console/PlateText';
-import {
-  type AdminPlayer360,
-  getAdminPlayer,
-} from '../../player-api/playerPortalAdminPlayersClient';
+import { getAdminPlayer } from '../../player-api/playerPortalAdminPlayersClient';
 import { DeskGate, useDeskAccess } from '../../professor/DeskGate';
 import { useDeskAnnounce } from '../../professor/DeskStatus';
 import { ProfessorDesk } from '../../professor/ProfessorDesk';
@@ -14,6 +11,14 @@ import { PlayerTabs } from '../../professor/player360/PlayerTabs';
 import { PokemonTab } from '../../professor/player360/PokemonTab';
 import { ProfileTab } from '../../professor/player360/ProfileTab';
 import { RepairTab } from '../../professor/player360/RepairTab';
+import {
+  createLoadSequence,
+  EMPTY_SHEET,
+  REFRESH_FAILED,
+  type SheetResult,
+  type SheetState,
+  settleSheet,
+} from '../../professor/player360/sheetLoad';
 import { WalletTab } from '../../professor/player360/WalletTab';
 import { AdminBattleCorrection } from './AdminBattleCorrection';
 import { AdminPlayerAdjustments } from './AdminPlayerAdjustments';
@@ -22,9 +27,7 @@ import { AdminPokemonOperations } from './AdminPokemonOperations';
 import { AdminRepairOperations } from './AdminRepairOperations';
 import '../../professor/admin.css';
 
-type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
-
-const PHRASES: Record<Exclude<LoadState, 'ready'>, string> = {
+const PHRASES: Record<Exclude<SheetState['load'], 'ready'>, string> = {
   loading: 'Carregando ficha…',
   'not-found': 'Jogador não encontrado.',
   error: 'Não foi possível abrir a ficha.',
@@ -34,7 +37,7 @@ const NO_NAME =
   'Nome aprovado não encontrado. Este registro não deveria aparecer na lista normal de jogadores.';
 
 /** Os estados da ficha sem jogador: título, a frase de hoje numa caixa e o anúncio na região única. */
-function SheetState({
+function SheetMessage({
   text,
   title,
   tone,
@@ -60,35 +63,60 @@ function SheetState({
   );
 }
 
+/**
+ * A recarga falhou: a ficha anterior fica na tela, com a frase e o TENTAR DE NOVO (anunciado uma vez). Quando some
+ * (a nova tentativa deu certo) com o foco dentro, o foco vai para o conteúdo, nunca para o <body>.
+ */
+function RefreshFailed({ onRetry }: { onRetry(): void }) {
+  const announce = useDeskAnnounce();
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    announce(REFRESH_FAILED);
+  }, [announce]);
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    return () => {
+      if (box?.contains(document.activeElement)) document.getElementById('pd-main')?.focus();
+    };
+  }, []);
+  return (
+    <div className="pd-refresh" ref={boxRef}>
+      <p className="pd-phrase" data-tone="error">
+        {REFRESH_FAILED}
+      </p>
+      <button type="button" className="pd-btn" onClick={onRetry}>
+        <PlateText text="TENTAR DE NOVO" />
+      </button>
+    </div>
+  );
+}
+
 export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
   const { state: admin, trainerName } = useDeskAccess();
-  const [player, setPlayer] = useState<AdminPlayer360 | null>(null);
-  const [loadState, setLoadState] = useState<LoadState>('loading');
+  const [sheet, setSheet] = useState<SheetState>(EMPTY_SHEET);
+  // só a resposta da última carga vale (duas recargas seguidas chegam fora de ordem)
+  const sequence = useRef<ReturnType<typeof createLoadSequence> | null>(null);
   const canReadPlayers =
     admin.status === 'admin' && admin.admin.capabilities.includes('player.read');
 
   const loadPlayer = useCallback(
     async (signal?: AbortSignal) => {
-      setLoadState('loading');
+      sequence.current ??= createLoadSequence();
+      const seq = sequence.current;
+      const n = seq.next();
+      const settle = (result: SheetResult) => {
+        if (signal?.aborted || !seq.isCurrent(n)) return;
+        setSheet((prev) => settleSheet(prev, result, playerId));
+      };
       try {
         const result = await getAdminPlayer(playerId);
-        if (signal?.aborted) return;
-        if (result.status === 'not-found') {
-          setPlayer(null);
-          setLoadState('not-found');
-          return;
-        }
-        if (result.status !== 'ok') {
-          setPlayer(null);
-          setLoadState('error');
-          return;
-        }
-        setPlayer(result.player);
-        setLoadState('ready');
+        settle(
+          result.status === 'ok'
+            ? { status: 'ok', player: result.player }
+            : { status: result.status === 'not-found' ? 'not-found' : 'error' },
+        );
       } catch {
-        if (signal?.aborted) return;
-        setPlayer(null);
-        setLoadState('error');
+        settle({ status: 'error' });
       }
     },
     [playerId],
@@ -104,13 +132,18 @@ export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
   }, [canReadPlayers, loadPlayer]);
 
   // Recarregar depois de uma ação (`onApplied`) mantém a ficha montada: a aba aberta e os rascunhos ficam.
+  // Uma recarga que falha mantém a ficha (com o aviso e o TENTAR DE NOVO), nunca a apaga.
+  const player = sheet.player;
   const shown = player !== null && player.player.id === playerId ? player : null;
+  const retry = () => {
+    void loadPlayer();
+  };
 
   let content: ReactNode;
   if (shown === null) {
-    const state = loadState === 'ready' ? 'loading' : loadState;
+    const state = sheet.load === 'ready' ? 'loading' : sheet.load;
     content = (
-      <SheetState
+      <SheetMessage
         title="FICHA DO JOGADOR"
         text={PHRASES[state]}
         tone={state === 'loading' ? 'normal' : 'error'}
@@ -118,11 +151,12 @@ export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
       />
     );
   } else if (!shown.profile.trainerName) {
-    content = <SheetState title="FICHA INCONSISTENTE" text={NO_NAME} tone="error" announce />;
+    content = <SheetMessage title="FICHA INCONSISTENTE" text={NO_NAME} tone="error" announce />;
   } else {
     content = (
       <>
         <PlayerHero player={shown} />
+        {sheet.refreshFailed ? <RefreshFailed onRetry={retry} /> : null}
         <PlayerTabs
           player={shown}
           panels={{

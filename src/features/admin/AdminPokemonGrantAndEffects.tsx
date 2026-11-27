@@ -82,7 +82,7 @@ const versionOf = (pokemon: AdminPlayerPokemon | undefined) =>
   pokemon ? `${pokemon.id}:${pokemon.revision}` : '';
 
 /** O que a confirmação mostra e o que o SIM envia (o pedido nasce no primeiro SIM e volta igual depois de falha de rede). */
-type Confirm = { title: string; lines: SummaryLine[]; reason: string } & (
+type Confirm = { title: string; subject: string; lines: SummaryLine[]; reason: string } & (
   | { kind: 'grant'; input: Record<string, unknown> }
   | { kind: 'apply'; pokemon: AdminPlayerPokemon; effectId: string }
   | { kind: 'remove'; pokemon: AdminPlayerPokemon; activeEffectId: string }
@@ -247,7 +247,8 @@ export function AdminPokemonGrantAndEffects({
     const ability = abilities.find((entry) => entry.abilityId === resolvedAbilityId);
     setConfirm({
       kind: 'grant',
-      title: `Dar ${form?.displayName ?? 'Pokémon'} a ${playerName}`,
+      title: 'DAR POKéMON',
+      subject: `${form?.displayName ?? 'Pokémon'} para ${playerName}`,
       lines: grantSummary({
         formName: form ? formOptionLabel(form) : 'Selecionado',
         level: parsedLevel,
@@ -340,7 +341,8 @@ export function AdminPokemonGrantAndEffects({
       mode === 'apply'
         ? {
             kind: 'apply',
-            title: `Aplicar ${name} em ${monName(selectedPokemon)}`,
+            title: 'APLICAR EFEITO',
+            subject: `${name} em ${monName(selectedPokemon)}`,
             lines,
             reason,
             pokemon: selectedPokemon,
@@ -348,7 +350,8 @@ export function AdminPokemonGrantAndEffects({
           }
         : {
             kind: 'remove',
-            title: `Remover ${name} de ${monName(selectedPokemon)}`,
+            title: 'REMOVER EFEITO',
+            subject: `${name} de ${monName(selectedPokemon)}`,
             lines,
             reason,
             pokemon: selectedPokemon,
@@ -770,6 +773,7 @@ export function AdminPokemonGrantAndEffects({
       {confirm ? (
         <DeskConfirm
           title={confirm.title}
+          subject={confirm.subject}
           lines={confirm.lines}
           reason={confirm.reason}
           yes="SIM"

@@ -968,7 +968,8 @@ function BatchRewardsDesk({ capabilities }: { capabilities: readonly string[] })
 
       {confirm ? (
         <DeskConfirm
-          title={`Enviar recompensa para ${confirm.players}`}
+          title="ENVIAR RECOMPENSA"
+          subject={`Para ${confirm.players}`}
           lines={[
             { term: 'Quem recebe', value: confirm.players },
             { term: 'Recompensa', value: confirm.reward },

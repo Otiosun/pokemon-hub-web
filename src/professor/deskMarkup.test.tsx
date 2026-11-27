@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdminHome } from '../features/admin/AdminPage';
 import adminPageSource from '../features/admin/AdminPage.tsx?raw';
-import { DeskConfirm, deskConfirmFocus } from './DeskConfirm';
+import { DeskConfirm, deskConfirmFocus, reasonExcerpt } from './DeskConfirm';
 import { DeskPanel } from './DeskPanel';
 import { DeskTabPanel, DeskTabs, tabAfterKey } from './DeskTabs';
 import { ProfessorDesk } from './ProfessorDesk';
@@ -200,6 +200,41 @@ describe('DeskConfirm', () => {
     expect(yes).toBeGreaterThan(no);
     expect(no).toBeGreaterThan(actions);
     expect(reason).toBeGreaterThan(yes);
+  });
+
+  it('título em placa e os nomes numa linha em Atkinson, dentro do nome do diálogo', () => {
+    const withSubject = renderToStaticMarkup(
+      createElement(DeskConfirm, {
+        title: 'ARQUIVAR POKéMON',
+        subject: 'Faisca de Aurora Vento',
+        lines: [{ term: 'Pokémon', value: 'Faisca' }],
+        reason: 'Pedido do jogador no suporte.',
+        yes: 'SIM',
+        onAnswer: () => undefined,
+      }),
+    );
+    const h2 = withSubject.slice(withSubject.indexOf('<h2'), withSubject.indexOf('</h2>'));
+    expect(h2).toContain('ARQUIVAR POKéMON');
+    expect(h2).toMatch(/class="pd-confirm-subject">Faisca de Aurora Vento</);
+  });
+
+  it('o resumo antes dos botões traz o começo do motivo; aria-describedby aponta o resumo', () => {
+    const list = html.slice(html.indexOf('pd-confirm-lines'), html.indexOf('pd-confirm-actions'));
+    expect(list).toContain('<dt>Motivo</dt>');
+    expect(list).toContain('Pedido do jogador no suporte.');
+    const describedBy = html.match(/aria-describedby="([^"]+)"/)?.[1];
+    expect(describedBy).toBeTruthy();
+    expect(html).toMatch(new RegExp(`<dl[^>]*id="${describedBy}"`));
+  });
+
+  it('reasonExcerpt: até ~140 letras, cortado na palavra, com reticências', () => {
+    expect(reasonExcerpt('curto', 140)).toBe('curto');
+    const long = `${'palavra '.repeat(30)}fim`;
+    const cut = reasonExcerpt(long, 140);
+    expect(cut.length).toBeLessThanOrEqual(141);
+    expect(cut.endsWith('palavra…')).toBe(true);
+    expect(reasonExcerpt('x'.repeat(300), 140)).toBe(`${'x'.repeat(140)}…`);
+    expect(reasonExcerpt('  dois\n\nparágrafos  ', 140)).toBe('dois parágrafos');
   });
 
   it('deskConfirmFocus: Esc cancela, Tab e setas alternam', () => {
