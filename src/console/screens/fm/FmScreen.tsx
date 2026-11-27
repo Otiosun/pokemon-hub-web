@@ -13,6 +13,7 @@ import {
   fmPlate,
   fmRotomLine,
   fmRows,
+  fmTuningKeep,
   fmTuningOn,
   fmVolumeAfter,
   fmVolumeVerb,
@@ -72,7 +73,10 @@ export function FmScreen({
   // apertado (guardado aqui); carregou ou pulou de passo (loading → importing), o aviso sai e não volta sozinho (C30)
   const [tuningFrom, setTuningFrom] = useState<FmSnapshot['library'] | null>(null);
   const busy = s.library === 'loading' || s.library === 'importing';
-  const tuning = fmTuningOn(tuningFrom, s.library);
+  // a biblioteca saiu de carregar: o passo guardado é esquecido já no desenho (ajuste de estado no render, sem efeito)
+  const keptTuning = fmTuningKeep(tuningFrom, s.library);
+  if (keptTuning !== tuningFrom) setTuningFrom(keptTuning);
+  const tuning = fmTuningOn(keptTuning, s.library);
   // a tela FM à vista: o relógio da rádio anda fino (120 ms) só enquanto ela está montada
   useEffect(() => fmStation.watch(), []);
 

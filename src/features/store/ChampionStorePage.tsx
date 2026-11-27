@@ -341,10 +341,13 @@ export function ChampionStorePage() {
   });
 
   // A pergunta ESVAZIAR abriu ou fechou: ao fechar, o recado de outra aba que chegou com ela aberta já foi dito na fala
-  // e não sobra nas dicas pelo resto dos 2,2 s (C15).
+  // e não sobra nas dicas pelo resto dos 2,2 s (C15). O carrinho chama onAsking(false) também ao montar e na limpeza de
+  // cada troca: só o fechar de uma pergunta aberta (aberta → fechada) apaga o recado.
+  const cartAskingRef = useRef(false);
   const onCartAsking = useCallback((open: boolean) => {
     setCartAsking(open);
-    if (!open) setTabNotice(false);
+    if (!open && cartAskingRef.current) setTabNotice(false);
+    cartAskingRef.current = open;
   }, []);
 
   // Outra aba mudou o carrinho: o recado fica 2,2 s e sai sozinho (cada mudança nova recomeça a conta).

@@ -195,6 +195,14 @@ export function fmTuningOn(from: FmLibrary | null, library: FmLibrary): boolean 
   return from !== null && from === library && (library === 'loading' || library === 'importing');
 }
 
+/**
+ * O passo guardado do aviso de sintonia depois que a biblioteca muda: saiu de carregar (pronta, pública, hospedada), ele
+ * é esquecido — uma importação depois não traz o aviso de volta sem um ▶ novo (fix 1 do C30).
+ */
+export function fmTuningKeep(from: FmLibrary | null, library: FmLibrary): FmLibrary | null {
+  return library === 'loading' || library === 'importing' ? from : null;
+}
+
 export function fmHints(hintA: string | null, adjust: boolean): ReactNode {
   // a linha de ajuste diz o que o A dela faz (o VOLUME: "aumentar"); sem verbo, "trocar" como nas Opções
   if (adjust)

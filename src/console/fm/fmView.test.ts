@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import playlistEngine from '../../features/music/beyondFmPlaylistEngine.ts?raw';
 import musicEngine from '../../features/music/beyondMusicEngine.ts?raw';
+import fmScreen from '../screens/fm/FmScreen.tsx?raw';
 import { type FmSnapshot, fmInitial } from './fmStation';
 import {
   FM_ENGINE_TEXTS,
@@ -20,6 +21,7 @@ import {
   fmRotomLine,
   fmRows,
   fmTracks,
+  fmTuningKeep,
   fmTuningOn,
   fmVolumeAfter,
   fmVolumeVerb,
@@ -256,6 +258,25 @@ describe('etapa 8, Task 5: FM (C25, C28, C29, C30)', () => {
       expect(`${playlistEngine}
 ${musicEngine}`, engineText).toContain(`'${engineText}'`);
     }
+  });
+
+  it('fix 1 (C30): importing → ready → importing não traz o aviso de volta sem um ▶ novo', () => {
+    // ▶ apertado durante uma importação: o aviso vale
+    let from = fmTuningKeep('importing', 'importing');
+    expect(fmTuningOn(from, 'importing')).toBe(true);
+    // a importação termina: o passo guardado é esquecido
+    from = fmTuningKeep(from, 'ready');
+    expect(from).toBeNull();
+    // outra importação, sem ▶: nada de "Bzzt! Ainda estou sintonizando"
+    from = fmTuningKeep(from, 'importing');
+    expect(fmTuningOn(from, 'importing')).toBe(false);
+    // ainda ocupada: o passo guardado continua
+    expect(fmTuningKeep('loading', 'importing')).toBe('loading');
+  });
+
+  it('fix 1 (C30): a tela esquece o passo guardado quando a biblioteca sai de carregar', () => {
+    expect(fmScreen).toMatch(/const keptTuning = fmTuningKeep\(tuningFrom, s\.library\);/);
+    expect(fmScreen).toMatch(/if \(keptTuning !== tuningFrom\) setTuningFrom\(keptTuning\);/);
   });
 
   it('C30: o aviso de sintonia vale só enquanto a biblioteca está no mesmo passo em que ▶ foi apertado', () => {

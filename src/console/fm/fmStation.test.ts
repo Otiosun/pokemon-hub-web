@@ -360,14 +360,25 @@ describe('estação: um ouvinte que lança não cala os outros (C26)', () => {
     expect(after).toHaveBeenCalledTimes(1);
     expect(station.get().seconds).toBe(5);
 
+    // fix 1: watch() devolve quem solta mesmo com um ouvinte quebrado (o erro vai ao reportError, sem vazar a conta)
+    const reported = vi.fn();
+    vi.stubGlobal('reportError', reported);
     const watched = vi.fn();
     station.onWatch(() => {
       throw new Error('relógio quebrado');
     });
     station.onWatch(watched);
-    expect(() => station.watch()).toThrow('relógio quebrado');
+    const release = station.watch();
+    expect(typeof release).toBe('function');
     expect(watched).toHaveBeenCalledTimes(1);
     expect(station.watched()).toBe(true);
+    expect(reported).toHaveBeenCalledWith(new Error('relógio quebrado'));
+    // soltar também avisa todos e não lança na limpeza da tela
+    expect(() => release()).not.toThrow();
+    expect(station.watched()).toBe(false);
+    expect(watched).toHaveBeenCalledTimes(2);
+    expect(reported).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
 
     const heard = vi.fn();
     station.onAnnounce(() => {

@@ -162,6 +162,15 @@ function notifyAll<T extends unknown[]>(listeners: Iterable<(...args: T) => void
   if (failure) throw failure.error;
 }
 
+/** Erro de um ouvinte que não pode subir para quem chamou: o `reportError` do navegador (ou o próximo tique). */
+function reportListenerError(error: unknown): void {
+  if (typeof globalThis.reportError === 'function') globalThis.reportError(error);
+  else
+    queueMicrotask(() => {
+      throw error;
+    });
+}
+
 function readInitial(): FmSnapshot {
   if (typeof window === 'undefined') return fmInitial('', null);
   let stored: string | null = null;
@@ -206,15 +215,24 @@ export function createFmStation() {
     commands,
     /** A tela FM montou: o relógio da rádio fica fino. Devolve quem solta (uma vez só). */
     watch(): () => void {
+      // um ouvinte quebrado não leva junto quem solta (a conta vazaria) nem a limpeza da tela: no montar e no soltar o
+      // erro vai ao reportError do navegador, e o watch() sempre devolve quem solta
+      const notifyWatch = () => {
+        try {
+          notifyAll(watchListeners);
+        } catch (error) {
+          reportListenerError(error);
+        }
+      };
       watchers += 1;
       let released = false;
       const release = () => {
         if (released) return;
         released = true;
         watchers -= 1;
-        notifyAll(watchListeners);
+        notifyWatch();
       };
-      notifyAll(watchListeners);
+      notifyWatch();
       return release;
     },
     watched: (): boolean => watchers > 0,

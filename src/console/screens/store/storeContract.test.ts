@@ -588,8 +588,14 @@ describe('CHAMPION STORE: etapa 8, Task 5 (menores C3–C20)', () => {
 
   it('C15: fechar a pergunta ESVAZIAR apaga o recado de outra aba (ele não sobra nas dicas)', () => {
     expect(page).toMatch(/const onCartAsking = useCallback\(\(open: boolean\) => \{/);
-    expect(page).toMatch(/if \(!open\) setTabNotice\(false\);/);
     expect(page).toContain('onAsking={onCartAsking}');
+  });
+
+  it('fix 1 (C15): o recado só sai quando a pergunta fecha de verdade (aberta → fechada), não ao abrir nem ao entrar', () => {
+    // o carrinho chama onAsking(false) na limpeza a cada troca e ao montar: só o fechar de uma pergunta aberta conta
+    expect(page).toMatch(/if \(!open && cartAskingRef\.current\) setTabNotice\(false\);/);
+    expect(page).toMatch(/cartAskingRef\.current = open;/);
+    expect(page).not.toMatch(/if \(!open\) setTabNotice\(false\);/);
   });
 
   it('C16: a fórmula do palco do pc segue a geometria da casca (senão: recalcular o palco do pc)', () => {
