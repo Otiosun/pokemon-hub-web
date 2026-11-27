@@ -122,7 +122,7 @@ export function DeskConfirm({
             </div>
           ))}
           {excerpt ? (
-            <div className="pd-confirm-line">
+            <div className="pd-confirm-line pd-confirm-line-reason">
               <dt>Motivo</dt>
               <dd>{excerpt}</dd>
             </div>
@@ -147,11 +147,14 @@ export function DeskConfirm({
             <PlateText text={yes} />
           </button>
         </div>
-        {/* o motivo inteiro vem por último: com 2000 letras, o foco no NÃO ainda deixa o título e o resumo à vista */}
-        <div className="pd-confirm-reason">
-          <span className="pd-confirm-reason-label">Motivo completo</span>
-          <p>{reason}</p>
-        </div>
+        {/* o motivo inteiro vem por último: com 2000 letras, o foco no NÃO ainda deixa o título e o resumo à vista.
+            Quando o resumo já mostra o motivo inteiro (curto, sem quebras de linha), o bloco não repete o texto. */}
+        {excerpt === reason.trim() ? null : (
+          <div className="pd-confirm-reason">
+            <span className="pd-confirm-reason-label">Motivo completo</span>
+            <p>{reason}</p>
+          </div>
+        )}
       </div>
     </div>
   );

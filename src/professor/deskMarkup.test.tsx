@@ -8,6 +8,14 @@ import { DeskPanel } from './DeskPanel';
 import { DeskTabPanel, DeskTabs, tabAfterKey } from './DeskTabs';
 import { ProfessorDesk } from './ProfessorDesk';
 
+const css =
+  (
+    import.meta.glob('./admin.css', { query: '?raw', import: 'default', eager: true }) as Record<
+      string,
+      string
+    >
+  )['./admin.css'] ?? '';
+
 const OWNER = { owner: true, capabilities: ['player.read', 'audit.read', 'content.validate'] };
 const STAFF = { owner: false, capabilities: ['player.read', 'audit.read'] };
 
@@ -187,7 +195,33 @@ describe('DeskConfirm', () => {
     expect(noTag).toContain('data-default');
   });
 
+  const confirmWith = (reason: string) =>
+    renderToStaticMarkup(
+      createElement(DeskConfirm, {
+        title: 'ARQUIVAR POKéMON',
+        lines: [{ term: 'Jogador', value: 'Aurora' }],
+        reason,
+        yes: 'ARQUIVAR',
+        onAnswer: () => undefined,
+      }),
+    );
+  const LONG = `${'Motivo combinado com o jogador no suporte. '.repeat(8)}Fim.`;
+
+  it('motivo que cabe inteiro no resumo: sem o bloco "Motivo completo" repetido', () => {
+    expect(html).not.toContain('Motivo completo');
+    expect(html).not.toContain('pd-confirm-reason');
+    // com quebras de linha o bloco fica (o resumo junta os parágrafos)
+    expect(confirmWith('Linha um.\nLinha dois.')).toContain('Motivo completo');
+    expect(confirmWith(LONG)).toContain('Motivo completo');
+  });
+
+  it('a linha "Motivo" do resumo em peso normal (o motivo não grita em negrito)', () => {
+    expect(html).toMatch(/<div class="pd-confirm-line pd-confirm-line-reason"><dt>Motivo<\/dt>/);
+    expect(css).toMatch(/\.pd-confirm-line-reason dd \{\s*font-weight: 400;/);
+  });
+
   it('ordem: título, resumo, NÃO/SIM e só depois o motivo (o foco no NÃO mantém título e resumo à vista)', () => {
+    const html = confirmWith(LONG);
     const title = html.indexOf('pd-confirm-title');
     const lines = html.indexOf('pd-confirm-lines');
     const actions = html.indexOf('pd-confirm-actions');

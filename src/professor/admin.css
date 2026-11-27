@@ -596,6 +596,11 @@ body:has(.pd-gate),
   font-weight: 700;
 }
 
+/* o motivo é o texto de quem pede: no resumo ele vem em peso normal (D13) */
+.pd-confirm-line-reason dd {
+  font-weight: 400;
+}
+
 .pd-confirm-reason {
   display: grid;
   gap: 4px;
