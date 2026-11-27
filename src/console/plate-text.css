@@ -90,21 +90,25 @@
       calc(4 * var(--pt-u)) calc(-2 * var(--pt-u));
   }
 
+  /* o til da barra é um degrau de 5 pixels, um por coluna (baixo, alto, alto, baixo, alto): a coluna dobrada do til
+     das placas, a 2px, lia como os dois pontos de um trema (portão r2 da etapa 6, B1) */
   .cs-bar-title .pt-mark[data-mark="tilde"]::before {
     box-shadow:
+      calc(1 * var(--pt-u)) calc(-2 * var(--pt-u)),
       calc(2 * var(--pt-u)) calc(-3 * var(--pt-u)),
       calc(3 * var(--pt-u)) calc(-3 * var(--pt-u)),
-      calc(5 * var(--pt-u)) calc(-3 * var(--pt-u)),
-      calc(1 * var(--pt-u)) calc(-2 * var(--pt-u)),
-      calc(3 * var(--pt-u)) calc(-2 * var(--pt-u)),
-      calc(4 * var(--pt-u)) calc(-2 * var(--pt-u));
+      calc(4 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(5 * var(--pt-u)) calc(-3 * var(--pt-u));
   }
 
+  /* a cedilha começa no pé da letra (7 pixels de fonte, arredondado para baixo: encosta, nunca solta) e desce em
+     pixels inteiros; com a posição em múltiplos do pixel maior ela ficava 3px abaixo do C, solta (B1) */
   .cs-bar-title .pt-mark[data-mark="cedilla"]::before {
+    --pt-foot: round(down, 0.875em, 1px);
     box-shadow:
-      calc(3 * var(--pt-u)) calc(7 * var(--pt-u)),
-      calc(3 * var(--pt-u)) calc(8 * var(--pt-u)),
-      calc(2 * var(--pt-u)) calc(9 * var(--pt-u));
+      calc(3 * var(--pt-u)) var(--pt-foot),
+      calc(3 * var(--pt-u)) calc(var(--pt-foot) + var(--pt-u)),
+      calc(2 * var(--pt-u)) calc(var(--pt-foot) + 2 * var(--pt-u));
   }
 }
 
