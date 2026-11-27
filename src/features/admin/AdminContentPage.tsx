@@ -112,7 +112,10 @@ export type ContentReleasePanelProps = {
   selected: AdminRewardCatalogRelease;
   capabilities: readonly string[];
   reason: string;
+  /** este painel está enviando (o nome do botão muda) */
   busy: boolean;
+  /** algum envio da página está em curso: os campos e os botões ficam parados */
+  locked: boolean;
   feedback: Feedback;
   /** o VALIDAR ou o PUBLICAR (nunca os dois juntos) */
   actionRef: RefObject<HTMLButtonElement | null>;
@@ -132,6 +135,7 @@ export function ContentReleasePanel({
   capabilities,
   reason,
   busy,
+  locked,
   feedback,
   actionRef,
   onReason,
@@ -189,7 +193,7 @@ export function ContentReleasePanel({
               rows={3}
               placeholder="Motivo administrativo"
               aria-describedby={hintId}
-              readOnly={busy}
+              readOnly={locked}
               onChange={(event) => onReason(event.target.value)}
             />
             <span className="pd-hint" id={hintId}>
@@ -202,7 +206,7 @@ export function ContentReleasePanel({
                 ref={actionRef}
                 type="button"
                 className="pd-btn pd-btn-go"
-                aria-disabled={busy ? 'true' : undefined}
+                aria-disabled={locked ? 'true' : undefined}
                 onClick={() => onRun('content.release.validate')}
               >
                 <PlateText text={busy ? 'VALIDANDO…' : 'VALIDAR'} />
@@ -213,7 +217,7 @@ export function ContentReleasePanel({
                 ref={actionRef}
                 type="button"
                 className="pd-btn pd-btn-danger"
-                aria-disabled={busy ? 'true' : undefined}
+                aria-disabled={locked ? 'true' : undefined}
                 onClick={() => onRun('content.release.publish')}
               >
                 <PlateText text={busy ? 'PUBLICANDO…' : 'PUBLICAR'} />
@@ -238,7 +242,12 @@ export type ContentAdvancedProps = {
   resourceId: string;
   json: string;
   reason: string;
+  /** o modo avançado está enviando (o nome do botão muda) */
   busy: boolean;
+  /** algum envio da página está em curso: o formulário fica parado */
+  locked: boolean;
+  /** `content.draft.edit`: só mostra ou esconde o formulário (o servidor continua sendo quem decide) */
+  canEdit: boolean;
   feedback: Feedback;
   onAction(action: DraftAction): void;
   onKind(kind: ResourceKind): void;
@@ -256,6 +265,8 @@ export function ContentAdvanced({
   json,
   reason,
   busy,
+  locked,
+  canEdit,
   feedback,
   onAction,
   onKind,
@@ -275,14 +286,16 @@ export function ContentAdvanced({
         <span className="pd-hint">Editar o rascunho campo a campo, com os campos técnicos.</span>
       </summary>
       <div className="pd-advanced-body">
-        {selected.status !== 'DRAFT' ? (
+        {!canEdit ? (
+          <p className="pd-empty">Sua conta não pode editar o rascunho.</p>
+        ) : selected.status !== 'DRAFT' ? (
           <p className="pd-empty">Só versões em rascunho podem ser editadas.</p>
         ) : (
           <>
             <fieldset
               className="pd-batch-set"
-              aria-disabled={busy ? 'true' : undefined}
-              inert={busy || undefined}
+              aria-disabled={locked ? 'true' : undefined}
+              inert={locked || undefined}
             >
               <legend className="pd-sr">Alteração no rascunho de {selected.name}</legend>
               <fieldset className="pd-choice">
@@ -334,7 +347,7 @@ export function ContentAdvanced({
                       value={resourceId}
                       spellCheck={false}
                       autoComplete="off"
-                      readOnly={busy}
+                      readOnly={locked}
                       onChange={(event) => onResourceId(event.target.value.trim())}
                     />
                   </label>
@@ -351,7 +364,7 @@ export function ContentAdvanced({
                     value={json}
                     rows={14}
                     spellCheck={false}
-                    readOnly={busy}
+                    readOnly={locked}
                     onChange={(event) => onJson(event.target.value)}
                   />
                 </label>
@@ -368,7 +381,7 @@ export function ContentAdvanced({
                   rows={3}
                   placeholder="Por que este conteúdo está sendo alterado?"
                   aria-describedby={hintId}
-                  readOnly={busy}
+                  readOnly={locked}
                   onChange={(event) => onReason(event.target.value)}
                 />
                 <span className="pd-hint" id={hintId}>
@@ -380,7 +393,7 @@ export function ContentAdvanced({
               <button
                 type="button"
                 className={action === 'DEACTIVATE' ? 'pd-btn pd-btn-danger' : 'pd-btn pd-btn-go'}
-                aria-disabled={busy ? 'true' : undefined}
+                aria-disabled={locked ? 'true' : undefined}
                 onClick={onApply}
               >
                 <PlateText text={busy ? 'APLICANDO…' : 'APLICAR NO RASCUNHO'} />
@@ -487,6 +500,9 @@ function ContentDesk({ capabilities }: { capabilities: readonly string[] }) {
   const selectRelease = (release: AdminRewardCatalogRelease) => {
     if (busy !== null) return;
     setSelectedId(release.releaseId);
+    // um motivo escrito para uma versão não passa para outra
+    setReason('');
+    setDraftReason('');
     setConfirm(null);
     setLifecycleFeedback(null);
     setDraftFeedback(null);
@@ -680,7 +696,7 @@ function ContentDesk({ capabilities }: { capabilities: readonly string[] }) {
         { term: 'Tipo', value: kindLabel(draft.resourceKind) },
         ...(draft.action === 'CREATE'
           ? []
-          : [{ term: 'Recurso', value: 'O do ID informado no modo avançado' }]),
+          : [{ term: 'Recurso', value: 'o recurso indicado no modo avançado' }]),
       ],
       danger: draft.action === 'DEACTIVATE',
     };
@@ -717,6 +733,7 @@ function ContentDesk({ capabilities }: { capabilities: readonly string[] }) {
             capabilities={capabilities}
             reason={reason}
             busy={busy === 'lifecycle'}
+            locked={busy !== null}
             feedback={lifecycleFeedback}
             actionRef={actionRef}
             onReason={(text) => {
@@ -732,6 +749,8 @@ function ContentDesk({ capabilities }: { capabilities: readonly string[] }) {
             json={resourceJson}
             reason={draftReason}
             busy={busy === 'draft'}
+            locked={busy !== null}
+            canEdit={capabilities.includes('content.draft.edit')}
             feedback={draftFeedback}
             onAction={switchDraftAction}
             onKind={switchKind}

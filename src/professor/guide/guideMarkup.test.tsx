@@ -151,6 +151,24 @@ describe('manual · marcação', () => {
   });
 });
 
+describe('manual · fix 1', () => {
+  it('números dos passos pelo PlateText e selo da seção com o nome do filtro', () => {
+    expect(source).toContain('<PlateText text={String(index + 1)} />');
+    const html = commands();
+    expect(html).toContain('ADMINISTRAÇÃO');
+    expect(html).toContain('CONFIGURAÇÃO E TESTES');
+    expect(html).toContain('COMANDOS DE JOGADOR');
+    expect(html).not.toMatch(/>ADM</);
+    expect(html).not.toMatch(/>CONFIGURAÇÃO</);
+  });
+
+  it('o diagnóstico diz contra quem batalha', () => {
+    expect(prose(commands())).toContain(
+      'se está pronto para batalhar contra selvagens e contra jogadores',
+    );
+  });
+});
+
 describe('manual · COPIAR', () => {
   it('diz se deu certo ou não (sem área de transferência, falha)', async () => {
     expect(await copyCommand('/menu')).toBe(false);

@@ -181,7 +181,8 @@ const ADMIN_COMMANDS: readonly GuideCommand[] = [
   {
     command: '/teste eu',
     title: 'Diagnóstico do próprio jogador',
-    description: 'Mostra acesso, área, equipe, coleção e se está pronto para batalhar.',
+    description:
+      'Mostra acesso, área, equipe, coleção e se está pronto para batalhar contra selvagens e contra jogadores.',
     section: 'CONFIGURAÇÃO',
     required: ['UAT_BOOTSTRAP'],
   },
@@ -603,6 +604,11 @@ const SECTIONS: readonly { value: GuideSection; label: string }[] = [
   { value: 'JOGADOR', label: 'Comandos de jogador' },
 ];
 
+/** O nome da seção (o mesmo do filtro), nunca a chave. */
+export function sectionName(section: GuideCommand['section']): string {
+  return SECTIONS.find((entry) => entry.value === section)?.label ?? 'Outros';
+}
+
 export const COPY_OK = 'Comando copiado.';
 export const COPY_FAILED = 'Não deu para copiar; selecione o texto.';
 
@@ -700,7 +706,7 @@ export function GuideIntro({ powers }: { powers: number }) {
         {START_STEPS.map((step, index) => (
           <li key={step.title} className="pd-guide-step">
             <span className="pd-guide-step-n" aria-hidden="true">
-              {index + 1}
+              <PlateText text={String(index + 1)} />
             </span>
             <span className="pd-guide-step-text">
               <strong>{step.title}</strong>
@@ -847,7 +853,7 @@ export function GuideCommands({
               <li key={`${entry.section}:${entry.command}`} className="pd-guide-command">
                 <div className="pd-guide-seals">
                   <span className="pd-seal">
-                    <PlateText text={entry.section} />
+                    <PlateText text={sectionName(entry.section).toLocaleUpperCase('pt-BR')} />
                   </span>
                   <span className="pd-seal" data-tone={allowed ? undefined : 'attention'}>
                     <PlateText text={allowed ? 'DISPONÍVEL' : 'SEM ACESSO'} />

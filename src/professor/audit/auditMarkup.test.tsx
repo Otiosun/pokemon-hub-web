@@ -61,7 +61,9 @@ function entry(i: number): AdminAuditEntry {
 const FORTY = Array.from({ length: 40 }, (_, i) => entry(i));
 
 function list(over: Partial<AuditListProps> = {}) {
-  return renderToStaticMarkup(<AuditList entries={FORTY} total={FORTY.length} {...over} />);
+  return renderToStaticMarkup(
+    <AuditList entries={FORTY} total={FORTY.length} filtered={false} {...over} />,
+  );
 }
 
 describe('auditoria · rótulos', () => {
@@ -123,8 +125,13 @@ describe('auditoria · marcação', () => {
     expect(html).not.toContain('aria-live');
   });
 
-  it('vazio: a frase do brief', () => {
-    expect(visible(list({ entries: [] }))).toContain('Nenhum registro com esse filtro.');
+  it('vazio: com filtro, a frase do brief; sem filtro, "ainda"', () => {
+    expect(visible(list({ entries: [], filtered: true }))).toContain(
+      'Nenhum registro com esse filtro.',
+    );
+    const none = visible(list({ entries: [], total: 0 }));
+    expect(none).toContain('Nenhum registro ainda.');
+    expect(none).not.toContain('filtro.');
   });
 
   it('filtros: busca e situação com os rótulos', () => {
@@ -146,6 +153,8 @@ describe('auditoria · contrato com o código', () => {
     expect(source).not.toContain('HiddenAdminRoute');
     expect(source).toContain('useDeskAnnounce');
     expect(source).toContain('auditCountText(');
+    expect(source).toContain("const filtering = query.trim() !== '' || status !== 'ALL';");
+    expect(source).toContain('auditEmptyText(filtering)');
   });
 
   it('o CSS antigo foi apagado; a lista vira cartão no celular', () => {

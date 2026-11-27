@@ -80,13 +80,19 @@ export function AuditFilters({ query, status, onQuery, onStatus }: AuditFiltersP
 export type AuditListProps = {
   entries: readonly AdminAuditEntry[];
   total: number;
+  /** algum filtro está aplicado (muda a frase do vazio) */
+  filtered: boolean;
 };
 
-export function AuditList({ entries, total }: AuditListProps) {
+export function auditEmptyText(filtered: boolean): string {
+  return filtered ? 'Nenhum registro com esse filtro.' : 'Nenhum registro ainda.';
+}
+
+export function AuditList({ entries, total, filtered }: AuditListProps) {
   return (
     <DeskPanel title="REGISTROS" note={auditCountText(entries.length, total)}>
       {entries.length === 0 ? (
-        <p className="pd-empty">Nenhum registro com esse filtro.</p>
+        <p className="pd-empty">{auditEmptyText(filtered)}</p>
       ) : (
         <ol className="pd-audit">
           {entries.map((entry) => (
@@ -140,20 +146,21 @@ function AuditDesk({ entries }: { entries: readonly AdminAuditEntry[] }) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<StatusFilter>('ALL');
   const filtered = useMemo(() => filterAudit(entries, query, status), [entries, query, status]);
+  const filtering = query.trim() !== '' || status !== 'ALL';
 
   // a contagem é anunciada quando muda (digitar sem mudar o resultado não repete a frase)
   useEffect(() => {
     announce(
       filtered.length === 0
-        ? 'Nenhum registro com esse filtro.'
+        ? auditEmptyText(filtering)
         : auditCountText(filtered.length, entries.length),
     );
-  }, [filtered.length, entries.length, announce]);
+  }, [filtered.length, entries.length, filtering, announce]);
 
   return (
     <div className="pd-audit-desk">
       <AuditFilters query={query} status={status} onQuery={setQuery} onStatus={setStatus} />
-      <AuditList entries={filtered} total={entries.length} />
+      <AuditList entries={filtered} total={entries.length} filtered={filtering} />
     </div>
   );
 }

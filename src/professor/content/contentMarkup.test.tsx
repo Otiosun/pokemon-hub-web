@@ -63,6 +63,7 @@ function panel(over: Partial<ContentReleasePanelProps> = {}) {
       capabilities={ALL_CAPS}
       reason=""
       busy={false}
+      locked={false}
       feedback={null}
       actionRef={{ current: null }}
       onReason={noop}
@@ -82,6 +83,8 @@ function advanced(over: Partial<ContentAdvancedProps> = {}) {
       json={prettyTemplate('CREATE', 'SPECIES')}
       reason=""
       busy={false}
+      locked={false}
+      canEdit={true}
       feedback={null}
       onAction={noop}
       onKind={noop}
@@ -171,7 +174,7 @@ describe('conteúdo · marcação', () => {
   });
 
   it('motivo com 2000, dica, travado sem disabled durante o envio', () => {
-    const html = panel({ busy: true, reason: 'x'.repeat(2000) });
+    const html = panel({ busy: true, locked: true, reason: 'x'.repeat(2000) });
     expect(html).toContain('maxLength="2000"');
     expect(html).toContain('readOnly=""');
     expect(html).toContain('aria-disabled="true"');
@@ -208,9 +211,48 @@ describe('conteúdo · marcação', () => {
   });
 
   it('modo avançado travado durante o envio: inert + aria-disabled, sem disabled', () => {
-    const html = advanced({ busy: true });
+    const html = advanced({ busy: true, locked: true });
     expect(html).toMatch(/<fieldset[^>]*aria-disabled="true"[^>]*inert=""/);
     expect(html).not.toMatch(/<button[^>]*disabled=""/);
+  });
+});
+
+describe('conteúdo · fix 1', () => {
+  it('sem content.draft.edit: a frase no lugar do formulário', () => {
+    const html = advanced({ canEdit: false });
+    expect(visible(html)).toContain('Sua conta não pode editar o rascunho.');
+    expect(html).not.toContain('APLICAR NO RASCUNHO');
+    expect(html).not.toContain('<textarea');
+    expect(html).not.toContain('type="radio"');
+  });
+
+  it('um envio do outro painel também trava (sem mudar o nome do botão)', () => {
+    const p = panel({ locked: true });
+    expect(p).toContain('readOnly=""');
+    expect(p).toContain('aria-disabled="true"');
+    expect(p).toContain('VALIDAR');
+    expect(p).not.toContain('VALIDANDO');
+    const a = advanced({ locked: true });
+    expect(a).toMatch(/<fieldset[^>]*aria-disabled="true"[^>]*inert=""/);
+    expect(a).not.toContain('APLICANDO');
+  });
+
+  it('a página trava os dois com busy !== null e mostra o avançado por content.draft.edit', () => {
+    expect(source.match(/locked=\{busy !== null\}/g)?.length).toBe(3);
+    expect(source).toContain("canEdit={capabilities.includes('content.draft.edit')}");
+  });
+
+  it('trocar de versão zera os dois motivos', () => {
+    const select = source.slice(
+      source.indexOf('const selectRelease'),
+      source.indexOf('const openLifecycle'),
+    );
+    expect(select).toContain("setReason('');");
+    expect(select).toContain("setDraftReason('');");
+  });
+
+  it('a linha Recurso da confirmação', () => {
+    expect(source).toContain("{ term: 'Recurso', value: 'o recurso indicado no modo avançado' }");
   });
 });
 

@@ -2129,9 +2129,10 @@ a.pd-card:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* celular (< 900px): auditoria em cartões, os fatos em duas colunas */
+  /* celular (< 900px): auditoria em cartões; os fatos em duas colunas quando cabem (a 320/360, uma só: nenhuma
+     palavra como "Administrador" se parte no meio) */
   .pd-audit-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
     gap: 8px 12px;
   }
 
