@@ -230,6 +230,8 @@ describe('teamSaveProblem e reasonHint', () => {
   it('dica do motivo', () => {
     expect(reasonHint('abc', 8, 400)).toBe('Mínimo de 8 caracteres · 3/8');
     expect(reasonHint('a'.repeat(42), 8, 400)).toBe('42/400');
+    expect(reasonHint('', 1, 2000)).toBe('Mínimo de 1 caractere · 0/1');
+    expect(reasonHint('x', 1, 2000)).toBe('1/2000');
   });
 });
 

@@ -175,5 +175,6 @@ export function teamSaveProblem(input: {
 
 export function reasonHint(reason: string, min: number, max: number): string {
   const length = reason.trim().length;
-  return length < min ? `Mínimo de ${min} caracteres · ${length}/${min}` : `${length}/${max}`;
+  const unit = min === 1 ? 'caractere' : 'caracteres';
+  return length < min ? `Mínimo de ${min} ${unit} · ${length}/${min}` : `${length}/${max}`;
 }

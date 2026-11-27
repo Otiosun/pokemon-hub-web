@@ -1,56 +1,12 @@
 import type { AdminPlayer360 } from '../../player-api/playerPortalAdminPlayersClient';
 import { DeskPanel } from '../DeskPanel';
-import {
-  battleTypeLabel,
-  dexNumber,
-  liveStateLabel,
-  placementLabel,
-  slugLabel,
-} from '../deskLabels';
-import { pointsLabel, pokemonName } from './player360View';
+import { battleTypeLabel, dexNumber, liveStateLabel, placementLabel } from '../deskLabels';
+import { pokemonName } from './player360View';
 
 /*
- * Leituras de cada aba, só para ler (o que a ficha de hoje já mostrava: carteiras, mochila, Pokémon, batalha e
- * encontro), em texto humano. As tarefas de cada aba (5–8) trocam estes painéis pelos definitivos.
+ * Leituras de cada aba, só para ler (o que a ficha de hoje já mostrava: Pokémon, batalha e encontro), em texto
+ * humano. As tarefas de cada aba (6–8) trocam estes painéis pelos definitivos.
  */
-
-export function WalletPanel({ player }: { player: AdminPlayer360 }) {
-  return (
-    <DeskPanel title="CARTEIRAS">
-      {player.wallets.length > 0 ? (
-        <ul className="pd-list">
-          {player.wallets.map((wallet) => (
-            <li className="pd-list-item pd-list-pair" key={wallet.currencyId}>
-              <span>{wallet.displayName}</span>
-              <strong className="pd-num">{pointsLabel(wallet.amount)}</strong>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="pd-empty">Nenhuma carteira registrada.</p>
-      )}
-    </DeskPanel>
-  );
-}
-
-export function InventoryPanel({ player }: { player: AdminPlayer360 }) {
-  return (
-    <DeskPanel title="MOCHILA">
-      {player.inventory.length > 0 ? (
-        <ul className="pd-list">
-          {player.inventory.map((item) => (
-            <li className="pd-list-item pd-list-pair" key={item.itemId}>
-              <span>{slugLabel(item.slug)}</span>
-              <strong className="pd-num">× {pointsLabel(item.quantity)}</strong>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="pd-empty">Inventário vazio.</p>
-      )}
-    </DeskPanel>
-  );
-}
 
 export function PokemonListPanel({ player }: { player: AdminPlayer360 }) {
   return (

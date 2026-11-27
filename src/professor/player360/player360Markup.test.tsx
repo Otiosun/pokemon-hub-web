@@ -2,17 +2,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PlayerResults } from '../../features/admin/AdminPlayersPage';
 import type { AdminPlayer360 } from '../../player-api/playerPortalAdminPlayersClient';
-import {
-  InventoryPanel,
-  LiveSummaryPanel,
-  PokemonListPanel,
-  RepairsEmpty,
-  WalletPanel,
-} from './interimPanels';
+import { InventoryTab } from './InventoryTab';
+import { LiveSummaryPanel, PokemonListPanel, RepairsEmpty } from './interimPanels';
 import { PlayerBackLink, PlayerHero, SheetPhrase } from './PlayerHero';
 import { PlayerTabs } from './PlayerTabs';
 import { ProfileTab } from './ProfileTab';
 import { EMPTY_PLAYER, FULL_PLAYER } from './player360Fixtures';
+import { WalletTab } from './WalletTab';
 
 const pages = import.meta.glob(
   ['/src/features/admin/AdminPlayersPage.tsx', '/src/features/admin/AdminPlayerDetailPage.tsx'],
@@ -37,8 +33,8 @@ function sheet(player: AdminPlayer360) {
         player={player}
         panels={{
           perfil: <ProfileTab player={player} />,
-          carteira: <WalletPanel player={player} />,
-          inventario: <InventoryPanel player={player} />,
+          carteira: <WalletTab player={player}>{null}</WalletTab>,
+          inventario: <InventoryTab player={player}>{null}</InventoryTab>,
           pokemon: <PokemonListPanel player={player} />,
           batalha: <LiveSummaryPanel player={player} />,
           reparos: <RepairsEmpty player={player} />,
@@ -192,13 +188,16 @@ describe('contrato das páginas de Jogadores', () => {
     );
   });
 
-  it('a ficha faz a mesma leitura de hoje e passa as capacidades às 5 peças', () => {
+  it('a ficha faz a mesma leitura de hoje e passa as capacidades às 5 peças (ajustes nas abas Carteira e Inventário)', () => {
     expect(detailPage).toContain('getAdminPlayer(playerId)');
     expect(detailPage).toContain('new AbortController()');
     expect(detailPage).toContain('controller.abort()');
     expect(detailPage).toContain("capabilities.includes('player.read')");
     const caps = "capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}";
-    expect(detailPage.split(caps).length - 1).toBe(5);
+    expect(detailPage.split(caps).length - 1).toBe(6);
+    expect(detailPage.match(/<AdminPlayerAdjustments/g)).toHaveLength(2);
+    expect(detailPage).toContain("kinds={['PROGRESSION', 'WALLET']}");
+    expect(detailPage).toContain("kinds={['INVENTORY']}");
     for (const piece of [
       '<AdminPlayerAdjustments',
       '<AdminPokemonOperations',
@@ -208,7 +207,7 @@ describe('contrato das páginas de Jogadores', () => {
     ]) {
       expect(detailPage).toContain(piece);
     }
-    expect(detailPage.match(/void loadPlayer\(\);/g)).toHaveLength(5);
+    expect(detailPage.match(/void loadPlayer\(\);/g)).toHaveLength(6);
     expect(detailPage).toContain('<PlayerTabs');
   });
 

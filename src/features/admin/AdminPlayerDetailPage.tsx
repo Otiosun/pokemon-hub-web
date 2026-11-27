@@ -7,16 +7,16 @@ import {
 import { DeskGate, useDeskAccess } from '../../professor/DeskGate';
 import { useDeskAnnounce } from '../../professor/DeskStatus';
 import { ProfessorDesk } from '../../professor/ProfessorDesk';
+import { InventoryTab } from '../../professor/player360/InventoryTab';
 import {
-  InventoryPanel,
   LiveSummaryPanel,
   PokemonListPanel,
   RepairsEmpty,
-  WalletPanel,
 } from '../../professor/player360/interimPanels';
 import { PlayerBackLink, PlayerHero, SheetPhrase } from '../../professor/player360/PlayerHero';
 import { PlayerTabs } from '../../professor/player360/PlayerTabs';
 import { ProfileTab } from '../../professor/player360/ProfileTab';
+import { WalletTab } from '../../professor/player360/WalletTab';
 import { AdminBattleCorrection } from './AdminBattleCorrection';
 import { AdminPlayerAdjustments } from './AdminPlayerAdjustments';
 import { AdminPokemonGrantAndEffects } from './AdminPokemonGrantAndEffects';
@@ -130,20 +130,35 @@ export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
           panels={{
             perfil: <ProfileTab player={shown} />,
             carteira: (
-              <>
-                <WalletPanel player={shown} />
+              <WalletTab player={shown}>
                 <AdminPlayerAdjustments
                   playerId={shown.player.id}
+                  playerName={shown.profile.trainerName}
                   capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
+                  kinds={['PROGRESSION', 'WALLET']}
                   inventory={shown.inventory}
                   wallets={shown.wallets}
                   onApplied={() => {
                     void loadPlayer();
                   }}
                 />
-              </>
+              </WalletTab>
             ),
-            inventario: <InventoryPanel player={shown} />,
+            inventario: (
+              <InventoryTab player={shown}>
+                <AdminPlayerAdjustments
+                  playerId={shown.player.id}
+                  playerName={shown.profile.trainerName}
+                  capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
+                  kinds={['INVENTORY']}
+                  inventory={shown.inventory}
+                  wallets={shown.wallets}
+                  onApplied={() => {
+                    void loadPlayer();
+                  }}
+                />
+              </InventoryTab>
+            ),
             pokemon: (
               <>
                 <PokemonListPanel player={shown} />

@@ -1,15 +1,27 @@
-import { useState, type FormEvent } from 'react';
+import { type FormEvent, useId, useRef, useState } from 'react';
+import { type ActionLatch, createActionLatch } from '../../console/actionLatch';
+import { PlateText } from '../../console/PlateText';
 import {
-  adjustAdminPlayer,
   type AdminPlayer360,
   type AdminPlayerAdjustmentInput,
+  adjustAdminPlayer,
 } from '../../player-api/playerPortalAdminPlayersClient';
+import { DeskConfirm } from '../../professor/DeskConfirm';
+import { DeskPanel } from '../../professor/DeskPanel';
+import { useDeskAnnounce } from '../../professor/DeskStatus';
+import { rejectionText, slugLabel } from '../../professor/deskLabels';
+import { adjustmentProblem, nextRequestId, reasonHint } from '../../professor/deskRules';
+import { pointsLabel } from '../../professor/player360/player360View';
 
 type AdjustmentKind = 'PROGRESSION' | 'WALLET' | 'INVENTORY';
 
 type AdminPlayerAdjustmentsProps = {
   playerId: string;
+  /** O nome aprovado do jogador, para o título da confirmação. */
+  playerName: string;
   capabilities: readonly string[];
+  /** Os tipos que esta aba oferece; aparecem só os que a sessão também pode usar. */
+  kinds: readonly AdjustmentKind[];
   inventory: AdminPlayer360['inventory'];
   wallets: AdminPlayer360['wallets'];
   onApplied: () => void;
@@ -23,21 +35,46 @@ const KIND_CAPABILITY: Record<AdjustmentKind, string> = {
 
 const KIND_LABEL: Record<AdjustmentKind, string> = {
   PROGRESSION: 'PROGRESSÃO',
-  WALLET: 'WALLET',
-  INVENTORY: 'INVENTÁRIO',
+  WALLET: 'DINHEIRO',
+  INVENTORY: 'ITENS',
 };
 
-const SIGNED_DELTA = /^-?[1-9][0-9]*$/;
+/** O tipo como se lê na confirmação (Atkinson, não placa). */
+const KIND_LINE: Record<AdjustmentKind, string> = {
+  PROGRESSION: 'Progressão',
+  WALLET: 'Dinheiro',
+  INVENTORY: 'Itens',
+};
+
+const REASON_MAX = 2000;
+
+type Draft = {
+  kind: AdjustmentKind;
+  delta: string;
+  reason: string;
+  itemId: string;
+  currencyId: string;
+  target: string;
+};
+
+/** `50` → `+50`, `-1200` → `-1.200` (o número que se lê; o pedido leva o texto digitado). */
+function signed(delta: string): string {
+  return delta.startsWith('-') ? pointsLabel(delta) : `+${pointsLabel(delta)}`;
+}
 
 export function AdminPlayerAdjustments({
   playerId,
+  playerName,
   capabilities,
+  kinds,
   inventory,
   wallets,
   onApplied,
 }: AdminPlayerAdjustmentsProps) {
-  const availableKinds = (Object.keys(KIND_CAPABILITY) as AdjustmentKind[]).filter((kind) =>
-    capabilities.includes(KIND_CAPABILITY[kind]),
+  const ids = useId();
+  const announce = useDeskAnnounce();
+  const availableKinds = (Object.keys(KIND_CAPABILITY) as AdjustmentKind[]).filter(
+    (kind) => kinds.includes(kind) && capabilities.includes(KIND_CAPABILITY[kind]),
   );
   const [selectedKind, setSelectedKind] = useState<AdjustmentKind>('PROGRESSION');
   const [delta, setDelta] = useState('');
@@ -45,12 +82,15 @@ export function AdminPlayerAdjustments({
   const [itemId, setItemId] = useState('');
   const [currencyId, setCurrencyId] = useState('');
   const [pendingRequestId, setPendingRequestId] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<Draft | null>(null);
   const [state, setState] = useState<
     | { kind: 'idle' }
     | { kind: 'submitting' }
     | { kind: 'success'; text: string }
     | { kind: 'error'; text: string }
   >({ kind: 'idle' });
+  // um SIM = um pedido: a trava nasce no primeiro uso e só abre quando a resposta chega
+  const sendLatch = useRef<ActionLatch | null>(null);
 
   const activeKind = availableKinds.includes(selectedKind)
     ? selectedKind
@@ -60,63 +100,80 @@ export function AdminPlayerAdjustments({
 
   if (activeKind === null) {
     return (
-      <section className="admin-player-adjustments is-disabled">
-        <header>
-          <div>
-            <span>AÇÕES DE MESTRE</span>
-            <strong>AJUSTES AUDITADOS</strong>
-          </div>
-          <small>SEM PERMISSÃO</small>
-        </header>
-        <p>Esta identidade não possui capabilities de ajuste econômico ou de progressão.</p>
-      </section>
+      <DeskPanel title="AJUSTES AUDITADOS">
+        <p className="pd-empty">
+          {kinds.length === 1 && kinds[0] === 'INVENTORY'
+            ? 'Esta conta não pode ajustar itens.'
+            : 'Esta conta não pode ajustar carteira nem progressão.'}
+        </p>
+      </DeskPanel>
     );
   }
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
+  const show = (next: { kind: 'success' | 'error'; text: string }) => {
+    setState(next);
+    announce(next.text);
+  };
+
+  const targetName = (kind: AdjustmentKind): string => {
+    if (kind === 'WALLET') {
+      return wallets.find((wallet) => wallet.currencyId === resolvedCurrencyId)?.displayName ?? '';
+    }
+    if (kind === 'INVENTORY') {
+      const item = inventory.find((entry) => entry.itemId === resolvedItemId);
+      return item ? slugLabel(item.slug) : '';
+    }
+    return 'Pontos do treinador';
+  };
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const cleanReason = reason.trim();
-    if (!SIGNED_DELTA.test(delta.trim())) {
-      setState({ kind: 'error', text: 'Informe um delta inteiro diferente de zero.' });
+    // enquanto o pedido anda, o botão fica com o foco (sem `disabled`) e não abre outra confirmação
+    if (state.kind === 'submitting') return;
+    const problem = adjustmentProblem({
+      kind: activeKind,
+      delta,
+      reason,
+      itemId: resolvedItemId,
+      currencyId: resolvedCurrencyId,
+    });
+    if (problem) {
+      show({ kind: 'error', text: problem });
       return;
     }
-    if (!cleanReason) {
-      setState({ kind: 'error', text: 'O motivo administrativo é obrigatório.' });
-      return;
-    }
-    if (activeKind === 'INVENTORY' && !resolvedItemId) {
-      setState({ kind: 'error', text: 'O jogador não possui item selecionável nesta ficha.' });
-      return;
-    }
-    if (activeKind === 'WALLET' && !resolvedCurrencyId) {
-      setState({ kind: 'error', text: 'O jogador não possui wallet selecionável nesta ficha.' });
-      return;
-    }
+    setConfirm({
+      kind: activeKind,
+      delta: delta.trim(),
+      reason: reason.trim(),
+      itemId: resolvedItemId,
+      currencyId: resolvedCurrencyId,
+      target: targetName(activeKind),
+    });
+  };
+
+  const send = async (draft: Draft) => {
+    sendLatch.current ??= createActionLatch();
+    if (!sendLatch.current.enter()) return;
 
     const requestId = pendingRequestId ?? crypto.randomUUID();
     if (pendingRequestId === null) setPendingRequestId(requestId);
     setState({ kind: 'submitting' });
 
-    const base = {
-      requestId,
-      delta: delta.trim(),
-      reason: cleanReason,
-    };
-
+    const base = { requestId, delta: draft.delta, reason: draft.reason };
     const input: AdminPlayerAdjustmentInput =
-      activeKind === 'INVENTORY'
-        ? { ...base, kind: 'INVENTORY', itemId: resolvedItemId }
-        : activeKind === 'WALLET'
-          ? { ...base, kind: 'WALLET', currencyId: resolvedCurrencyId }
+      draft.kind === 'INVENTORY'
+        ? { ...base, kind: 'INVENTORY', itemId: draft.itemId }
+        : draft.kind === 'WALLET'
+          ? { ...base, kind: 'WALLET', currencyId: draft.currencyId }
           : { ...base, kind: 'PROGRESSION' };
 
     try {
       const result = await adjustAdminPlayer(playerId, input);
       if (result.status === 'ok') {
-        setPendingRequestId(null);
+        setPendingRequestId(nextRequestId(requestId, 'success'));
         setDelta('');
         setReason('');
-        setState({
+        show({
           kind: 'success',
           text: result.replayed
             ? 'Operação já aplicada anteriormente; replay seguro confirmado.'
@@ -126,19 +183,24 @@ export function AdminPlayerAdjustments({
         return;
       }
 
-      setPendingRequestId(null);
-      setState({
+      setPendingRequestId(
+        nextRequestId(requestId, result.status === 'rejected' ? 'rejected' : 'denied'),
+      );
+      show({
         kind: 'error',
         text:
           result.status === 'rejected'
-            ? `Operação rejeitada: ${result.code}`
+            ? rejectionText(result.code)
             : 'Sua sessão não possui autorização para esta operação.',
       });
     } catch {
-      setState({
+      setPendingRequestId(nextRequestId(requestId, 'network'));
+      show({
         kind: 'error',
-        text: 'Falha de rede. O mesmo requestId será reutilizado na próxima tentativa.',
+        text: 'Falha de rede. Tentar de novo repete o mesmo pedido, sem duplicar.',
       });
+    } finally {
+      sendLatch.current.leave();
     }
   };
 
@@ -150,104 +212,161 @@ export function AdminPlayerAdjustments({
     setState({ kind: 'idle' });
   };
 
+  const submitting = state.kind === 'submitting';
+  const hintId = `${ids}-hint`;
+
   return (
-    <section className="admin-player-adjustments">
-      <header>
-        <div>
-          <span>AÇÕES DE MESTRE</span>
-          <strong>AJUSTES AUDITADOS</strong>
-        </div>
-        <small>R2 · MOTIVO OBRIGATÓRIO</small>
-      </header>
-
-      <nav aria-label="Tipo de ajuste administrativo">
-        {availableKinds.map((kind) => (
-          <button
-            key={kind}
-            type="button"
-            className={activeKind === kind ? 'is-active' : ''}
-            onClick={() => switchKind(kind)}
-          >
-            {KIND_LABEL[kind]}
-          </button>
-        ))}
-      </nav>
-
-      <form onSubmit={submit}>
-        {activeKind === 'INVENTORY' ? (
-          <label>
-            <span>ITEM EXISTENTE</span>
-            <select value={resolvedItemId} onChange={(event) => setItemId(event.target.value)}>
-              {inventory.map((item) => (
-                <option key={item.itemId} value={item.itemId}>
-                  {item.slug} · atual ×{item.quantity}
-                </option>
+    <DeskPanel
+      title="AJUSTES AUDITADOS"
+      note="Motivo obrigatório. Tudo fica registrado na auditoria."
+    >
+      <form className="pd-adjust" onSubmit={submit}>
+        {availableKinds.length > 1 ? (
+          <fieldset className="pd-choice">
+            <legend className="pd-field-label">
+              <PlateText text="TIPO" />
+            </legend>
+            <div className="pd-choice-row">
+              {availableKinds.map((kind) => (
+                <label key={kind} className="pd-choice-option">
+                  <input
+                    type="radio"
+                    name={`${ids}-kind`}
+                    checked={activeKind === kind}
+                    onChange={() => switchKind(kind)}
+                  />
+                  <span className="pd-choice-plate">
+                    <PlateText text={KIND_LABEL[kind]} />
+                  </span>
+                </label>
               ))}
-            </select>
-          </label>
-        ) : null}
+            </div>
+          </fieldset>
+        ) : (
+          <p className="pd-adjust-kind">
+            <span className="pd-field-label">
+              <PlateText text="TIPO" />
+            </span>
+            <strong className="pd-choice-plate">
+              <PlateText text={KIND_LABEL[activeKind]} />
+            </strong>
+          </p>
+        )}
 
         {activeKind === 'WALLET' ? (
-          <label>
-            <span>CARTEIRA</span>
-            <select
-              value={resolvedCurrencyId}
-              onChange={(event) => setCurrencyId(event.target.value)}
-            >
-              {wallets.map((wallet) => (
-                <option key={wallet.currencyId} value={wallet.currencyId}>
-                  {wallet.displayName} · atual {wallet.amount}
-                </option>
-              ))}
-            </select>
-          </label>
+          wallets.length > 0 ? (
+            <label className="pd-field">
+              <span className="pd-field-label">
+                <PlateText text="CARTEIRA" />
+              </span>
+              <select
+                className="pd-input"
+                value={resolvedCurrencyId}
+                onChange={(event) => setCurrencyId(event.target.value)}
+              >
+                {wallets.map((wallet) => (
+                  <option key={wallet.currencyId} value={wallet.currencyId}>
+                    {wallet.displayName} · tem {pointsLabel(wallet.amount)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p className="pd-empty">Nenhuma carteira para ajustar nesta ficha.</p>
+          )
         ) : null}
 
-        <label>
-          <span>DELTA</span>
+        {activeKind === 'INVENTORY' ? (
+          inventory.length > 0 ? (
+            <label className="pd-field">
+              <span className="pd-field-label">
+                <PlateText text="ITEM" />
+              </span>
+              <select
+                className="pd-input"
+                value={resolvedItemId}
+                onChange={(event) => setItemId(event.target.value)}
+              >
+                {inventory.map((item) => (
+                  <option key={item.itemId} value={item.itemId}>
+                    {slugLabel(item.slug)} · tem ×{pointsLabel(item.quantity)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p className="pd-empty">Nenhum item para ajustar nesta ficha.</p>
+          )
+        ) : null}
+
+        <label className="pd-field">
+          <span className="pd-field-label">
+            <PlateText text="QUANTIDADE" />
+          </span>
           <input
+            className="pd-input pd-num"
             inputMode="numeric"
             value={delta}
             onChange={(event) => {
               setDelta(event.target.value);
               setPendingRequestId(null);
             }}
-            placeholder="+50 ou -20"
+            placeholder="50 ou -20"
             autoComplete="off"
           />
         </label>
 
-        <label className="is-reason">
-          <span>MOTIVO</span>
+        <label className="pd-field">
+          <span className="pd-field-label">
+            <PlateText text="MOTIVO" />
+          </span>
           <textarea
+            className="pd-input pd-textarea"
             value={reason}
             onChange={(event) => {
               setReason(event.target.value);
               setPendingRequestId(null);
             }}
-            placeholder="Explique por que este ajuste está sendo realizado."
-            maxLength={2000}
+            placeholder="Explique por que este ajuste está sendo feito."
+            maxLength={REASON_MAX}
+            rows={4}
+            aria-describedby={hintId}
           />
+          <span className="pd-hint" id={hintId}>
+            {reasonHint(reason, 1, REASON_MAX)}
+          </span>
         </label>
 
-        <div className="admin-adjustment-submit">
-          <div>
-            <span>{activeKind === 'PROGRESSION' ? 'PONTOS DO TREINADOR' : KIND_LABEL[activeKind]}</span>
-            <small>
-              {delta.trim() || '0'} · operação registrada com idempotência e auditoria
-            </small>
-          </div>
-          <button type="submit" disabled={state.kind === 'submitting'}>
-            {state.kind === 'submitting' ? 'APLICANDO…' : 'APLICAR AJUSTE'}
+        <div className="pd-adjust-actions">
+          <button type="submit" className="pd-btn pd-btn-go" aria-disabled={submitting}>
+            <PlateText text={submitting ? 'APLICANDO…' : 'APLICAR AJUSTE'} />
           </button>
         </div>
       </form>
 
-      {state.kind === 'success' ? (
-        <p className="admin-adjustment-feedback is-success">{state.text}</p>
-      ) : state.kind === 'error' ? (
-        <p className="admin-adjustment-feedback is-error">{state.text}</p>
+      {state.kind === 'success' || state.kind === 'error' ? (
+        <p className="pd-feedback" data-tone={state.kind}>
+          {state.text}
+        </p>
       ) : null}
-    </section>
+
+      {confirm ? (
+        <DeskConfirm
+          title={`Ajuste de ${signed(confirm.delta)} em ${confirm.target} para ${playerName}`}
+          lines={[
+            { term: 'Tipo', value: KIND_LINE[confirm.kind] },
+            { term: 'Alvo', value: confirm.target },
+            { term: 'Quantidade', value: signed(confirm.delta) },
+          ]}
+          reason={confirm.reason}
+          yes="SIM"
+          onAnswer={(yes) => {
+            const draft = confirm;
+            setConfirm(null);
+            if (yes) void send(draft);
+          }}
+        />
+      ) : null}
+    </DeskPanel>
   );
 }
