@@ -31,7 +31,7 @@ export function sexGlyph(sex: BoxSex): string {
 }
 
 function place(input: Pick<BoxCardInput, 'box' | 'teamSlot'>): string {
-  return input.teamSlot !== null ? `Time · slot ${input.teamSlot}` : input.box;
+  return input.teamSlot !== null ? `Time · espaço ${input.teamSlot}` : input.box;
 }
 
 /** LCD com o cursor num Pokémon: apelido e nível no título; espécie (se diferente), lugar e shiny no texto. */
@@ -73,8 +73,8 @@ export function moveOutcomeMessage(input: { nick: string; occupant: string | nul
   if (input.occupant) return `${input.nick} e ${input.occupant} trocaram de posição.`;
   const where =
     input.target.kind === 'TEAM'
-      ? `Time · slot ${input.target.slotNo}`
-      : `Box ${input.target.boxNo} · slot ${input.target.slotNo}`;
+      ? `Time · espaço ${input.target.slotNo}`
+      : `Box ${input.target.boxNo} · espaço ${input.target.slotNo}`;
   return `${input.nick} foi movido para ${where}.`;
 }
 

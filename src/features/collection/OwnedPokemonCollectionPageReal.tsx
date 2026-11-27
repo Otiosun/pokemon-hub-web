@@ -481,7 +481,7 @@ export function OwnedPokemonCollectionPage() {
     setLastMove(null);
     // A aba muda antes do recado: a troca de aba não apaga o "selecionado".
     if (activeTab === ALL_TAB) chooseTab(tabOf(candidate), { focus: false, keepMessage: true });
-    setOrganizerMessage(`${candidate.nickname} selecionado. Agora toque no slot de destino.`);
+    setOrganizerMessage(`${candidate.nickname} selecionado. Agora toque no espaço de destino.`);
     setOrganizerTone('ok');
     setOrganizerStatus('idle');
     pendingFocusRef.current = [`[data-instance="${candidate.instanceId}"]`];
@@ -753,10 +753,10 @@ export function OwnedPokemonCollectionPage() {
     if (movingPokemon) {
       const isSource = occupant?.instanceId === movingPokemon.instanceId;
       const label = isSource
-        ? `${occupant?.nickname}, Time slot ${slot}, local atual`
+        ? `${occupant?.nickname}, Time espaço ${slot}, local atual`
         : occupant
           ? `Trocar com ${teamMemberLabel(occupant, slot)}`
-          : `Slot ${slot} do Time vazio`;
+          : `Espaço ${slot} do Time vazio`;
       return (
         <li key={slot}>
           <button
@@ -766,8 +766,8 @@ export function OwnedPokemonCollectionPage() {
             data-sfx=""
             data-slot={key}
             data-instance={occupant?.instanceId}
-            data-lcd-title={`TIME · SLOT ${slot}`}
-            data-lcd={isSource ? 'Local atual.' : occupant ? `Trocar com ${occupant.nickname}` : `Slot ${slot} vazio`}
+            data-lcd-title={`TIME · ESPAÇO ${slot}`}
+            data-lcd={isSource ? 'Local atual.' : occupant ? `Trocar com ${occupant.nickname}` : `Espaço ${slot} vazio`}
             aria-label={label}
             aria-disabled={saving || undefined}
             onClick={() => void moveSelectedPokemon({ placementKind: 'TEAM', boxNo: null, slotNo: slot })}
@@ -786,9 +786,9 @@ export function OwnedPokemonCollectionPage() {
             data-cursor=""
             data-sfx=""
             data-slot={key}
-            data-lcd-title={`TIME · SLOT ${slot}`}
+            data-lcd-title={`TIME · ESPAÇO ${slot}`}
             data-lcd="Vazio. Use MOVER num Pokémon da Box."
-            aria-label={`Slot ${slot} do Time vazio`}
+            aria-label={`Espaço ${slot} do Time vazio`}
             aria-disabled="true"
             onClick={() => sfx.play('error')}
           >
@@ -830,12 +830,12 @@ export function OwnedPokemonCollectionPage() {
         targetOccupied: occupant !== null,
       });
       const label = blocked
-        ? `Slot ${slot} vazio, bloqueado: o Time precisa manter pelo menos um Pokémon ativo`
+        ? `Espaço ${slot} vazio, bloqueado: o Time precisa manter pelo menos um Pokémon ativo`
         : isSource
-          ? `${occupant?.nickname}, Box ${boxNo} slot ${slot}, local atual`
+          ? `${occupant?.nickname}, Box ${boxNo} espaço ${slot}, local atual`
           : occupant
             ? `Trocar com ${occupant.nickname}`
-            : `Slot ${slot} vazio`;
+            : `Espaço ${slot} vazio`;
       return (
         <button
           key={key}
@@ -845,7 +845,7 @@ export function OwnedPokemonCollectionPage() {
           data-sfx=""
           data-slot={key}
           data-instance={occupant?.instanceId}
-          data-lcd-title={`BOX ${boxNo} · SLOT ${slot}`}
+          data-lcd-title={`BOX ${boxNo} · ESPAÇO ${slot}`}
           data-lcd={label}
           title={label}
           aria-label={occupant && !isSource && !blocked ? `Trocar com ${cardAria(occupant).replace(/^Opções de /, '')}` : label}
@@ -872,9 +872,9 @@ export function OwnedPokemonCollectionPage() {
           data-cursor=""
           data-sfx=""
           data-slot={key}
-          data-lcd-title={`BOX ${boxNo} · SLOT ${slot}`}
-          data-lcd="Slot vazio."
-          aria-label={`Slot ${slot} vazio`}
+          data-lcd-title={`BOX ${boxNo} · ESPAÇO ${slot}`}
+          data-lcd="Espaço vazio."
+          aria-label={`Espaço ${slot} vazio`}
           aria-disabled="true"
           onClick={() => sfx.play('error')}
         />

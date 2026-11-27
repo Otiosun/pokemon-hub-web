@@ -28,12 +28,12 @@ describe('mensagens de mover (os mesmos textos de antes)', () => {
   });
   it('slot vazio do Time', () => {
     expect(moveOutcomeMessage({ nick: 'Volt', occupant: null, target: { kind: 'TEAM', boxNo: null, slotNo: 6 } })).toBe(
-      'Volt foi movido para Time · slot 6.',
+      'Volt foi movido para Time · espaço 6.',
     );
   });
   it('slot vazio da Box', () => {
     expect(moveOutcomeMessage({ nick: 'Volt', occupant: null, target: { kind: 'BOX', boxNo: 4, slotNo: 13 } })).toBe(
-      'Volt foi movido para Box 4 · slot 13.',
+      'Volt foi movido para Box 4 · espaço 13.',
     );
   });
 });
@@ -56,7 +56,7 @@ describe('cartão da Box: leitor de tela e LCD', () => {
     expect(boxCardLcd(volt)).toEqual({ title: 'VOLT Nv54', text: 'Pikachu · BOX 1' });
     expect(boxCardLcd({ ...volt, nickname: 'Charizard', species: 'Charizard', box: 'TIME', teamSlot: 1, shiny: true })).toEqual({
       title: 'CHARIZARD Nv54',
-      text: 'Time · slot 1 · ✦ shiny',
+      text: 'Time · espaço 1 · ✦ shiny',
     });
   });
   it('fora do catálogo: REGISTRO INDISPONÍVEL sem quebrar', () => {

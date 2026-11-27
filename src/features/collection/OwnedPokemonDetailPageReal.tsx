@@ -632,7 +632,7 @@ export function OwnedPokemonDetailPage({
   const dex = record.dex === null ? null : String(record.dex).padStart(3, '0');
   const returnLabel = context === 'team' ? 'TIME' : context === 'journey' ? 'JORNADA' : 'BOX';
 
-  const locationLabel = record.teamSlot ? `TIME · SLOT ${record.teamSlot}` : record.box;
+  const locationLabel = record.teamSlot ? `TIME · ESPAÇO ${record.teamSlot}` : record.box;
   const speciesSlug = capabilitySpeciesSlug;
   const identityLine = record.catalogResolved
     ? `${record.nickname === record.species ? '' : `${record.species} · `}#${dex} · NV. ${record.level} · ${sexLabel(record.sex)}`
@@ -880,7 +880,7 @@ export function OwnedPokemonDetailPage({
                       decision.replaceSlotNo === null
                         ? skipMoveQuestion(choice.moveDisplayName)
                         : forgetMoveQuestion(
-                            replacedMove?.displayName ?? `slot ${decision.replaceSlotNo}`,
+                            replacedMove?.displayName ?? `golpe ${decision.replaceSlotNo}`,
                             choice.moveDisplayName,
                           )
                     }

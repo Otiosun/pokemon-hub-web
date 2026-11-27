@@ -210,7 +210,7 @@ describe('Box como tela do console', () => {
     // E9: o VER TIME mora na faixa (nada fatiado no pé)
     expect(page).not.toContain('box-after');
     // E10: origem do mover com o lugar; recado repetido lido de novo
-    expect(page).toContain('Box $' + '{boxNo} slot $' + '{slot}, local atual');
+    expect(page).toContain('Box $' + '{boxNo} espaço $' + '{slot}, local atual');
     expect(page).toContain('setSayAgain((n) => n + 1);');
     // A4: a aba TIME usa a cápsula do Time; os cartões, o mini-cartão comum
     expect(page).toContain('<TeamMonBody');
