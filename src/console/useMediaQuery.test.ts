@@ -29,3 +29,10 @@ describe('useMediaQuery: um gancho só para as consultas de mídia (A22)', () =>
     expect(wideSource).not.toContain('window.matchMedia');
   });
 });
+
+describe('useMediaQuery: a assinatura é estável (fix 1)', () => {
+  it('subscribe vem de um useCallback com a consulta como dependência', () => {
+    expect(mediaSource).toMatch(/const subscribe = useCallback\([\s\S]*\[query\],\s*\);/);
+    expect(mediaSource).toContain('useSyncExternalStore(\n    subscribe,');
+  });
+});

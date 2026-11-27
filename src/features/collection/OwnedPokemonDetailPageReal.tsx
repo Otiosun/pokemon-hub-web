@@ -1,7 +1,6 @@
 import {
   type CSSProperties,
   type KeyboardEvent,
-  type MouseEvent,
   type ReactNode,
   useEffect,
   useLayoutEffect,
@@ -30,8 +29,9 @@ import {
   replaceSlotOfOption,
   returnContext,
   shrinksOnReturn,
-  writesBoxMemory,
   skipMoveQuestion,
+  topEdgeSliver,
+  writesBoxMemory,
 } from '../../console/screens/collection/ownedDetailView';
 import { natureLabel } from '../../console/screens/collection/natureNames';
 import { SpeciesStage, type StageMode, type StageSpriteProps } from '../../console/screens/pokedex/SpeciesStage';
@@ -176,11 +176,6 @@ function consoleScreen(): HTMLElement | null {
 const EDGE_MASK_PX = 12;
 /** Uma "linha" mais alta que isso (um cartão de golpe) não vira máscara: fica a de 12px. */
 const EDGE_FOLD_MAX_PX = 48;
-/**
- * No alto (acima do diálogo, A3): o pé de um cartão que perdeu a borda de cima sob a máscara some inteiro até duas
- * linhas — nenhuma fatia de cartão sem cabeça fica sobre o diálogo.
- */
-const EDGE_TOP_CARD_MAX_PX = 2 * EDGE_FOLD_MAX_PX;
 /** Títulos de seção: o último à vista sobre a dobra, sem nada dele embaixo, entra na máscara (sem seção órfã, G6). */
 const EDGE_TITLES = '.pds-section-title, .odt-learn-title';
 const EDGE_LINES =
@@ -190,12 +185,12 @@ const EDGE_LINES =
  * As "linhas" de um elemento para a máscara das bordas: ele inteiro se for baixo; senão, as linhas do texto dele
  * (um cartão alto ou um parágrafo de várias linhas nunca vira uma máscara gigante).
  */
-function edgeLineBoxes(line: HTMLElement, view: DOMRect): DOMRect[] {
+function edgeLineBoxes(line: HTMLElement, view: DOMRect, dialogOpen: boolean): DOMRect[] {
   const box = line.getBoundingClientRect();
   if (box.height <= EDGE_FOLD_MAX_PX) return [box];
-  // a ponta de um cartão alto que sobra na borda (o pé do cartão do golpe novo sob a barra) some inteira
-  const topSliver =
-    box.top < view.top + EDGE_MASK_PX && box.bottom > view.top && box.bottom - view.top <= EDGE_TOP_CARD_MAX_PX;
+  // a ponta de um cartão alto que sobra na borda (o pé do cartão do golpe novo sob a barra) some inteira; com o
+  // diálogo aberto, também o pé de um cartão sem cabeça até duas linhas (A3, topEdgeSliver)
+  const topSliver = topEdgeSliver(box, view.top, dialogOpen);
   const bottomSliver = box.bottom > view.bottom && box.top < view.bottom && view.bottom - box.top <= EDGE_FOLD_MAX_PX;
   if (topSliver || bottomSliver) return [box];
   if (typeof document.createRange !== 'function') return [];
@@ -376,12 +371,15 @@ export function OwnedPokemonDetailPage({
   const recordInstanceId = record?.instanceId ?? null;
   const recordTeamSlot = record?.teamSlot ?? null;
   const recordBoxNo = record?.boxNo ?? null;
-  // O primeiro Pokémon desta montagem: a Box já gravou a memória dela no clique que abriu a ficha (A18).
-  const firstRecordRef = useRef(true);
+  // O primeiro Pokémon desta montagem (guardado, não um "primeira vez": o StrictMode roda o efeito duas vezes): a Box
+  // já gravou a memória dela no clique que abriu a ficha (A18). Depois de outro Pokémon, nada mais é montagem.
+  const firstRecordRef = useRef<string | null>(null);
+  const turnedRef = useRef(false);
   useEffect(() => {
     if (recordInstanceId === null) return;
-    const mounting = firstRecordRef.current;
-    firstRecordRef.current = false;
+    firstRecordRef.current ??= recordInstanceId;
+    if (recordInstanceId !== firstRecordRef.current) turnedRef.current = true;
+    const mounting = !turnedRef.current;
     // No Time, o cursor volta ao membro que está na tela (◀ ▶ seguem a ordem do Time).
     if (context === 'team') {
       rememberScreenItem(TEAM_MEMORY, recordInstanceId);
@@ -492,7 +490,7 @@ export function OwnedPokemonDetailPage({
       let foldBottom = EDGE_MASK_PX;
       for (const line of Array.from(el.querySelectorAll<HTMLElement>(EDGE_LINES))) {
         // um parágrafo de várias linhas conta linha por linha (os retângulos do texto), nunca o bloco inteiro
-        for (const box of edgeLineBoxes(line, view)) {
+        for (const box of edgeLineBoxes(line, view, dialogOpen)) {
           if (box.top < view.top + EDGE_MASK_PX && box.bottom > view.top + EDGE_MASK_PX) {
             foldTop = Math.max(foldTop, Math.ceil(box.bottom - view.top));
           }
@@ -535,7 +533,7 @@ export function OwnedPokemonDetailPage({
       screen.removeEventListener('scroll', schedule);
       observer?.disconnect();
     };
-  }, [recordReady, activeTab, choosing, pendingMoveDecision]);
+  }, [recordReady, activeTab, choosing, pendingMoveDecision, dialogOpen]);
   // A lista do contexto (Box filtrada, Time, Jornada) e os vizinhos de ◀ ▶: medidos antes das dicas, que só
   // prometem a seta que anda (r3).
   const contextualPokemon = (() => {

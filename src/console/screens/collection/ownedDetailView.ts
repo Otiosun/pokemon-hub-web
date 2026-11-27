@@ -150,3 +150,18 @@ export function writesBoxMemory(input: {
   if (input.context !== 'box') return false;
   return !input.mounting || input.arrivedByTurn;
 }
+
+/**
+ * A ponta de cima de um cartão alto que sobra na borda do rolável da ficha some inteira (F9)? Rolando à vontade, a
+ * regra aprovada da etapa 3: o cartão já passou da borda e sobra até 48px. Com um diálogo aberto (A3), o pé de um
+ * cartão que perdeu a cabeça sob a máscara de 12px some inteiro até duas linhas (96px) — nenhuma fatia sobre o diálogo.
+ */
+export function topEdgeSliver(
+  box: { top: number; bottom: number },
+  viewTop: number,
+  dialogOpen: boolean,
+): boolean {
+  const below = box.bottom - viewTop;
+  if (dialogOpen) return box.top < viewTop + 12 && below > 0 && below <= 96;
+  return box.top < viewTop && below > 0 && below <= 48;
+}

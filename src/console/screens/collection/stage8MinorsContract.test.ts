@@ -81,9 +81,12 @@ describe('menores visuais da casca e das etapas 1–3 (Task 3 da etapa 8)', () =
   });
 
   it('A9: a contagem no fim da faixa baixa não encosta na borda direita', () => {
+    // fix 1: só a Box e o Time — a Bolsa e a Jornada (etapa 4) também terminam num status e ficam como aprovadas
+    expect(parts).not.toContain('#console-screen[data-short] .cs-strip > .strip-status:last-child');
     expect(
-      rule(parts, '#console-screen[data-short] .cs-strip > .strip-status:last-child'),
+      rule(parts, '#console-screen[data-short] .team-strip > .strip-status:last-child'),
     ).toContain('padding-right: 6px');
+    expect(parts).toContain('#console-screen[data-short] .box-strip > .strip-status:last-child,');
   });
 
   it('A11: a seta de ABRIR A BOX / VER TIME é o ícone de pixel, não o glifo miúdo', () => {
@@ -117,6 +120,14 @@ describe('A1: o menu do Time que cobre a faixa', () => {
     expect(dialogHook).toContain("dialog.toggleAttribute('data-over-ceiling', overCeiling);");
     expect(rule(team, '.team-choose-dock > .cs-choose[data-over-ceiling]')).toContain(
       'min-height: var(--dialog-room);',
+    );
+  });
+});
+
+describe('A1: data-over-ceiling só na tela baixa (fix 1)', () => {
+  it('a tela alta com o teto no mínimo de 100px não marca o menu', () => {
+    expect(dialogHook).toContain(
+      'overCeiling = short && room > view.bottom - DOCK_BOTTOM_PX - ceilingBottom - CEILING_GAP_PX;',
     );
   });
 });

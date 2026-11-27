@@ -262,8 +262,10 @@
   box-shadow: inset 0 0 0 2px var(--ink);
 }
 
-/* sem botão à direita (a contagem TOTAL dos TODOS), o número não encosta na borda (A9) */
-#console-screen[data-short] .cs-strip > .strip-status:last-child {
+/* sem botão à direita (a contagem TOTAL dos TODOS), o número não encosta na borda (A9) — só na Box e no Time: a
+   Bolsa e a Jornada (etapa 4) ficam como foram aprovadas */
+#console-screen[data-short] .box-strip > .strip-status:last-child,
+#console-screen[data-short] .team-strip > .strip-status:last-child {
   padding-right: 6px;
 }
 

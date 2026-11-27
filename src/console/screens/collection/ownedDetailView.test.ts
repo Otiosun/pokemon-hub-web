@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import detailPage from '../../../features/collection/OwnedPokemonDetailPageReal.tsx?raw';
 import { getPokemonImageSources } from '../../../visual-assets/pokemonVisualRegistry';
 import {
   boxReturnMemory,
-  writesBoxMemory,
   detailTabs,
   forgetMoveQuestion,
   hasOwnSprite,
@@ -15,6 +15,8 @@ import {
   skipMoveQuestion,
   neighbourInstance,
   recordAnnouncement,
+  topEdgeSliver,
+  writesBoxMemory,
 } from './ownedDetailView';
 
 const ids = ['a', 'b', 'c'];
@@ -182,5 +184,39 @@ describe('writesBoxMemory: a memória da Box só muda pela virada (A18)', () => 
   it('a montagem que veio de ◀ ▶ grava; a troca de Pokémon depois da montagem também', () => {
     expect(writesBoxMemory({ context: 'box', mounting: true, arrivedByTurn: true })).toBe(true);
     expect(writesBoxMemory({ context: 'box', mounting: false, arrivedByTurn: false })).toBe(true);
+  });
+});
+
+// Fix 1 da Task 3 (A3): o pé de cartão sem cabeça só some inteiro até 96px com um diálogo aberto; rolando à vontade,
+// vale a regra aprovada da etapa 3 (o cartão já passou da borda e sobra até 48px).
+describe('topEdgeSliver: a ponta de cima do cartão na máscara da ficha', () => {
+  const viewTop = 100;
+
+  it('sem diálogo: a regra da etapa 3, exatamente', () => {
+    // passou da borda e sobram 40px: some inteira
+    expect(topEdgeSliver({ top: 60, bottom: 140 }, viewTop, false)).toBe(true);
+    // sobram 49px: não
+    expect(topEdgeSliver({ top: 60, bottom: 149 }, viewTop, false)).toBe(false);
+    // a cabeça acabou de entrar na máscara de 12px (ainda na borda ou abaixo): o cartão quase inteiro fica à vista
+    expect(topEdgeSliver({ top: 100, bottom: 180 }, viewTop, false)).toBe(false);
+    expect(topEdgeSliver({ top: 106, bottom: 186 }, viewTop, false)).toBe(false);
+  });
+
+  it('com diálogo: o pé sem cabeça some inteiro até duas linhas (96px)', () => {
+    expect(topEdgeSliver({ top: 106, bottom: 186 }, viewTop, true)).toBe(true);
+    expect(topEdgeSliver({ top: 60, bottom: 196 }, viewTop, true)).toBe(true);
+    expect(topEdgeSliver({ top: 60, bottom: 197 }, viewTop, true)).toBe(false);
+    // a cabeça abaixo da máscara: inteiro à vista, nada some
+    expect(topEdgeSliver({ top: 112, bottom: 190 }, viewTop, true)).toBe(false);
+  });
+
+  it('a ficha passa o diálogo aberto à máscara e mede de novo quando ele abre ou fecha', () => {
+    expect(detailPage).toContain('const topSliver = topEdgeSliver(box, view.top, dialogOpen);');
+    expect(detailPage).toContain('}, [recordReady, activeTab, choosing, pendingMoveDecision, dialogOpen]);');
+  });
+
+  it('A18: a montagem é o primeiro Pokémon guardado (o StrictMode roda o efeito duas vezes)', () => {
+    expect(detailPage).toContain('firstRecordRef.current ??= recordInstanceId;');
+    expect(detailPage).not.toMatch(/firstRecordRef\.current = false/);
   });
 });

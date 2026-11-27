@@ -92,15 +92,17 @@ export function useConsoleDialog(
       if (ceiling) {
         const view = scroller.getBoundingClientRect();
         const ceilingBottom = ceiling.getBoundingClientRect().bottom;
+        const short = Boolean(screen?.hasAttribute('data-short'));
         room = dockedRoom({
           base: room,
           viewTop: view.top,
           viewBottom: view.bottom,
           ceilingBottom,
-          short: Boolean(screen?.hasAttribute('data-short')),
+          short,
         });
-        // cobrindo a faixa (A1), o menu vai até o alto: nenhuma fatia dela fica cortada pela borda dele (CSS)
-        overCeiling = room > view.bottom - DOCK_BOTTOM_PX - ceilingBottom - CEILING_GAP_PX;
+        // só na tela baixa: cobrindo a faixa (A1), o menu vai até o alto e nenhuma fatia dela fica cortada (CSS); na
+        // tela alta o mínimo de 100px não marca nada
+        overCeiling = short && room > view.bottom - DOCK_BOTTOM_PX - ceilingBottom - CEILING_GAP_PX;
       }
       dialog.toggleAttribute('data-over-ceiling', overCeiling);
       dialog.style.setProperty('--dialog-room', `${room}px`);
