@@ -57,17 +57,8 @@ const LEGACY_CSS = [
   '/src/visual-assets/type-assets.css',
 ] as const;
 
-/** Os antigos que ainda carregam regra viva: a Task 2 os muda para o console e esvazia esta lista. */
-const TASK2_PENDING: readonly string[] = [
-  '/src/features/collection/owned-pokemon-detail-menu.css',
-  '/src/features/journey/journey-trainer-card-v2.css',
-  '/src/features/journey/journey-trainer-card-v2-reference-fixes.css',
-  '/src/features/journey/journey-trainer-card-zhoulia.css',
-  '/src/features/asset-lab/generations-viewer.css',
-  '/src/visual-assets/pokemon-asset-image.css',
-  '/src/visual-assets/type-assets.css',
-  '/src/features/store/premium-2xp-checkout.css',
-];
+/** Os antigos que ainda carregavam regra viva: a Task 2 os mudou para o console e a lista ficou vazia. */
+const TASK2_PENDING: readonly string[] = [];
 
 // sem `eager`, o glob só lista o que existe
 const existingCss = Object.keys(import.meta.glob('/src/**/*.css'));
@@ -116,6 +107,13 @@ const DELETED_NAMES = [
   'player-portal-uat-polish',
   'beyond-music-player',
   'launcher',
+  // Task 2: os últimos CSS antigos viraram arquivos do console
+  'journey-trainer-card-v2',
+  'owned-pokemon-detail-menu',
+  'generations-viewer.css',
+  'pokemon-asset-image.css',
+  'type-assets.css',
+  'premium-2xp-checkout',
 ];
 
 const BASE_IMPORTS = ['./styles/fonts.css', './styles/tokens.css', './styles/base.css'];
@@ -169,5 +167,148 @@ describe('limpeza do layout antigo (etapa 8, spec 5.6)', () => {
     expect(base).toContain('var(--font-work)');
     expect(base).toContain('@media (prefers-reduced-motion: reduce)');
     expect(base).toMatch(/fieldset\s*\{[^}]*min-width:\s*0;[^}]*border:\s*0;/s);
+  });
+});
+
+// ---------- Task 2: os CSS que ainda tinham regra viva moram no console, com o mesmo seletor ----------
+const movedCss = import.meta.glob(
+  [
+    '/src/console/screens/journey/trainer-card-art.css',
+    '/src/console/screens/pokedex/viewer-3d.css',
+    '/src/console/visual-assets.css',
+    '/src/console/screens/collection/owned-detail.css',
+    '/src/console/screens/store/store-screen.css',
+  ],
+  { query: '?raw', import: 'default', eager: true },
+) as Record<string, string>;
+const artCss = movedCss['/src/console/screens/journey/trainer-card-art.css'] ?? '';
+const viewerCss = movedCss['/src/console/screens/pokedex/viewer-3d.css'] ?? '';
+const assetsCss = movedCss['/src/console/visual-assets.css'] ?? '';
+const ownedCss = movedCss['/src/console/screens/collection/owned-detail.css'] ?? '';
+const storeCss = movedCss['/src/console/screens/store/store-screen.css'] ?? '';
+const owners = import.meta.glob(
+  [
+    '/src/features/journey/ShareTrainerCardV2.tsx',
+    '/src/features/journey/ShareTrainerCardZhoulia.tsx',
+    '/src/features/asset-lab/GenerationsPokemonViewer.tsx',
+    '/src/visual-assets/PokemonAssetImage.tsx',
+    '/src/visual-assets/TypeBadge.tsx',
+    '/src/features/collection/OwnedPokemonDetailPageReal.tsx',
+    '/src/features/store/Premium2XpCartCheckout.tsx',
+  ],
+  { query: '?raw', import: 'default', eager: true },
+) as Record<string, string>;
+const owner = (name: string) =>
+  Object.entries(owners).find(([path]) => path.endsWith(`/${name}`))?.[1] ?? '';
+const menuScript =
+  (
+    import.meta.glob('/scripts/check-menu-layout.mjs', {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    }) as Record<string, string>
+  )['/scripts/check-menu-layout.mjs'] ?? '';
+
+/** O bloco do checkout de testes no CSS da loja (do primeiro `.store-cart-stage-` ao fim do arquivo). */
+const storeCheckoutCss = (() => {
+  const at = storeCss.indexOf('.store-cart-stage-checkout');
+  return at < 0 ? '' : storeCss.slice(storeCss.lastIndexOf('/*', at));
+})();
+
+/** Os valores de `font`/`font-family` de um CSS (sem comentários). */
+function fontValues(css: string): string[] {
+  const plain = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  return [...plain.matchAll(/(?:^|[;{\s])(font(?:-family)?):\s*([^;}]+)/g)].map(
+    (m) => `${m[1]}: ${(m[2] ?? '').trim()}`,
+  );
+}
+/** Toda família de fonte é um token: `var(--font-pixel|game|work)` (ou `inherit`). */
+function onlyFontTokens(css: string): string[] {
+  return fontValues(css).filter((decl) => {
+    const value = decl.replace(/^font(?:-family)?:\s*/, '');
+    if (value === 'inherit') return false;
+    if (decl.startsWith('font-family')) return !/^var\(--font-(pixel|game|work)\)$/.test(value);
+    return !/var\(--font-(pixel|game|work)\)$/.test(value) || /['"]/.test(value);
+  });
+}
+
+describe('Task 2: os últimos CSS antigos viram arquivos do console (mesmo desenho)', () => {
+  it('nenhum dos 53 CSS de eb11355 existe mais', () => {
+    const survivors = existingCss.filter((file) =>
+      (LEGACY_CSS as readonly string[]).includes(file),
+    );
+    expect(survivors).toEqual([]);
+    expect(TASK2_PENDING).toEqual([]);
+  });
+
+  it('cada seletor que a marcação e o CI usam existe no arquivo novo', () => {
+    expect(artCss).toMatch(/\.journey-card-v2 \{/);
+    expect(artCss).toContain('.journey-card-v2-');
+    expect(artCss).toMatch(/\.journey-zhoulia-card-png \{/);
+    expect(viewerCss).toMatch(/\.generations-canvas \{/);
+    expect(owner('GenerationsPokemonViewer.tsx')).toContain(
+      "renderer.domElement.className = 'generations-canvas';",
+    );
+    for (const selector of [
+      '.pokemon-type-badge {',
+      '.pokemon-asset-placeholder {',
+      '.pokemon-asset-pixel {',
+    ]) {
+      expect(assetsCss).toContain(selector);
+    }
+    expect(ownedCss).toMatch(/\.owned-detail-stage-actions \{[^}]*display: flex;/);
+    expect(ownedCss).toContain('Ruling 1 — plaquinha MENU');
+    expect(storeCss).toContain('.store-cart-stage-checkout {');
+    expect(storeCss).toContain('.store-cart-stage-result {');
+  });
+
+  it('cada componente dono importa o arquivo novo (o checkout de testes usa o CSS da loja)', () => {
+    const art = "import '../../console/screens/journey/trainer-card-art.css';";
+    expect(owner('ShareTrainerCardV2.tsx')).toContain(art);
+    expect(owner('ShareTrainerCardZhoulia.tsx')).toContain(art);
+    expect(owner('GenerationsPokemonViewer.tsx')).toContain(
+      "import '../../console/screens/pokedex/viewer-3d.css';",
+    );
+    expect(owner('PokemonAssetImage.tsx')).toContain("import '../console/visual-assets.css';");
+    expect(owner('TypeBadge.tsx')).toContain("import '../console/visual-assets.css';");
+    expect(owner('OwnedPokemonDetailPageReal.tsx')).toContain(
+      "import '../../console/screens/collection/owned-detail.css';",
+    );
+    expect(owner('Premium2XpCartCheckout.tsx')).not.toMatch(/^import '[^']+\.css';$/m);
+  });
+
+  it('a arte do cartão: a exceção de cor da Jornada, sem moldura nem desfoque, fontes só por token', () => {
+    expect(artCss.match(/#[0-9a-f]{3,8}\b/gi)?.length ?? 0).toBeGreaterThan(0);
+    expect(artCss).not.toContain('backdrop-filter');
+    expect(artCss).not.toContain('.journey-card-v2-backdrop');
+    expect(fontValues(artCss).length).toBeGreaterThan(5);
+    expect(onlyFontTokens(artCss)).toEqual([]);
+    for (const gone of ['IBM Plex', 'Space Grotesk', 'system-ui', 'ui-monospace'])
+      expect(artCss).not.toContain(gone);
+  });
+
+  it('palco 3D, selos e reservas, e o checkout da loja: sem hex, sem rgba e fontes só por token', () => {
+    expect(storeCheckoutCss).toContain('.store-cart-stage-result');
+    for (const [name, css] of [
+      ['viewer-3d.css', viewerCss],
+      ['visual-assets.css', assetsCss],
+      ['store checkout', storeCheckoutCss],
+    ] as const) {
+      expect(css.length, name).toBeGreaterThan(0);
+      expect(css, name).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+      expect(css, name).not.toContain('rgba(');
+      expect(onlyFontTokens(css), name).toEqual([]);
+    }
+    expect(storeCheckoutCss).toContain('var(--store-deep)');
+    expect(storeCheckoutCss).toContain('var(--neon)');
+    expect(storeCheckoutCss).toContain('var(--white)');
+    expect(storeCheckoutCss).toMatch(/min-height: (4[4-9]|[5-9]\d)px/);
+  });
+
+  it('check:menu-layout lê a plaquinha MENU no owned-detail.css (mesmo assert)', () => {
+    expect(menuScript).toContain('../src/console/screens/collection/owned-detail.css');
+    expect(menuScript).toContain(
+      String.raw`/\.owned-detail-stage-actions\s*\{[^}]*display:\s*flex/s.test(ownedDetailMenuCss)`,
+    );
   });
 });

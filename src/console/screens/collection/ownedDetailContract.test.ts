@@ -14,12 +14,9 @@ const ownCss = import.meta.glob(['./owned-detail.css'], {
 }) as Record<string, string>;
 const css = ownCss['./owned-detail.css'] ?? '';
 
-const menuCssFiles = import.meta.glob(['../../../features/collection/owned-pokemon-detail-menu.css'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
-const menuCss = menuCssFiles['../../../features/collection/owned-pokemon-detail-menu.css'] ?? '';
+// A plaquinha MENU (Ruling 1 da etapa 3) mudou do owned-pokemon-detail-menu.css antigo para a seção dela no
+// owned-detail.css (etapa 8, Task 2): os asserts são os mesmos, agora sobre a seção.
+const menuCss = css.slice(css.indexOf('Ruling 1 — plaquinha MENU'));
 
 // Todos os .ts/.tsx de src e o index.html como texto: ninguém importa os CSS apagados da ficha.
 const sources = {
@@ -39,8 +36,13 @@ const sources = {
 const deletedFiles = import.meta.glob([
   '../../../features/collection/owned-pokemon-detail.css',
   '../../../features/collection/owned-pokemon-detail-review-polish.css',
+  '../../../features/collection/owned-pokemon-detail-menu.css',
 ]);
-const DELETED_NAMES = ['owned-pokemon-detail.css', 'owned-pokemon-detail-review-polish.css'];
+const DELETED_NAMES = [
+  'owned-pokemon-detail.css',
+  'owned-pokemon-detail-review-polish.css',
+  'owned-pokemon-detail-menu.css',
+];
 
 const FORBIDDEN_MARKERS = [
   'SEM MUTAÇÃO LOCAL',
@@ -94,6 +96,16 @@ describe('ficha do Pokémon do jogador como tela do console', () => {
     expect(page).toContain("kind: 'shrink'");
     expect(menuCss).toMatch(/\.owned-detail-stage-actions\s*\{[^}]*display:\s*flex/s);
     expect(menuCss).not.toMatch(/blur\(|backdrop-filter|rgba\(/);
+  });
+
+  it('a plaquinha MENU no tamanho aprovado: MENU em .68rem com .07em e a grade de 16px com quadradinhos de 5px', () => {
+    // o pokedex-qa-fixes.css apagado na Task 1 dava esse tamanho; a seção da plaquinha o guarda (etapa 8, Task 2)
+    expect(menuCss).toMatch(
+      /\.owned-detail-stage-actions \.hub-menu-trigger > span:last-child \{\s*font-size: 0\.68rem;\s*letter-spacing: 0\.07em;\s*\}/,
+    );
+    expect(menuCss).toMatch(
+      /\.owned-detail-stage-actions \.hub-menu-trigger-grid \{\s*width: 16px;\s*height: 16px;\s*grid-template-columns: repeat\(2, 5px\);\s*grid-template-rows: repeat\(2, 5px\);\s*gap: 3px;\s*\}/,
+    );
   });
 
   it('forma certa no sprite e catálogo ausente não quebra', () => {
@@ -278,8 +290,8 @@ describe('ficha do Pokémon do jogador como tela do console', () => {
     expect(css.length).toBeGreaterThan(0);
     expect(css).toContain('.owned-pokemon-side-nav');
     expect(css).not.toMatch(/blur\(|backdrop-filter|gradient\(/);
-    expect(css + menuCss).not.toMatch(/font-size:\s*[1-8]px/);
-    expect(css + menuCss).not.toMatch(/font:\s*(?:[a-z-]+\s+)*[1-8]px/);
+    expect(css).not.toMatch(/font-size:\s*[1-8]px/);
+    expect(css).not.toMatch(/font:\s*(?:[a-z-]+\s+)*[1-8]px/);
     for (const match of css.matchAll(/font(?:-size)?:\s*(?:[a-z-]+\s+)*([\d.]+)(r?em)\b/g)) {
       expect(Number(match[1]) * 16, match[0]).toBeGreaterThanOrEqual(9);
     }

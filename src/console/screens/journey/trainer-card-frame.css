@@ -1,6 +1,6 @@
 /*
  * A moldura do Trainer Card (Kanto e Zhoulia): a tela do console vira o papel pautado onde o cartão é posto.
- * Só a moldura — a arte do cartão continua nos CSS antigos (journey-trainer-card-*.css, Decisão 12).
+ * Só a moldura — a arte do cartão está em trainer-card-art.css (Decisão 12; etapa 8, Task 2).
  * Dentro de #console-screen cobre a tela (absoluta, no ponto da rolagem); fora dela (UAT do CI) cobre a janela.
  * O cartão encaixa pela medida da própria moldura (container queries), nunca da janela.
  * Cores só por tokens; bordas de 3px ink, sombra dura deslocada, zero desfoque.

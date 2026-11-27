@@ -10,7 +10,7 @@ import { sfx } from '../../console/sfx';
 import type { JourneyProfilePreview } from './journeyProfilePreview';
 import { type EmittedTrainerCard, emitZhouliaTrainerCard } from './trainerCardEmissionRuntime';
 import { markTrainerCardEmitted } from './trainerCardEmissionState';
-import './journey-trainer-card-zhoulia.css';
+import '../../console/screens/journey/trainer-card-art.css';
 
 /** O FECHAR das ações: fecha pela moldura (uma vez só, junto do × e do B, code-r1 M6). */
 function DismissButton() {

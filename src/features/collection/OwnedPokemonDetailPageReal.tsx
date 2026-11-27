@@ -60,7 +60,6 @@ import { useOwnedPokemonCollection } from './useOwnedPokemonCollection';
 import { usePlayerPortalMoveChoices } from './usePlayerPortalMoveChoices';
 import '../../console/screens/pokedex/pokedex-species.css';
 import '../../console/screens/collection/owned-detail.css';
-import './owned-pokemon-detail-menu.css';
 
 type OwnedVisualMode = '2d' | '3d';
 type OwnedDetailTab = 'summary' | 'moves' | 'data';

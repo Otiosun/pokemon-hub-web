@@ -66,7 +66,10 @@ describe('etapa 4: peças compartilhadas', () => {
 
   it('paleta: nenhum hex nos CSS de tela da etapa 4', () => {
     expect(stageCss.length).toBeGreaterThan(0);
-    for (const [path, css] of stageCss) {
+    // a arte do cartão compartilhável (trainer-card-art.css, etapa 8) é a exceção de cor aprovada, como o title.css
+    for (const [path, css] of stageCss.filter(
+      ([path]) => path !== './journey/trainer-card-art.css',
+    )) {
       expect(css.match(/#[0-9a-f]{3,8}\b/gi) ?? [], path).toEqual([]);
     }
   });

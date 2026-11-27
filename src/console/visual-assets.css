@@ -1,0 +1,63 @@
+/*
+ * Os visuais do Pokémon que várias telas usam (etapa 8, Task 2): a reserva do sprite e o selo de tipo, antes em
+ * src/visual-assets/pokemon-asset-image.css e type-assets.css. Mesmo seletor; cores e fontes só por tokens.
+ * Cada tela do console pinta a reserva e o selo do seu jeito (owned-parts.css, pokedex-screen.css,
+ * pokedex-species.css, owned-detail.css); a arte do Trainer Card guarda a reserva dela em trainer-card-art.css.
+ */
+
+/* ================= a reserva do sprite e o sprite em pixel ================= */
+.pokemon-asset-placeholder {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1px dashed var(--cream-2);
+  background: var(--paper);
+  color: var(--ink-2);
+  font: 700 1.8rem / 1 var(--font-work);
+}
+
+.pokemon-asset-pixel {
+  image-rendering: pixelated;
+}
+
+/* ================= o selo de tipo ================= */
+.pokemon-type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  padding: 4px 9px 4px 5px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: inherit;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.pokemon-type-badge.is-compact {
+  min-height: 24px;
+  gap: 6px;
+  padding: 3px 8px 3px 4px;
+  font-size: 0.57rem;
+}
+
+.pokemon-type-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: block;
+  object-fit: contain;
+}
+
+.pokemon-type-badge.is-compact .pokemon-type-icon {
+  width: 17px;
+  height: 17px;
+}
+
+/* o mesmo branco a 24% de antes, pelo token */
+.pokemon-type-icon-fallback {
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--white) 24%, transparent);
+}

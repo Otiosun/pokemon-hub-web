@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const navigationCss = readFileSync(new URL('../src/console/screens/menu.css', import.meta.url), 'utf8');
 const navigationSource = readFileSync(new URL('../src/components/HubNavigation.tsx', import.meta.url), 'utf8');
 const ownedDetailSource = readFileSync(new URL('../src/features/collection/OwnedPokemonDetailPageReal.tsx', import.meta.url), 'utf8');
-const ownedDetailMenuCss = readFileSync(new URL('../src/features/collection/owned-pokemon-detail-menu.css', import.meta.url), 'utf8');
+const ownedDetailMenuCss = readFileSync(new URL('../src/console/screens/collection/owned-detail.css', import.meta.url), 'utf8');
 
 function assert(condition, message) {
   if (condition) return;

@@ -1,5 +1,5 @@
 import { TypeIcon } from './TypeIcon';
-import './type-assets.css';
+import '../console/visual-assets.css';
 
 type TypeBadgeProps = {
   type: string;

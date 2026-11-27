@@ -848,3 +848,65 @@
     animation: none;
   }
 }
+
+/* ================= Ruling 1 — plaquinha MENU =================
+ * Ruling 1 (etapa 3): a ficha do Pokémon do jogador mantém o gatilho do MENU dentro de
+ * `.owned-detail-stage-actions` (contrato do check:menu-layout e do teste de integridade). No console ele é uma
+ * plaquinha MENU no canto de cima à direita da coluna de dados, no plástico dos botões da tela: borda 3px ink,
+ * fundo branco, sombra dura creme; 44px de toque. START também abre o MENU.
+ * Antes em src/features/collection/owned-pokemon-detail-menu.css (etapa 8, Task 2: mesmas regras, mesma ordem).
+ */
+.owned-detail-stage-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.owned-detail-stage-actions .hub-menu-trigger {
+  min-width: 44px;
+  min-height: 44px;
+  gap: 6px;
+  padding: 0 8px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--white);
+  box-shadow: 2px 2px 0 var(--cream-2);
+}
+
+.owned-detail-stage-actions .hub-menu-trigger:hover,
+.owned-detail-stage-actions .hub-menu-trigger:focus-visible {
+  border-color: var(--ink);
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+.owned-detail-stage-actions .hub-menu-trigger:active {
+  translate: 2px 2px;
+}
+
+/* tela estreita: só os quatro quadradinhos (o nome do botão continua "Abrir menu principal") */
+@container pdsinfo (max-width: 359px) {
+  .owned-detail-stage-actions .hub-menu-trigger > span:last-child {
+    display: none;
+  }
+}
+
+/* o tamanho aprovado da plaquinha (o pokedex-qa-fixes.css apagado na Task 1 o dava): MENU em .68rem com .07em
+   e a grade de 16px com quadradinhos de 5px. No celular a plaquinha mostra só a grade. */
+.owned-detail-stage-actions .hub-menu-trigger > span:last-child {
+  font-size: 0.68rem;
+  letter-spacing: 0.07em;
+}
+
+.owned-detail-stage-actions .hub-menu-trigger-grid {
+  width: 16px;
+  height: 16px;
+  grid-template-columns: repeat(2, 5px);
+  grid-template-rows: repeat(2, 5px);
+  gap: 3px;
+}

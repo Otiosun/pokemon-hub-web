@@ -456,3 +456,10 @@ describe('portão r3 — placa em pixel nunca parte palavra; coluna presa e meno
     expect(seal?.body).toContain('padding-block: 4px');
   });
 });
+
+describe('etapa 8 — a base nova não muda o título da mesa', () => {
+  it('.pd-title guarda o -0.065em que a regra h1 do styles.css antigo lhe dava (Task 2)', () => {
+    const title = rules(css).find((rule) => rule.selector === '.pd-title');
+    expect(title?.body).toContain('letter-spacing: -0.065em');
+  });
+});

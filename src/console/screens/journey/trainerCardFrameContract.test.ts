@@ -8,19 +8,15 @@ import frame from './TrainerCardFrame.tsx?raw';
 const cssFiles = import.meta.glob(
   [
     './trainer-card-frame.css',
-    '../../../features/journey/journey-trainer-card-v2.css',
-    '../../../features/journey/journey-trainer-card-v2-reference-fixes.css',
-    '../../../features/journey/journey-trainer-card-zhoulia.css',
+    // a arte dos três journey-trainer-card-*.css antigos, agora num arquivo do console (etapa 8, Task 2)
+    './trainer-card-art.css',
   ],
   { query: '?raw', import: 'default', eager: true },
 ) as Record<string, string>;
 const frameCss = cssFiles['./trainer-card-frame.css'] ?? '';
 /** O CSS da moldura com as condições `@container` numa linha só (o formatador quebra as longas). */
 const flatCss = frameCss.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/\s+/g, ' ');
-const v2Css = cssFiles['../../../features/journey/journey-trainer-card-v2.css'];
-const fixesCss =
-  cssFiles['../../../features/journey/journey-trainer-card-v2-reference-fixes.css'] ?? '';
-const zhouliaCss = cssFiles['../../../features/journey/journey-trainer-card-zhoulia.css'] ?? '';
+const artCss = cssFiles['./trainer-card-art.css'];
 
 // O CI do Trainer Card (scripts/trainer-card-modal-uat.tsx) procura estas classes na marcação.
 const ZHOULIA_CLASSES = [
@@ -117,10 +113,11 @@ describe('Trainer Card na moldura do console', () => {
     expect(page).toMatch(/closeShareCard[\s\S]*itemByKey\(sectionRef\.current, 'card'\)/);
   });
 
-  it('CSS antigo sem moldura: sem fundo, desfoque, diálogo nem fechar', () => {
-    expect(v2Css).toBeDefined();
-    expect(v2Css).toContain('.journey-card-v2 {');
-    for (const css of [v2Css ?? '', fixesCss, zhouliaCss]) {
+  it('CSS da arte sem moldura: sem fundo, desfoque, diálogo nem fechar', () => {
+    expect(artCss).toBeDefined();
+    expect(artCss).toContain('.journey-card-v2 {');
+    expect(artCss).toContain('.journey-zhoulia-card-png {');
+    for (const css of [artCss ?? '']) {
       expect(css).not.toContain('backdrop-filter');
       expect(css).not.toContain('.journey-card-v2-backdrop');
       expect(css).not.toContain('.hub-menu-trigger');

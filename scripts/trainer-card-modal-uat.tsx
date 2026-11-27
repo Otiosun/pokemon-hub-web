@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import type { JourneyProfilePreview } from '/src/features/journey/journeyProfilePreview';
 import { ShareTrainerCardZhoulia } from '/src/features/journey/ShareTrainerCardZhoulia';
-import '/src/features/journey/journey-trainer-card-v2.css';
+import '/src/console/screens/journey/trainer-card-art.css';
 
 function buildPortraitDataUrl() {
   const canvas = document.createElement('canvas');

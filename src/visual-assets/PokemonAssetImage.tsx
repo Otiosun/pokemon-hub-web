@@ -12,7 +12,7 @@ import {
   type PokemonImageRole,
   type PokemonVisualVariant,
 } from './pokemonVisualRegistry';
-import './pokemon-asset-image.css';
+import '../console/visual-assets.css';
 
 export type { PokemonFacing, PokemonImageRole } from './pokemonVisualRegistry';
 

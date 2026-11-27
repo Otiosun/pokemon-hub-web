@@ -8,7 +8,6 @@ import { BeyondMusicPlayer } from './features/music/BeyondMusicPlayer';
 import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/base.css';
-import './features/asset-lab/generations-viewer.css';
 
 // Tela-título: decidida antes do React montar, porque o hook de sessão limpa o #hub_ticket
 // e o App troca "/" por "/jornada" logo depois. Admin, rotas fundas e links com ticket vão direto.

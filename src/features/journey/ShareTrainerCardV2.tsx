@@ -9,8 +9,7 @@ import {
   resolveTrainerPhotoFocalPoint,
   type TrainerPhotoFocalPoint,
 } from './trainerCardPhotoFocal';
-import './journey-trainer-card-v2.css';
-import './journey-trainer-card-v2-reference-fixes.css';
+import '../../console/screens/journey/trainer-card-art.css';
 
 function LocationIcon() {
   return (

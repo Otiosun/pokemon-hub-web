@@ -1,3 +1,12 @@
+/*
+ * A arte do Trainer Card compartilhável (etapa 8, Task 2): os três CSS antigos do cartão, na mesma ordem e com o
+ * mesmo seletor. A moldura (diálogo, fechar, estado e ações) está em trainer-card-frame.css.
+ * Exceção de cor aprovada, como o title.css: o cartão é uma arte que sai do Hub, com a paleta dele.
+ * Fontes (Decisão 3 da etapa 8): as de antes nunca carregaram (a CSP só deixa fontes locais) e caíam na fonte do
+ * sistema; as de texto viraram Atkinson, var(--font-work), e a monoespaçada virou Press Start, var(--font-pixel).
+ */
+
+/* ================= a arte do cartão Kanto (antes journey-trainer-card-v2.css) ================= */
 .journey-card-v2 {
   --card-paper: #f6f2e9;
   --card-paper-deep: #e9e2d5;
@@ -106,7 +115,7 @@
 .journey-card-v2-cover-fallback::before,
 .journey-card-v2-cover-fallback::after {
   position: absolute;
-  content: '';
+  content: "";
   opacity: 0.48;
 }
 
@@ -115,7 +124,12 @@
   bottom: 12%;
   width: 72%;
   height: 34%;
-  background: linear-gradient(165deg, transparent 0 17%, rgba(66, 91, 78, 0.28) 18% 22%, transparent 23% 100%);
+  background: linear-gradient(
+    165deg,
+    transparent 0 17%,
+    rgba(66, 91, 78, 0.28) 18% 22%,
+    transparent 23% 100%
+  );
   transform: skewY(-5deg);
 }
 
@@ -133,13 +147,25 @@
   z-index: 3;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(246, 242, 233, 0.22) 0%, transparent 28%, rgba(29, 40, 35, 0.06) 75%, rgba(22, 31, 27, 0.18) 100%),
+    linear-gradient(
+      90deg,
+      rgba(246, 242, 233, 0.22) 0%,
+      transparent 28%,
+      rgba(29, 40, 35, 0.06) 75%,
+      rgba(22, 31, 27, 0.18) 100%
+    ),
     linear-gradient(0deg, rgba(26, 36, 31, 0.12), transparent 42%);
 }
 
 .journey-card-v2.has-cover .journey-card-v2-cover-shade {
   background:
-    linear-gradient(90deg, rgba(246, 242, 233, 0.16) 0%, transparent 33%, rgba(24, 32, 29, 0.08) 80%, rgba(21, 29, 25, 0.2) 100%),
+    linear-gradient(
+      90deg,
+      rgba(246, 242, 233, 0.16) 0%,
+      transparent 33%,
+      rgba(24, 32, 29, 0.08) 80%,
+      rgba(21, 29, 25, 0.2) 100%
+    ),
     linear-gradient(0deg, rgba(24, 34, 29, 0.13), transparent 44%);
 }
 
@@ -191,7 +217,7 @@
 
 .journey-card-v2-brand-copy small {
   color: var(--card-ink-soft);
-  font: 690 1.38cqw/1.1 'IBM Plex Sans', system-ui, sans-serif;
+  font: 690 1.38cqw / 1.1 var(--font-work);
   letter-spacing: 0.16em;
 }
 
@@ -199,7 +225,7 @@
   max-width: 25cqw;
   overflow: hidden;
   color: var(--card-ink);
-  font: 720 4.35cqw/0.94 'Space Grotesk', system-ui, sans-serif;
+  font: 720 4.35cqw / 0.94 var(--font-work);
   letter-spacing: 0.055em;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -215,13 +241,13 @@
 
 .journey-card-v2-id span {
   color: var(--card-green);
-  font: 720 1.38cqw/1 'IBM Plex Sans', system-ui, sans-serif;
+  font: 720 1.38cqw / 1 var(--font-work);
   letter-spacing: 0.16em;
 }
 
 .journey-card-v2-id strong {
   color: var(--card-ink);
-  font: 700 2.32cqw/1 'IBM Plex Mono', ui-monospace, monospace;
+  font: 700 2.32cqw / 1 var(--font-pixel);
   letter-spacing: 0.035em;
 }
 
@@ -272,7 +298,7 @@
   border-left-color: transparent;
   border-right-color: transparent;
   border-radius: 50%;
-  content: '';
+  content: "";
 }
 
 .journey-card-v2-avatar.has-image {
@@ -319,7 +345,7 @@
 .journey-card-v2-kicker {
   margin-bottom: 0.45cqw;
   color: var(--card-green);
-  font: 720 1.58cqw/1 'IBM Plex Sans', system-ui, sans-serif;
+  font: 720 1.58cqw / 1 var(--font-work);
   letter-spacing: 0.16em;
 }
 
@@ -328,7 +354,7 @@
   margin: 0;
   overflow: hidden;
   color: #171a18;
-  font: 620 6.15cqw/0.93 'Space Grotesk', system-ui, sans-serif;
+  font: 620 6.15cqw / 0.93 var(--font-work);
   letter-spacing: 0.015em;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -348,7 +374,7 @@
   display: block;
   margin-left: 9.7cqw;
   background: var(--card-green);
-  content: '';
+  content: "";
   transform: translateY(-0.34cqw) rotate(45deg);
 }
 
@@ -357,7 +383,7 @@
   margin: 0;
   overflow: hidden;
   color: #414743;
-  font: 600 2.02cqw/1.05 'IBM Plex Sans', system-ui, sans-serif;
+  font: 600 2.02cqw / 1.05 var(--font-work);
   letter-spacing: 0.085em;
   text-overflow: ellipsis;
   text-transform: uppercase;
@@ -397,12 +423,12 @@
 
 .journey-card-v2-location strong {
   color: var(--card-ink);
-  font: 620 2.02cqw/1 'IBM Plex Sans', system-ui, sans-serif;
+  font: 620 2.02cqw / 1 var(--font-work);
 }
 
 .journey-card-v2-location small {
   color: #626762;
-  font: 500 1.66cqw/1 'IBM Plex Sans', system-ui, sans-serif;
+  font: 500 1.66cqw / 1 var(--font-work);
 }
 
 .journey-card-v2-partner {
@@ -463,7 +489,7 @@
   width: 0.72cqw;
   aspect-ratio: 1;
   background: var(--card-green);
-  content: '';
+  content: "";
   transform: translateY(-50%) rotate(45deg);
   opacity: 0.82;
 }
@@ -478,7 +504,7 @@
 
 .journey-card-v2-badge-label {
   color: var(--card-green);
-  font: 700 1.72cqw/1 'IBM Plex Sans', system-ui, sans-serif;
+  font: 700 1.72cqw / 1 var(--font-work);
   letter-spacing: 0.1em;
 }
 
@@ -517,7 +543,7 @@
   aspect-ratio: 1;
   border: 0.1cqw solid rgba(84, 78, 67, 0.08);
   border-radius: 50%;
-  content: '';
+  content: "";
 }
 
 .journey-card-v2-badge i {
@@ -549,7 +575,18 @@
 }
 
 .journey-card-v2-badge .badge-thunder {
-  clip-path: polygon(50% 0, 62% 31%, 98% 27%, 69% 53%, 82% 92%, 50% 69%, 18% 92%, 31% 53%, 2% 27%, 38% 31%);
+  clip-path: polygon(
+    50% 0,
+    62% 31%,
+    98% 27%,
+    69% 53%,
+    82% 92%,
+    50% 69%,
+    18% 92%,
+    31% 53%,
+    2% 27%,
+    38% 31%
+  );
 }
 
 .journey-card-v2-badge .badge-rainbow {
@@ -569,5 +606,315 @@
 }
 
 .journey-card-v2-badge .badge-earth {
-  clip-path: polygon(50% 0, 62% 30%, 96% 18%, 74% 50%, 96% 82%, 62% 70%, 50% 100%, 38% 70%, 4% 82%, 26% 50%, 4% 18%, 38% 30%);
+  clip-path: polygon(
+    50% 0,
+    62% 30%,
+    96% 18%,
+    74% 50%,
+    96% 82%,
+    62% 70%,
+    50% 100%,
+    38% 70%,
+    4% 82%,
+    26% 50%,
+    4% 18%,
+    38% 30%
+  );
+}
+
+/* ================= os ajustes da arte do Kanto (antes journey-trainer-card-v2-reference-fixes.css), depois do bloco acima ================= */
+.journey-card-v2 {
+  --card-paper: #f4f1e7;
+  --card-paper-deep: #e9e4d7;
+  --card-ink: #1c211e;
+  --card-ink-soft: #59605b;
+  --card-green: #315b49;
+  --card-green-soft: #8ea092;
+  --card-line: rgba(49, 91, 73, 0.2);
+  background: #f4f1e7;
+  border-color: rgba(45, 56, 49, 0.24);
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.28),
+    0 2px 6px rgba(0, 0, 0, 0.11),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.58);
+}
+
+.journey-card-v2-paper-grain {
+  opacity: 0.09;
+}
+
+.journey-card-v2-flow-lines {
+  stroke: rgba(49, 91, 73, 0.055);
+}
+
+.journey-card-v2-flow-lines path:nth-child(2n) {
+  stroke: rgba(49, 91, 73, 0.035);
+}
+
+.journey-card-v2-flow-lines .journey-card-v2-flow-boundary {
+  stroke: rgba(43, 72, 60, 0.22);
+  stroke-width: 1.2;
+}
+
+.journey-card-v2-cover-shade {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(244, 241, 231, 0.16) 0%,
+      transparent 34%,
+      rgba(24, 32, 29, 0.05) 82%,
+      rgba(21, 29, 25, 0.14) 100%
+    ),
+    linear-gradient(0deg, rgba(24, 34, 29, 0.08), transparent 46%);
+}
+
+.journey-card-v2-header {
+  top: 5.5%;
+}
+
+.journey-card-v2-brand {
+  gap: 1.45cqw;
+}
+
+.journey-card-v2-brand-mark {
+  width: 6.55cqw;
+  height: 7.35cqw;
+}
+
+.journey-card-v2-brand-mark-e-prime {
+  width: 7.2cqw;
+  height: 8cqw;
+  margin-top: -0.28cqw;
+}
+
+.journey-card-v2-brand-mark-e-prime img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  object-position: center;
+  user-select: none;
+}
+
+.journey-card-v2-brand-copy {
+  gap: 0.08cqw;
+}
+
+.journey-card-v2-brand-copy small {
+  font-size: 1.18cqw;
+  letter-spacing: 0.13em;
+}
+
+.journey-card-v2-brand-copy strong {
+  max-width: 24cqw;
+  font-size: 3.85cqw;
+  letter-spacing: 0.035em;
+}
+
+.journey-card-v2-id {
+  gap: 0.34cqw;
+  padding-top: 0.35cqw;
+}
+
+.journey-card-v2-id span {
+  font-size: 1.18cqw;
+  letter-spacing: 0.13em;
+}
+
+.journey-card-v2-id strong {
+  font-size: 2.08cqw;
+}
+
+.journey-card-v2-id i {
+  display: none;
+}
+
+.journey-card-v2-identity {
+  top: 30.4%;
+  left: 4.25%;
+  width: 49%;
+  grid-template-columns: 16.4cqw minmax(0, 1fr);
+  gap: 2.45cqw;
+}
+
+.journey-card-v2-avatar {
+  width: 16.4cqw;
+  border-width: 0.15cqw;
+  background: #ece8dd;
+  box-shadow:
+    inset 0 0 0 0.58cqw rgba(248, 246, 239, 0.82),
+    0 0 0 0.12cqw rgba(70, 81, 73, 0.2),
+    0 0.55cqw 1.1cqw rgba(46, 42, 35, 0.07);
+}
+
+.journey-card-v2-avatar::before,
+.journey-card-v2-avatar-node {
+  display: none;
+}
+
+.journey-card-v2-avatar img {
+  object-position: var(--trainer-photo-x, 50%) var(--trainer-photo-y, 50%);
+}
+
+.journey-card-v2-kicker {
+  margin-bottom: 0.36cqw;
+  font-size: 1.34cqw;
+  letter-spacing: 0.13em;
+}
+
+.journey-card-v2-identity-copy h2 {
+  max-width: 30cqw;
+  font-size: 5.85cqw;
+  letter-spacing: 0.008em;
+}
+
+.journey-card-v2-name-rule {
+  width: 19cqw;
+  height: 0.1cqw;
+  margin: 0.82cqw 0 0.72cqw;
+  background: rgba(39, 45, 41, 0.28);
+}
+
+.journey-card-v2-name-rule::after {
+  display: none;
+}
+
+.journey-card-v2-identity-copy p {
+  font-size: 1.78cqw;
+  letter-spacing: 0.065em;
+}
+
+.journey-card-v2-location {
+  margin-top: 1.18cqw;
+  gap: 0.8cqw;
+}
+
+.journey-card-v2-location > svg {
+  width: 1.9cqw;
+  height: 1.9cqw;
+}
+
+.journey-card-v2-location strong {
+  font-size: 1.78cqw;
+}
+
+.journey-card-v2-location small {
+  font-size: 1.42cqw;
+}
+
+.journey-card-v2-partner {
+  top: 18.8%;
+  right: 2.7%;
+  width: 30.5cqw;
+  height: 37.2cqw;
+}
+
+.journey-card-v2-partner-art {
+  filter: drop-shadow(0 0.8cqw 1.15cqw rgba(17, 24, 21, 0.16));
+}
+
+.journey-card-v2-badges {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 11.9cqw;
+  grid-template-columns: 13.6cqw minmax(0, 1fr);
+  gap: 1.2cqw;
+  padding: 0 5.2cqw;
+  overflow: visible;
+  background: rgba(226, 233, 225, 0.78);
+  border-top: 0.14cqw solid rgba(49, 91, 73, 0.26);
+  clip-path: none;
+  box-shadow: inset 0 0.14cqw rgba(255, 255, 255, 0.66);
+}
+
+.journey-card-v2-badges::before,
+.journey-card-v2-badges::after {
+  display: none;
+}
+
+.journey-card-v2-badge-label {
+  justify-self: start;
+  padding: 0.82cqw 1.15cqw 0.74cqw;
+  background: var(--card-green);
+  color: #f5f2e9;
+  font: 720 1.38cqw / 1 var(--font-work);
+  letter-spacing: 0.085em;
+}
+
+.journey-card-v2-badge-rule {
+  display: none;
+}
+
+.journey-card-v2-badge-row {
+  min-width: 0;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0;
+}
+
+.journey-card-v2-badge {
+  position: relative;
+  width: min(5.05cqw, 100%);
+  aspect-ratio: 0.92;
+  justify-self: center;
+  border: 0;
+  border-radius: 0;
+  background: rgba(55, 76, 65, 0.19);
+  clip-path: polygon(14% 0, 86% 0, 100% 14%, 100% 86%, 86% 100%, 14% 100%, 0 86%, 0 14%);
+  box-shadow: none;
+}
+
+.journey-card-v2-badge::after {
+  position: absolute;
+  inset: 0.16cqw;
+  width: auto;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  background: rgba(245, 242, 233, 0.88);
+  clip-path: inherit;
+  content: "";
+}
+
+.journey-card-v2-badge i {
+  position: relative;
+  z-index: 2;
+  width: 62%;
+  background: var(--card-green);
+}
+
+.journey-card-v2-badge.is-earned {
+  background: rgba(49, 91, 73, 0.48);
+  box-shadow: none;
+}
+
+.journey-card-v2-badge.is-earned::after {
+  inset: 0.14cqw;
+  display: block;
+  background: rgba(239, 241, 232, 0.96);
+}
+
+/* ================= o PNG do Zhoulia na tela (antes journey-trainer-card-zhoulia.css) ================= */
+/* A arte do cartão Zhoulia na tela: o PNG emitido. A moldura (diálogo, fechar, estado e ações) está em
+   src/console/screens/journey/trainer-card-frame.css. */
+.journey-zhoulia-card-png {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  border-radius: 18px;
+  user-select: none;
+}
+
+/* ================= a reserva do sprite dentro do cartão Kanto =================
+   O desenho que a reserva tinha no pokemon-asset-image.css antigo (o cartão guarda a paleta dele; a reserva das
+   telas do console mora em src/console/visual-assets.css, só com tokens). */
+.journey-card-v2 .pokemon-asset-placeholder {
+  border: 1px dashed rgba(139, 176, 179, 0.18);
+  background:
+    linear-gradient(rgba(161, 203, 206, 0.035) 1px, transparent 1px) 0 0 / 18px 18px,
+    linear-gradient(90deg, rgba(161, 203, 206, 0.035) 1px, transparent 1px) 0 0 / 18px 18px,
+    rgba(24, 34, 37, 0.08);
+  color: rgba(91, 125, 129, 0.34);
+  font: 700 1.8rem / 1 var(--font-work);
 }

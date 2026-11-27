@@ -1789,3 +1789,91 @@
 .store-screen .premium-stage-gate-input::placeholder {
   color: var(--neon-soft);
 }
+
+/* ================= o pedido de testes do XP 2× (etapa 8, Task 2) =================
+   Antes num CSS próprio com cores e fontes soltas. O componente do pedido de testes não é montado na loja de hoje
+   (só aparece no ambiente de testes, com as flags ligadas); quando for, fala com a mesma noite roxa da loja:
+   cartão no roxo fundo com filete neon, placas em Press Start, texto em DotGothic de 15px e alvo de 44px. */
+.store-cart-stage-checkout {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 16px;
+  border: 3px solid var(--neon);
+  border-radius: 6px;
+  color: var(--white);
+  background: var(--store-deep);
+}
+
+.store-cart-stage-result {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 3px solid var(--neon-soft);
+  background: var(--store-night);
+}
+
+.store-cart-stage-result strong {
+  color: var(--white);
+  font: 12px / 1.4 var(--font-pixel);
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.store-cart-stage-result span,
+.store-cart-stage-result small {
+  color: var(--neon-soft);
+  font: 15px / 1.4 var(--font-game);
+  overflow-wrap: anywhere;
+}
+
+/* biome-ignore lint/style/noDescendingSpecificity: outro botão (o do pedido de testes), não o das linhas do carrinho */
+.store-cart-stage-checkout > button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 3px solid var(--neon-soft);
+  border-radius: 6px;
+  color: var(--store-deep);
+  background: var(--neon-soft);
+  font: 12px / 1.4 var(--font-pixel);
+  cursor: pointer;
+}
+
+.store-cart-stage-checkout > button:focus-visible {
+  outline: 3px solid var(--white);
+  outline-offset: 3px;
+}
+
+.store-cart-stage-checkout > button:disabled {
+  color: var(--neon-soft);
+  background: var(--store-night);
+  cursor: wait;
+}
+
+.store-cart-stage-checkout > small,
+.store-cart-stage-checkout > p {
+  margin: 0;
+  color: var(--white);
+  font: 15px / 1.4 var(--font-game);
+  overflow-wrap: anywhere;
+}
+
+.store-cart-stage-checkout header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.store-cart-stage-checkout header strong {
+  color: var(--white);
+  font: 12px / 1.4 var(--font-pixel);
+}
+
+.store-cart-stage-checkout header span {
+  color: var(--neon-soft);
+  font: 10px / 1.4 var(--font-pixel);
+}

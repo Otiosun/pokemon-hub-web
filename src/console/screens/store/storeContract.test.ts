@@ -43,6 +43,8 @@ const deletedFiles = import.meta.glob([
   '../../../features/store/champion-store-cart-layer.css',
   '../../../styles/player-portal-uat-polish.css',
   '../../../features/store/champion-store-cart.css',
+  // o checkout de testes ganhou um bloco do store-screen.css com os tokens da loja (etapa 8, Task 2)
+  '../../../features/store/premium-2xp-checkout.css',
 ]);
 
 /** Os blocos `seletor { … }` do CSS (sem os @container/@media de fora: o corpo de cada regra). */

@@ -34,8 +34,6 @@ export default defineConfig(({ command }) => {
           /src\/styles\/(fonts|tokens|base)\.css/,
           /src\/console\/.+\.css/,
           /src\/professor\/.+\.css/,
-          /src\/features\/collection\/owned-pokemon-detail-menu\.css/,
-          /src\/features\/journey\/journey-trainer-card-[^/]*\.css/,
         ],
       },
     },

@@ -37,7 +37,8 @@ const deletedFiles = import.meta.glob([
   '../../../features/journey/journey-uat-polish.css',
   '../../../features/journey/journey-benefits-entry.css',
 ]);
-const keptFiles = import.meta.glob(['../../../features/journey/journey-trainer-card-v2.css']);
+// a arte do cartão compartilhável mudou dos journey-trainer-card-*.css antigos para trainer-card-art.css (etapa 8, Task 2)
+const keptFiles = import.meta.glob(['./trainer-card-art.css']);
 
 // os links das ações saem de journeyActions (journeyView); a página os desenha
 const screen = `${page}\n${license}\n${battle}\n${view}`;
