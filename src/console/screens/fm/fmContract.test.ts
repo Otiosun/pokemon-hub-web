@@ -244,6 +244,8 @@ describe('FM: portão r1 (gesto, botões, avisos, volume, LIGANDO, recuperação
     expect(screen).not.toMatch(/[^-]disabled=\{/);
     expect(screen).toContain("aria-disabled={busy ? 'true' : undefined}");
     expect(screen).toContain("data-cursor-start={s.recovery ? undefined : ''}");
+    // o LCD lê uma frase (não o texto da placa com os acentos desenhados à parte, que saía dobrado)
+    expect(screen).toContain("'Escolha o ZIP com as quatro músicas.'");
   });
 
   it('A16: crédito sem cara de link, progresso por transform, :active 2px 2px, relógio fino só com a FM à vista', () => {

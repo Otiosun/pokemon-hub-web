@@ -348,7 +348,15 @@ export function FmScreen({
                 data-cursor=""
                 data-cursor-start=""
                 data-fm-control=""
-                data-hint-a="escolher"
+                data-hint-a="abrir"
+                // o LCD lê esta frase (o texto da placa tem os acentos desenhados à parte)
+                data-lcd={
+                  busy
+                    ? 'Verificando as músicas. Espere um pouco.'
+                    : privateLibrary
+                      ? 'Troque a biblioteca deste navegador por outro ZIP.'
+                      : 'Escolha o ZIP com as quatro músicas.'
+                }
                 aria-disabled={busy ? 'true' : undefined}
                 onClick={() => {
                   if (busy) {
@@ -387,7 +395,8 @@ export function FmScreen({
                     className="fm-recovery-key"
                     data-cursor=""
                     data-fm-control=""
-                    data-hint-a="escolher"
+                    data-hint-a="abrir"
+                    data-lcd="Escolha um MP3 novo para a faixa de Alola."
                     aria-disabled={s.replacement === 'saving' ? 'true' : undefined}
                     onClick={() => {
                       if (s.replacement === 'saving') {
