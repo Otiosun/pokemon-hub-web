@@ -148,7 +148,7 @@ describe('operationSummary: o resumo da manutenção', () => {
   });
 
   it('o sucesso diz o que aconteceu, com o nome do Pokémon', () => {
-    expect(operationDoneText('ARCHIVE', folha)).toBe('Folha 1 foi arquivado.');
+    expect(operationDoneText('ARCHIVE', folha)).toBe('Pokémon Folha 1 arquivado.');
     expect(operationDoneText('ROSTER', folha)).toBe('Folha 1 mudou de lugar.');
     expect(operationDoneText('PROGRESS', folha)).toBe('Nível e XP de Folha 1 corrigidos.');
     expect(operationDoneText('HP', folha)).toBe('PS de Folha 1 corrigido.');

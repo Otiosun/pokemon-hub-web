@@ -169,7 +169,7 @@ export function operationSubject(pokemon: Named, playerName: string): string {
 /** O sucesso diz o que aconteceu, com o nome do Pokémon. */
 export function operationDoneText(action: AdminPokemonAction, pokemon: Named): string {
   const name = monName(pokemon);
-  if (action === 'ARCHIVE') return `${name} foi arquivado.`;
+  if (action === 'ARCHIVE') return `Pokémon ${name} arquivado.`;
   if (action === 'ROSTER') return `${name} mudou de lugar.`;
   if (action === 'PROGRESS') return `Nível e XP de ${name} corrigidos.`;
   if (action === 'HP') return `PS de ${name} corrigido.`;
