@@ -48,10 +48,19 @@ export function settleSheet(
   return { player: null, load: result.status, refreshFailed: false, failedAt: null };
 }
 
-/** "Última tentativa: 9:05" (hora local, sem zero à esquerda na hora; os minutos com dois dígitos). */
+/** "Última tentativa: 9:05:07" (hora local, sem zero à esquerda na hora; minutos e segundos com dois dígitos). */
 export function lastTryText(at: number): string {
   const date = new Date(at);
-  return `Última tentativa: ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `Última tentativa: ${date.getHours()}:${two(date.getMinutes())}:${two(date.getSeconds())}`;
+}
+
+/** Tempo mínimo (ms) em que o ATUALIZANDO… fica na tela, para a resposta rápida não passar sem ser vista. */
+export const RETRY_MIN_MS = 400;
+
+/** Quanto ainda falta (ms) para o ATUALIZANDO… completar o tempo mínimo. */
+export function holdRemaining(startedAt: number, now: number): number {
+  return Math.min(RETRY_MIN_MS, Math.max(0, RETRY_MIN_MS - (now - startedAt)));
 }
 
 /** Um número por carga: só a resposta da última vale. */

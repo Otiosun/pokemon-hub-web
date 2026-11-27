@@ -4,6 +4,7 @@ import { FULL_PLAYER } from './player360Fixtures';
 import {
   createLoadSequence,
   EMPTY_SHEET,
+  holdRemaining,
   lastTryText,
   REFRESH_FAILED,
   settleSheet,
@@ -83,10 +84,23 @@ describe('ficha: a recarga que falha não apaga a ficha (portão r1)', () => {
     expect(seq.isCurrent(second)).toBe(true);
   });
 
-  it('a hora da última tentativa, sem zero à esquerda na hora', () => {
-    expect(lastTryText(new Date(2026, 10, 27, 11, 9).getTime())).toBe('Última tentativa: 11:09');
-    expect(lastTryText(new Date(2026, 10, 27, 9, 5).getTime())).toBe('Última tentativa: 9:05');
-    expect(lastTryText(new Date(2026, 10, 27, 0, 30).getTime())).toBe('Última tentativa: 0:30');
+  it('a hora da última tentativa, com segundos e sem zero à esquerda na hora', () => {
+    expect(lastTryText(new Date(2026, 10, 27, 11, 9, 4).getTime())).toBe(
+      'Última tentativa: 11:09:04',
+    );
+    expect(lastTryText(new Date(2026, 10, 27, 9, 5, 30).getTime())).toBe(
+      'Última tentativa: 9:05:30',
+    );
+    expect(lastTryText(new Date(2026, 10, 27, 0, 30, 59).getTime())).toBe(
+      'Última tentativa: 0:30:59',
+    );
+  });
+
+  it('o ATUALIZANDO… fica pelo menos 400ms: sobra só o que falta', () => {
+    expect(holdRemaining(1000, 1050)).toBe(350);
+    expect(holdRemaining(1000, 1400)).toBe(0);
+    expect(holdRemaining(1000, 2000)).toBe(0);
+    expect(holdRemaining(1000, 900)).toBe(400);
   });
 
   it('a página usa a sequência, mostra TENTAR DE NOVO e não zera o jogador na recarga', () => {
@@ -103,5 +117,6 @@ describe('ficha: a recarga que falha não apaga a ficha (portão r1)', () => {
     expect(page).toMatch(/if \(retrying\) return;/);
     expect(page).toMatch(/announce\(REFRESH_FAILED\);\s*\}, \[announce, failedAt\]\);/);
     expect(page).toContain('lastTryText(failedAt)');
+    expect(page).toContain('holdRemaining(');
   });
 });

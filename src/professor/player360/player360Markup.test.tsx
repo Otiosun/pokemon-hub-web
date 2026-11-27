@@ -226,7 +226,7 @@ describe('contrato das páginas de Jogadores', () => {
     }
     // 6 onApplied + o TENTAR DE NOVO da recarga que falhou (portão r1; no r2 ele espera a resposta: ATUALIZANDO…)
     expect(detailPage.match(/void loadPlayer\(\);/g)).toHaveLength(6);
-    expect(detailPage).toContain('void loadPlayer().finally(() => setRetrying(false));');
+    expect(detailPage).toMatch(/void loadPlayer\(\)\.finally\(\(\) => \{[^}]*setRetrying\(false\)/);
     expect(detailPage).toContain('<PlayerTabs');
   });
 

@@ -14,6 +14,7 @@ import { RepairTab } from '../../professor/player360/RepairTab';
 import {
   createLoadSequence,
   EMPTY_SHEET,
+  holdRemaining,
   lastTryText,
   REFRESH_FAILED,
   type SheetResult,
@@ -111,6 +112,13 @@ export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
   const { state: admin, trainerName } = useDeskAccess();
   const [sheet, setSheet] = useState<SheetState>(EMPTY_SHEET);
   const [retrying, setRetrying] = useState(false);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (retryTimer.current !== null) clearTimeout(retryTimer.current);
+    },
+    [],
+  );
   // só a resposta da última carga vale (duas recargas seguidas chegam fora de ordem)
   const sequence = useRef<ReturnType<typeof createLoadSequence> | null>(null);
   const canReadPlayers =
@@ -156,7 +164,16 @@ export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
   const retry = () => {
     if (retrying) return;
     setRetrying(true);
-    void loadPlayer().finally(() => setRetrying(false));
+    // só segura o estado (sem animação): a resposta rápida não faz o ATUALIZANDO… passar sem ser visto
+    const startedAt = Date.now();
+    void loadPlayer().finally(() => {
+      const wait = holdRemaining(startedAt, Date.now());
+      if (wait === 0) {
+        setRetrying(false);
+        return;
+      }
+      retryTimer.current = setTimeout(() => setRetrying(false), wait);
+    });
   };
 
   let content: ReactNode;
