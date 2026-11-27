@@ -102,7 +102,7 @@ export function TeamList({ principals, selectedId, locked, focusId, onSelect }: 
                       <span>{powersText(principal.capabilities.length)}</span>
                     )}
                     {principal.receptionStaff ? (
-                      <span className="pd-seal pd-team-seal">
+                      <span className="pd-seal">
                         <PlateText text="RECEPÇÃO" />
                       </span>
                     ) : null}

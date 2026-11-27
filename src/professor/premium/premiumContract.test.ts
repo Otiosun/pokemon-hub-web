@@ -238,3 +238,22 @@ describe('Central Premium: a mesa', () => {
     expect(block).toMatch(/var\(--font-game\)/);
   });
 });
+
+describe('Central Premium: portão r1 (código)', () => {
+  it('o Atendimentos também é remontado na troca de jogador (id e rascunho zerados)', () => {
+    expect(squash(page)).toContain(
+      "<AdminPremiumSupportLedgerkey={playerId??'unselected'}playerId={playerId}",
+    );
+  });
+
+  it('nos testes, quem não é admin vê só o portão numa moldura simples (sem os módulos nem o nome da Central)', () => {
+    expect(page).toContain("state.status !== 'admin'");
+    expect(page).toContain('<PremiumGateFrame>');
+    const frame = page.slice(page.indexOf('export function PremiumGateFrame'));
+    const body = frame.slice(0, frame.indexOf('\n}\n'));
+    expect(body).not.toContain('ProfessorDesk');
+    expect(body).not.toContain('CENTRAL DO PROFESSOR');
+    expect(body).toContain('DeskStatusProvider');
+    expect(body).toContain('data-desk');
+  });
+});

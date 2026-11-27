@@ -124,7 +124,7 @@ export function DeskConfirm({
           {excerpt ? (
             <div className="pd-confirm-line">
               <dt>Motivo</dt>
-              <dd className="pd-confirm-excerpt">{excerpt}</dd>
+              <dd>{excerpt}</dd>
             </div>
           ) : null}
         </dl>

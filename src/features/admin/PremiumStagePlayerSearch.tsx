@@ -126,7 +126,7 @@ export function PremiumStagePlayerSearch({
       <label className="pd-field-label" htmlFor="premium-stage-search-name">
         <PlateText text="BUSCAR TREINADOR" />
       </label>
-      <div className="pd-premium-search-field">
+      <div>
         <input
           id="premium-stage-search-name"
           className="pd-input"

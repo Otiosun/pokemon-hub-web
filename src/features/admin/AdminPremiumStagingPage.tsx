@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { PlateText } from '../../console/PlateText';
 import { currentPremiumManualUiMode } from '../../player-api/premiumManualUiMode';
 import { DeskGate, useDeskAccess } from '../../professor/DeskGate';
 import { DeskPanel } from '../../professor/DeskPanel';
+import { DeskStatusProvider } from '../../professor/DeskStatus';
 import { DeskTabPanel, DeskTabs } from '../../professor/DeskTabs';
 import type { DeskAccess } from '../../professor/deskModules';
 import { ProfessorDesk } from '../../professor/ProfessorDesk';
@@ -183,7 +184,11 @@ export function PremiumCentral({
           />
         </DeskTabPanel>
         <DeskTabPanel id="support">
-          <AdminPremiumSupportLedger playerId={playerId} playerName={playerName ?? null} />
+          <AdminPremiumSupportLedger
+            key={playerId ?? 'unselected'}
+            playerId={playerId}
+            playerName={playerName ?? null}
+          />
         </DeskTabPanel>
       </DeskTabs>
 
@@ -191,6 +196,22 @@ export function PremiumCentral({
         Somente o ADM concede e registra benefícios. Nenhum pagamento é confirmado aqui.
       </p>
     </div>
+  );
+}
+
+/**
+ * Testes isolados sem a sessão do ADM: só o portão do ticket numa moldura simples (a mesa creme e a região de anúncio),
+ * sem os módulos nem o nome da Central (quem não é do ADM não descobre a Central por aqui).
+ */
+export function PremiumGateFrame({ children }: { children: ReactNode }) {
+  return (
+    <DeskStatusProvider>
+      <div className="pd" data-desk="">
+        <main className="pd-solo-main" id="pd-main" tabIndex={-1}>
+          {children}
+        </main>
+      </div>
+    </DeskStatusProvider>
   );
 }
 
@@ -208,16 +229,24 @@ export function AdminPremiumStagingPage() {
 
   return (
     <DeskGate state={state} allowed={allowed} loadingLabel="ABRINDO…">
-      <ProfessorDesk
-        module="premium"
-        title="CENTRAL PREMIUM"
-        access={access}
-        trainerName={trainerName}
-      >
-        <PremiumStagingSessionGate access="owner">
-          <PremiumCentral local={local} />
-        </PremiumStagingSessionGate>
-      </ProfessorDesk>
+      {!local && state.status !== 'admin' ? (
+        <PremiumGateFrame>
+          <PremiumStagingSessionGate access="owner">
+            <PremiumCentral local={local} />
+          </PremiumStagingSessionGate>
+        </PremiumGateFrame>
+      ) : (
+        <ProfessorDesk
+          module="premium"
+          title="CENTRAL PREMIUM"
+          access={access}
+          trainerName={trainerName}
+        >
+          <PremiumStagingSessionGate access="owner">
+            <PremiumCentral local={local} />
+          </PremiumStagingSessionGate>
+        </ProfessorDesk>
+      )}
     </DeskGate>
   );
 }

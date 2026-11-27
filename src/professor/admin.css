@@ -2042,6 +2042,11 @@ body:has(.pd-gate),
   gap: 12px 16px;
 }
 
+/* SÓ OS MEUS: a caixa de marcar assenta na linha de baixo dos campos (nunca esticada até a altura deles) */
+.pd-guide-mine {
+  align-self: end;
+}
+
 .pd-guide-none {
   margin-top: 16px;
 }
@@ -2482,6 +2487,19 @@ body:has(.pd-gate),
 
 .pd-premium-foot {
   margin: 0;
+}
+
+/* testes isolados sem a sessão do ADM: só o portão, numa coluna simples sobre a mesa creme */
+.pd-solo-main {
+  display: grid;
+  gap: 20px;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+.pd-solo-main:focus:not(:focus-visible) {
+  outline: none;
 }
 
 /* ── menu recolhido no celular (<details> nativo) ─────────────────────── */

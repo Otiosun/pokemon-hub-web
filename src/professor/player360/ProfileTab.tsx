@@ -38,9 +38,9 @@ export function ProfileTab({ player }: { player: AdminPlayer360 }) {
         {activity.length > 0 ? (
           <ol className="pd-list">
             {activity.map((entry) => (
-              <li className="pd-list-item pd-activity" key={entry.key}>
+              <li className="pd-list-item" key={entry.key}>
                 <strong>{entry.what}</strong>
-                <span className="pd-activity-why">{entry.why}</span>
+                <span>{entry.why}</span>
                 <span className="pd-list-note">{entry.when}</span>
               </li>
             ))}

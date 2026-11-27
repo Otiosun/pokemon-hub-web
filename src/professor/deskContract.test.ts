@@ -333,3 +333,24 @@ describe('portão r1 — cabeçalho, textos e formulários', () => {
     expect(mock).toContain('Lançamento');
   });
 });
+
+describe('portão r1 — nenhuma classe da mesa sem regra', () => {
+  const tsx = import.meta.glob(
+    ['/src/professor/**/*.tsx', '/src/features/admin/*.tsx', '!/src/**/*.test.tsx'],
+    { query: '?raw', import: 'default', eager: true },
+  ) as Record<string, string>;
+
+  it('toda classe pd-… usada num className tem regra no admin.css', () => {
+    const used = new Set<string>();
+    for (const text of Object.values(tsx)) {
+      for (const attr of text.matchAll(/className=(?:"([^"]*)"|\{([^}]*)\})/g)) {
+        for (const name of (attr[1] ?? attr[2] ?? '').matchAll(/\bpd-[a-z0-9-]+/g)) {
+          used.add(name[0]);
+        }
+      }
+    }
+    expect(used.size).toBeGreaterThan(50);
+    const missing = [...used].filter((name) => !new RegExp(`.${name}(?![a-z0-9-])`).test(css));
+    expect(missing).toEqual([]);
+  });
+});
