@@ -25,7 +25,7 @@ export function adjustmentProblem(input: {
     return 'O jogador não possui item selecionável nesta ficha.';
   }
   if (input.kind === 'WALLET' && !input.currencyId) {
-    return 'O jogador não possui wallet selecionável nesta ficha.';
+    return 'O jogador não possui carteira selecionável nesta ficha.';
   }
   return null;
 }
@@ -93,7 +93,7 @@ export function battleCorrection(input: {
 }): { ok: true; correction: Record<string, unknown> } | { ok: false; message: string } {
   const fail = (message: string) => ({ ok: false as const, message });
   if (input.battleType === 'PVP') {
-    return fail('Correção subject-scoped não é permitida em batalha PVP.');
+    return fail('Correção não é permitida em batalha contra jogador.');
   }
   const selected = input.participant;
   if (!selected) return fail('Escolha um participante da batalha.');
@@ -144,7 +144,7 @@ export function contentDraftProblem(input: {
   reason: string;
 }): { ok: true; body: Record<string, unknown> } | { ok: false; message: string } {
   const fail = (message: string) => ({ ok: false as const, message });
-  if (input.releaseStatus !== 'DRAFT') return fail('Edição só é permitida em release DRAFT.');
+  if (input.releaseStatus !== 'DRAFT') return fail('Só é possível editar uma versão em rascunho.');
   if (!input.reason.trim()) return fail('Informe o motivo da alteração.');
   if (input.action !== 'CREATE' && !/^[0-9a-f-]{36}$/i.test(input.resourceId.trim())) {
     return fail('Selecione/informe um ID de recurso válido.');

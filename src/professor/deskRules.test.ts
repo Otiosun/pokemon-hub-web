@@ -47,7 +47,7 @@ describe('adjustmentProblem', () => {
     );
     expect(adjustmentProblem({ ...base, kind: 'INVENTORY', itemId: 'i' })).toBeNull();
     expect(adjustmentProblem({ ...base, kind: 'WALLET' })).toBe(
-      'O jogador não possui wallet selecionável nesta ficha.',
+      'O jogador não possui carteira selecionável nesta ficha.',
     );
     expect(adjustmentProblem({ ...base, kind: 'WALLET', currencyId: 'c' })).toBeNull();
   });
@@ -134,7 +134,7 @@ describe('battleCorrection', () => {
     expect(battleCorrection({ ...base, ...patch })).toEqual({ ok: false, message });
 
   it('recusa PVP, sem participante e sem motivo', () => {
-    fail({ battleType: 'PVP' }, 'Correção subject-scoped não é permitida em batalha PVP.');
+    fail({ battleType: 'PVP' }, 'Correção não é permitida em batalha contra jogador.');
     expect(battleCorrection({ ...base, participant: undefined })).toEqual({
       ok: false,
       message: 'Escolha um participante da batalha.',
@@ -183,7 +183,7 @@ describe('contentDraftProblem', () => {
   it('só em release de rascunho', () => {
     expect(contentDraftProblem({ ...base, releaseStatus: 'PUBLISHED' })).toEqual({
       ok: false,
-      message: 'Edição só é permitida em release DRAFT.',
+      message: 'Só é possível editar uma versão em rascunho.',
     });
   });
   it('motivo e ID de recurso', () => {
@@ -230,5 +230,87 @@ describe('teamSaveProblem e reasonHint', () => {
   it('dica do motivo', () => {
     expect(reasonHint('abc', 8, 400)).toBe('Mínimo de 8 caracteres · 3/8');
     expect(reasonHint('a'.repeat(42), 8, 400)).toBe('42/400');
+  });
+});
+
+describe('nenhuma mensagem tem texto de máquina', () => {
+  it('varre todos os ramos de recusa', () => {
+    const adj = {
+      kind: 'PROGRESSION' as const,
+      delta: '1',
+      reason: 'r',
+      itemId: '',
+      currencyId: '',
+    };
+    const grant = {
+      formId: 'f',
+      level: '5',
+      placementKind: 'TEAM' as const,
+      boxNo: '1',
+      slotNo: '1',
+      reason: 'r',
+      occupied: [] as { kind: 'TEAM' | 'BOX'; boxNo: number | null; slotNo: number }[],
+    };
+    const participant = { participantId: 'p', maxHp: 50, moves: [{ slotNo: 1, maxPp: 10 }] };
+    const battle = {
+      battleType: 'WILD',
+      participant,
+      hp: '',
+      status: 'UNCHANGED',
+      statusCounter: '',
+      moveSlot: '',
+      movePp: '',
+      reason: 'r',
+    };
+    const content = {
+      releaseStatus: 'DRAFT',
+      action: 'CREATE' as 'CREATE' | 'REPLACE' | 'DEACTIVATE',
+      resourceId: '',
+      json: '{}',
+      reason: 'r',
+    };
+    const texts: (string | null)[] = [
+      adjustmentProblem({ ...adj, delta: '0' }),
+      adjustmentProblem({ ...adj, reason: '' }),
+      adjustmentProblem({ ...adj, kind: 'INVENTORY' }),
+      adjustmentProblem({ ...adj, kind: 'WALLET' }),
+      grantPokemonProblem({ ...grant, formId: '' }),
+      grantPokemonProblem({ ...grant, level: '0' }),
+      grantPokemonProblem({ ...grant, slotNo: '0' }),
+      grantPokemonProblem({ ...grant, slotNo: '7' }),
+      grantPokemonProblem({ ...grant, placementKind: 'BOX', boxNo: '0' }),
+      grantPokemonProblem({ ...grant, occupied: [{ kind: 'TEAM', boxNo: null, slotNo: 1 }] }),
+      grantPokemonProblem({ ...grant, reason: '' }),
+      effectProblem({ pokemonId: '', effectId: '', reason: '', mode: 'apply' }),
+      effectProblem({ pokemonId: '', effectId: '', reason: '', mode: 'remove' }),
+      effectProblem({ pokemonId: 'p', effectId: 'e', reason: '', mode: 'apply' }),
+      teamSaveProblem({ selectedOwner: true, reason: 'x' }),
+      teamSaveProblem({ selectedOwner: false, reason: '' }),
+      reasonHint('abc', 8, 400),
+      reasonHint('a'.repeat(42), 8, 400),
+    ];
+    const failures = [
+      battleCorrection({ ...battle, battleType: 'PVP' }),
+      battleCorrection({ ...battle, participant: undefined }),
+      battleCorrection({ ...battle, reason: '' }),
+      battleCorrection({ ...battle, hp: '0' }),
+      battleCorrection({ ...battle, status: 'BURN', statusCounter: '99' }),
+      battleCorrection({ ...battle, moveSlot: '1', movePp: '99' }),
+      battleCorrection({ ...battle }),
+      contentDraftProblem({ ...content, releaseStatus: 'PUBLISHED' }),
+      contentDraftProblem({ ...content, reason: '' }),
+      contentDraftProblem({ ...content, action: 'REPLACE', resourceId: 'x' }),
+      contentDraftProblem({ ...content, json: '[]' }),
+    ];
+    for (const result of failures) {
+      expect(result.ok).toBe(false);
+      if (!result.ok) texts.push(result.message);
+    }
+    const banned = /_|PVP|DRAFT|wallet|subject|release|[0-9a-f]{8}-/i;
+    for (const text of texts) {
+      if (text === null) continue;
+      expect(text, text).not.toMatch(banned);
+    }
+    expect(texts.filter((text) => text !== null).length).toBeGreaterThan(25);
   });
 });

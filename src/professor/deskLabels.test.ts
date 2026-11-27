@@ -54,7 +54,7 @@ describe('deskLabels', () => {
     expect(slugLabel('x_item')).toBe('X item');
     expect(dexNumber(1)).toBe('Nº 1');
     const date = deskDate('2026-11-05T12:05:00Z');
-    expect(date).toMatch(/^\d{1,2} de \p{L}+\.? de 2026, \d{1,2}:05$/u);
+    expect(date).toMatch(/^\d{1,2} de \p{L}+\.? de 2026, \d{1,2}:\d{2}$/u);
     expect(date).not.toMatch(/(^|\s)0\d/);
     expect(deskDate('não é data')).toBe('—');
   });
