@@ -38,7 +38,7 @@ export const DESK_MODULES: readonly DeskModule[] = [
     prefixes: ['player.', 'progression.', 'pokedex.'],
     href: '/admin/players',
     cta: 'ABRIR JOGADORES',
-    icon: icon('key-item-bicycle'),
+    icon: icon('evo-item-thunder-stone'),
   },
   {
     id: 'pokemon',
