@@ -13,6 +13,7 @@ import { ConfirmBox } from '../../console/ConfirmBox';
 import { useConsoleChrome, useConsoleRoute } from '../../console/ConsoleContext';
 import { consoleHints } from '../../console/consoleHints';
 import { screenTransition } from '../../console/consoleTransition';
+import { PlateText } from '../../console/PlateText';
 import { RotomDialog } from '../../console/RotomDialog';
 import { opensHere, readScreenItem, rememberScreenItem } from '../../console/screenMemory';
 import { boxCardLcd, hpGauge } from '../../console/screens/collection/boxView';
@@ -1027,7 +1028,7 @@ export function OwnedPokemonDetailPage({
               <span className="odt-place-dot" aria-hidden="true">
                 ●{' '}
               </span>
-              {locationLabel}
+              <PlateText text={locationLabel} />
               {record.shiny ? <span className="odt-shiny"> · ✦ SHINY</span> : null}
             </p>
             <div className="owned-detail-stage-actions">

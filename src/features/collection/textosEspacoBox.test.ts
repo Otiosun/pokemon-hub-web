@@ -32,6 +32,10 @@ describe('Box e ficha dizem "espaço", não "slot" (varredura, como o Time na Ta
       expect(bad, name).toEqual([]);
     }
   });
+  it('a placa do lugar na ficha (pixel 9px) leva o Ç pelo PlateText', () => {
+    const place = detailPage.slice(detailPage.indexOf('<p className="odt-place">'), detailPage.indexOf('</p>', detailPage.indexOf('<p className="odt-place">')));
+    expect(place).toContain('<PlateText text={locationLabel} />');
+  });
   it('as funções de texto da Box', () => {
     expect(moveOutcomeMessage({ nick: 'Volt', occupant: null, target: { kind: 'TEAM', boxNo: null, slotNo: 6 } })).toBe(
       'Volt foi movido para Time · espaço 6.',
