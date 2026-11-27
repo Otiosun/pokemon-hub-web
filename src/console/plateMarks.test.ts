@@ -127,7 +127,7 @@ describe('barra de título: til e cedilha inteiros em todo tamanho (portão r2 d
       css.match(/\.cs-bar-title \.pt-mark\[data-mark="cedilla"\]::before \{([^}]*)\}/)?.[1] ?? '';
     // o pé do C é a 7ª linha de pixels da fonte (0,875em), arredondado para baixo para encostar
     expect(block).toContain('--pt-foot: round(down, 0.875em, 1px);');
-    const shadows = block.match(/box-shadow:([^;]*);/)?.[1].split(',') ?? [];
+    const shadows = block.match(/box-shadow:([^;]*);/)?.[1]?.split(',') ?? [];
     expect(shadows).toHaveLength(3);
     expect(shadows[0]).toContain('var(--pt-foot)');
     expect(block).not.toMatch(/calc\(7 \* var\(--pt-u\)\)/);
