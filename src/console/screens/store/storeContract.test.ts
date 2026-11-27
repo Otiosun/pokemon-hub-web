@@ -6,6 +6,8 @@ import main from '../../../main.tsx?raw';
 import statusStrip from '../collection/StatusStrip.tsx?raw';
 import detailCard from '../DetailCard.tsx?raw';
 import screenState from '../ScreenState.tsx?raw';
+import confirmBox from '../../ConfirmBox.tsx?raw';
+import consoleDialog from '../../useConsoleDialog.ts?raw';
 import storeCart from './StoreCart.tsx?raw';
 import storeDetail from './StoreOfferDetail.tsx?raw';
 import { STORE_COPY } from './storeView';
@@ -13,11 +15,14 @@ import useStoreCartSource from './useStoreCart.ts?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade
 // (vite.config.ts: test.css.include cobre os CSS do console e os tokens).
-const cssFiles = import.meta.glob(['./store-screen.css', '../../../styles/tokens.css'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
+const cssFiles = import.meta.glob(
+  ['./store-screen.css', '../../../styles/tokens.css', '../../console.css'],
+  {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  },
+) as Record<string, string>;
 const css = cssFiles['./store-screen.css'] ?? '';
 const indexHtml =
   Object.values(
@@ -28,6 +33,7 @@ const indexHtml =
     }) as Record<string, string>,
   )[0] ?? '';
 const tokens = cssFiles['../../../styles/tokens.css'] ?? '';
+const consoleCss = cssFiles['../../console.css'] ?? '';
 
 // Os arquivos da loja nova (fora os testes, que citam as palavras proibidas para procurá-las).
 const storeFiles = import.meta.glob(['./*.{ts,tsx,css}', '!./*.test.ts'], {
@@ -204,7 +210,8 @@ describe('CHAMPION STORE: o CARRINHO (Task 3)', () => {
   it('o recado da cópia sai sozinho (copiado e erro) e ESVAZIAR passa pela trava', () => {
     expect(storeCart).toContain('COPIED_MS');
     expect(storeCart).toContain('FAILED_MS');
-    expect(storeCart).toContain('onClick={() => act(() => setAsking(');
+    // o clique guarda o ESVAZIAR (C12, etapa 8) e passa pela trava
+    expect(storeCart).toContain('act(() => setAsking((n) => n + 1));');
     expect(storeCart).toContain('return () => onAsking?.(false);');
   });
 });
@@ -511,5 +518,105 @@ describe('CHAMPION STORE: portão r2', () => {
   it('T9: a cópia não mexe no estado depois de o carrinho sair da tela', () => {
     expect(storeCart).toContain('mountedRef.current');
     expect(storeCart).toMatch(/if \(!mountedRef\.current\) return;/);
+  });
+});
+describe('CHAMPION STORE: etapa 8, Task 5 (menores C3–C20)', () => {
+  it('C3: a lista INCLUI anda item por item (nenhum item do cursor mais alto que a tela baixa)', () => {
+    const list = storeDetail.slice(storeDetail.indexOf('<ul'), storeDetail.indexOf('</ul>'));
+    expect(list).toContain('className="store-includes"');
+    expect(list).toContain('data-cursor-cols="1"');
+    const ul = list.slice(0, list.indexOf('>'));
+    expect(ul).not.toContain('data-cursor=""');
+    const li = list.slice(list.indexOf('<li'));
+    expect(li).toContain('data-cursor=""');
+    expect(li).toContain('className="store-read"');
+  });
+
+  it('C8: o carrinho vazio na tela baixa dá 10px de respiro entre o VER GAMEPASSES e a etiqueta ROTOM', () => {
+    // a etiqueta passa 8px acima da caixa do Rotom: o vão da tela de estado é 8 + 10
+    expect(ruleBody('#console-screen[data-short] .store-cart > .cs-screen-state')).toMatch(
+      /gap:\s*18px/,
+    );
+    // o ladrilho da bola encolhe o mesmo tanto na tela baixa: o Rotom não desce
+    expect(ruleBody('#console-screen[data-short] .store-cart .store-ball-tile.is-state')).toMatch(
+      /padding:\s*8px 16px 6px/,
+    );
+  });
+
+  it('C9: no pc, a ficha sem arte põe a bola num chão de pontos 2 × 2 neon (só no pc)', () => {
+    const tile = storeDetail.slice(
+      storeDetail.indexOf('export function StoreBallTile'),
+      storeDetail.indexOf('function OfferArt'),
+    );
+    expect(tile).toContain('className="store-stage-floor"');
+    expect(tile).toContain("size === 'detail'");
+    expect(ruleBody('.store-stage-floor')).toMatch(/display:\s*none/);
+    expect(ruleBody('.store-stage-floor pattern rect')).toMatch(/fill:\s*var\(--neon\)/);
+    expect(
+      ruleBody('#console-screen:not([data-short]) .dt.is-store .store-ball-tile.is-detail > .store-stage-floor'),
+    ).toMatch(/display:\s*block/);
+  });
+
+  it('C10: com ESVAZIAR aberto no celular a caixa ocupa o resumo inteiro (nenhum vão escuro acima dela)', () => {
+    const box = ruleBody('.store-cart-foot > .cs-confirm');
+    // no mínimo a altura do resumo (cobre o aviso e o TOTAL escondidos); mais alta que ele, cresce para cima
+    expect(box).toMatch(/min-height:\s*100%/);
+    expect(box).toMatch(/bottom:\s*0/);
+    expect(box).not.toMatch(/(^|[^-])top:/);
+  });
+
+  it('C11: o ladrilho do carrinho vazio tem a borda neon de 3px do palco', () => {
+    expect(ruleBody('.store-cart .store-ball-tile.is-state')).toMatch(/border-color:\s*var\(--neon\)/);
+  });
+
+  it('C12: o NÃO do ESVAZIAR devolve o cursor ao ESVAZIAR guardado no clique (não ao foco do mesmo desenho)', () => {
+    expect(storeCart).toMatch(/clearRef\.current = event\.currentTarget/);
+    expect(storeCart).toMatch(/returnTo=\{\(\) => clearRef\.current\}/);
+    expect(confirmBox).toMatch(/returnTo\?\(\): HTMLElement \| null/);
+    expect(confirmBox).toMatch(/useConsoleDialog\([\s\S]*?returnTo/);
+    expect(consoleDialog).toMatch(/returnRef\.current\?\.\(\) \?\?/);
+  });
+
+  it('C13: o comentário do inert diz o que acontece (efeito do pai depois do da caixa), sem "um desenho depois"', () => {
+    expect(storeCart).not.toContain('um desenho');
+  });
+
+  it('C14: SIM e NÃO andam pela geometria desenhada (lado a lado ou empilhados), nunca uma coluna fixa', () => {
+    expect(confirmBox).not.toContain('data-cursor-cols="1"');
+    expect(confirmBox).toContain('data-cursor-cols="geometry"');
+  });
+
+  it('C15: fechar a pergunta ESVAZIAR apaga o recado de outra aba (ele não sobra nas dicas)', () => {
+    expect(page).toMatch(/const onCartAsking = useCallback\(\(open: boolean\) => \{/);
+    expect(page).toMatch(/if \(!open\) setTabNotice\(false\);/);
+    expect(page).toContain('onAsking={onCartAsking}');
+  });
+
+  it('C16: a fórmula do palco do pc segue a geometria da casca (senão: recalcular o palco do pc)', () => {
+    const message = 'recalcular o palco do pc (store-screen.css: 37.3 * var(--u) - 137px)';
+    expect(css, message).toContain('max-height: calc(37.3 * var(--u) - 137px)');
+    const pc = consoleCss.slice(consoleCss.indexOf('@media (min-width: 900px) and (min-height: 520px)'));
+    expect(pc, message).toContain(
+      '--W: min(1320px, calc(100vw - 48px), calc((100dvh - 28px) * 1.5));',
+    );
+    expect(pc, message).toContain('--u: calc(var(--W) / 100);');
+    expect(pc, message).toContain('aspect-ratio: 1.5;');
+    expect(pc, message).toContain('height: 71%;');
+    expect(pc, message).toContain('padding: 2% 2.4% 1.8%;');
+    expect(pc, message).toContain('--bezel-pb: calc(3.6 * var(--u));');
+    expect(pc, message).toContain(
+      'padding: calc(1.8 * var(--u)) calc(3 * var(--u)) var(--bezel-pb);',
+    );
+  });
+
+  it('C17: num controle apagado (NO CARRINHO, + no máximo) as dicas não dizem "✚ ler"', () => {
+    expect(storeCart).toContain("data-hint-a={line.canIncrease ? '+1' : ''}");
+    expect(storeDetail).toContain("data-hint-a={addState.disabled ? '' : 'adicionar'}");
+  });
+
+  it('C19: o inert do carrinho liga no efeito do pai, depois de a caixa guardar quem a abriu', () => {
+    expect(storeCart).toContain('const locked = asking > 0 && lockedOn;');
+    expect(storeCart).toMatch(/useEffect\(\(\) => \{\s*setLockedOn\(asking > 0\);\s*\}, \[asking\]\);/);
+    expect(storeCart).not.toMatch(/useLayoutEffect\(\(\) => \{\s*setLockedOn/);
   });
 });

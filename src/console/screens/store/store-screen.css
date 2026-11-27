@@ -387,6 +387,20 @@
   height: 78px;
 }
 
+/* o carrinho vazio: o ladrilho com a borda neon do palco (C11), não a borda ink que lia cinza na noite */
+.store-cart .store-ball-tile.is-state {
+  border-color: var(--neon);
+}
+
+/* o chão de pontos da ficha sem arte (C9): só no pc (o palco grande); nos outros tamanhos não aparece */
+.store-stage-floor {
+  display: none;
+}
+
+.store-stage-floor pattern rect {
+  fill: var(--neon);
+}
+
 /* ================= o cartão de abertura: "Sobre as Gamepasses" ================= */
 .store-about {
   display: grid;
@@ -629,12 +643,14 @@
   display: grid;
   gap: 4px;
   margin: 0 -6px;
+  padding: 4px 6px;
   list-style: none;
 }
 
+/* cada linha é um item de leitura do cursor (C3): o mesmo desenho de quando a lista inteira era um item só */
 .store-includes > li {
   position: relative;
-  padding-left: 18px;
+  padding: 0 0 0 18px;
 }
 
 /* o marcador: um quadradinho de pixel neon claro */
@@ -1174,7 +1190,8 @@
 
 /* a caixa (gate r2, T1): um desenho só em todos os tamanhos — o cartão da loja com a pergunta numa linha no alto e
    SIM/NÃO lado a lado embaixo, na largura toda; nada de outro elemento entre os dois. No celular ela nasce no pé do
-   resumo, por cima das ações; no computador toma o lugar do cartão do resumo */
+   resumo e tem no mínimo a altura dele (do aviso às ações: nenhum vão escuro entre a última linha e ela, C10; com o
+   resumo mais baixo que ela, cresce para cima como antes); no computador toma o lugar do cartão do resumo */
 .store-cart-foot > .cs-confirm {
   position: absolute;
   z-index: 7;
@@ -1183,6 +1200,7 @@
   left: 0;
   display: grid;
   box-sizing: border-box;
+  min-height: 100%;
   align-content: center;
   gap: 8px;
   margin: 0;
@@ -1545,6 +1563,16 @@
   height: 52px;
 }
 
+/* o carrinho vazio na tela baixa (C8): 10px entre o VER GAMEPASSES e a etiqueta ROTOM (ela passa 8px acima da caixa
+   dele); o ladrilho da bola encolhe os mesmos 8px, então o Rotom não desce */
+#console-screen[data-short] .store-cart > .cs-screen-state {
+  gap: 18px;
+}
+
+#console-screen[data-short] .store-cart .store-ball-tile.is-state {
+  padding: 8px 16px 6px;
+}
+
 #console-screen[data-short] .store-screen.is-pass {
   padding-top: 6px;
 }
@@ -1653,6 +1681,18 @@
 
     #console-screen:not([data-short]) .dt.is-store .store-stage:has(> .store-ball-tile) {
       background: var(--store-night);
+    }
+
+    /* sem arte (C9): a bola de pé num chão de pontos 2 × 2 neon (144 × 10, 1,5 × a bola); bola e chão juntos no meio */
+    #console-screen:not([data-short]) .dt.is-store .store-ball-tile.is-detail {
+      align-content: center;
+      row-gap: 6px;
+    }
+
+    #console-screen:not([data-short]) .dt.is-store .store-ball-tile.is-detail > .store-stage-floor {
+      display: block;
+      width: 144px;
+      height: 10px;
     }
   }
 }

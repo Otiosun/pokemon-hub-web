@@ -64,16 +64,22 @@ function scrollArea(dialog: HTMLElement, screen: HTMLElement | null): HTMLElemen
 export function useConsoleDialog(
   dialogRef: RefObject<HTMLElement | null>,
   initialFocus: () => HTMLElement | null | undefined,
+  /** Quem abriu, quando ele já perdeu o foco ao abrir (ConfirmBox `returnTo`); sem ele, o foco de quando abriu. */
+  returnTo?: () => HTMLElement | null,
 ): { accepts: () => boolean; onKeyDown: (event: KeyboardEvent<HTMLElement>) => void } {
   const openedAtRef = useRef(Number.NEGATIVE_INFINITY);
   const initial = useRef(initialFocus);
   initial.current = initialFocus;
+  const returnRef = useRef(returnTo);
+  returnRef.current = returnTo;
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     openedAtRef.current = performance.now();
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const opener =
+      returnRef.current?.() ??
+      (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     const screen = dialog.closest<HTMLElement>('#console-screen');
     // A área que rola em volta do diálogo (a coluna de dados da ficha deitada, ou a própria tela): ele cabe nela.
     const scroller = scrollArea(dialog, screen);

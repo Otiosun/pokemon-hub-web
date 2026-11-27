@@ -106,6 +106,12 @@ describe('ofertas da Champion Store', () => {
     expect(STORE_OFFERS.find((offer) => offer.code === 'KIT')?.paragraphs).toEqual([]);
   });
 
+  it('C20: a arte da ficha não leva alt (a ficha mostra a arte com alt vazio; o nome já diz o que ela é)', () => {
+    for (const offer of STORE_OFFERS) {
+      if (offer.art) expect(Object.keys(offer.art), offer.code).not.toContain('alt');
+    }
+  });
+
   it('gate r1 (S21): as artes de abertura dizem o que mostram', () => {
     for (const art of STORE_INTRO.arts) {
       expect(art.alt).not.toMatch(/catálogo|explicação/);

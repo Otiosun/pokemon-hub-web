@@ -39,11 +39,36 @@ export function StorePixelBall() {
   );
 }
 
-/** A bola no ladrilho da noite (a ficha sem arte e o carrinho vazio); na grade o ladrilho é a própria moldura. */
+/**
+ * A bola no ladrilho da noite (a ficha sem arte e o carrinho vazio); na grade o ladrilho é a própria moldura. Na ficha
+ * sem arte a bola fica num chão de pontos 2 × 2 neon, uma elipse em degraus 1,5 × a largura da bola (o palco do pc não
+ * lê como vitrine apagada; o CSS só o mostra no pc).
+ */
 export function StoreBallTile({ size }: { size: 'detail' | 'state' }) {
+  const floorId = useId();
   return (
     <span className={`store-ball-tile is-${size}`}>
       <StorePixelBall />
+      {size === 'detail' ? (
+        <svg
+          className="store-stage-floor"
+          viewBox="0 0 72 5"
+          aria-hidden="true"
+          focusable="false"
+          shapeRendering="crispEdges"
+        >
+          <defs>
+            <pattern id={floorId} width="2" height="2" patternUnits="userSpaceOnUse">
+              <rect width="1" height="1" />
+              <rect x="1" y="1" width="1" height="1" />
+            </pattern>
+          </defs>
+          <path
+            fill={`url(#${floorId})`}
+            d="M12 0h48v1h6v1h6v1h-6v1h-6v1H12V4H6V3H0V2h6V1h6z"
+          />
+        </svg>
+      ) : null}
     </span>
   );
 }
@@ -176,16 +201,20 @@ export function StoreOfferDetail({
           <h3 className="store-plate">
             <PlateText text={listTitle} />
           </h3>
-          <ul
-            className="store-includes store-read"
-            tabIndex={-1}
-            data-cursor=""
-            data-lcd-title={listTitle}
-            data-lcd={`O que vem com ${product.title}.`}
-          >
+          {/* cada linha é um item de leitura (C3): a lista longa (o Gênesis) nunca vira um item mais alto que a tela */}
+          <ul className="store-includes" data-cursor-cols="1">
             {lines.map((line, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: o texto fixo da oferta, a ordem não muda
-              <li key={`${offer.code}-i${index}`}>{line}</li>
+              <li
+                // biome-ignore lint/suspicious/noArrayIndexKey: o texto fixo da oferta, a ordem não muda
+                key={`${offer.code}-i${index}`}
+                className="store-read"
+                tabIndex={-1}
+                data-cursor=""
+                data-lcd-title={listTitle}
+                data-lcd={`O que vem com ${product.title}.`}
+              >
+                {line}
+              </li>
             ))}
           </ul>
         </section>
@@ -234,7 +263,7 @@ export function StoreOfferDetail({
           className={`store-add${addState.disabled ? ' is-off' : ''}`}
           data-cursor=""
           data-sfx=""
-          data-hint-a={addState.disabled ? undefined : 'adicionar'}
+          data-hint-a={addState.disabled ? '' : 'adicionar'}
           data-lcd-title={lcd.title}
           data-lcd={
             addState.disabled

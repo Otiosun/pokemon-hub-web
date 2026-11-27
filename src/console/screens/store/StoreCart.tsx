@@ -90,9 +90,9 @@ export function StoreCart({
   const [copy, setCopy] = useState<{ state: CopyState; n: number }>({ state: 'idle', n: 0 });
   // a pergunta ESVAZIAR: 0 fechada; cada abertura ganha um número novo (caixa nova)
   const [asking, setAsking] = useState(0);
-  // o carrinho atrás da pergunta fica inerte (nada clicável nem focável atrás do diálogo aria-modal). Liga um desenho
-  // depois de a caixa abrir (ela já guardou quem a abriu e pôs o cursor no NÃO) e desliga junto com ela (o cursor
-  // volta ao ESVAZIAR já sem o inert).
+  // o carrinho atrás da pergunta fica inerte (nada clicável nem focável atrás do diálogo aria-modal). Liga no efeito
+  // daqui, que roda depois do efeito da caixa (filha) no mesmo commit — ela já pôs o cursor no NÃO — e desliga no
+  // mesmo desenho em que ela fecha (`locked` cai com `asking`: o cursor volta ao ESVAZIAR já sem o inert).
   const [lockedOn, setLockedOn] = useState(false);
   const locked = asking > 0 && lockedOn;
   // o carrinho ainda está na tela? (a cópia termina depois: nada de estado num carrinho que já saiu)
@@ -101,6 +101,9 @@ export function StoreCart({
   const latchRef = useRef(createActionLatch());
   // depois que uma linha some, o toque que ainda chega (tecla segura) não age na linha que tomou o lugar dela
   const guardUntilRef = useRef(0);
+  // o ESVAZIAR que abriu a pergunta, guardado no clique: o NÃO devolve o cursor a ele (C12; no commit em que a caixa
+  // abre o resumo fica `visibility: hidden` e o foco já não está nele)
+  const clearRef = useRef<HTMLElement | null>(null);
   // o carrinho atual fora do ciclo do React (a resposta da pergunta lê o daqui, não o de quando ela abriu)
   const cartRef = useRef(cart);
   cartRef.current = cart;
@@ -174,7 +177,7 @@ export function StoreCart({
     return () => onAsking?.(false);
   }, [asking, onAsking]);
 
-  // o inert liga depois do efeito da caixa (filho: roda antes deste)
+  // o inert liga depois do efeito da caixa (filha: o React roda o efeito dela antes deste, no mesmo commit)
   useEffect(() => {
     setLockedOn(asking > 0);
   }, [asking]);
@@ -338,7 +341,8 @@ export function StoreCart({
                       data-cursor=""
                       data-ctl="inc"
                       data-sfx=""
-                      data-hint-a={line.canIncrease ? '+1' : undefined}
+                      // no máximo o + está apagado: verbo vazio (as dicas não dizem "✚ ler" nem prometem o A, C17)
+                      data-hint-a={line.canIncrease ? '+1' : ''}
                       data-lcd-title={line.title}
                       data-lcd={line.canIncrease ? 'Uma unidade a mais.' : 'Já está no máximo.'}
                       aria-label={names.inc}
@@ -417,7 +421,10 @@ export function StoreCart({
             data-hint-a="esvaziar"
             data-lcd-title="ESVAZIAR"
             data-lcd="Tira tudo (pergunta antes)."
-            onClick={() => act(() => setAsking((n) => n + 1))}
+            onClick={(event) => {
+              clearRef.current = event.currentTarget;
+              act(() => setAsking((n) => n + 1));
+            }}
           >
             ESVAZIAR
           </button>
@@ -430,6 +437,7 @@ export function StoreCart({
             // esvaziar não se desfaz: o cursor começa no NÃO
             defaultNo
             question="Esvaziar o carrinho?"
+            returnTo={() => clearRef.current}
             onAnswer={(yes) => {
               setAsking(0);
               // o carrinho já vazio (outra aba esvaziou) não tem o que esvaziar

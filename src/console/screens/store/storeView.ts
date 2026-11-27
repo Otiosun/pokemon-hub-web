@@ -232,13 +232,20 @@ export function storeMinis(cart: ChampionStoreCart): { left: string; right: stri
 }
 
 /**
- * As dicas da ficha e do carrinho: o A diz o verbo do item sob o cursor (`data-hint-a`); num texto de leitura o A não
- * faz nada, então só ✚ ler e B voltar. Nunca "✚ escolher · A escolher".
+ * As dicas da ficha e do carrinho: o A diz o verbo do item sob o cursor (`data-hint-a`); num texto de leitura (sem
+ * verbo) o A não faz nada, então só ✚ ler e B voltar; num controle apagado (verbo vazio: NO CARRINHO, + no máximo, C17)
+ * o A também não faz nada, mas ali não se lê: ✚ escolher e B voltar. Nunca "✚ escolher · A escolher".
  */
 export function storeHints(hintA: string | null): readonly (readonly [string, string])[] {
-  if (!hintA) {
+  if (hintA === null) {
     return [
       ['✚', 'ler'],
+      ['B', 'voltar'],
+    ];
+  }
+  if (hintA === '') {
+    return [
+      ['✚', 'escolher'],
       ['B', 'voltar'],
     ];
   }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createActionLatch } from '../../console/actionLatch';
 import { useConsoleChrome, useConsoleDepth, useConsoleRoute } from '../../console/ConsoleContext';
 import { consoleHints } from '../../console/consoleHints';
@@ -340,6 +340,13 @@ export function ChampionStorePage() {
     setHintA((current) => (current === next ? current : next));
   });
 
+  // A pergunta ESVAZIAR abriu ou fechou: ao fechar, o recado de outra aba que chegou com ela aberta já foi dito na fala
+  // e não sobra nas dicas pelo resto dos 2,2 s (C15).
+  const onCartAsking = useCallback((open: boolean) => {
+    setCartAsking(open);
+    if (!open) setTabNotice(false);
+  }, []);
+
   // Outra aba mudou o carrinho: o recado fica 2,2 s e sai sozinho (cada mudança nova recomeça a conta).
   useEffect(() => {
     if (external === 0) return;
@@ -637,7 +644,7 @@ export function ChampionStorePage() {
                   onRemove={remove}
                   onClear={clear}
                   onStatus={setCartStatus}
-                  onAsking={setCartAsking}
+                  onAsking={onCartAsking}
                 />
               )}
             </div>

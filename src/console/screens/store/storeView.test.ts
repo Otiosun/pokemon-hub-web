@@ -254,6 +254,11 @@ describe('gate r1: dicas, minis, rótulos e nomes dos controles', () => {
       ['✚', 'ler'],
       ['B', 'voltar'],
     ]);
+    // C17: um controle apagado (verbo vazio: NO CARRINHO, + no máximo) não é texto de leitura nem promete o A
+    expect(storeHints('')).toEqual([
+      ['✚', 'escolher'],
+      ['B', 'voltar'],
+    ]);
     for (const verb of [
       'adicionar',
       'ver carrinho',

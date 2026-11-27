@@ -11,7 +11,6 @@
 export type StoreArt = {
   full: string;
   thumb: string;
-  alt: string;
   pixel: boolean;
   width: number;
   height: number;
@@ -53,13 +52,12 @@ const ART_SIZES: Readonly<Record<string, readonly [number, number]>> = {
 const SPRITE_SIZE = 30;
 
 /** Arte de ilustração local: a inteira e a miniatura `thumbs/{nome}-176.webp`. */
-function illustration(file: string, alt: string, crop?: 'top'): StoreArt {
+function illustration(file: string, crop?: 'top'): StoreArt {
   const name = file.replace(/\.[a-z]+$/, '');
   const [width, height] = ART_SIZES[file] ?? [0, 0];
   return {
     full: `${ROOT}/${file}`,
     thumb: `${ROOT}/thumbs/${name}-176.webp`,
-    alt,
     pixel: false,
     width,
     height,
@@ -68,20 +66,16 @@ function illustration(file: string, alt: string, crop?: 'top'): StoreArt {
 }
 
 /** Poké Ball de pixel dos pacotes: o próprio sprite serve de miniatura. */
-function sprite(file: string, alt: string): StoreArt {
+function sprite(file: string): StoreArt {
   const src = `${ROOT}/sprites/${file}`;
-  return { full: src, thumb: src, alt, pixel: true, width: SPRITE_SIZE, height: SPRITE_SIZE };
+  return { full: src, thumb: src, pixel: true, width: SPRITE_SIZE, height: SPRITE_SIZE };
 }
 
 export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'TERA',
     category: 'MECÂNICA',
-    art: illustration(
-      'terastallization.jpg',
-      'Arte de Terastalização do catálogo Pokémon Beyond',
-      'top',
-    ),
+    art: illustration('terastallization.jpg', 'top'),
     paragraphs: [
       'Transforme seu Pokémon em uma verdadeira jóia de batalha. Terastalização é uma transformação temporária na qual o Pokémon assume uma forma cristalizada e manifesta um Tera type. Esse tipo pode ser igual a um de seus tipos originais ou completamente diferente, permitindo criar estratégias que normalmente não seriam possíveis. Um Pokémon Água/Voador, por exemplo, pode possuir Tera Type Elétrico.',
     ],
@@ -89,7 +83,7 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'Z',
     category: 'MECÂNICA',
-    art: illustration('z-move.jpg', 'Arte de Movimento Z do catálogo Pokémon Beyond'),
+    art: illustration('z-move.jpg'),
     paragraphs: [
       'Você poderá utilizar Z-Moves oficiais durante as batalhas elegíveis ou desenvolver um Z-Move original, criado especialmente para o seu Pokémon. Se trata de um golpe especial compartilhado entre o treinador e o Pokémon! Ao criar seu próprio Z-Move, você poderá desenvolver seu conceito, nome, aparência e funcionamento. A equipe analisará a proposta e definirá os parâmetros necessários para manter o movimento equilibrado dentro do sistema de batalhas. Também será possível utilizar Z-Moves já existentes no universo Pokémon, incluindo movimentos apresentados nos jogos e no anime.',
     ],
@@ -97,7 +91,7 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'GMAX',
     category: 'MECÂNICA',
-    art: illustration('gigantamax.jpg', 'Arte de Gigantamax do catálogo Pokémon Beyond'),
+    art: illustration('gigantamax.jpg'),
     paragraphs: [
       'A Gamepass Gigantamax concede permanentemente ao seu personagem acesso à poderosa mecânica de Gigantamax em Pokémon Beyond.',
       'A partir da aquisição, você poderá utilizar o Gigantamax em um Pokémon, permitindo que ele assuma suas formas Gigantamax durante as batalhas e encontros. O acesso a mecânica permanece vinculado ao seu personagem durante toda a jornada, auxiliando em batalhas com um poder destrutivo absurdo.',
@@ -106,7 +100,7 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'LUCK',
     category: 'JORNADA',
-    art: illustration('blessing-luck.jpg', 'Arte de Benção da Sorte do catálogo Pokémon Beyond'),
+    art: illustration('blessing-luck.jpg'),
     paragraphs: [
       'A sorte está ao seu lado permanentemente. A Gamepass Sorte em Dobro aumenta permanentemente em 2× as chances de capturar os Pokémon durante encontros selvagens em Pokémon Beyond. A partir da aquisição, o bônus fica vinculado ao seu personagem e será aplicado automaticamente em todos os encontros elegíveis realizados durante sua jornada. Em cada encontro selvagem, o sistema realiza o sorteio normalmente. Com a sorte em Dobro, as chances correspondentes às categorias de raridade são modificadas de acordo com o multiplicador de sorte definido pelo RPG.',
     ],
@@ -114,7 +108,7 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'SAVE+',
     category: 'JORNADA',
-    art: illustration('save-premium.jpg', 'Arte de Save Premium do catálogo Pokémon Beyond'),
+    art: illustration('save-premium.jpg'),
     paragraphs: [
       'O Save Premium permite preservar o progresso elegível da sua jornada para que você possa retornar a ele futuramente.',
       'Pokémon obtidos, itens adquiridos e outros conteúdos vinculados ao Save poderão permanecer associados ao seu progresso, permitindo que você retome sua história ou utilize determinados conteúdos em uma nova etapa da sua jornada.',
@@ -128,7 +122,6 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
       full: `${ROOT}/thumbs/pokemon-genesis.webp`,
       thumb: `${ROOT}/thumbs/pokemon-genesis-176.webp`,
       still: `${ROOT}/thumbs/pokemon-genesis-still.webp`,
-      alt: 'Arte animada de Pokémon Gênesis do catálogo Pokémon Beyond',
       pixel: false,
       width: 500,
       height: 259,
@@ -146,7 +139,7 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'GYM',
     category: 'FUNÇÃO',
-    art: illustration('gym-badge.jpg', 'Arte de Insígnia de Ginásio do catálogo Pokémon Beyond'),
+    art: illustration('gym-badge.jpg'),
     paragraphs: [
       'A Insígnia de Ginásio concede ao seu portador o direito de assumir o cargo de Líder de Ginásio em Pokémon Beyond. O portador poderá escolher, junto a equipe de cinco Pokémons, o tipo do Ginásio, desenvolver sua identidade e participar da construção de seus desafios, tornando-se responsável por uma das principais instituições da região. O cargo estará sujeito à aprovação da equipe e às regras administrativas do RPG.',
     ],
@@ -154,7 +147,7 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'RED',
     category: 'SAVE',
-    art: illustration('save-red.jpg', 'Arte de Save Red do catálogo Pokémon Beyond'),
+    art: illustration('save-red.jpg'),
     paragraphs: [
       'Red é um dos maiores nomes da história Pokémon, agora, parte de seu legado pode acompanhar você desde o começo da sua própria jornada.',
       'O Save Red é um pacote especial contendo conteúdos inspirados na trajetória de Red, reunindo Pokémon e itens selecionados para jogadores que querem começar sua aventura carregando um legado diferente.',
@@ -169,7 +162,7 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'EGG',
     category: 'POKÉMON',
-    art: illustration('pokemon-egg.jpg', 'Arte de Ovo Pokémon do catálogo Pokémon Beyond'),
+    art: illustration('pokemon-egg.jpg'),
     paragraphs: [
       'Os Ovos Pokémon desta categoria contêm Fakemon: Pokémon originais criados pela administração e pela equipe do RPG.',
       'Receba um Ovo Pokémon misterioso e descubra qual Pokémon está esperando para nascer. Após receber o ovo, será necessário cuidar dele e percorrer a distância necessária para que aconteça a eclosão. O Pokémon que nascer poderá ser definido ou aleatório, de acordo com a categoria do ovo adquirido. Cada ovo possui possibilidades e raridades próprias, tornando cada eclosão uma nova descoberta.',
@@ -195,7 +188,7 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: '2XP',
     category: 'PROGRESSÃO',
-    art: illustration('double-xp.jpg', 'Arte de XP em Dobro do catálogo Pokémon Beyond'),
+    art: illustration('double-xp.jpg'),
     duration: '7 DIAS',
     paragraphs: [
       // O texto que a cola por DOM já punha na tela (ChampionStoreCanonicalDisplaySync), no lugar do antigo.
@@ -206,10 +199,7 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'RDX',
     category: 'TECNOLOGIA',
-    art: illustration(
-      'rotomdex-ultra.webp',
-      'Rotom representando a Rotomdex Ultra do catálogo Pokémon Beyond',
-    ),
+    art: illustration('rotomdex-ultra.webp'),
     paragraphs: [
       'A Rotomdex Ultra acompanha combates, pessoas e rotas e transmite ao treinador uma quantidade incomparável de informações. Seus sensores analisam continuamente o campo, os Pokémon e os treinadores envolvidos, revelando informações que normalmente permaneceriam ocultas. Ela é capaz até mesmo de calcular porcentagens de batalha e ler caminhos ocultos.',
     ],
@@ -217,7 +207,7 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'P-U',
     category: 'POKÉ BALLS',
-    art: sprite('ultra-ball.png', 'Sprite de Ultra Ball representando o Pack Ultra'),
+    art: sprite('ultra-ball.png'),
     paragraphs: [
       '3× Ultra Balls.',
       'Um reforço direto para treinadores que querem aumentar suas chances em capturas mais difíceis.',
@@ -226,7 +216,7 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'P-E',
     category: 'POKÉ BALLS',
-    art: sprite('luxury-ball.png', 'Sprite de Luxury Ball representando o Pack Especial'),
+    art: sprite('luxury-ball.png'),
     paragraphs: [
       '5× Poké Balls Especiais.',
       'Cinco Poké Balls selecionadas entre diferentes categorias disponíveis no sistema.',
@@ -235,7 +225,7 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'CAP',
     category: 'POKÉ BALLS',
-    art: sprite('great-ball.png', 'Sprite de Great Ball representando o Pack do Capturador'),
+    art: sprite('great-ball.png'),
     paragraphs: ['7× Poké Balls variadas.', 'Um conjunto equilibrado para exploração e captura.'],
     bulletsTitle: 'CONTEÚDO',
     bullets: ['2× Great Ball', '2× Ultra Ball', '3× Poké Balls especiais'],
@@ -243,7 +233,7 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'NOITE',
     category: 'POKÉ BALLS',
-    art: sprite('dusk-ball.png', 'Sprite de Dusk Ball representando o Pack Noturno'),
+    art: sprite('dusk-ball.png'),
     paragraphs: [
       '4× Dusk Balls.',
       'Ideal para treinadores que exploram áreas durante a noite ou em ambientes de pouca luminosidade.',
@@ -252,7 +242,7 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'AQUA',
     category: 'POKÉ BALLS',
-    art: sprite('dive-ball.png', 'Sprite de Dive Ball representando o Pack Aquático'),
+    art: sprite('dive-ball.png'),
     paragraphs: [
       '4× Poké Balls temáticas.',
       'Uma seleção voltada para exploração de rios, lagos, mares e outras áreas aquáticas.',
@@ -271,7 +261,7 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'COL',
     category: 'POKÉ BALLS',
-    art: sprite('premier-ball.png', 'Sprite de Premier Ball representando a Caixa do Colecionador'),
+    art: sprite('premier-ball.png'),
     paragraphs: ['8× Poké Balls + 1 Ball exclusiva.', 'Uma caixa especial para colecionadores.'],
     bulletsTitle: 'CONTEÚDO',
     bullets: [
@@ -306,10 +296,7 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'ASH',
     category: 'SAVE',
-    art: illustration(
-      'save-ash.webp',
-      'Ash e Pikachu representando o Save Ash do catálogo Pokémon Beyond',
-    ),
+    art: illustration('save-ash.webp'),
     paragraphs: [
       'Ash Ketchum percorreu regiões inteiras, enfrentou alguns dos maiores treinadores do mundo e construiu seu próprio caminho até o topo. Agora, parte dessa trajetória pode acompanhar você desde o primeiro passo da sua jornada.',
       'O Save Ash é um pacote especial contendo conteúdos inspirados na trajetória de Ash, reunindo Pokémon e itens associados às suas principais aventuras para jogadores que querem começar sua jornada carregando o legado de um verdadeiro viajante.',
@@ -325,10 +312,7 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'BROCK',
     category: 'SAVE',
-    art: illustration(
-      'save-brock.webp',
-      'Brock e Onix representando o Save Brock do catálogo Pokémon Beyond',
-    ),
+    art: illustration('save-brock.webp'),
     paragraphs: [
       'Brock é um dos grandes nomes de Kanto, conhecido por sua experiência e determinação como Líder de Ginásio. Agora, parte de seu legado pode acompanhar você desde o início da sua própria jornada.',
       'O Save Brock reúne Pokémon e conteúdos inspirados em sua trajetória, perfeito para treinadores que desejam começar sua aventura carregando a força de uma verdadeira rocha.',
@@ -343,10 +327,7 @@ export const STORE_OFFERS: readonly StoreOffer[] = [
   {
     code: 'CYN',
     category: 'SAVE',
-    art: illustration(
-      'save-cynthia.webp',
-      'Cynthia representando o Save Cynthia do catálogo Pokémon Beyond',
-    ),
+    art: illustration('save-cynthia.webp'),
     paragraphs: [
       'Cynthia é uma das maiores Campeãs da história Pokémon, reconhecida por sua experiência, conhecimento e uma das equipes mais poderosas de Sinnoh. Agora, parte de seu legado pode acompanhar você desde o início da sua própria jornada.',
       'O Save Cynthia reúne Pokémon e conteúdos inspirados em sua trajetória como Campeã, para aqueles que desejam começar sua aventura seguindo os passos de uma verdadeira lenda.',

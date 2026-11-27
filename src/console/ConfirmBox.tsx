@@ -20,6 +20,7 @@ export function ConfirmBox({
   yes = 'SIM',
   no = 'NÃO',
   defaultNo = false,
+  returnTo,
   onAnswer,
 }: {
   question: string;
@@ -27,6 +28,11 @@ export function ConfirmBox({
   no?: string;
   /** Ação irreversível: o cursor começa no NÃO. */
   defaultNo?: boolean;
+  /**
+   * A quem o cursor volta ao fechar, quando quem abriu some no mesmo commit (o ESVAZIAR fica `visibility: hidden` atrás
+   * da caixa e perde o foco antes de ela ler `document.activeElement`). Sem ele, quem estava com o foco.
+   */
+  returnTo?(): HTMLElement | null;
   onAnswer(yes: boolean): void;
 }) {
   const questionId = useId();
@@ -34,8 +40,10 @@ export function ConfirmBox({
   const yesRef = useRef<HTMLButtonElement>(null);
   const noRef = useRef<HTMLButtonElement>(null);
   const answeredRef = useRef(false);
-  const { accepts, onKeyDown: trapKeys } = useConsoleDialog(boxRef, () =>
-    defaultNo ? noRef.current : yesRef.current,
+  const { accepts, onKeyDown: trapKeys } = useConsoleDialog(
+    boxRef,
+    () => (defaultNo ? noRef.current : yesRef.current),
+    returnTo,
   );
 
   // Só duas respostas: qualquer seta passa de uma para a outra — na tela baixa, SIM e NÃO ficam lado a lado.
@@ -79,7 +87,8 @@ export function ConfirmBox({
       <p className="cs-confirm-question" id={questionId}>
         {question}
       </p>
-      <div className="cs-confirm-choices" data-cursor-cols="1">
+      {/* empilhados ou lado a lado (tela baixa, loja): o cursor anda pela geometria desenhada (C14) */}
+      <div className="cs-confirm-choices" data-cursor-cols="geometry">
         {/* o LCD mostra a pergunta inteira, não só "SIM" */}
         <button
           ref={yesRef}
