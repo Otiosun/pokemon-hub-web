@@ -157,7 +157,8 @@ function BoxState({ plate, line, mark }: { plate: string; line: string; mark: 'b
 }
 
 function BoxHeading() {
-  return <h1 className="cs-sr">Box — Time e coleção</h1>;
+  // "Time + Box" é a agulha do smoke do CI do parceiro (cleanup-validation.yml) para /pokemon (spec 5.8)
+  return <h1 className="cs-sr">Time + Box</h1>;
 }
 
 /** Box como tela do console (DA §5): abas TIME / BOX n / TODOS, A abre RESUMO · MOVER · CANCELAR. */

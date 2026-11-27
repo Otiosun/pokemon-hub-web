@@ -10,7 +10,7 @@ const captures = [
   { name: 'jornada', route: '/jornada', marker: 'TRAINER REGISTRATION LICENSE' },
   { name: 'pokedex', route: '/pokedex', marker: 'Índice Nacional' },
   { name: 'species-004', route: '/pokedex/4', marker: 'Charmander · Idle', viewer: true },
-  { name: 'box', route: '/pokemon', marker: 'Box — Time e coleção' },
+  { name: 'box', route: '/pokemon', marker: 'Time + Box' },
   { name: 'team', route: '/team', marker: 'Meu Time' },
   {
     name: 'owned-charmander',
