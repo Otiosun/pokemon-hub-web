@@ -7,9 +7,7 @@ import { shouldShowTitle } from './console/titleGate';
 import { BeyondMusicPlayer } from './features/music/BeyondMusicPlayer';
 import './styles/fonts.css';
 import './styles/tokens.css';
-import './styles.css';
-import './form-control-reset.css';
-import './pokedex-qa-fixes.css';
+import './styles/base.css';
 import './features/asset-lab/generations-viewer.css';
 
 // Tela-título: decidida antes do React montar, porque o hook de sessão limpa o #hub_ticket

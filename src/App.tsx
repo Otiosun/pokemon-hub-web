@@ -108,7 +108,7 @@ function HubFrame({
   destinations: HubDestinations;
   children: ReactNode;
 }) {
-  // O ADM continua na moldura antiga até a etapa 7; o resto do Hub vive dentro do console.
+  // O ADM (Central do Professor) desenha a própria mesa fora do console; o resto do Hub vive dentro dele.
   if (window.location.pathname.startsWith('/admin')) {
     return (
       <HubNavigation active={active} destinations={destinations}>

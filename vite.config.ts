@@ -31,10 +31,9 @@ export default defineConfig(({ command }) => {
       // Deixa `?raw` ler o texto dos CSS que os testes de contrato inspecionam (só esses).
       css: {
         include: [
-          /src\/styles\/(fonts|tokens)\.css/,
+          /src\/styles\/(fonts|tokens|base)\.css/,
           /src\/console\/.+\.css/,
           /src\/professor\/.+\.css/,
-          /src\/pokedex-qa-fixes\.css/,
           /src\/features\/collection\/owned-pokemon-detail-menu\.css/,
           /src\/features\/journey\/journey-trainer-card-[^/]*\.css/,
         ],

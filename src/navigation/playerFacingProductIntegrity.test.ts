@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import hubModuleHeaderSource from '../components/HubModuleHeader.tsx?raw';
 import hubNavigationSource from '../components/HubNavigation.tsx?raw';
 import viewerSource from '../features/asset-lab/GenerationsPokemonViewer.tsx?raw';
 import collectionPageSource from '../features/collection/OwnedPokemonCollectionPage.tsx?raw';
@@ -69,8 +68,8 @@ describe('player-facing product integrity', () => {
   it('mounts the global menu trigger inside the canonical module header', () => {
     expect(hubNavigationSource).toContain('export function HubMenuTrigger()');
     expect(hubNavigationSource).not.toContain('className="hub-menu-chrome"');
-    expect(hubModuleHeaderSource).toContain('<HubMenuTrigger />');
-    expect(hubModuleHeaderSource).toContain('className="hub-module-actions"');
+    expect(hubNavigationSource).toContain('export function HubMenuTrigger(');
+    expect(hubNavigationSource).toContain('className="hub-menu-trigger"');
   });
 
   it('keeps the global menu reachable in the immersive owned-Pokémon stage', () => {

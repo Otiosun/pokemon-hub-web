@@ -16,11 +16,8 @@ const ownCss = import.meta.glob(['./pokedex-species.css'], {
 }) as Record<string, string>;
 const css = ownCss['./pokedex-species.css'] ?? '';
 
-const mixedCss = import.meta.glob(['../../../pokedex-qa-fixes.css'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
+// O pokedex-qa-fixes.css só tinha o MENU antigo e saiu na etapa 8 (Task 1): sem `eager`, o glob só lista o que existe.
+const mixedCss = import.meta.glob(['../../../pokedex-qa-fixes.css']);
 
 // O CSS do UAT só tinha a loja velha e saiu inteiro na etapa 5 (spec 5.8): sem `eager`, o glob só lista o que existe.
 const uatFile = import.meta.glob(['../../../styles/player-portal-uat-polish.css']);
@@ -188,11 +185,9 @@ describe('ficha da espécie como tela do console', () => {
     }
   });
 
-  it('dos CSS mistos sai só o que é da Pokédex (o MENU antigo fica); o CSS do UAT não existe mais', () => {
-    const qa = mixedCss['../../../pokedex-qa-fixes.css'] ?? '';
-    expect(qa.length).toBeGreaterThan(0);
-    expect(qa).not.toMatch(/\.pokedex-|\.dex-page/);
-    expect(qa).toContain('.hub-menu-trigger');
+  it('dos CSS mistos não sobra nenhum: o pokedex-qa-fixes e o CSS do UAT não existem mais', () => {
+    // o MENU antigo que restava nele não é desenhado desde as etapas 1–6 (etapa 8, Task 1)
+    expect(Object.keys(mixedCss)).toEqual([]);
     // a loja virou tela do console (etapa 5) e o UAT, que só tinha a loja velha, saiu inteiro
     expect(Object.keys(uatFile)).toEqual([]);
   });
