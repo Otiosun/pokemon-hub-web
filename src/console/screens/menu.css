@@ -879,10 +879,12 @@
 
 /* o ● do botão de cor: no Press Start ele vira um pontinho fora do centro; a plaquinha desenha o botão redondo
    no meio (o ● continua no texto, para o leitor de tela). Depois das regras do computador: nada desce de força. */
+/* C36: a plaquinha tem o tamanho das de uma letra (A, B: a letra de 1em + 5px de cada lado; 1.2em + 6px de altura) e
+   o botão redondo fica no meio com o tamanho de antes */
 .hub-help-keys li[data-key='skin'] b {
   position: relative;
   box-sizing: border-box;
-  width: calc(1.2em + 6px);
+  width: calc(1em + 10px);
   height: calc(1.2em + 6px);
   padding: 0;
   color: transparent;
@@ -890,7 +892,11 @@
 .hub-help-keys li[data-key='skin'] b::after {
   content: '';
   position: absolute;
-  inset: 25%;
+  top: 50%;
+  left: 50%;
+  width: calc(0.6em + 3px);
+  height: calc(0.6em + 3px);
+  translate: -50% -50%;
   border-radius: 50%;
   background: var(--cream);
 }

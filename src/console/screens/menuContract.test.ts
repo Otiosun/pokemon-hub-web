@@ -129,3 +129,24 @@ describe('MENU: portão r1 da etapa 6 (A17)', () => {
     expect(font('\\.hub-menu-help-arrow')).toBe(font('\\.hub-menu-row-arrow'));
   });
 });
+
+describe('etapa 8, Task 5 (C36): a plaquinha da SKIN na Ajuda', () => {
+  const rule = (selector: string) => {
+    const at = menuCss.indexOf(`${selector} {`);
+    return at < 0 ? '' : menuCss.slice(at, menuCss.indexOf('}', at));
+  };
+
+  it('tem o tamanho das plaquinhas de uma letra (A, B): 1em + 10px de largura, 1.2em + 6px de altura', () => {
+    const chip = rule(".hub-help-keys li[data-key='skin'] b");
+    expect(chip).toMatch(/width:\s*calc\(1em \+ 10px\)/);
+    expect(chip).toMatch(/height:\s*calc\(1\.2em \+ 6px\)/);
+  });
+
+  it('o botão redondo continua redondo (tamanho fixo, no meio), não esticado com a plaquinha', () => {
+    const dot = rule(".hub-help-keys li[data-key='skin'] b::after");
+    expect(dot).not.toMatch(/inset:\s*25%/);
+    expect(dot).toMatch(/width:\s*calc\(0\.6em \+ 3px\)/);
+    expect(dot).toMatch(/height:\s*calc\(0\.6em \+ 3px\)/);
+    expect(dot).toMatch(/translate:\s*-50% -50%/);
+  });
+});
