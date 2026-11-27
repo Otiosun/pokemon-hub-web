@@ -101,6 +101,7 @@
   flex-direction: column;
 }
 .hub-menu-screen.is-main > .hub-menu-desc {
+  flex-shrink: 0;
   margin-top: auto;
 }
 .hub-menu-screen.is-main > .hub-menu-grid {
@@ -452,12 +453,6 @@
   background: #6a6a72;
 }
 
-/* o ● do botão de cor na letra de jogo (no Press Start ele vira um pontinho): a plaquinha fica do mesmo tamanho */
-.hub-help-keys li[data-key='skin'] b {
-  padding: 1px 4px;
-  font: 15px/1 var(--font-game);
-}
-
 /* o cartão do botão de que o Rotom está falando */
 .hub-help-keys li.is-on {
   color: var(--white);
@@ -682,8 +677,9 @@
 @media (max-height: 700px) and (max-width: 899px) and (orientation: portrait) {
   .hub-help-keys {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px 6px;
   }
-  .hub-help-keys li {
+  .hub-menu-screen.is-help .hub-help-keys li {
     flex-direction: column;
     gap: 3px;
     padding: 3px 2px;
@@ -692,9 +688,6 @@
   .hub-help-key-text {
     flex-direction: column;
     gap: 3px;
-  }
-  .hub-help-keys {
-    gap: 4px 6px;
   }
   .hub-menu-screen.is-help {
     padding-block: 8px;
@@ -836,11 +829,66 @@
   }
   .hub-help-keys li {
     min-height: 58px;
+    gap: 6px;
+    padding-block: 6px;
     font-size: 20px;
   }
   .hub-help-keys b {
     font-size: 12px;
   }
+  /* computador: as teclas no tamanho da etapa 1 (36px); o cartão e o respiro acima do Rotom cedem para tudo caber */
+  .hub-help-glyph.is-dpad {
+    width: 36px;
+    height: 36px;
+  }
+  .hub-help-glyph.is-a,
+  .hub-help-glyph.is-b {
+    width: 20px;
+    height: 36px;
+  }
+  .hub-help-glyph.is-start {
+    width: 40px;
+    height: 16px;
+    margin: 10px 0;
+  }
+  .hub-help-glyph.is-select {
+    width: 40px;
+    height: 28px;
+    margin: 4px 0;
+  }
+  .hub-help-glyph.is-skin {
+    width: 26px;
+    height: 26px;
+    margin: 5px 0;
+  }
+  .hub-help-glyph.is-skin::after {
+    top: 3px;
+    left: 4px;
+  }
+  .hub-help-talk {
+    padding-top: 8px;
+  }
+}
+
+/* o ● do botão de cor: no Press Start ele vira um pontinho fora do centro; a plaquinha desenha o botão redondo
+   no meio (o ● continua no texto, para o leitor de tela). Depois das regras do computador: nada desce de força. */
+.hub-help-keys li[data-key='skin'] b {
+  position: relative;
+  box-sizing: border-box;
+  width: calc(1.2em + 6px);
+  height: calc(1.2em + 6px);
+  padding: 0;
+  color: transparent;
+}
+.hub-help-keys li[data-key='skin'] b::after {
+  content: '';
+  position: absolute;
+  inset: 25%;
+  border-radius: 50%;
+  background: var(--cream);
+}
+.hub-help-keys li.is-on[data-key='skin'] b::after {
+  background: var(--ink);
 }
 
 /* ================= movimento reduzido (DA §7): cursor parado ================= */

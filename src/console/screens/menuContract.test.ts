@@ -82,6 +82,8 @@ describe('MENU como tela do console', () => {
     expect(help).toContain("hint: 'select'");
     expect(help).toContain("hint: 'skin'");
     expect(help).toContain('href="/sistemas"');
+    // a Ajuda abre rolada até a fala do Rotom (etapa 1); as outras sub-telas abrem no alto do papel
+    expect(nav).toContain("else if (view === 'help' && preferred) focusCursor(panel, preferred);");
     expect(context).toMatch(/export type ConsoleHintKey = [^;]*'select'[^;]*;/);
     expect(context).toMatch(/export type ConsoleHintKey = [^;]*'skin'[^;]*;/);
     expect(consoleCss).toContain("[data-hint='select'] .cs-green");

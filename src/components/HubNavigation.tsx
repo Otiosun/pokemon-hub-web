@@ -538,6 +538,8 @@ export function HubNavigation({ active, destinations, children }: HubNavigationP
       );
       // de volta ao MENU: o cursor no tile de onde se veio, rolado até ele ficar inteiro (tela baixa)
       if (back) focusCursor(panel, back);
+      // Ajuda (aprovada na etapa 1): rola até a fala do Rotom, onde está o cursor (tela baixa: o Rotom inteiro)
+      else if (view === 'help' && preferred) focusCursor(panel, preferred);
       else focusMenuItem(preferred ?? fallback);
     });
     return () => window.cancelAnimationFrame(focusFrame);
