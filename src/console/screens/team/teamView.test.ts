@@ -105,7 +105,7 @@ describe('menus do Time', () => {
       'CANCELAR',
     ]);
     expect(options.every((option) => !option.disabled)).toBe(true);
-    expect(options.find((option) => option.id === 'ENVIAR')?.hint).toBe('Vai para Box 1 · slot 13.');
+    expect(options.find((option) => option.id === 'ENVIAR')?.hint).toBe('Vai para Box 1 · espaço 13.');
     expect(options.find((option) => option.id === 'TROCAR')?.hint).toBe('Escolha da Box quem entra no lugar dele.');
   });
 
@@ -164,20 +164,20 @@ describe('textos do Time (os mesmos de antes)', () => {
     expect(teamMoveMessage({ nick: 'Charizard', occupant: 'Blastoise', slotNo: 2 })).toBe(
       'Charizard e Blastoise trocaram de posição.',
     );
-    expect(teamMoveMessage({ nick: 'Volt', occupant: null, slotNo: 4 })).toBe('Volt entrou no slot 4.');
+    expect(teamMoveMessage({ nick: 'Volt', occupant: null, slotNo: 4 })).toBe('Volt entrou no espaço 4.');
     expect(teamSwapMessage('Volt', 'Charizard')).toBe('Volt entrou no Time no lugar de Charizard.');
     expect(teamSendMessage('Venusaur', { placementKind: 'BOX', boxNo: 1, slotNo: 13 })).toBe(
-      'Venusaur foi enviado para Box 1 · slot 13.',
+      'Venusaur foi enviado para Box 1 · espaço 13.',
     );
   });
 
   it('LCD do slot: apelido e nível; espécie e HP', () => {
     expect(
       teamSlotLcd({ nickname: 'Volt', species: 'Pikachu', level: 54, currentHp: 40, maxHp: 50, slotNo: 2 }),
-    ).toEqual({ title: 'VOLT Nv54', text: 'Pikachu · PS 40/50 · slot 2' });
+    ).toEqual({ title: 'VOLT Nv54', text: 'Pikachu · PS 40/50 · espaço 2' });
     expect(
       teamSlotLcd({ nickname: 'Charizard', species: 'Charizard', level: 78, currentHp: 10, maxHp: null, slotNo: 1 }),
-    ).toEqual({ title: 'CHARIZARD Nv78', text: 'PS 10/— · slot 1' });
+    ).toEqual({ title: 'CHARIZARD Nv78', text: 'PS 10/— · espaço 1' });
   });
 });
 

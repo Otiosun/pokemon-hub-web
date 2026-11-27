@@ -69,7 +69,7 @@ export function teamMemberOptions(input: {
       id: 'MOVER',
       label: 'MOVER',
       disabled: input.saving,
-      hint: input.saving ? SAVING : 'Escolha outro slot do Time para trocar.',
+      hint: input.saving ? SAVING : 'Escolha outro espaço do Time para trocar.',
     },
     {
       id: 'TROCAR',
@@ -85,7 +85,7 @@ export function teamMemberOptions(input: {
         ? LAST_MEMBER
         : input.saving
           ? SAVING
-          : `Vai para Box ${input.target.boxNo} · slot ${input.target.slotNo}.`,
+          : `Vai para Box ${input.target.boxNo} · espaço ${input.target.slotNo}.`,
     },
     { id: 'CANCELAR', label: 'CANCELAR', hint: 'Fecha este menu.' },
   ];
@@ -99,7 +99,7 @@ export function teamEmptyOptions(input: { saving: boolean; storageCount: number 
       id: 'TRAZER',
       label: 'TRAZER DA BOX',
       disabled: input.saving || empty,
-      hint: empty ? 'A Box está vazia.' : input.saving ? SAVING : 'Escolha quem entra neste slot.',
+      hint: empty ? 'A Box está vazia.' : input.saving ? SAVING : 'Escolha quem entra neste espaço.',
     },
     { id: 'CANCELAR', label: 'CANCELAR', hint: 'Fecha este menu.' },
   ];
@@ -109,7 +109,7 @@ export function teamEmptyOptions(input: { saving: boolean; storageCount: number 
 export function teamMoveMessage(input: { nick: string; occupant: string | null; slotNo: number }): string {
   return input.occupant
     ? `${input.nick} e ${input.occupant} trocaram de posição.`
-    : `${input.nick} entrou no slot ${input.slotNo}.`;
+    : `${input.nick} entrou no espaço ${input.slotNo}.`;
 }
 
 /** Sucesso de TROCAR COM DA BOX (o texto de antes): quem veio da Box entra no lugar do membro. */
@@ -119,7 +119,7 @@ export function teamSwapMessage(incoming: string, outgoing: string): string {
 
 /** Sucesso de ENVIAR À BOX (o texto de antes). */
 export function teamSendMessage(nick: string, target: TeamBoxTarget): string {
-  return `${nick} foi enviado para Box ${target.boxNo} · slot ${target.slotNo}.`;
+  return `${nick} foi enviado para Box ${target.boxNo} · espaço ${target.slotNo}.`;
 }
 
 /** LCD com o cursor num membro: apelido e nível no título; espécie (se diferente), HP e slot no texto. */
@@ -134,7 +134,7 @@ export function teamSlotLcd(input: {
   const parts = [
     ...(input.species !== input.nickname ? [input.species] : []),
     `PS ${input.currentHp}/${input.maxHp ?? '—'}`,
-    `slot ${input.slotNo}`,
+    `espaço ${input.slotNo}`,
   ];
   return { title: `${input.nickname.toUpperCase()} Nv${input.level}`, text: parts.join(' · ') };
 }

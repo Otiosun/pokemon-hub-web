@@ -39,17 +39,26 @@ describe('D11: workflowText troca "slot" por "espaço"', () => {
       'O nível deve estar entre 1 e 100.',
     );
   });
-  it('nenhum .tsx da mesa mostra message de workflow sem passar por um mapa (workflowText, batchProblemText, repairMessage)', () => {
+  it('todo .message mostrado na mesa passa por um mapa ou vem de um texto humano da própria mesa', () => {
+    // mapas: o texto do motor vira texto humano; humanos: `deskRules` (escrito na mesa) e `premiumErrorText`
+    const MAPPED = /(workflowText|batchProblemText|repairMessage|premiumErrorText)\(/;
+    // `checked.message` (battleCorrection) e `problem.message` (contentDraftProblem) saem de `deskRules.ts`, que a
+    // mesa escreve; `state.message` do painel Premium é guardado já passado por `premiumErrorText`
+    const HUMAN = /\b(checked|problem|state)\.message\b/;
     const offenders: string[] = [];
+    let seen = 0;
     for (const [file, source] of Object.entries(sources)) {
       if (/\.test\./.test(file)) continue;
-      for (const line of source.split('\n')) {
-        const mapped = ['workflowText', 'batchProblemText', 'repairMessage'].some((name) =>
-          line.includes(`${name}(built.message)`),
-        );
-        if (line.includes('built.message') && !mapped) offenders.push(`${file}: ${line.trim()}`);
-      }
+      source.split('\n').forEach((line, index, lines) => {
+        if (!/\.message\b/.test(line)) return;
+        seen += 1;
+        // o mapa pode abrir na linha de cima (`premiumErrorText(\n error instanceof Error ? error.message : ''`)
+        const context = `${lines[index - 1] ?? ''}\n${line}`;
+        if (MAPPED.test(context) || HUMAN.test(line)) return;
+        offenders.push(`${file}:${index + 1}: ${line.trim()}`);
+      });
     }
+    expect(seen).toBeGreaterThan(8);
     expect(offenders).toEqual([]);
     expect(sources['../features/admin/AdminPokemonOperations.tsx'] ?? '').toContain(
       'workflowText(built.message)',

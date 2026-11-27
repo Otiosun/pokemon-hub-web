@@ -38,6 +38,7 @@ import {
 import { sfx } from '../../console/sfx';
 import { focusCursor } from '../../console/useConsoleInput';
 import { useScreenMore } from '../../console/useScreenMore';
+import { PlateText } from '../../console/PlateText';
 import { measureStickyHeads, useStickyHeads } from '../../console/useStickyHeads';
 import { useWideScreen } from '../../console/useWideScreen';
 import type { PlayerPortalBrowserSessionState } from '../../player-api/playerPortalBrowserSession';
@@ -364,7 +365,7 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
     setChoose(null);
     if (saving) return;
     setMovingId(member.instanceId);
-    say(`${member.nickname} selecionado. Toque em outro slot para mover.`);
+    say(`${member.nickname} selecionado. Toque em outro espaço para mover.`);
     pendingFocusRef.current = [`[data-instance="${member.instanceId}"]`];
   };
 
@@ -513,9 +514,9 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
     view === 'bring' && bringSlot !== null
       ? replaced
         ? { title: 'TROCAR COM A BOX', text: `Escolha quem entra no lugar de ${replaced.nickname}.` }
-        : { title: 'TRAZER DA BOX', text: `Escolha quem entra no slot ${bringSlot}.` }
+        : { title: 'TRAZER DA BOX', text: `Escolha quem entra no espaço ${bringSlot}.` }
       : movingPokemon
-        ? { title: 'MOVER', text: `Escolha o novo slot de ${movingPokemon.nickname}.` }
+        ? { title: 'MOVER', text: `Escolha o novo espaço de ${movingPokemon.nickname}.` }
         : { title: 'TIME', text: sessionCopy };
   const moreBelow = useScreenMore(sectionRef, `${view}|${ready}|${team.length}|${movingId}`);
   useStickyHeads(sectionRef, `${view}|${ready}|${organizingMessage ? 1 : 0}`);
@@ -609,7 +610,7 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
               </span>
             ) : (
               <span>
-                PARA O SLOT <b>{bringSlot}</b>
+                <PlateText text="NO ESPAÇO" /> <b>{bringSlot}</b>
               </span>
             )}
             <StripCount label="NA BOX" value={visibleStorage.length} end />
@@ -654,7 +655,7 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
                 data-sfx=""
                 data-instance={candidate.instanceId}
                 data-lcd-title={`${candidate.nickname.toUpperCase()} Nv${candidate.level}`}
-                data-lcd={`${candidate.box} · slot ${candidate.storageSlot ?? '—'} → Time · slot ${bringSlot}`}
+                data-lcd={`${candidate.box} · espaço ${candidate.storageSlot ?? '—'} → Time · espaço ${bringSlot}`}
                 aria-label={`${replaced ? `Trocar ${replaced.nickname} por` : 'Trazer'} ${candidate.nickname}, ${candidate.species}, nível ${candidate.level}, da ${candidate.box}${candidate.shiny ? ', brilhante' : ''}${candidate.fainted ? ', caído' : ''}`}
                 aria-disabled={saving || undefined}
                 onClick={() => void bring(candidate)}
@@ -697,7 +698,7 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
         ? `${member?.nickname}, local atual; escolha de novo para cancelar.`
         : member
           ? `Trocar com ${member.nickname}`
-          : `Slot ${slot} vazio`;
+          : `Espaço ${slot} vazio`;
       return (
         <li key={slot}>
           <button
@@ -707,14 +708,14 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
             data-sfx=""
             data-slot={key}
             data-instance={member?.instanceId}
-            data-lcd-title={`TIME · SLOT ${slot}`}
+            data-lcd-title={`TIME · ESPAÇO ${slot}`}
             data-lcd={label}
             aria-label={
               isSource
                 ? `${teamMemberLabel(member as OwnedPokemonView, slot)}, local atual; escolha de novo para cancelar.`
                 : member
                   ? `Trocar com ${teamMemberLabel(member, slot)}`
-                  : `Slot ${slot} do Time vazio`
+                  : `Espaço ${slot} do Time vazio`
             }
             aria-disabled={saving || undefined}
             onClick={() => moveTo(slot)}
@@ -732,9 +733,9 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
             className={`team-mon is-empty${choosingClass(slot)}${landedClass(key)}`}
             data-cursor=""
             data-slot={key}
-            data-lcd-title={`TIME · SLOT ${slot}`}
+            data-lcd-title={`TIME · ESPAÇO ${slot}`}
             data-lcd="Vazio. A traz um Pokémon da Box."
-            aria-label={`Opções do slot ${slot} do Time, vazio`}
+            aria-label={`Opções do espaço ${slot} do Time, vazio`}
             aria-haspopup="dialog"
             onClick={(event) => onEmptyClick(event, slot)}
           >
@@ -834,7 +835,7 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
           ) : choose.kind === 'empty' ? (
             <ChooseMenu
               key={choose.n}
-              title={`Slot ${choose.slot} vazio`}
+              title={`Espaço ${choose.slot} vazio`}
               options={teamEmptyOptions({ saving, storageCount: storage.length })}
               onPick={(id) => {
                 if (id === 'TRAZER') openBring(choose.slot);
