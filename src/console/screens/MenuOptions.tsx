@@ -7,6 +7,7 @@ import {
 } from '../../features/pokemon-detail/pokemonVisualPreference';
 import { useConsoleLetters, useConsoleSkin, useConsoleSound } from '../ConsoleContext';
 import { cycleSkin, SKINS } from '../consolePrefs';
+import { PlateText } from '../PlateText';
 import { sfx } from '../sfx';
 import { OptionRow } from './OptionRow';
 
@@ -17,7 +18,9 @@ export function MenuOptions() {
   const { skin, setSkin } = useConsoleSkin();
   const sound = useConsoleSound();
   const letters = useConsoleLetters();
-  const [visual, setVisual] = useState<PokemonVisualPreference>(() => readPokedexVisualPreference('2d'));
+  const [visual, setVisual] = useState<PokemonVisualPreference>(() =>
+    readPokedexVisualPreference('2d'),
+  );
   const skinName = SKINS.find((s) => s.id === skin)?.name ?? '';
 
   const changeSkin = (step: Step) => {
@@ -43,11 +46,13 @@ export function MenuOptions() {
 
   return (
     <section className="hub-menu-sub" aria-label="Opções">
-      <ul className="hub-menu-list">
+      {/* a lista das Opções rola sozinha (o papel do MENU fica parado): o ▼ da casca olha esta rolagem */}
+      <ul className="hub-menu-list" id="hub-menu-options-list">
         <OptionRow
           label="SKIN"
           hint="A cor do corpo da Pokédex."
-          value={skinName}
+          // os acentos em pixel (PlateText): "KANTO (CLÁSSICA)", "MARÉ", "PÉROLA"
+          value={<PlateText text={skinName.toLocaleUpperCase('pt-BR')} />}
           valueLabel={`SKIN: ${skinName}`}
           lcd="A cor do console. ◀ ▶ troca."
           onStep={changeSkin}

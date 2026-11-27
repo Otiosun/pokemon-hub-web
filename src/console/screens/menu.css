@@ -468,6 +468,12 @@
   justify-content: space-between;
 }
 
+/* o ▶ vermelho de "abre", o mesmo das setas das Opções e da ação das telas de estado */
+.hub-menu-help-arrow {
+  color: var(--red);
+  font: 10px / 1 var(--font-pixel);
+}
+
 .hub-help-talk {
   margin-top: auto;
   padding-top: 12px;

@@ -267,7 +267,8 @@ const MENU_CHROME: Record<MenuView, { title: string; hints: ReactNode; lcd: stri
   options: {
     title: 'OPÇÕES',
     // no computador só ◀▶ e B (sem redundância); no celular o ◀▶ sai e o A trocar entra no lugar
-    hints: consoleHints(['◀ ▶', 'mudar'], ['B', 'voltar'], ['A', 'trocar', 'touch']),
+    // A antes de B (a ordem de todas as dicas)
+    hints: consoleHints(['◀ ▶', 'mudar'], ['A', 'trocar', 'touch'], ['B', 'voltar']),
     lcd: OPTIONS_TEXT,
     key: 'options',
   },
@@ -296,12 +297,12 @@ function fmMenuChrome(focus: HTMLElement | null, lcd: string): (typeof MENU_CHRO
   return { title: 'BEYOND FM', hints: fmHints(hintA, adjust), lcd, key: 'fm' };
 }
 
-/** O conteúdo da BEYOND FM no MENU (lido na hora: a sub-tela entra pelo portal do MENU). */
-const FM_CONTENT: { readonly current: HTMLElement | null } = {
+/** O conteúdo da sub-tela aberta do MENU (FM, Opções, Ajuda; lido na hora: a sub-tela entra pelo portal do MENU). */
+const MENU_SUB_CONTENT: { readonly current: HTMLElement | null } = {
   get current() {
     return typeof document === 'undefined'
       ? null
-      : document.querySelector<HTMLElement>('#hub-global-menu .hub-menu-sub.fm');
+      : document.querySelector<HTMLElement>('#hub-global-menu .hub-menu-sub');
   },
 };
 
@@ -898,12 +899,17 @@ export function ConsoleShell({
   const showMore = !titleOn && !menuChrome && chrome?.more === true;
   // O ▼ pisca 3× só na primeira vez em cada tela (rota + sub-tela, F7); depois aparece parado.
   const moreKey = `${path.split(/[?#]/)[0]}|${chrome?.subview ?? ''}`;
-  // A BEYOND FM no MENU também mostra o ▼ quando o papel dela continua embaixo (a lista termina na borda).
-  const fmOpen = menu?.open === true && menu.view === 'fm';
-  // o papel do MENU rola sozinho: o ▼ olha a rolagem dele e o tamanho da sub-tela FM (só o indicador)
-  const fmMore = useScreenMore(FM_CONTENT, fmOpen ? 'fm' : '', 'hub-global-menu');
-  const hintsMore = showMore || (!titleOn && fmOpen && fmMore);
-  const hintsMoreKey = fmOpen ? 'menu|fm' : moreKey;
+  // Toda sub-tela do MENU (FM, Opções, Ajuda) mostra o ▼ quando o papel dela continua embaixo.
+  const subView = menu?.open === true && menu.view !== 'main' ? menu.view : null;
+  // o papel do MENU rola sozinho: o ▼ olha a rolagem dele e o tamanho da sub-tela (só o indicador)
+  const subMore = useScreenMore(
+    MENU_SUB_CONTENT,
+    subView ? `menu|${subView}` : '',
+    // as Opções rolam a própria lista; a FM e a Ajuda, o papel do MENU
+    subView === 'options' ? 'hub-menu-options-list' : 'hub-global-menu',
+  );
+  const hintsMore = showMore || (!titleOn && subView !== null && subMore);
+  const hintsMoreKey = subView ? `menu|${subView}` : moreKey;
   const moreSeenRef = useRef(new Set<string>());
   // O aviso do B sem volta (e a tela-título) têm prioridade sobre o ♪.
   const greenFm = !titleOn && !noBack ? fmTrack : null;

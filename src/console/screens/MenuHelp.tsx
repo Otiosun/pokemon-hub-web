@@ -22,7 +22,11 @@ const LINES = [
 ] as const;
 
 /** AJUDA: seis cartões com os botões e o Rotom ancorado embaixo, explicando um botão por fala. */
-export function MenuHelp({ onSystems }: { onSystems: (event: MouseEvent<HTMLAnchorElement>) => void }) {
+export function MenuHelp({
+  onSystems,
+}: {
+  onSystems: (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
   const [line, setLine] = useState(0);
   // A tecla física de que o Rotom fala acende no corpo do console.
   useConsoleHint(KEYS[line]?.hint ?? null);
@@ -53,7 +57,9 @@ export function MenuHelp({ onSystems }: { onSystems: (event: MouseEvent<HTMLAnch
         onClick={onSystems}
       >
         <span>SISTEMAS</span>
-        <span aria-hidden="true">›</span>
+        <span className="hub-menu-help-arrow" aria-hidden="true">
+          ▶
+        </span>
       </a>
       <div className="hub-help-talk">
         <RotomDialog lines={LINES} onLine={setLine} cursorStart />
