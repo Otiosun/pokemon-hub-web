@@ -17,6 +17,8 @@ export default defineConfig(({ command }) => {
               '/api/hub/player/benefits': `http://127.0.0.1:${process.env.MOCK_PORTAL_PORT ?? '8788'}`,
               // Trava da loja: o servidor falso responde 503 a qualquer pedido premium (e os conta).
               '/api/hub/player/premium': `http://127.0.0.1:${process.env.MOCK_PORTAL_PORT ?? '8788'}`,
+              // ADM falso: leituras fictícias; toda escrita responde 503 e é contada (exceto a prévia de lote).
+              '/api/hub/admin': `http://127.0.0.1:${process.env.MOCK_PORTAL_PORT ?? '8788'}`,
             },
           },
         }
