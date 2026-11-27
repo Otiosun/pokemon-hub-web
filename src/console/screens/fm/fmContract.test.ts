@@ -154,14 +154,22 @@ describe('tela FM', () => {
     expect(css).toMatch(/\.fm-cover img\s*\{[^}]*width:\s*100%/);
   });
 
-  it('a primeira tela em repouso termina inteira sem medir nada: a primeira página tem a altura da tela', () => {
-    expect(css).toMatch(/\.hub-menu-screen\.is-fm\s*\{[^}]*container-type:\s*size/);
-    expect(css).toMatch(/\.fm-main\s*\{\s*min-height:\s*100cqh/);
-    // a fala do Rotom vem depois da primeira página (nada de empurrar com padding ajustado a uma tela)
-    expect(screen.indexOf('className="fm-talk"')).toBeGreaterThan(
-      screen.indexOf('className="fm-side"'),
-    );
+  it('tudo na altura natural: nada estica até a dobra (min-height ligado à altura da tela ou do contêiner)', () => {
+    expect(css).not.toMatch(/container-type/);
+    expect(css).not.toMatch(/\d(?:cqh|cqb|cqmin|cqmax|vh|dvh|svh|lvh)\b/);
+    for (const block of blocks(css)) {
+      expect(block.body, block.selector).not.toMatch(/min-height:\s*(?:calc\()?[^;]*%/);
+    }
+    // sem padding ajustado a uma tela para empurrar a fala
     expect(css).not.toMatch(/data-short\][^{]*\.fm-talk\s*\{[^}]*padding-top/);
+  });
+
+  it('a fala do Rotom fica logo embaixo do cartão; a fala de espera some no celular', () => {
+    const talk = screen.indexOf('className={idle');
+    expect(talk).toBeGreaterThan(screen.indexOf('className="fm-now"'));
+    expect(talk).toBeLessThan(screen.indexOf('className="hub-menu-list fm-volume"'));
+    expect(screen).toContain('rotom === FM_WAIT_LINE');
+    expect(css).toMatch(/\.fm-talk\.is-idle\s*\{\s*display:\s*none/);
   });
 
   it('o A da linha VOLUME diz o que faz', () => {

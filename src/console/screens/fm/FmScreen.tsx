@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PUBLIC_FM_TRACK } from '../../../features/music/beyondFmLibrary';
 import { type ActionLatch, createActionLatch } from '../../actionLatch';
 import { type FmCommands, type FmSnapshot, fmStation, useFmSnapshot } from '../../fm/fmStation';
 import {
   FM_TUNING_LINE,
+  FM_WAIT_LINE,
   fmAnnouncement,
   fmCanSkip,
   fmClock,
@@ -25,8 +26,8 @@ const VOLUME_CELLS = Array.from({ length: 13 }, (_, index) => index);
  * BEYOND FM: sub-tela do MENU (spec 5.3a). Pura: desenha o retrato da estação e chama os comandos; o som mora no
  * controlador (BeyondMusicPlayer, em main.tsx). Todo controle tem `data-fm-control` (o desbloqueio global não pede um
  * segundo play) e os de tocar passam por uma trava (A, clique e Enter no mesmo tick = um pedido só).
- * Ordem (a mesma do cursor): o cartão no ar (capa, faixa, tempo e as teclas), o VOLUME, as faixas, o crédito e, por
- * último, a fala do Rotom.
+ * Ordem (a mesma do cursor): o cartão no ar (capa, faixa, tempo e as teclas), a fala do Rotom (quando há), o VOLUME,
+ * as faixas e o crédito. Tudo na altura natural: nada estica até a dobra.
  */
 export function FmScreen({
   snapshot: s,
@@ -41,6 +42,11 @@ export function FmScreen({
   const alolaRef = useRef<HTMLInputElement>(null);
   // tocar com a biblioteca ainda carregando: som de erro e o Rotom explica (enquanto ela carrega)
   const [tuning, setTuning] = useState(false);
+  const busyNow = s.library === 'loading' || s.library === 'importing';
+  // a biblioteca terminou de carregar: o aviso sai (e não volta sozinho numa importação depois)
+  useEffect(() => {
+    if (!busyNow) setTuning(false);
+  }, [busyNow]);
 
   const rows = fmRows(s);
   const current = rows.find((row) => row.current);
@@ -51,6 +57,14 @@ export function FmScreen({
   const privateLibrary = s.library === 'ready' || s.library === 'hosted';
   const busy = s.library === 'loading' || s.library === 'importing';
   const rotom = busy && tuning ? FM_TUNING_LINE : fmRotomLine(s);
+  // a fala de espera (sem aviso nem erro): no celular ela some, a placa e a dica já dizem
+  const idle = rotom === FM_WAIT_LINE;
+  // um aviso ou erro novo do Rotom vem à vista (na tela baixa o cartão ocupa o vidro inteiro); a espera não rola nada
+  const talkRef = useRef<HTMLDivElement>(null);
+  const notice = idle ? null : rotom;
+  useEffect(() => {
+    if (notice) talkRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [notice]);
   const percent = Math.round(Math.min(1, Math.max(0, s.progress)) * 1000) / 10;
   // sem duração conhecida (nada no ar), nada de "0:00 / 0:00": só a barra, como a lista sem duração
   const timed = s.duration > 0;
@@ -164,6 +178,14 @@ export function FmScreen({
               </button>
             </div>
           </div>
+
+          {/* a fala do Rotom logo embaixo do cartão: é para onde o jogador olha quando aperta ▶. No celular, a fala de
+              espera não aparece em repouso (a placa TOQUE PARA OUVIR e a dica "A tocar" já dizem); só avisos e erros. */}
+          {rotom ? (
+            <div ref={talkRef} className={idle ? 'fm-talk is-idle' : 'fm-talk'}>
+              <RotomDialog lines={[rotom]} />
+            </div>
+          ) : null}
 
           <ul className="hub-menu-list fm-volume" data-cursor-cols="1">
             <OptionRow
@@ -337,13 +359,6 @@ export function FmScreen({
           ) : null}
         </div>
       </div>
-
-      {/* a fala do Rotom por último (no pc, embaixo do cartão; deitado, embaixo das faixas) */}
-      {rotom ? (
-        <div className="fm-talk">
-          <RotomDialog lines={[rotom]} />
-        </div>
-      ) : null}
 
       <p className="cs-sr" role="status">
         {fmAnnouncement(s)}
