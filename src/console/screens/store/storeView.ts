@@ -12,6 +12,11 @@ import {
 import { sentenceCase } from '../../text';
 import { STORE_OFFERS, type StoreArt, type StoreOffer } from './storeOffers';
 
+/** A categoria no LCD: só a primeira maiúscula, e a marca das bolas com a caixa certa ("Poké Balls"). */
+export function storeLcdCategory(category: string): string {
+  return category === 'POKÉ BALLS' ? 'Poké Balls' : sentenceCase(category);
+}
+
 /** Os textos fixos da loja de hoje (carrinho e botão), iguais palavra por palavra. */
 export const STORE_COPY = {
   checkoutNote:
@@ -84,7 +89,7 @@ export function storeCards(cart: ChampionStoreCart): StoreCard[] {
         priceParts: storePriceParts(product),
         art: offer.art,
         inCart: unitsOf(cart, product.code),
-        lcd: { title: product.title, text: `${price} · ${sentenceCase(offer.category)}` },
+        lcd: { title: product.title, text: `${price} · ${storeLcdCategory(offer.category)}` },
       },
     ];
   });

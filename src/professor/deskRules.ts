@@ -169,7 +169,8 @@ export function teamSaveProblem(input: {
   reason: string;
 }): string | null {
   if (input.selectedOwner === true) return 'Donos são protegidos.';
-  if (input.selectedOwner === null || !input.reason.trim()) return 'Informe o motivo da alteração.';
+  if (input.selectedOwner === null) return 'Selecione uma pessoa da equipe.';
+  if (!input.reason.trim()) return 'Informe o motivo da alteração.';
   return null;
 }
 

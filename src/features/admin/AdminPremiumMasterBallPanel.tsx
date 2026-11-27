@@ -205,8 +205,8 @@ export function AdminPremiumMasterBallPanel({
                 onChange={(event) => setConfirmed(event.target.checked)}
               />
               <span>
-                Conferi o treinador, a Master Ball, a quantidade e a justificativa. Autorizo a
-                entrega.
+                Conferi o treinador, a Master Ball, a quantidade e a justificativa. Autorizo esta
+                entrega individual.
               </span>
             </label>
           </fieldset>

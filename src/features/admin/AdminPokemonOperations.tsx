@@ -6,7 +6,12 @@ import type { AdminPlayerPokemon } from '../../player-api/playerPortalAdminPlaye
 import { DeskConfirm } from '../../professor/DeskConfirm';
 import { DeskPanel } from '../../professor/DeskPanel';
 import { useDeskAnnounce } from '../../professor/DeskStatus';
-import { majorStatusLabel, placementLabel, rejectionText } from '../../professor/deskLabels';
+import {
+  majorStatusLabel,
+  placementLabel,
+  rejectionText,
+  workflowText,
+} from '../../professor/deskLabels';
 import { nextRequestId, reasonHint } from '../../professor/deskRules';
 import { pointsLabel } from '../../professor/player360/player360View';
 import {
@@ -203,7 +208,7 @@ export function AdminPokemonOperations({
       requestId,
     });
     if (!built.ok) {
-      show({ kind: 'error', text: built.message });
+      show({ kind: 'error', text: workflowText(built.message) });
       return;
     }
     setConfirm({ action: activeAction, pokemon: selectedPokemon, fields, request: built.request });

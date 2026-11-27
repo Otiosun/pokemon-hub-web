@@ -228,3 +228,16 @@ export function effectLabel(slug: string): string {
   if (!/\p{L}/u.test(clean) || UUID_LIKE.test(clean)) return 'Efeito especial';
   return slugLabel(clean);
 }
+
+/**
+ * A mensagem do motor (`adminPokemonOperationWorkflow`, que não muda) sem a palavra "slot": a mesa diz "espaço".
+ * Mensagem que não está na lista volta como veio.
+ */
+const WORKFLOW_TEXTS: Readonly<Record<string, string>> = {
+  'O slot do time deve estar entre 1 e 6.': 'O espaço do Time deve estar entre 1 e 6.',
+  'Informe um slot válido da Box.': 'Informe um espaço válido da Box.',
+};
+
+export function workflowText(message: string): string {
+  return WORKFLOW_TEXTS[message] ?? message;
+}

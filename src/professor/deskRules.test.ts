@@ -223,7 +223,7 @@ describe('teamSaveProblem e reasonHint', () => {
       'Informe o motivo da alteração.',
     );
     expect(teamSaveProblem({ selectedOwner: null, reason: 'x' })).toBe(
-      'Informe o motivo da alteração.',
+      'Selecione uma pessoa da equipe.',
     );
     expect(teamSaveProblem({ selectedOwner: false, reason: 'x' })).toBeNull();
   });

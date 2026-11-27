@@ -112,6 +112,57 @@
   }
 }
 
+/* o LCD da casca (15–16px): o pixel do acento também vira um número inteiro de px; antes o til e a cedilha de "OPÇÕES"
+   saíam do tamanho de pontos soltos e a cedilha era cortada embaixo (etapa 8, C49) */
+@supports (width: round(nearest, 1.5px, 1px)) {
+  .cs-info b .pt-mark {
+    --pt-u: round(nearest, 0.125em, 1px);
+  }
+
+  .cs-info b .pt-mark::before {
+    width: var(--pt-u);
+    height: var(--pt-u);
+  }
+
+  .cs-info b .pt-mark[data-mark="acute"]::before {
+    box-shadow:
+      calc(4 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  .cs-info b .pt-mark[data-mark="grave"]::before {
+    box-shadow:
+      calc(2 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  .cs-info b .pt-mark[data-mark="circ"]::before {
+    box-shadow:
+      calc(3 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(2 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(4 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  /* o til: o mesmo degrau de 5 pixels da barra */
+  .cs-info b .pt-mark[data-mark="tilde"]::before {
+    box-shadow:
+      calc(1 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(2 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(4 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(5 * var(--pt-u)) calc(-3 * var(--pt-u));
+  }
+
+  /* a cedilha começa no pé da letra, em pixels inteiros (como na barra) */
+  .cs-info b .pt-mark[data-mark="cedilla"]::before {
+    --pt-foot: round(down, 0.875em, 1px);
+    box-shadow:
+      calc(3 * var(--pt-u)) var(--pt-foot),
+      calc(3 * var(--pt-u)) calc(var(--pt-foot) + var(--pt-u)),
+      calc(2 * var(--pt-u)) calc(var(--pt-foot) + 2 * var(--pt-u));
+  }
+}
+
 /* a palavra inteira, normal, para o leitor de tela */
 .pt-sr {
   position: absolute;

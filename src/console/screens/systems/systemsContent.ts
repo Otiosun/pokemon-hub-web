@@ -465,7 +465,7 @@ const TRAINING_GUIDE: SystemsGuide = {
   pages: [
     {
       id: 'abertura',
-      plate: 'TREINAMENTOS',
+      plate: 'GUIA DO TREINADOR',
       title: 'DESENVOLVIMENTO EM CENA',
       art: art('40-treinamentos-abertura.gif', 'Arte de abertura dos treinamentos'),
       paragraphs: [
