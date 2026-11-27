@@ -408,7 +408,8 @@ body:has(.pd-gate),
   justify-content: center;
   min-width: 96px;
   min-height: 44px;
-  padding: 0 16px;
+  /* folga em cima e embaixo: o acento de pixel (til, agudo) nunca encosta na borda, nem quando o rótulo quebra */
+  padding: 4px 16px;
   border: 2px solid var(--ink);
   border-radius: 4px;
   background: var(--white);
@@ -447,6 +448,65 @@ body:has(.pd-gate),
 
 .pd-btn:active {
   box-shadow: inset 2px 2px 0 var(--ink);
+}
+
+/* acentos de pixel na mesa (portão r2, D1): a 12px o pixel da fonte vale 1,5px e o til de "NÃO" saía picotado. O
+   pixel do acento vira um número inteiro de px (2px a 12px, 1px nos selos de 10px e no menu de 9px) e as posições
+   são múltiplos dele: o mesmo desenho aprovado na barra de título do console (etapa 6) */
+@supports (width: round(nearest, 1.5px, 1px)) {
+  .pd .pt-mark,
+  .pd-confirm-layer .pt-mark {
+    --pt-u: round(nearest, 0.125em, 1px);
+  }
+
+  .pd .pt-mark::before,
+  .pd-confirm-layer .pt-mark::before {
+    width: var(--pt-u);
+    height: var(--pt-u);
+  }
+
+  .pd .pt-mark[data-mark="acute"]::before,
+  .pd-confirm-layer .pt-mark[data-mark="acute"]::before {
+    box-shadow:
+      calc(4 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  .pd .pt-mark[data-mark="grave"]::before,
+  .pd-confirm-layer .pt-mark[data-mark="grave"]::before {
+    box-shadow:
+      calc(2 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  .pd .pt-mark[data-mark="circ"]::before,
+  .pd-confirm-layer .pt-mark[data-mark="circ"]::before {
+    box-shadow:
+      calc(3 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(2 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(4 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  /* o til em degrau de 5 pixels, um por coluna (baixo, alto, alto, baixo, alto) */
+  .pd .pt-mark[data-mark="tilde"]::before,
+  .pd-confirm-layer .pt-mark[data-mark="tilde"]::before {
+    box-shadow:
+      calc(1 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(2 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(4 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(5 * var(--pt-u)) calc(-3 * var(--pt-u));
+  }
+
+  /* a cedilha começa no pé da letra (arredondado para baixo: encosta, nunca solta) */
+  .pd .pt-mark[data-mark="cedilla"]::before,
+  .pd-confirm-layer .pt-mark[data-mark="cedilla"]::before {
+    --pt-foot: round(down, 0.875em, 1px);
+    box-shadow:
+      calc(3 * var(--pt-u)) var(--pt-foot),
+      calc(3 * var(--pt-u)) calc(var(--pt-foot) + var(--pt-u)),
+      calc(2 * var(--pt-u)) calc(var(--pt-foot) + 2 * var(--pt-u));
+  }
 }
 
 /* ── confirmação ──────────────────────────────────────────────────────── */
@@ -721,6 +781,8 @@ body:has(.pd-gate),
 .pd-card-name {
   flex: 1 1 auto;
   min-width: 0;
+  /* folga mínima de 16px até o selo LIBERADO (8 daqui + 8 do gap) */
+  padding-right: 8px;
   overflow-wrap: normal;
   white-space: nowrap;
   font-family: var(--font-pixel);
@@ -1017,6 +1079,8 @@ body:has(.pd-gate),
 
 .pd-stat {
   display: grid;
+  /* os valores ficam no topo de todos os cartões, mesmo quando o vizinho quebra a linha (D2) */
+  align-content: start;
   gap: 2px;
   min-width: 0;
   padding: 12px;
@@ -1559,11 +1623,16 @@ body:has(.pd-gate),
   min-width: 0;
 }
 
-/* computador: as pessoas ficam à vista enquanto a coluna dos poderes rola (no celular nada fica preso) */
+/* computador: as pessoas ficam à vista enquanto a coluna dos poderes rola (no celular nada fica preso). Nunca mais
+   alta que a tela: o que sobra rola dentro dela e nenhum controle fica fora de alcance (D8); a folga à direita e
+   embaixo guarda a sombra dos painéis */
 @media (min-width: 900px) {
   .pd-team-side {
     position: sticky;
     top: 16px;
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+    padding: 0 4px 4px 0;
   }
 }
 
@@ -1669,7 +1738,7 @@ body:has(.pd-gate),
 /* cada grupo: um <details> nativo com a contagem no resumo (fechado no celular, aberto no computador) */
 .pd-team-group {
   min-width: 0;
-  border: 2px solid var(--cream-2);
+  border: 2px solid var(--ink);
   border-radius: 4px;
 }
 
@@ -2579,15 +2648,21 @@ body:has(.pd-gate),
     padding: 12px 16px;
   }
 
-  /* a rádio e o VOLTAR na mesma linha: o nome da faixa encolhe (reticências), os botões nunca */
+  /* com a rádio no ar, o nome da faixa ganha uma linha só dele (inteiro, quebrando nas palavras: cortado com
+     reticências ele não aparecia em lugar nenhum, D9); o ▶/❚❚ e o VOLTAR dividem a linha de baixo */
   .pd-head-end {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     width: 100%;
   }
 
   .pd-fm {
-    flex: 1 1 auto;
-    max-width: none;
+    display: contents;
+  }
+
+  .pd-fm-track {
+    flex: 1 1 100%;
+    overflow: visible;
+    white-space: normal;
   }
 
   .pd-back {
@@ -2631,6 +2706,19 @@ body:has(.pd-gate),
 
   .pd-confirm {
     padding: 16px;
+  }
+}
+
+/* celular deitado (600–899px de largura, tela baixa): o cabeçalho fica numa linha só (D4): a contagem de permissões
+   some nessa faixa e a volta ao Hub divide a linha com a placa e o nome */
+@media (min-width: 600px) and (max-width: 899px) and (max-height: 500px) {
+  .pd-who-grants {
+    display: none;
+  }
+
+  .pd-head-end {
+    flex: 1 1 240px;
+    width: auto;
   }
 }
 

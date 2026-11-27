@@ -47,7 +47,10 @@ describe('admin.css — a mesa não se mexe e só usa tokens', () => {
   });
 
   it('nenhuma cor solta, desfoque, degradê ou movimento', () => {
-    const clean = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    // a única medida de tela permitida: o teto da coluna presa da Equipe no computador (portão r2, D8)
+    const clean = css
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace('max-height: calc(100vh - 32px);', '');
     expect(clean).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(clean).not.toMatch(/rgba?\(|hsla?\(/i);
     expect(clean).not.toContain('blur(');
@@ -291,9 +294,17 @@ describe('portão r1 — cabeçalho, textos e formulários', () => {
     expect(toggle?.body).toContain('min-width: 44px');
   });
 
-  it('celular: rádio e VOLTAR na mesma linha', () => {
+  it('celular: o nome da faixa ganha linha própria (inteiro); o ▶/❚❚ e o VOLTAR dividem a de baixo', () => {
     const phone = css.slice(css.indexOf('/* ── celular (< 900px): o menu vira lista'));
-    expect(phone).toMatch(/\.pd-head-end \{[^}]*flex-wrap: nowrap/);
+    expect(phone).toMatch(/\.pd-fm \{[^}]*display: contents/);
+    expect(phone).toMatch(/\.pd-fm-track \{[^}]*flex: 1 1 100%;[^}]*white-space: normal/);
+    expect(phone).toMatch(/\.pd-back \{[^}]*margin-left: auto/);
+  });
+
+  it('computador: o nome inteiro da faixa no title (D9)', () => {
+    expect(raw('/src/professor/DeskFm.tsx')).toMatch(
+      /<span className="pd-fm-track" title=\{title\}>/,
+    );
   });
 
   it('DAR/TIRAR e outras escolhas não esticam (alinhadas no topo)', () => {
@@ -371,5 +382,37 @@ describe('portão r1 — ícones do MENU do console com width/height (32×32, o 
         expect(img, name).toContain('height={32}');
       }
     }
+  });
+});
+
+describe('portão r2 — acentos, cartões e cabeçalho deitado', () => {
+  it('acentos de pixel da mesa em px inteiros (o til de NÃO não sai picotado) e botão com folga em cima', () => {
+    expect(css).toMatch(
+      /\.pd \.pt-mark,\s*\.pd-confirm-layer \.pt-mark \{\s*--pt-u: round\(nearest, 0\.125em, 1px\);/,
+    );
+    for (const mark of ['acute', 'grave', 'circ', 'tilde', 'cedilla']) {
+      expect(css).toContain(`.pd-confirm-layer .pt-mark[data-mark="${mark}"]::before`);
+    }
+    const btn = rules(css).find((rule) => rule.selector === '.pd-btn');
+    expect(btn?.body).toMatch(/padding: 4px 16px;/);
+  });
+
+  it('cartões de número: o valor fica no topo, mesmo se o vizinho quebra a linha', () => {
+    const stat = rules(css).find((rule) => rule.selector === '.pd-stat');
+    expect(stat?.body).toContain('align-content: start');
+  });
+
+  it('cartão do início: o nome do módulo guarda 16px até o selo', () => {
+    const name = rules(css).find((rule) => rule.selector === '.pd-card-name');
+    expect(name?.body).toContain('padding-right: 8px');
+  });
+
+  it('deitado (600–899px, tela baixa): cabeçalho numa linha, sem a contagem de permissões', () => {
+    const band = css.slice(
+      css.indexOf('@media (min-width: 600px) and (max-width: 899px) and (max-height: 500px)') + 1,
+    );
+    expect(band.length).toBeGreaterThan(1);
+    expect(band).toMatch(/^[^@]*\.pd-who-grants \{\s*display: none;/);
+    expect(band).toMatch(/^[^@]*\.pd-head-end \{[^}]*width: auto;/);
   });
 });

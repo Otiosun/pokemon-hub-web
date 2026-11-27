@@ -255,6 +255,17 @@ describe('equipe · marcação', () => {
     );
   });
 
+  it('computador: a coluna presa nunca passa da tela (o resto rola dentro dela)', () => {
+    const desktop = css.slice(css.indexOf('/* ── equipe (/admin/team'));
+    expect(desktop).toMatch(
+      /\.pd-team-side \{[^}]*position: sticky;[^}]*max-height: calc\(100vh - 32px\);[^}]*overflow: auto;/,
+    );
+  });
+
+  it('a borda de cada grupo (e do resumo) é a da tinta, 2px', () => {
+    expect(css).toMatch(/\.pd-team-group \{[^}]*border: 2px solid var\(--ink\);/);
+  });
+
   it('poderes: rótulos humanos, nenhuma chave visível, contagem por categoria', () => {
     const html = powers();
     expect(html).not.toMatch(KEY);
