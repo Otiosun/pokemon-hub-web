@@ -34,7 +34,8 @@ import { adjustAxisFor } from './cursorGrid';
 import { hubDepth, recordHubNavigation, setHubDepth, subscribeHubDepth } from './hubDepth';
 import { isEditableTarget } from './consoleInput';
 import { prefersReducedMotion } from './reducedMotion';
-import { isShortScreen, moreShouldBlink } from './shortScreen';
+import { DIALOG_OPEN_SELECTOR, dialogHoldsAction } from './keyGuard';
+import { moreShouldBlink, nextShortMark } from './shortScreen';
 import { OPTIONS_TEXT, swallowBackAfterMenuClose } from './screens/menuView';
 import { TitleScreen, useTitleBoot } from './screens/TitleScreen';
 import { PlateText } from './PlateText';
@@ -355,6 +356,8 @@ export function ConsoleShell({
   // O LCD comenta também a tecla de atalho sob o mouse ou com foco (nome completo e o que abre).
   const [keyInfo, setKeyInfo] = useState<{ title: string; text: string } | null>(null);
   const [routeHasMain, setRouteHasMain] = useState(true);
+  // Um diálogo aria-modal aberto na tela: os atalhos do teclado da casca ficam inertes atrás dele (A20).
+  const [dialogOpen, setDialogOpen] = useState(false);
   const clock = useClock();
   const screenRef = useRef<HTMLDivElement>(null);
   const lastCursorRef = useRef<HTMLElement | null>(null);
@@ -403,11 +406,19 @@ export function ConsoleShell({
   useLayoutEffect(() => {
     const screen = screenRef.current;
     if (!screen) return;
+    let width = screen.clientWidth;
     const mark = () => {
       // digitando (busca da Box/Time), o teclado do celular encolhe a tela: o arranjo não troca no meio da
-      // digitação; ele é remedido quando o campo perde o foco (code-r5)
-      if (isEditableTarget(document.activeElement) && screen.contains(document.activeElement)) return;
-      if (isShortScreen(screen.clientHeight)) screen.setAttribute('data-short', '');
+      // digitação (code-r5); girar o celular ou fechar o teclado sem tirar o foco remedem (A10)
+      const short = nextShortMark({
+        height: screen.clientHeight,
+        current: screen.hasAttribute('data-short'),
+        editableFocused:
+          isEditableTarget(document.activeElement) && screen.contains(document.activeElement),
+        widthChanged: screen.clientWidth !== width,
+      });
+      width = screen.clientWidth;
+      if (short) screen.setAttribute('data-short', '');
       else screen.removeAttribute('data-short');
     };
     mark();
@@ -415,9 +426,14 @@ export function ConsoleShell({
     observer?.observe(screen);
     const afterField = () => requestAnimationFrame(mark);
     screen.addEventListener('focusout', afterField);
+    // o teclado do celular abre e fecha pelo visualViewport; o giro avisa pelo orientationchange (A10)
+    window.visualViewport?.addEventListener('resize', afterField);
+    window.addEventListener('orientationchange', afterField);
     return () => {
       observer?.disconnect();
       screen.removeEventListener('focusout', afterField);
+      window.visualViewport?.removeEventListener('resize', afterField);
+      window.removeEventListener('orientationchange', afterField);
     };
   }, []);
 
@@ -750,6 +766,9 @@ export function ConsoleShell({
     }
     const view = screenRef.current;
     if (!view) return;
+    // Com um diálogo aberto (menu de escolha, SIM/NÃO, Trainer Card, campo), só A, B e as setas dele valem: START,
+    // SELECT e a skin não mexem atrás dele (A20).
+    if (dialogHoldsAction(action, Boolean(view.querySelector(DIALOG_OPEN_SELECTOR)))) return;
     // Com o MENU ou uma caixa SIM/NÃO aberta, cursor, A e B andam só dentro dela.
     const screen = topConsoleDialog(view) ?? view;
 
@@ -963,6 +982,7 @@ export function ConsoleShell({
     const check = () => {
       frame = 0;
       setRouteHasMain(Boolean(screen.querySelector('main')));
+      setDialogOpen(Boolean(screen.querySelector(DIALOG_OPEN_SELECTOR)));
     };
     check();
     const observer = new MutationObserver(() => {
@@ -1106,7 +1126,11 @@ export function ConsoleShell({
           </div>
 
           <div className="cs-base">
-            <nav className="cs-keypad" aria-label="Atalhos" inert={titleOn || undefined}>
+            <nav
+              className="cs-keypad"
+              aria-label="Atalhos"
+              inert={titleOn || dialogOpen || undefined}
+            >
               {SHORTCUTS.map((shortcut) => {
                 const content = (
                   <>

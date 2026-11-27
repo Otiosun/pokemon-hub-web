@@ -407,11 +407,11 @@ export function JourneyEdit({
         {/* a licença como vai ficar: cor, capa, foto e título do rascunho (o leitor de tela ouve as linhas) */}
         <div className="journey-edit-preview" data-profile-accent={draft.accent} aria-hidden="true">
           <div className={`journey-cover${coverUrl ? ' has-image' : ''}`}>
-            {coverUrl ? <img src={coverUrl} alt="" /> : null}
+            {coverUrl ? <img src={coverUrl} width={480} height={58} alt="" /> : null}
           </div>
           <div className="journey-edit-id">
             <div className={`journey-photo${avatarUrl ? ' has-image' : ''}`}>
-              {avatarUrl ? <img src={avatarUrl} alt="" /> : <BallMark />}
+              {avatarUrl ? <img src={avatarUrl} width={88} height={88} alt="" /> : <BallMark />}
             </div>
             <div className="journey-edit-id-copy">
               <p className="journey-name">{trainerName}</p>
@@ -461,7 +461,7 @@ export function JourneyEdit({
                       className={`journey-edit-thumb is-${row}${url ? ' has-image' : ''}`}
                       aria-hidden="true"
                     >
-                      {url ? <img src={url} alt="" /> : '—'}
+                      {url ? <img src={url} width={76} height={30} alt="" /> : '—'}
                     </span>
                     <span className="journey-edit-go" aria-hidden="true">
                       ▶

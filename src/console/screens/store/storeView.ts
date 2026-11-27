@@ -9,6 +9,7 @@ import {
   formatBrl,
   resolveChampionStoreSku,
 } from '../../../features/store/championStoreCatalog';
+import { sentenceCase } from '../../text';
 import { STORE_OFFERS, type StoreArt, type StoreOffer } from './storeOffers';
 
 /** Os textos fixos da loja de hoje (carrinho e botão), iguais palavra por palavra. */
@@ -47,12 +48,6 @@ export function storeTitle(product: ChampionStoreProduct, variantCode?: string):
     ? product.variants?.find((candidate) => candidate.code === variantCode)
     : undefined;
   return variant ? `${product.title} · ${variant.label}` : product.title;
-}
-
-/** "MECÂNICA" → "Mecânica" (o LCD, o nome do cartão e o nome falado do bloco da ficha: uma função só). */
-export function sentenceCase(text: string): string {
-  const lower = text.toLocaleLowerCase('pt-BR');
-  return lower.charAt(0).toLocaleUpperCase('pt-BR') + lower.slice(1);
 }
 
 function unitsOf(cart: ChampionStoreCart, productCode: string): number {

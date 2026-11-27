@@ -1,9 +1,10 @@
 import { useId } from 'react';
 import { type ChampionStoreProduct, formatBrl } from '../../../features/store/championStoreCatalog';
 import { PlateText } from '../../PlateText';
+import { sentenceCase } from '../../text';
 import { DetailCard } from '../DetailCard';
 import type { StoreArt, StoreOffer } from './storeOffers';
-import { type AddState, addButtonText, STORE_COPY, sentenceCase } from './storeView';
+import { type AddState, addButtonText, STORE_COPY } from './storeView';
 
 /**
  * A Poké Ball de pixel da loja (12 × 12, com brilho, sombra e uma fileira de sombra de chão embaixo: viewBox 12 × 13):

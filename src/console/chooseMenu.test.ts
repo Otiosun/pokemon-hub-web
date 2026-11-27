@@ -103,7 +103,8 @@ describe('menu de escolha (o choose() do protótipo)', () => {
 
   it('um só desenho de cursor no menu (M6): a opção fica vermelha, sem a moldura piscando', () => {
     expect(statesCss).toMatch(
-      /#console-screen \.cs-choose-option\[data-cursor\]:focus-visible,[^{]*\{[^}]*outline: none;[^}]*background: var\(--red-ui\)/,
+      // etapa 8, A7: com :not(.cs-rotom) o seletor ganha da moldura do cursor em qualquer ordem de carga dos CSS
+      /#console-screen \.cs-choose-option\[data-cursor\]:not\(\.cs-rotom\):focus-visible,[^{]*\{[^}]*outline: none;[^}]*background: var\(--red-ui\)/,
     );
   });
 
@@ -152,7 +153,8 @@ describe('gate r4: docas, ▼ do menu, ▲▼ no diálogo ancorado e ▼ da Pok�
     expect(statesCss).toMatch(/\.cs-choose\.has-more\s*\{\s*padding-bottom: 20px;/);
     expect(statesCss).toMatch(/#console-screen\[data-short\] \.cs-choose-title\s*\{[^}]*padding: 3px 8px 4px;[^}]*font-size: 15px;/);
     // girar o celular: o motivo da opção (desk) e a altura que sobra (--dialog-room) são medidos de novo
-    expect(source).toContain("query.addEventListener?.('change', sync);");
+    // etapa 8, A22: o motivo da opção acompanha a mídia pelo useMediaQuery da casca (o mesmo gancho da loja)
+    expect(source).toContain('const desk = useMediaQuery(DESK_QUERY);');
     expect(dialogHook).toContain('new ResizeObserver(fitRoom)');
     // G4: doca com teto (a faixa do Time): o menu do pé para 4px abaixo dela
     expect(dialogHook).toContain("scroller.querySelector<HTMLElement>('[data-dock-ceiling]')");

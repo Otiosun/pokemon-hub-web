@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { PlateText } from './PlateText';
 import { sfx } from './sfx';
 import { useConsoleDialog } from './useConsoleDialog';
+import { DESK_QUERY, useMediaQuery } from './useMediaQuery';
 import './screens/states.css';
 
 export type ChooseOption = {
@@ -17,9 +18,6 @@ export type ChooseOption = {
   /** Uma marca antes da placa (a amostra da cor do perfil, A9). */
   mark?: ReactNode;
 };
-
-/** O mesmo corte do CSS em que o motivo da opção desabilitada sai da opção (states.css). */
-const DESK_MEDIA = '(min-width: 900px) and (min-height: 520px)';
 
 /** O espaço do ▼ "tem mais opções" no pé da caixa (states.css: `.cs-choose.has-more { padding-bottom: 20px }`). */
 export const MORE_ROOM_PX = 20;
@@ -117,18 +115,9 @@ export function ChooseMenu({
     };
   }, []);
   // No computador o motivo da desabilitada sai da opção (vai ao LCD): só aí ele vira descrição (K8); no celular
-  // ele já está escrito na própria opção, dentro do nome. Acompanha a mídia (girar o celular, code-r4).
-  const [desk, setDesk] = useState(
-    () => typeof window.matchMedia === 'function' && window.matchMedia(DESK_MEDIA).matches,
-  );
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const query = window.matchMedia(DESK_MEDIA);
-    const sync = () => setDesk(query.matches);
-    sync();
-    query.addEventListener?.('change', sync);
-    return () => query.removeEventListener?.('change', sync);
-  }, []);
+  // ele já está escrito na própria opção, dentro do nome. Acompanha a mídia (girar o celular, code-r4); o mesmo corte
+  // do CSS em que o motivo da opção desabilitada sai da opção (states.css).
+  const desk = useMediaQuery(DESK_QUERY);
 
   const settle = (act: () => void) => {
     if (chosenRef.current) return;

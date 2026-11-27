@@ -14,7 +14,13 @@ import { useConsoleChrome, useConsoleDepth, useConsoleRoute } from '../../consol
 import { consoleHints } from '../../console/consoleHints';
 import { screenTransition, shrinkTo } from '../../console/consoleTransition';
 import { RotomDialog } from '../../console/RotomDialog';
-import { readScreenItem, readScreenScroll, rememberScreenItem, rememberScreenScroll } from '../../console/screenMemory';
+import {
+  opensHere,
+  readScreenItem,
+  readScreenScroll,
+  rememberScreenItem,
+  rememberScreenScroll,
+} from '../../console/screenMemory';
 import { activeBoxFilterCount, BoxFilters } from '../../console/screens/collection/BoxFilters';
 import {
   boxCardAria,
@@ -131,11 +137,6 @@ function cardAria(pokemon: OwnedPokemonView): string {
     maxHp: pokemon.maxHp,
     fainted: pokemon.fainted,
   });
-}
-
-/** Clique que abre aqui mesmo (sem nova aba): só esse vira menu de escolha. */
-function isPlainClick(event: MouseEvent) {
-  return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
 }
 
 /**
@@ -447,7 +448,7 @@ export function OwnedPokemonCollectionPage() {
       allowNavRef.current = false;
       return;
     }
-    if (!isPlainClick(event)) return;
+    if (!opensHere(event)) return;
     event.preventDefault();
     openerRef.current = event.currentTarget;
     setChoose((current) => ({ id: item.instanceId, n: (current?.n ?? 0) + 1 }));

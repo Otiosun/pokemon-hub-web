@@ -4,6 +4,7 @@ import {
   CHAMPION_STORE_BY_CODE,
   type ChampionStoreProduct,
 } from '../../../features/store/championStoreCatalog';
+import { sentenceCase } from '../../text';
 import { STORE_OFFERS } from './storeOffers';
 import {
   addButtonState,
@@ -13,7 +14,6 @@ import {
   cartSummary,
   offerFacts,
   STORE_COPY,
-  sentenceCase,
   stepNames,
   storeBarTitle,
   storeCards,

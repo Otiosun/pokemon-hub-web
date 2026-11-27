@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getPokemonImageSources } from '../../../visual-assets/pokemonVisualRegistry';
 import {
   boxReturnMemory,
+  writesBoxMemory,
   detailTabs,
   forgetMoveQuestion,
   hasOwnSprite,
@@ -161,5 +162,25 @@ describe('voltar ao contexto', () => {
       item: 'w',
       tab: 'BOX 1',
     });
+  });
+});
+
+// Etapa 8, A18 (e3 L29): a ficha não grava a memória da Box ao montar — a Box já gravou o Pokémon e a aba no clique
+// que abriu a ficha. Grava quando a ficha troca de Pokémon (◀ ▶, também a montagem que veio de uma virada).
+describe('writesBoxMemory: a memória da Box só muda pela virada (A18)', () => {
+  it('fora da Box (Time, Jornada) nunca', () => {
+    expect(writesBoxMemory({ context: 'team', mounting: false, arrivedByTurn: true })).toBe(false);
+    expect(writesBoxMemory({ context: 'journey', mounting: false, arrivedByTurn: false })).toBe(
+      false,
+    );
+  });
+
+  it('a montagem aberta pela Box não grava (a Box já gravou)', () => {
+    expect(writesBoxMemory({ context: 'box', mounting: true, arrivedByTurn: false })).toBe(false);
+  });
+
+  it('a montagem que veio de ◀ ▶ grava; a troca de Pokémon depois da montagem também', () => {
+    expect(writesBoxMemory({ context: 'box', mounting: true, arrivedByTurn: true })).toBe(true);
+    expect(writesBoxMemory({ context: 'box', mounting: false, arrivedByTurn: false })).toBe(true);
   });
 });

@@ -81,7 +81,7 @@
 
   .odt-screen .pds-tog {
     top: 50px;
-    right: calc(-1 * (var(--side-w) + 10px) + 3px);
+    right: calc(-1 * (var(--side-w) + 10px));
     left: auto;
     flex-direction: column;
     gap: 0;
@@ -112,7 +112,7 @@
   #console-screen[data-short] .odt-screen .pds-tog-chip {
     position: absolute;
     top: 50px;
-    right: calc(-1 * (var(--side-w) + 10px) + 3px);
+    right: calc(-1 * (var(--side-w) + 10px));
     z-index: 5;
     display: grid;
     width: 44px;

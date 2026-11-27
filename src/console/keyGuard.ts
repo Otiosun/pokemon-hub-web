@@ -1,3 +1,5 @@
+import type { ConsoleAction } from './consoleInput';
+
 /** Onde está o foco quando uma tecla chega, sem depender do DOM real (testável em node). */
 export type FocusContext = {
   /** none = nada focado (body) ou a própria tela; screen = algo dentro da tela; outside = controle fora dela. */
@@ -82,4 +84,25 @@ export function pageModalOpen(modals: Iterable<{ hasAttribute(name: string): boo
     if (!modal.hasAttribute('data-console-dialog')) return true;
   }
   return false;
+}
+
+/** Um diálogo aberto na tela do console: o menu de escolha, o SIM/NÃO, o Trainer Card, o campo de texto (A20). */
+export const DIALOG_OPEN_SELECTOR = '[aria-modal="true"]';
+
+/** O que anda dentro de um diálogo aberto: A, B (e o Escape, que é B) e as setas. */
+const DIALOG_ACTIONS: ReadonlySet<ConsoleAction> = new Set([
+  'a',
+  'b',
+  'up',
+  'down',
+  'left',
+  'right',
+]);
+
+/**
+ * Com um diálogo `aria-modal` aberto, a casca segura o que mexeria atrás dele (A20): START (o MENU), SELECT (a
+ * ajuda) e a skin — do teclado e dos botões da casca. Os atalhos do teclado da casca ficam inertes no mesmo tempo.
+ */
+export function dialogHoldsAction(action: ConsoleAction, dialogOpen: boolean): boolean {
+  return dialogOpen && !DIALOG_ACTIONS.has(action);
 }

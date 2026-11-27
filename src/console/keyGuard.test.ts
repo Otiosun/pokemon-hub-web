@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import shell from './ConsoleShell.tsx?raw';
 import {
+  DIALOG_OPEN_SELECTOR,
   describeFocus,
+  dialogHoldsAction,
   type FocusContext,
   PAGE_MODAL_SELECTOR,
   pageModalOpen,
@@ -165,5 +168,52 @@ describe('diálogo da página aberto (I1)', () => {
   it('o seletor cobre dialog aberto e aria-modal', () => {
     expect(PAGE_MODAL_SELECTOR).toContain('dialog[open]');
     expect(PAGE_MODAL_SELECTOR).toContain('[aria-modal="true"]');
+  });
+});
+
+// Etapa 8, A20 (e5 a11y r3): com um diálogo `aria-modal` aberto (menu de escolha, SIM/NÃO, Trainer Card, campo de
+// texto), só o que anda dentro dele vale — A, B (e o Escape, que é B) e as setas. START (o MENU), SELECT, a skin e os
+// atalhos do teclado da casca ficam parados até ele fechar.
+describe('dialogHoldsAction: o diálogo aberto segura o MENU e os atalhos (A20)', () => {
+  it('sem diálogo, nada é segurado', () => {
+    for (const action of [
+      'a',
+      'b',
+      'up',
+      'down',
+      'left',
+      'right',
+      'start',
+      'select',
+      'skin',
+    ] as const) {
+      expect(dialogHoldsAction(action, false)).toBe(false);
+    }
+  });
+
+  it('com diálogo, A, B e as setas andam dentro dele', () => {
+    for (const action of ['a', 'b', 'up', 'down', 'left', 'right'] as const) {
+      expect(dialogHoldsAction(action, true)).toBe(false);
+    }
+  });
+
+  it('com diálogo, START, SELECT e a skin não agem', () => {
+    for (const action of ['start', 'select', 'skin'] as const) {
+      expect(dialogHoldsAction(action, true)).toBe(true);
+    }
+  });
+
+  it('o diálogo aberto é qualquer aria-modal="true"', () => {
+    expect(DIALOG_OPEN_SELECTOR).toBe('[aria-modal="true"]');
+  });
+
+  it('a casca pergunta antes de cada ação e deixa os atalhos inertes com o diálogo aberto', () => {
+    expect(shell).toMatch(
+      /if \(dialogHoldsAction\(action, Boolean\(view\.querySelector\(DIALOG_OPEN_SELECTOR\)\)\)\) return;/,
+    );
+    expect(shell).toMatch(
+      /className="cs-keypad"\s+aria-label="Atalhos"\s+inert=\{titleOn \|\| dialogOpen \|\| undefined\}/,
+    );
+    expect(shell).toContain('setDialogOpen(Boolean(screen.querySelector(DIALOG_OPEN_SELECTOR)))');
   });
 });

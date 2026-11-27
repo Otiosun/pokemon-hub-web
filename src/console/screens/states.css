@@ -147,13 +147,17 @@
 
 /* a caixa cabe na tela (--dialog-room vem do diálogo ao abrir); a pergunta longa rola por dentro (M2) */
 .cs-confirm {
+  /* o lugar do SIM/NÃO embaixo da pergunta: 2 botões de 44px, 12px de respiro, a moldura dupla e o vão (A17) */
+  --confirm-choices-room: 116px;
   max-height: var(--dialog-room, none);
   /* rolando até ela, a moldura de baixo não fica cortada (E10) */
   scroll-margin: 8px;
 }
 
+/* a pergunta longa rola por dentro e deixa o lugar do SIM/NÃO: os botões ficam sempre à vista (A17). Antes de o
+   diálogo medir --dialog-room, a regra não vale e nada é limitado */
 .cs-confirm-question {
-  max-height: var(--dialog-room, none);
+  max-height: calc(var(--dialog-room) - var(--confirm-choices-room));
   overflow-y: auto;
 }
 
@@ -186,6 +190,11 @@
 
 /* tela baixa (celular de 320–360px em pé): SIM e NÃO lado a lado, para a caixa inteira caber na tela (M2) */
 @media (max-height: 700px) and (max-width: 899px) {
+  .cs-confirm {
+    /* uma fileira de 44px, o respiro, a moldura e o vão (A17) */
+    --confirm-choices-room: 72px;
+  }
+
   .cs-confirm-choices {
     flex: 1 1 100%;
     flex-direction: row;
@@ -346,11 +355,13 @@
   color: var(--white);
 }
 
-/* um só desenho de cursor nos diálogos (M6): a opção fica vermelha com o ▶ branco, sem a moldura piscando */
-#console-screen .cs-choose-option[data-cursor]:focus-visible,
-#console-screen .cs-choose-option[data-cursor][data-cursor-on]:focus,
-#console-screen .cs-confirm-choices button[data-cursor]:focus-visible,
-#console-screen .cs-confirm-choices button[data-cursor][data-cursor-on]:focus {
+/* um só desenho de cursor nos diálogos (M6): a opção fica vermelha com o ▶ branco, sem a moldura piscando. O
+   `:not(.cs-rotom)` iguala o seletor da moldura do cursor (console.css) e ganha dele em qualquer ordem de carga: sem
+   ele, a moldura sobrava cortada pela lista que rola, uma linha vermelha solta sob a opção (A7) */
+#console-screen .cs-choose-option[data-cursor]:not(.cs-rotom):focus-visible,
+#console-screen .cs-choose-option[data-cursor]:not(.cs-rotom)[data-cursor-on]:focus,
+#console-screen .cs-confirm-choices button[data-cursor]:not(.cs-rotom):focus-visible,
+#console-screen .cs-confirm-choices button[data-cursor]:not(.cs-rotom)[data-cursor-on]:focus {
   outline: none;
   color: var(--white);
   background: var(--red-ui);

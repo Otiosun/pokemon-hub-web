@@ -35,3 +35,17 @@ export function rememberTrainerLevel(level: number | null): void {
 export function knownLevelMini(): string {
   return trainerLevel === null ? '' : `Nv${trainerLevel}`;
 }
+
+/**
+ * O clique abre aqui (A18)? Só o primário sem Ctrl/⌘/Shift/Alt; com modificador ou o botão do meio o navegador abre
+ * outra aba ou janela, e a memória desta tela fica como estava.
+ */
+export function opensHere(event: {
+  button: number;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}): boolean {
+  return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+}

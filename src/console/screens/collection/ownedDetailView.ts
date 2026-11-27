@@ -137,3 +137,16 @@ export function ownedDetailHints(input: {
     ['B', 'voltar', 'desk'],
   ];
 }
+
+/**
+ * A ficha grava a memória da Box (A18)? Só no contexto da Box e nunca na montagem aberta pela própria Box (ela já
+ * gravou o Pokémon e a aba no clique que abriu a ficha); a montagem que veio de ◀ ▶ e a troca de Pokémon gravam.
+ */
+export function writesBoxMemory(input: {
+  context: ReturnContext;
+  mounting: boolean;
+  arrivedByTurn: boolean;
+}): boolean {
+  if (input.context !== 'box') return false;
+  return !input.mounting || input.arrivedByTurn;
+}

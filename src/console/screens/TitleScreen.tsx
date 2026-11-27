@@ -256,12 +256,30 @@ export function TitleScreen({ phase, onStart }: { phase: TitlePhase; onStart: ()
           className="t-img t-base"
           src={ART}
           srcSet={TITLE_ART_SRCSET}
+          width={1024}
+          height={1024}
           alt="Arte de abertura: um Umbreon numa colina olhando a cidade ao pôr do sol"
           fetchPriority="high"
           decoding="async"
         />
-        <img className="t-img t-layer t-clouds" src={ART} srcSet={TITLE_ART_SRCSET} alt="" decoding="async" />
-        <img className="t-img t-layer t-leaves" src={ART} srcSet={TITLE_ART_SRCSET} alt="" decoding="async" />
+        <img
+          className="t-img t-layer t-clouds"
+          src={ART}
+          srcSet={TITLE_ART_SRCSET}
+          width={1024}
+          height={1024}
+          alt=""
+          decoding="async"
+        />
+        <img
+          className="t-img t-layer t-leaves"
+          src={ART}
+          srcSet={TITLE_ART_SRCSET}
+          width={1024}
+          height={1024}
+          alt=""
+          decoding="async"
+        />
         <i className="t-sun" aria-hidden="true" />
         <div className="t-fx" aria-hidden="true">
           {FX.map((fx, i) => (

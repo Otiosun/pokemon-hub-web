@@ -256,7 +256,9 @@ export function JourneyLicense({
           hidden={tab !== 'CARD'}
         >
           <div className={`journey-cover${coverUrl ? ' has-image' : ''}`}>
-            {coverUrl ? <img src={coverUrl} alt="Capa personalizada do treinador" /> : null}
+            {coverUrl ? (
+              <img src={coverUrl} width={480} height={58} alt="Capa personalizada do treinador" />
+            ) : null}
           </div>
 
           <div className="journey-identity">
@@ -267,7 +269,7 @@ export function JourneyLicense({
                 avatarUrl ? 'Foto de perfil personalizada' : 'Perfil sem foto personalizada'
               }
             >
-              {avatarUrl ? <img src={avatarUrl} alt="" /> : <BallMark />}
+              {avatarUrl ? <img src={avatarUrl} width={88} height={88} alt="" /> : <BallMark />}
             </div>
             <div className="journey-identity-copy">
               {/* o h1 da tela é JORNADA (G20): o nome do treinador nomeia a licença */}

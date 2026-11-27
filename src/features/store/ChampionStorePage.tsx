@@ -21,7 +21,6 @@ import {
   offerFacts,
   STORE_COPY,
   type StoreCard,
-  sentenceCase,
   storeBarTitle,
   storeCards,
   storeHints,
@@ -32,7 +31,9 @@ import {
 } from '../../console/screens/store/storeView';
 import { useStoreCart } from '../../console/screens/store/useStoreCart';
 import { sfx } from '../../console/sfx';
+import { sentenceCase } from '../../console/text';
 import { focusCursor } from '../../console/useConsoleInput';
+import { DESK_QUERY, useMediaQuery } from '../../console/useMediaQuery';
 import { useScreenMore } from '../../console/useScreenMore';
 import { useWideScreen } from '../../console/useWideScreen';
 import { championStoreCartCount, championStoreCartTotal } from './championStoreCartModel';
@@ -126,24 +127,6 @@ function CardArt({ card, loading }: { card: StoreCard; loading: 'lazy' | undefin
   );
 }
 
-/** A tela bate com a consulta de mídia? (um limite de desenho, como o DESK_MEDIA do ChooseMenu; nada é medido) */
-function useMedia(query: string): boolean {
-  const [matches, setMatches] = useState(
-    () => typeof window.matchMedia === 'function' && window.matchMedia(query).matches,
-  );
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const list = window.matchMedia(query);
-    const update = () => setMatches(list.matches);
-    update();
-    list.addEventListener('change', update);
-    return () => list.removeEventListener('change', update);
-  }, [query]);
-  return matches;
-}
-
-/** O computador (o mesmo limite da casca): a primeira tela da grade mostra 2 fileiras de 4. */
-const DESK_MEDIA = '(min-width: 900px) and (min-height: 520px)';
 /** O celular estreito (320): CHAMPION STORE não cabe na barra. */
 const NARROW_MEDIA = '(max-width: 359px)';
 
@@ -171,8 +154,9 @@ export function ChampionStorePage() {
   // o TOTAL na faixa só na tela larga (≥ WIDE_SCREEN_PX): no celular em pé ele fica no mini do LCD
   const wide = useWideScreen();
   // a primeira tela da grade carrega já, o resto quando chega perto (T7); a barra curta no celular estreito (T4)
-  const desk = useMedia(DESK_MEDIA);
-  const narrow = useMedia(NARROW_MEDIA);
+  // o computador (o mesmo limite da casca): a primeira tela da grade mostra 2 fileiras de 4
+  const desk = useMediaQuery(DESK_QUERY);
+  const narrow = useMediaQuery(NARROW_MEDIA);
   const sectionRef = useRef<HTMLElement>(null);
   const cardsRef = useRef(new Map<string, HTMLElement>());
   // A rolagem da lista quando uma sub-tela abriu: volta junto com o cursor (a sub-tela abre no topo).

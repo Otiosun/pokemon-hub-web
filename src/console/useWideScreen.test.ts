@@ -22,6 +22,16 @@ describe('initialWideScreen: o valor certo já no primeiro quadro', () => {
     expect(initialWideScreen({ screen: null, matches: () => false })).toBe(false);
   });
 
+  // Etapa 8, A21 (e6 code-r3 3): `(min-width: 520px)` só aproximava a tela de 440px — o celular deitado de 568–777px
+  // de largura começava "largo" e virava estreito no 2º quadro. A consulta agora segue os arranjos da casca
+  // (console.css), medidos de 1 em 1px: computador; deitado baixo (< 520px de altura) a partir de 786px; o resto a
+  // partir de 542px (a largura em que a tela passa de 440px em qualquer altura).
+  it('a consulta da janela segue os arranjos da casca (A21)', () => {
+    expect(WIDE_SCREEN_QUERY).toBe(
+      '(min-width: 900px) and (min-height: 520px), (min-width: 786px) and (max-height: 519px), (min-width: 542px) and (min-height: 520px)',
+    );
+  });
+
   it('sem janela (testes e servidor), é estreita', () => {
     expect(initialWideScreen({ screen: null, matches: null })).toBe(false);
   });

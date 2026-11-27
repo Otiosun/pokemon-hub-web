@@ -84,6 +84,8 @@
   margin: -10px 0 0;
   padding: 10px 0 6px;
   background: var(--cream);
+  /* a faixa que passa embaixo das abas não deixa uma lasca de 4px à vista (A6): a margem de cima dela é de 4px */
+  box-shadow: 0 4px 0 var(--cream);
 }
 
 .box-tab-arrow {
@@ -434,7 +436,10 @@
   bottom: 0;
   max-width: min(100%, 260px);
   margin: 0;
-  box-shadow: 3px 3px 0 var(--cream-2);
+  /* 10px de creme acima do menu: a meia linha do cartão de trás não fica fatiada na borda dele (A3) */
+  box-shadow:
+    3px 3px 0 var(--cream-2),
+    0 -10px 0 var(--cream);
 }
 
 /* ================= sub-tela de filtros ================= */

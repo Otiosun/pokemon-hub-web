@@ -14,7 +14,13 @@ import { useConsoleChrome, useConsoleDepth, useConsoleRoute } from '../../consol
 import { consoleHints } from '../../console/consoleHints';
 import { screenTransition, shrinkTo } from '../../console/consoleTransition';
 import { RotomDialog } from '../../console/RotomDialog';
-import { readScreenItem, readScreenScroll, rememberScreenItem, rememberScreenScroll } from '../../console/screenMemory';
+import {
+  opensHere,
+  readScreenItem,
+  readScreenScroll,
+  rememberScreenItem,
+  rememberScreenScroll,
+} from '../../console/screenMemory';
 import { OwnedSprite } from '../../console/screens/collection/OwnedSprite';
 import { StatusStrip, StripCount, StripLink } from '../../console/screens/collection/StatusStrip';
 import { TeamEmptyBody, TeamMonBody } from '../../console/screens/team/TeamMon';
@@ -77,11 +83,6 @@ function isTeamRoute(route: string | null): boolean {
 
 function consoleScreen(): HTMLElement | null {
   return document.getElementById('console-screen');
-}
-
-/** Clique que abre aqui mesmo (sem nova aba): só esse vira menu de escolha. */
-function isPlainClick(event: MouseEvent) {
-  return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
 }
 
 /**
@@ -329,7 +330,7 @@ export function TeamPage({ playerPortalSession }: TeamPageProps) {
       allowNavRef.current = false;
       return;
     }
-    if (!isPlainClick(event)) return;
+    if (!opensHere(event)) return;
     event.preventDefault();
     openerRef.current = event.currentTarget;
     setChoose((current) => ({ kind: 'member', slot, n: (current?.n ?? 0) + 1 }));

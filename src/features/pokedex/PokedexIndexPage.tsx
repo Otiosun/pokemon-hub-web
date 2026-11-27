@@ -26,6 +26,7 @@ import {
   rememberPokedexScreenCard,
   rememberPokedexScreenScroll,
 } from '../../console/screens/pokedex/pokedexScreenScroll';
+import { opensHere } from '../../console/screenMemory';
 import { sfx } from '../../console/sfx';
 import { cursorItems, focusCursor } from '../../console/useConsoleInput';
 import { useScreenMore } from '../../console/useScreenMore';
@@ -526,14 +527,17 @@ export function PokedexIndexPage() {
     else event.currentTarget.blur();
   };
 
+  // Só o clique que abre aqui mesmo grava a memória e faz o cartão crescer até virar a ficha (I5); com Ctrl/⌘ ou o
+  // botão do meio a ficha abre em outra aba e esta tela fica como estava (A18).
   const rememberOpenedCard = (event: MouseEvent<HTMLAnchorElement>, dex: number) => {
+    if (!opensHere(event)) return;
     rememberPokedexScreenCard(dex);
     const screen = consoleScreen();
     if (screen && recordingRef.current) rememberPokedexScreenScroll(screen.scrollTop);
-    // O cartão cresce até virar a ficha (I5) — só num clique que abre aqui mesmo.
-    if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-      screenTransition.request({ kind: 'grow', from: event.currentTarget.getBoundingClientRect() }, Date.now());
-    }
+    screenTransition.request(
+      { kind: 'grow', from: event.currentTarget.getBoundingClientRect() },
+      Date.now(),
+    );
   };
 
   if (pokedexState.status === 'unauthenticated') {

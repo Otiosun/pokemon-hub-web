@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import shell from './ConsoleShell.tsx?raw';
 import context from './ConsoleContext.tsx?raw';
+import shell from './ConsoleShell.tsx?raw';
 import { isDpadKey, touchVisibleHints } from './consoleHints';
 import { isShortScreen, moreShouldBlink, SHORT_SCREEN_PX } from './shortScreen';
 
@@ -64,7 +64,10 @@ describe('tela baixa (F1)', () => {
     expect(isShortScreen(0)).toBe(false);
     expect(shell).toContain("screen.setAttribute('data-short', '')");
     // code-r5: digitando (teclado do celular encolhe a tela) o arranjo não troca; remede quando o campo perde o foco
-    expect(shell).toContain('if (isEditableTarget(document.activeElement) && screen.contains(document.activeElement)) return;');
+    // etapa 8, A10: a decisão com o campo focado é a função pura nextShortMark (girar e fechar o teclado remedem)
+    expect(shell).toMatch(
+      /editableFocused:\s+isEditableTarget\(document\.activeElement\) && screen\.contains\(document\.activeElement\),/,
+    );
     expect(shell).toContain("screen.addEventListener('focusout', afterField);");
   });
 });

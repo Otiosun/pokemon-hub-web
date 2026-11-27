@@ -15,7 +15,7 @@ import { useConsoleChrome, useConsoleRoute } from '../../console/ConsoleContext'
 import { consoleHints } from '../../console/consoleHints';
 import { screenTransition } from '../../console/consoleTransition';
 import { RotomDialog } from '../../console/RotomDialog';
-import { readScreenItem, rememberScreenItem } from '../../console/screenMemory';
+import { opensHere, readScreenItem, rememberScreenItem } from '../../console/screenMemory';
 import { boxCardLcd, hpGauge } from '../../console/screens/collection/boxView';
 import {
   boxReturnMemory,
@@ -30,6 +30,7 @@ import {
   replaceSlotOfOption,
   returnContext,
   shrinksOnReturn,
+  writesBoxMemory,
   skipMoveQuestion,
 } from '../../console/screens/collection/ownedDetailView';
 import { natureLabel } from '../../console/screens/collection/natureNames';
@@ -171,15 +172,15 @@ function consoleScreen(): HTMLElement | null {
   return document.getElementById('console-screen');
 }
 
-/** Clique que volta aqui mesmo (o B do console é um clique primário): só esse pede o cartão encolhendo. */
-function isPlainClick(event: MouseEvent) {
-  return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
-}
-
 /** A máscara das bordas do rolável da ficha (F9): 12px, ou a linha inteira que a borda cortaria. */
 const EDGE_MASK_PX = 12;
 /** Uma "linha" mais alta que isso (um cartão de golpe) não vira máscara: fica a de 12px. */
 const EDGE_FOLD_MAX_PX = 48;
+/**
+ * No alto (acima do diálogo, A3): o pé de um cartão que perdeu a borda de cima sob a máscara some inteiro até duas
+ * linhas — nenhuma fatia de cartão sem cabeça fica sobre o diálogo.
+ */
+const EDGE_TOP_CARD_MAX_PX = 2 * EDGE_FOLD_MAX_PX;
 /** Títulos de seção: o último à vista sobre a dobra, sem nada dele embaixo, entra na máscara (sem seção órfã, G6). */
 const EDGE_TITLES = '.pds-section-title, .odt-learn-title';
 const EDGE_LINES =
@@ -193,7 +194,8 @@ function edgeLineBoxes(line: HTMLElement, view: DOMRect): DOMRect[] {
   const box = line.getBoundingClientRect();
   if (box.height <= EDGE_FOLD_MAX_PX) return [box];
   // a ponta de um cartão alto que sobra na borda (o pé do cartão do golpe novo sob a barra) some inteira
-  const topSliver = box.top < view.top && box.bottom > view.top && box.bottom - view.top <= EDGE_FOLD_MAX_PX;
+  const topSliver =
+    box.top < view.top + EDGE_MASK_PX && box.bottom > view.top && box.bottom - view.top <= EDGE_TOP_CARD_MAX_PX;
   const bottomSliver = box.bottom > view.bottom && box.top < view.bottom && view.bottom - box.top <= EDGE_FOLD_MAX_PX;
   if (topSliver || bottomSliver) return [box];
   if (typeof document.createRange !== 'function') return [];
@@ -374,14 +376,18 @@ export function OwnedPokemonDetailPage({
   const recordInstanceId = record?.instanceId ?? null;
   const recordTeamSlot = record?.teamSlot ?? null;
   const recordBoxNo = record?.boxNo ?? null;
+  // O primeiro Pokémon desta montagem: a Box já gravou a memória dela no clique que abriu a ficha (A18).
+  const firstRecordRef = useRef(true);
   useEffect(() => {
     if (recordInstanceId === null) return;
+    const mounting = firstRecordRef.current;
+    firstRecordRef.current = false;
     // No Time, o cursor volta ao membro que está na tela (◀ ▶ seguem a ordem do Time).
     if (context === 'team') {
       rememberScreenItem(TEAM_MEMORY, recordInstanceId);
       return;
     }
-    if (context !== 'box') return;
+    if (!writesBoxMemory({ context, mounting, arrivedByTurn })) return;
     const memory = boxReturnMemory(readScreenItem(BOX_TAB_MEMORY), {
       instanceId: recordInstanceId,
       teamSlot: recordTeamSlot,
@@ -389,7 +395,7 @@ export function OwnedPokemonDetailPage({
     });
     rememberScreenItem(BOX_MEMORY, memory.item);
     rememberScreenItem(BOX_TAB_MEMORY, memory.tab);
-  }, [context, recordInstanceId, recordTeamSlot, recordBoxNo]);
+  }, [context, recordInstanceId, recordTeamSlot, recordBoxNo, arrivedByTurn]);
 
   const pendingMoveChoices =
     moveChoices.state.status === 'authenticated'
@@ -1011,7 +1017,7 @@ export function OwnedPokemonDetailPage({
             data-nav-mode="up"
             data-console-back=""
             onClick={(event) => {
-              if (!isPlainClick(event) || !shrinksOnReturn(context)) return;
+              if (!opensHere(event) || !shrinksOnReturn(context)) return;
               screenTransition.request({ kind: 'shrink' }, Date.now());
             }}
           >

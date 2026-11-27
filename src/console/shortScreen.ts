@@ -10,6 +10,22 @@ export function isShortScreen(height: number): boolean {
 }
 
 /**
+ * A marca `data-short` depois de uma medida (A10). Sem campo focado, vale a medida. Com um campo focado, o teclado do
+ * celular encolhe a tela: a marca não aparece no meio da digitação (code-r5), mas sai quando a tela volta a crescer
+ * (o teclado fechou sem tirar o foco); girar o celular (a largura muda) remede sempre.
+ */
+export function nextShortMark(input: {
+  height: number;
+  current: boolean;
+  editableFocused: boolean;
+  widthChanged: boolean;
+}): boolean {
+  const measured = isShortScreen(input.height);
+  if (!input.editableFocused || input.widthChanged) return measured;
+  return input.current && measured;
+}
+
+/**
  * O ▼ "tem mais" da barra de dicas pisca 3 vezes só na primeira vez em cada tela (F7): `seen` guarda as telas
  * (rota + sub-tela) em que ele já piscou. Puro: quem chama grava a chave depois de mostrar.
  */

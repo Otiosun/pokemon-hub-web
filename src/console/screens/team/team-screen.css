@@ -324,7 +324,10 @@
   bottom: 0;
   max-width: min(100%, 260px);
   margin: 0;
-  box-shadow: 3px 3px 0 var(--cream-2);
+  /* 10px de creme acima do menu: a meia linha do cartão de trás não fica fatiada na borda dele (A3) */
+  box-shadow:
+    3px 3px 0 var(--cream-2),
+    0 -10px 0 var(--cream);
 }
 
 /* ================= TRAZER DA BOX: busca + Pokémon do armazenamento ================= */
@@ -574,4 +577,13 @@
   .team-link:active {
     translate: none;
   }
+}
+
+/* tela baixa sem lugar embaixo da faixa (A1): o menu cobre a faixa inteira, do alto da tela até a doca e de lado a
+   lado — nenhuma fatia dela fica cortada pelas bordas dele */
+.team-choose-dock > .cs-choose[data-over-ceiling] {
+  left: 0;
+  width: auto;
+  max-width: none;
+  min-height: var(--dialog-room);
 }

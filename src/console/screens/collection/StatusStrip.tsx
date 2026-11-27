@@ -20,11 +20,14 @@ export function StripCount({
   );
 }
 
-/** Seta "ir" em pixel (8 × 8, 2px por pixel), a irmã do ↶ do DESFAZER: a cor é a do link. */
-export function GoIcon() {
+/**
+ * Seta "ir" em pixel (8 × 8, 2px por pixel), a irmã do ↶ do DESFAZER: a cor é a do link. Sozinha é o ícone de 44px
+ * do link com recado; com `strip-link-arrow`, é a seta ao lado do texto (A11: no lugar do glifo → miúdo da fonte).
+ */
+export function GoIcon({ className = 'strip-link-icon' }: { className?: string }) {
   return (
     <svg
-      className="strip-link-icon"
+      className={className}
       viewBox="0 0 8 8"
       width="16"
       height="16"
@@ -58,7 +61,7 @@ export function StripLink({
   return (
     <a className={`${className} strip-link`} href={href} data-cursor="" data-lcd={lcd}>
       <span className="strip-link-text">
-        {children} <span aria-hidden="true">→</span>
+        {children} <GoIcon className="strip-link-arrow" />
       </span>
       <GoIcon />
     </a>
