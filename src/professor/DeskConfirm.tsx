@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { createActionLatch } from '../console/actionLatch';
+import { type ActionLatch, createActionLatch } from '../console/actionLatch';
 import { PlateText } from '../console/PlateText';
 
 const TOGGLE: ReadonlySet<string> = new Set([
@@ -47,7 +47,8 @@ export function DeskConfirm({
   const titleId = useId();
   const noRef = useRef<HTMLButtonElement>(null);
   const yesRef = useRef<HTMLButtonElement>(null);
-  const latchRef = useRef(createActionLatch());
+  // a trava nasce uma vez só, no primeiro uso (nada de uma trava nova a cada renderização)
+  const latchRef = useRef<ActionLatch | null>(null);
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -61,6 +62,7 @@ export function DeskConfirm({
   }, []);
 
   const answer = (value: boolean) => {
+    latchRef.current ??= createActionLatch();
     if (!latchRef.current.enter()) return;
     onAnswer(value);
   };

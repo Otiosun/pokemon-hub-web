@@ -152,7 +152,7 @@ body:has(.pd-gate),
   border-radius: 4px;
   background: var(--cream);
   font-family: var(--font-pixel);
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.6;
 }
 
@@ -486,9 +486,7 @@ a.pd-nav-item.is-active:hover {
 }
 
 .pd-confirm-reason p {
-  max-height: 10em;
   margin: 0;
-  overflow-y: auto;
   white-space: pre-wrap;
 }
 
@@ -650,7 +648,7 @@ a.pd-card:hover {
   border: 2px solid currentcolor;
   border-radius: 4px;
   font-family: var(--font-pixel);
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.6;
 }
 

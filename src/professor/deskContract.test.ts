@@ -15,6 +15,15 @@ const sources = import.meta.glob(['./*.ts', './*.tsx', '!./*.test.ts', '!./*.tes
 }) as Record<string, string>;
 const source = (name: string) => sources[`./${name}`] ?? '';
 
+const adminPage =
+  (
+    import.meta.glob('/src/features/admin/AdminPage.tsx', {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    }) as Record<string, string>
+  )['/src/features/admin/AdminPage.tsx'] ?? '';
+
 const oldCss = import.meta.glob('/src/features/admin/admin-page.css', {
   query: '?raw',
   import: 'default',
@@ -72,15 +81,30 @@ describe('admin.css — a mesa não se mexe e só usa tokens', () => {
     expect(css).not.toMatch(/italic/);
   });
 
-  it('letra mínima: 14px no texto de trabalho, 9px no pixel', () => {
-    for (const { selector, body } of rules(css)) {
-      const size = body.match(/font-size\s*:\s*(\d+(?:\.\d+)?)px/);
-      if (!size) continue;
-      const px = Number(size[1]);
-      const pixel = body.includes('var(--font-pixel)');
-      expect(px, `${selector}: ${px}px`).toBeGreaterThanOrEqual(pixel ? 9 : 14);
-    }
+  it('letra mínima: 14px no texto de trabalho, 10px no pixel (9px só no menu do celular)', () => {
+    const phoneStart = css.indexOf('@media (max-width: 899px)');
+    expect(phoneStart).toBeGreaterThan(-1);
+    const check = (text: string, pixelMin: number) => {
+      for (const { selector, body } of rules(text)) {
+        const size = body.match(/font-size\s*:\s*(\d+(?:\.\d+)?)px/);
+        if (!size) continue;
+        const px = Number(size[1]);
+        const pixel = body.includes('var(--font-pixel)');
+        expect(px, `${selector}: ${px}px`).toBeGreaterThanOrEqual(pixel ? pixelMin : 14);
+        if (pixel && px < 10) expect(selector, `${selector}: ${px}px`).toContain('.pd-nav-name');
+      }
+    };
+    check(css.slice(0, phoneStart), 10);
+    check(css.slice(phoneStart), 9);
     expect(css).not.toMatch(/font-size\s*:\s*[\d.]+(?:rem|em)/);
+  });
+
+  it('o motivo do diálogo não tem rolagem própria: a camada rola o diálogo inteiro', () => {
+    const reason = rules(css).filter((rule) => rule.selector.includes('.pd-confirm-reason'));
+    expect(reason.length).toBeGreaterThan(0);
+    for (const rule of reason) expect(rule.body).not.toMatch(/max-height|overflow/);
+    const layer = rules(css).find((rule) => rule.selector === '.pd-confirm-layer');
+    expect(layer?.body).toMatch(/overflow-y\s*:\s*auto/);
   });
 
   it('foco visível com contorno e controles de pelo menos 44px', () => {
@@ -100,6 +124,25 @@ describe('peças da Central', () => {
     expect(confirm).toContain('inert');
     expect(confirm).toContain('createActionLatch');
     expect(confirm).toContain('useRef');
+    // a trava nasce uma vez só (nada de uma trava nova a cada renderização)
+    expect(confirm).not.toMatch(/useRef\(\s*createActionLatch\(\)\s*\)/);
+  });
+
+  it('o botão da FM troca de nome e não usa aria-pressed (regra da etapa 6)', () => {
+    const fm = source('DeskFm.tsx');
+    expect(fm).not.toContain('aria-pressed');
+    expect(fm).toContain('Pausar música');
+    expect(fm).toContain('Tocar música');
+  });
+
+  it('toda placa em Press Start passa pelo PlateText', () => {
+    const desk = source('ProfessorDesk.tsx');
+    expect(desk).toContain('<PlateText text="CENTRAL DO PROFESSOR" />');
+    expect(desk).toContain('<PlateText text="PREMIUM" />');
+    expect(desk).toMatch(/<PlateText text=\{access\.owner \? 'DONO' : 'EQUIPE'\} \/>/);
+    expect(adminPage).toContain('<PlateText text="CENTRAL PREMIUM" />');
+    expect(adminPage).toMatch(/<PlateText text=\{open \? 'LIBERADO' : 'SEM ACESSO'\} \/>/);
+    expect(adminPage).toContain('<PlateText text={premium.badge} />');
   });
 
   it('nenhuma peça fala com a rede nem formata número com zero à esquerda', () => {

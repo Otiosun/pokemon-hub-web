@@ -63,7 +63,8 @@ describe('ProfessorDesk', () => {
     const withPremium = desk(OWNER);
     expect(count(withPremium, 'class="pd-nav-item')).toBe(9);
     expect(withPremium).toContain('href="/admin/premium"');
-    expect(withPremium).toContain('TESTES');
+    expect(count(withPremium, 'TESTES')).toBe(0);
+    expect(count(withPremium, 'testes')).toBe(1); // o selo é lido uma vez só
     // equipe nunca vê a Premium
     expect(desk(STAFF)).not.toContain('/admin/premium');
   });
@@ -232,6 +233,8 @@ describe('AdminPage (/admin)', () => {
     expect(html).toContain('A Central mostra apenas os módulos e ações liberados para esta conta.');
     expect(count(html, 'LIBERADO')).toBe(3); // manual, jogadores, auditoria
     expect(count(html, 'SEM ACESSO')).toBe(5);
+    // cartão fechado não mostra contagem: só jogadores e auditoria (1 cada)
+    expect(count(html, 'permiss')).toBe(2);
     expect(html).toContain('Guia da equipe');
     expect(html).toContain('ABRIR AUDITORIA');
     expect(html).not.toContain('/admin/premium');

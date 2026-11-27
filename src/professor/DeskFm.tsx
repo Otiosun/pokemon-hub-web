@@ -21,7 +21,6 @@ export function DeskFm() {
         type="button"
         className="pd-fm-toggle"
         data-fm-control=""
-        aria-pressed={playing}
         onClick={() => fmStation.commands.toggle()}
       >
         {playing ? 'Pausar música' : 'Tocar música'}

@@ -30,13 +30,13 @@ function ModuleCard({ module, access }: { module: DeskModule; access: DeskAccess
           <PlateText text={module.name} />
         </span>
         <span className={open ? 'pd-card-state is-open' : 'pd-card-state'}>
-          {open ? 'LIBERADO' : 'SEM ACESSO'}
+          <PlateText text={open ? 'LIBERADO' : 'SEM ACESSO'} />
         </span>
       </span>
       <span className="pd-card-detail">{module.detail}</span>
       <span className="pd-card-foot">
         <span className="pd-card-grants">
-          {module.id === 'guide' ? 'Guia da equipe' : permissionsLabel(state.grants)}
+          {module.id === 'guide' ? 'Guia da equipe' : open ? permissionsLabel(state.grants) : null}
         </span>
         {open ? (
           <span className="pd-card-cta">
@@ -88,15 +88,21 @@ export function AdminHome({
               <a className="pd-card" href={premium.href}>
                 <span className="pd-card-head">
                   <img className="pd-icon" src={PREMIUM_ICON} width={32} height={32} alt="" />
-                  <span className="pd-card-name">CENTRAL PREMIUM</span>
-                  <span className="pd-card-state is-open">{premium.badge}</span>
+                  <span className="pd-card-name">
+                    <PlateText text="CENTRAL PREMIUM" />
+                  </span>
+                  <span className="pd-card-state is-open">
+                    <PlateText text={premium.badge} />
+                  </span>
                 </span>
                 <span className="pd-card-detail">
                   Entregas manuais de gamepasses e suporte. Sem confirmação de pagamento.
                 </span>
                 <span className="pd-card-foot">
                   <span className="pd-card-grants">Só o dono</span>
-                  <span className="pd-card-cta">ABRIR CENTRAL PREMIUM</span>
+                  <span className="pd-card-cta">
+                    <PlateText text="ABRIR CENTRAL PREMIUM" />
+                  </span>
                 </span>
               </a>
             </li>

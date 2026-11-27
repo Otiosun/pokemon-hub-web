@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ConsoleShell } from '../console/ConsoleShell';
+import { PlateText } from '../console/PlateText';
 import { NotFoundScreen } from '../console/screens/NotFoundScreen';
 import { usePlayerPortalBrowserSession } from '../player-api/playerPortalBrowserSession';
 import {
@@ -34,7 +35,9 @@ export function DeskGate({
   if (state.status === 'loading') {
     return (
       <main className="pd-gate" aria-busy="true">
-        <p className="pd-gate-text">{loadingLabel}</p>
+        <p className="pd-gate-text">
+          <PlateText text={loadingLabel} />
+        </p>
       </main>
     );
   }

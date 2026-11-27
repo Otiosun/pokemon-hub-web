@@ -92,12 +92,13 @@ function DeskMenu({
             >
               <DeskIcon src={PREMIUM_ICON} />
               <span className="pd-nav-text">
-                <span className="pd-nav-name">PREMIUM</span>
+                <span className="pd-nav-name">
+                  <PlateText text="PREMIUM" />
+                </span>
                 <span className="pd-nav-note">
                   {premium.badge === 'AO VIVO' ? 'ao vivo' : 'testes'}
                 </span>
               </span>
-              <span className="pd-sr">{premium.badge}</span>
             </a>
           </li>
         ) : null}
@@ -134,18 +135,24 @@ export function ProfessorDesk({
         <header className="pd-head">
           <div className="pd-brand">
             <span className="pd-lens" aria-hidden="true" />
-            <span className="pd-plate">CENTRAL DO PROFESSOR</span>
+            <span className="pd-plate">
+              <PlateText text="CENTRAL DO PROFESSOR" />
+            </span>
           </div>
           <div className="pd-who">
             <strong className="pd-who-name">{deskTrainerName(trainerName)}</strong>
-            <span className="pd-seal">{access.owner ? 'DONO' : 'EQUIPE'}</span>
+            <span className="pd-seal">
+              <PlateText text={access.owner ? 'DONO' : 'EQUIPE'} />
+            </span>
             <span className="pd-who-grants">{permissionsLabel(access.capabilities.length)}</span>
           </div>
           <div className="pd-head-end">
             <DeskFm />
             <a className="pd-back" href="/jornada">
               <span aria-hidden="true">◀</span>
-              <span>VOLTAR AO HUB</span>
+              <span>
+                <PlateText text="VOLTAR AO HUB" />
+              </span>
             </a>
           </div>
         </header>
