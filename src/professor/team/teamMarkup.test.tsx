@@ -17,6 +17,7 @@ import type {
 import { CAPABILITY_KEYS, capabilityLabel } from '../deskLabels';
 import {
   categoryFor,
+  clearedNowText,
   diffLine,
   groupCapabilities,
   isRegisteredOperation,
@@ -458,5 +459,13 @@ describe('equipe · contrato com o código', () => {
   it('o CSS antigo da equipe foi apagado', () => {
     expect(Object.keys(sources)).not.toContain('/src/features/admin/admin-team.css');
     expect(source).not.toContain('admin-team.css');
+  });
+});
+
+describe('portão r3 — anúncio do LIMPAR', () => {
+  it('diz "Limpos." e o total marcado, no singular e no plural', () => {
+    expect(clearedNowText(0)).toBe('Limpos. 0 poderes marcados no total.');
+    expect(clearedNowText(1)).toBe('Limpos. 1 poder marcado no total.');
+    expect(clearedNowText(3)).toBe('Limpos. 3 poderes marcados no total.');
   });
 });

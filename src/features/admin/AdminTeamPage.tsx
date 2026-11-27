@@ -21,6 +21,7 @@ import { capabilityLabel } from '../../professor/deskLabels';
 import { reasonHint, teamSaveProblem } from '../../professor/deskRules';
 import { ProfessorDesk } from '../../professor/ProfessorDesk';
 import {
+  clearedNowText,
   diffLine,
   groupCapabilities,
   isRegisteredOperation,
@@ -675,7 +676,8 @@ function TeamDesk({
     }
     setDraft(next);
     setSaveFeedback(null);
-    announce(markedNowText(catalog.filter((capability) => next.has(capability.key)).length));
+    const total = catalog.filter((capability) => next.has(capability.key)).length;
+    announce(enabled ? markedNowText(total) : clearedNowText(total));
   };
 
   /* poderes */

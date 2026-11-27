@@ -105,6 +105,11 @@ export function markedNowText(n: number): string {
   return n === 1 ? '1 poder marcado agora.' : `${n} poderes marcados agora.`;
 }
 
+/** O anúncio do LIMPAR ENCONTRADOS: confirma a limpeza e diz quantos ficaram marcados no total. */
+export function clearedNowText(n: number): string {
+  return n === 1 ? 'Limpos. 1 poder marcado no total.' : `Limpos. ${n} poderes marcados no total.`;
+}
+
 export function powersText(n: number): string {
   return n === 1 ? '1 poder' : `${n} poderes`;
 }
