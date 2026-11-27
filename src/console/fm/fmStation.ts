@@ -89,9 +89,9 @@ export function isFmControlGesture(target: Element | null, active: Element | nul
 export const FM_UNLOCK_EVENTS = ['pointerup', 'click', 'keyup'] as const;
 
 /**
- * Vale como ativação? Só evento do jogador (`isTrusted`: um `el.click()` de script não conta) e nunca tecla segurada
- * (`repeat`). Com a API do navegador, `navigator.userActivation.isActive` decide; sem ela, clique, pointerup e keyup
- * (menos Esc).
+ * Vale como ativação? Só evento do jogador (`isTrusted`: um `el.click()` de script não conta), nunca tecla segurada
+ * (`repeat`) e nunca Esc (é "sair": um Esc logo depois de um clique ainda tem a ativação do clique, B8). Com a API do
+ * navegador, `navigator.userActivation.isActive` decide; sem ela, clique, pointerup e keyup.
  */
 export function isFmUnlockGesture(input: {
   type: string;
@@ -102,8 +102,46 @@ export function isFmUnlockGesture(input: {
 }): boolean {
   if (input.repeat || !input.trusted) return false;
   if (!(FM_UNLOCK_EVENTS as readonly string[]).includes(input.type)) return false;
+  if (input.type === 'keyup' && input.key === 'Escape') return false;
   if (input.userActivation !== undefined) return input.userActivation;
-  return input.type !== 'keyup' || input.key !== 'Escape';
+  return true;
+}
+
+/** Um evento do desbloqueio, já lido: o gesto (`isFmUnlockGesture`) e se veio de um controle da FM. */
+export type FmUnlockInput = Parameters<typeof isFmUnlockGesture>[0] & { fromControl: boolean };
+
+/**
+ * O desbloqueio do primeiro gesto (Decisão 4) sem DOM: um toque dispara pointerup E click (e o teclado, keyup), mas só
+ * o primeiro pede o play() — os outros chegam com o pedido a caminho e saem. `ready` diz se ainda falta tocar (ligada,
+ * com faixas, sem estar tocando, sem ter desistido); `starting` marca LIGANDO antes de esperar o motor (o ▶ da FM não
+ * pede um segundo start(), M1); `done` recebe o estado final (o anúncio e a desistência ficam com quem chama).
+ * Devolve se pediu o play().
+ */
+export function createFmUnlock<State>(deps: {
+  ready(): boolean;
+  starting(): void;
+  start(): Promise<State>;
+  done(state: State): void;
+}): (input: FmUnlockInput) => boolean {
+  let unlocking = false;
+  return (input) => {
+    if (!isFmUnlockGesture(input)) return false;
+    // os controles da FM pedem o próprio play (alvo ou foco): o desbloqueio global não corre atrás com outro
+    if (input.fromControl) return false;
+    if (unlocking || !deps.ready()) return false;
+    unlocking = true;
+    deps.starting();
+    void deps.start().then(
+      (state) => {
+        unlocking = false;
+        deps.done(state);
+      },
+      () => {
+        unlocking = false;
+      },
+    );
+    return true;
+  };
 }
 
 function readInitial(): FmSnapshot {
@@ -148,10 +186,6 @@ export function createFmStation() {
       };
     },
     commands,
-    /**
-     * Liga os comandos do controlador. Devolve quem desliga: só desliga se ainda for o mesmo (um efeito velho do
-     * StrictMode ou de uma remontagem nunca solta o controlador que conectou depois). `connect(null)` solta qualquer um.
-     */
     /** A tela FM montou: o relógio da rádio fica fino. Devolve quem solta (uma vez só). */
     watch(): () => void {
       watchers += 1;
@@ -181,6 +215,10 @@ export function createFmStation() {
         announceListeners.delete(listener);
       };
     },
+    /**
+     * Liga os comandos do controlador. Devolve quem desliga: só desliga se ainda for o mesmo (um efeito velho do
+     * StrictMode ou de uma remontagem nunca solta o controlador que conectou depois). `connect(null)` solta qualquer um.
+     */
     connect(next: FmCommands | null): () => void {
       connected = next;
       return () => {

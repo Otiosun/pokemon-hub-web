@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  createFmUnlock,
   FM_UNLOCK_EVENTS,
   type FmCommands,
   type FmLibrary,
@@ -9,7 +10,6 @@ import {
   fmStation,
   isFmControlGesture,
   isFmLibraryRecoveryRoute,
-  isFmUnlockGesture,
 } from '../../console/fm/fmStation';
 import { FM_ON_ANNOUNCE, fmVolumeAfter } from '../../console/fm/fmView';
 import { BeyondFmPlaylistEngine } from './beyondFmPlaylistEngine';
@@ -222,35 +222,36 @@ export function BeyondMusicPlayer(): null {
 
     // O primeiro gesto liga a rádio (Decisão 4), mas só com uma ativação que o navegador aceita (pointerup, click,
     // keyup + navigator.userActivation, como o desbloqueio dos sons da casca): pointerdown não é ativação no celular.
-    let unlocking = false;
-    const unlock = (event: Event) => {
-      const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
-      const keyboard = event instanceof KeyboardEvent;
-      if (
-        !isFmUnlockGesture({
-          type: event.type,
-          key: keyboard ? event.key : '',
-          repeat: keyboard && event.repeat,
-          trusted: event.isTrusted,
-          userActivation: activation?.isActive,
-        })
-      )
-        return;
-      // Os controles da FM pedem o próprio play (alvo ou foco, o A da casca chega com o foco no controle):
-      // o desbloqueio global não corre atrás com um segundo play().
-      const target = event.target instanceof Element ? event.target : null;
-      if (isFmControlGesture(target, document.activeElement)) return;
-      if (unlocking || unlockGaveUpRef.current) return;
-      if (!settingsRef.current.enabled || !engine.hasTracks || engine.state === 'running') return;
-      unlocking = true;
-      void requestPlayback().then((state) => {
-        unlocking = false;
+    // Um toque dá pointerup E click: createFmUnlock pede um só play() (o 2º chega com o pedido a caminho).
+    const requestUnlock = createFmUnlock({
+      ready: () =>
+        !unlockGaveUpRef.current && settingsRef.current.enabled && engine.hasTracks && engine.state !== 'running',
+      // LIGANDO antes de esperar o motor: com rede lenta, o ▶ da FM não chama start() de novo (M1)
+      starting: () => {
+        if (mounted) setStatus('starting');
+      },
+      start: requestPlayback,
+      done: (state) => {
         // fora do ar: as próximas teclas não tentam de novo sozinhas (só o ▶ da FM)
         if (state === 'closed') unlockGaveUpRef.current = true;
         if (state === 'running' && !unlockAnnounced) {
           unlockAnnounced = true;
           fmStation.announce(FM_ON_ANNOUNCE);
         }
+      },
+    });
+    const unlock = (event: Event) => {
+      const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+      const keyboard = event instanceof KeyboardEvent;
+      const target = event.target instanceof Element ? event.target : null;
+      requestUnlock({
+        type: event.type,
+        key: keyboard ? event.key : '',
+        repeat: keyboard && event.repeat,
+        trusted: event.isTrusted,
+        userActivation: activation?.isActive,
+        // os controles da FM pedem o próprio play (alvo ou foco, o A da casca chega com o foco no controle)
+        fromControl: isFmControlGesture(target, document.activeElement),
       });
     };
     for (const type of FM_UNLOCK_EVENTS) window.addEventListener(type, unlock, { passive: true });

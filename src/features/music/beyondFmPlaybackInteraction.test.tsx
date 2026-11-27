@@ -46,12 +46,17 @@ describe('Beyond FM Play interaction safety', () => {
     const on = render({ ...fmInitial('', null), library: 'public', muted: true });
     const off = render({ ...fmInitial('', null), library: 'public', muted: false });
     const mute = (html: string) =>
-      html.match(/<button[^>]*class="[^"]*fm-mute[^"]*"[^>]*>[^<]*/)?.[0] ?? '';
+      html.match(/<button[^>]*class="[^"]*fm-mute[^"]*"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? '';
     expect(mute(on)).toContain('aria-label="Mudo"');
     expect(mute(on)).toContain('aria-pressed="true"');
-    expect(mute(on)).toMatch(/>MUDO$/);
+    // portão r2 (B2): ligada, o alto-falante cortado (escondido do leitor) vem antes da palavra, que não muda
+    expect(mute(on)).toMatch(
+      /<svg class="fm-mute-ico"[^>]*aria-hidden="true"[\s\S]*<\/svg>MUDO<\/button>$/,
+    );
     expect(mute(off)).toContain('aria-label="Mudo"');
     expect(mute(off)).toContain('aria-pressed="false"');
+    expect(mute(off)).not.toContain('<svg');
+    expect(mute(off)).toMatch(/>MUDO<\/button>$/);
   });
 
   it('rádio pública (1 faixa): sem anterior e próxima', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   createFmStation,
+  createFmUnlock,
   FM_UNLOCK_EVENTS,
   type FmCommands,
   fmInitial,
@@ -225,5 +226,99 @@ describe('o primeiro gesto que liga a rádio (Decisão 4) só vale como ativaç�
     expect(isFmUnlockGesture({ ...base, type: 'pointerup' })).toBe(true);
     expect(isFmUnlockGesture({ ...base, type: 'keyup', key: 'Escape' })).toBe(false);
     expect(isFmUnlockGesture({ ...base, type: 'keydown', key: 'Enter' })).toBe(false);
+  });
+});
+
+describe('Esc nunca liga a rádio (portão r2, B8)', () => {
+  it('um Esc (keyup) logo depois de um clique não liga, mesmo com a ativação do clique ainda valendo', () => {
+    expect(
+      isFmUnlockGesture({
+        type: 'keyup',
+        key: 'Escape',
+        repeat: false,
+        trusted: true,
+        userActivation: true,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('desbloqueio da FM: um play() por toque (portão r2, B9 M1/M7)', () => {
+  /** Um motor falso: conta os play() e nunca toca som (nada de Audio aqui). */
+  function fakeEngine() {
+    const engine = {
+      plays: 0,
+      state: 'idle' as 'idle' | 'running' | 'closed',
+      resolve: (_state: 'running' | 'closed') => {},
+      start(): Promise<'running' | 'closed'> {
+        engine.plays += 1;
+        return new Promise((resolve) => {
+          engine.resolve = (state) => {
+            engine.state = state;
+            resolve(state);
+          };
+        });
+      },
+    };
+    return engine;
+  }
+  const touch = (type: 'pointerup' | 'click' | 'keyup', key = '') => ({
+    type,
+    key,
+    repeat: false,
+    trusted: true,
+    userActivation: true,
+    fromControl: false,
+  });
+
+  function setup() {
+    const engine = fakeEngine();
+    const starting = vi.fn();
+    const done = vi.fn();
+    const unlock = createFmUnlock({
+      ready: () => engine.state !== 'running',
+      starting,
+      start: () => engine.start(),
+      done,
+    });
+    return { engine, starting, done, unlock };
+  }
+
+  it('pointerup + click do mesmo toque = um só play()', async () => {
+    const { engine, starting, unlock } = setup();
+    expect(unlock(touch('pointerup'))).toBe(true);
+    expect(unlock(touch('click'))).toBe(false);
+    expect(engine.plays).toBe(1);
+    // M1: o desbloqueio marca LIGANDO antes de esperar o motor (o ▶ da FM não pede de novo)
+    expect(starting).toHaveBeenCalledTimes(1);
+    engine.resolve('running');
+    await Promise.resolve();
+    await Promise.resolve();
+    // tocando: o toque seguinte não pede outro play()
+    expect(unlock(touch('click'))).toBe(false);
+    expect(engine.plays).toBe(1);
+  });
+
+  it('o toque num controle da FM não desbloqueia (o controle já pede o seu play)', () => {
+    const { engine, unlock } = setup();
+    expect(unlock({ ...touch('click'), fromControl: true })).toBe(false);
+    expect(engine.plays).toBe(0);
+  });
+
+  it('sem gesto de verdade nada toca', () => {
+    const { engine, unlock } = setup();
+    expect(unlock({ ...touch('click'), trusted: false })).toBe(false);
+    expect(unlock({ ...touch('pointerup'), userActivation: false })).toBe(false);
+    expect(unlock(touch('keyup', 'Escape'))).toBe(false);
+    expect(engine.plays).toBe(0);
+  });
+
+  it('depois de terminar, o motor responde ao chamador (o anúncio e a desistência ficam com ele)', async () => {
+    const { engine, done, unlock } = setup();
+    unlock(touch('click'));
+    engine.resolve('closed');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(done).toHaveBeenCalledWith('closed');
   });
 });

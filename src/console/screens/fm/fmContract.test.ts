@@ -209,7 +209,9 @@ describe('FM: portão r1 (gesto, botões, avisos, volume, LIGANDO, recuperação
 
   it('A10: o primeiro gesto só liga a rádio com ativação de verdade, e avisa uma vez como pausar', () => {
     expect(controller).toContain('FM_UNLOCK_EVENTS');
-    expect(controller).toContain('isFmUnlockGesture(');
+    // o gesto (isFmUnlockGesture) e o pedido único (um play() por toque) moram em createFmUnlock, testado na estação
+    expect(controller).toContain('createFmUnlock(');
+    expect(controller).toMatch(/starting: \(\) => \{\s*if \(mounted\) setStatus\('starting'\);/);
     expect(controller).toContain('userActivation');
     expect(controller).not.toMatch(/addEventListener\('pointerdown', unlock/);
     expect(controller).not.toMatch(/addEventListener\('keydown', unlock/);
