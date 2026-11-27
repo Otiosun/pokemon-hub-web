@@ -162,3 +162,16 @@ export function activityLine(activity: {
     why: activity.reason ?? 'Sem motivo registrado',
   };
 }
+
+/*
+ * Nomes dos efeitos: a ficha e o catálogo só trazem o slug (nenhum nome de exibição), então os conhecidos ganham um
+ * nome em português aqui; o desconhecido vira um nome neutro, sem número nem slug.
+ */
+const EFFECTS: Record<string, string> = {
+  'xp-boost-leve': 'Bônus leve de XP',
+  'protecao-de-batalha': 'Proteção de batalha',
+};
+
+export function effectLabel(slug: string): string {
+  return EFFECTS[slug.trim()] ?? 'Efeito especial';
+}

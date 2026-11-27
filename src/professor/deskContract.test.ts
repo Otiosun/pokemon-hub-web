@@ -99,6 +99,39 @@ describe('admin.css — a mesa não se mexe e só usa tokens', () => {
     expect(css).not.toMatch(/font-size\s*:\s*[\d.]+(?:rem|em)/);
   });
 
+  it('placas em Press Start com 12px; exceções nomeadas: menu, abas, selos e menu do celular', () => {
+    // exceções: o menu lateral (10px), as abas (10px) e os selos (DONO/EQUIPE, LIBERADO/SEM ACESSO, 10px);
+    // no celular, o nome do módulo no menu desce a 9px
+    const EXCEPTIONS = ['.pd-nav-name', '.pd-tab', '.pd-seal', '.pd-card-state'];
+    const pixelRules = rules(css).filter((rule) => rule.body.includes('var(--font-pixel)'));
+    expect(pixelRules.length).toBeGreaterThan(5);
+    for (const { selector, body } of pixelRules) {
+      const size = body.match(/font-size\s*:\s*(\d+(?:\.\d+)?)px/);
+      expect(size, `${selector} sem font-size`).not.toBeNull();
+      const px = Number(size?.[1]);
+      const exception = EXCEPTIONS.some((name) =>
+        selector.split(',').every((s) => s.trim().startsWith(name)),
+      );
+      if (exception)
+        expect(px, selector).toBeGreaterThanOrEqual(selector.includes('.pd-nav-name') ? 9 : 10);
+      else expect(px, selector).toBeGreaterThanOrEqual(12);
+    }
+  });
+
+  it('menu recolhido no celular: <details> nativo, ≥ 44px, aberto à força só no computador', () => {
+    const summary = rules(css).find((rule) => rule.selector === '.pd-nav-summary');
+    expect(summary?.body).toContain('min-height: 44px');
+    const desktop = css.indexOf('@media (min-width: 900px)');
+    expect(desktop).toBeGreaterThan(-1);
+    const block = css.slice(desktop, css.indexOf('@media (max-width: 899px)'));
+    expect(block).toContain('@supports selector(::details-content)');
+    expect(block).toMatch(/\.pd-nav-fold::details-content\s*\{[^}]*content-visibility:\s*visible/);
+    expect(block).toMatch(/\.pd-nav-summary\s*\{[^}]*display:\s*none/);
+    expect(source('ProfessorDesk.tsx')).not.toMatch(
+      /matchMedia|getBoundingClientRect|ResizeObserver|\.open\s*=/,
+    );
+  });
+
   it('o motivo do diálogo não tem rolagem própria: a camada rola o diálogo inteiro', () => {
     const reason = rules(css).filter((rule) => rule.selector.includes('.pd-confirm-reason'));
     expect(reason.length).toBeGreaterThan(0);

@@ -6,6 +6,7 @@ import {
   activityLine,
   battleTypeLabel,
   deskDate,
+  effectLabel,
   liveStateLabel,
   playerStatusLabel,
   slugLabel,
@@ -157,7 +158,7 @@ export function effectEntries(player: AdminPlayer360): { key: string; name: stri
       : undefined;
     return {
       key: `${index}`,
-      name: slugLabel(effect.effectSlug),
+      name: effectLabel(effect.effectSlug),
       on: effect.pokemonInstanceId
         ? target
           ? `Em ${pokemonName(target)}`

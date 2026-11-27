@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { PlayerResults } from '../../features/admin/AdminPlayersPage';
 import type { AdminPlayer360 } from '../../player-api/playerPortalAdminPlayersClient';
 import {
   InventoryPanel,
@@ -22,7 +23,7 @@ const detailPage = pages['/src/features/admin/AdminPlayerDetailPage.tsx'] ?? '';
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const ENUMS =
-  /\b(ACTIVE|SUSPENDED|ARCHIVED|COMPLETED|PVE|PVP|TEAM|WALLET|INVENTORY|CAPTURE|ADMIN_ADJUSTMENT)\b/;
+  /\b(ACTIVE|SUSPENDED|ARCHIVED|COMPLETED|PVE|PVP|TEAM|BOX|IN_PROGRESS|WALLET|INVENTORY|CAPTURE|ADMIN_ADJUSTMENT)\b/;
 
 /** O texto que se vê (sem as marcas e sem os atributos). */
 const visible = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
@@ -84,7 +85,9 @@ describe('a ficha Player 360', () => {
     }
     expect(text).toContain('Português do Brasil');
     expect(text).toContain('Kanto');
-    expect(text).toContain('Xp boost leve');
+    expect(text).toContain('Bônus leve de XP');
+    expect(text).toContain('Proteção de batalha');
+    expect(text).not.toMatch(/Efeito desconhecido|Protecao/);
     expect(text).toContain('ATIVIDADE RECENTE');
     expect(text).toContain('Reembolso combinado');
     expect(text).toContain('Sem motivo registrado');
@@ -126,6 +129,23 @@ describe('a ficha Player 360', () => {
   });
 });
 
+describe('lista: CARREGAR MAIS', () => {
+  const results = (searchState: 'idle' | 'loading' | 'error') =>
+    renderToStaticMarkup(
+      <PlayerResults
+        players={[]}
+        searchState={searchState}
+        nextCursor="x"
+        onMore={() => undefined}
+      />,
+    );
+  it('some enquanto a busca está em erro', () => {
+    expect(results('error')).not.toContain('CARREGAR MAIS');
+    expect(results('error')).toContain('Não foi possível consultar os jogadores.');
+    expect(results('idle')).toContain('CARREGAR MAIS');
+  });
+});
+
 describe('contrato das páginas de Jogadores', () => {
   it('a lista faz as mesmas buscas de hoje', () => {
     expect(listPage).toContain('searchAdminPlayers({ limit: 25 })');
@@ -163,6 +183,13 @@ describe('contrato das páginas de Jogadores', () => {
     ]) {
       expect(listPage, text).toContain(text);
     }
+  });
+
+  it('a ficha anuncia só não achado, erro e sem nome (carregando não)', () => {
+    expect(detailPage).toContain("announce={state !== 'loading'}");
+    expect(detailPage).toContain(
+      'title="FICHA INCONSISTENTE" text={NO_NAME} tone="error" announce',
+    );
   });
 
   it('a ficha faz a mesma leitura de hoje e passa as capacidades às 5 peças', () => {

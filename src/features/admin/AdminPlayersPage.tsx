@@ -45,7 +45,7 @@ function useAnnounceSearch(searchState: SearchState, count: number) {
   }, [searchState, count, announce]);
 }
 
-function PlayerResults({
+export function PlayerResults({
   players,
   searchState,
   nextCursor,
@@ -110,7 +110,7 @@ function PlayerResults({
         </>
       )}
 
-      {nextCursor ? (
+      {nextCursor && searchState !== 'error' ? (
         <div className="pd-more">
           <button
             className="pd-btn"

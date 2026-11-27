@@ -113,6 +113,22 @@ describe('ProfessorDesk', () => {
     );
     expect(html).toContain('data-menu-phone="off"');
   });
+
+  it('no celular o menu é um <details> fechado: MÓDULOS + o módulo aberto, a mesma lista e um só landmark', () => {
+    const html = desk(OWNER);
+    expect(count(html, '<nav')).toBe(1);
+    expect(count(html, 'aria-label="Módulos da Central"')).toBe(1);
+    expect(html).toMatch(/<details class="pd-nav-fold">/);
+    expect(html).not.toMatch(/<details[^>]*\sopen/);
+    const summary = html.match(/<summary class="pd-nav-summary">([\s\S]*?)<\/summary>/)?.[1] ?? '';
+    expect(summary).toContain('MÓDULOS');
+    expect(summary).toContain('Auditoria');
+    // a lista mora dentro do <details> (uma cópia só)
+    const fold = html.slice(html.indexOf('<details'), html.indexOf('</details>'));
+    expect(count(fold, 'class="pd-nav-item')).toBe(8);
+    expect(count(html, 'class="pd-nav-item')).toBe(8);
+    expect(desk(OWNER, 'players')).toMatch(/pd-nav-summary-now">Jogadores</);
+  });
 });
 
 describe('DeskConfirm', () => {

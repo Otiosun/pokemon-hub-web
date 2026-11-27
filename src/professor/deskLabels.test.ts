@@ -5,6 +5,7 @@ import {
   capabilityLabel,
   deskDate,
   dexNumber,
+  effectLabel,
   liveStateLabel,
   majorStatusLabel,
   placementLabel,
@@ -107,5 +108,14 @@ describe('deskLabels', () => {
       expect(line.what.length).toBeGreaterThan(0);
       expect(machine(line.what)).toBe(false);
     }
+  });
+});
+
+describe('effectLabel', () => {
+  it('efeitos conhecidos em português com acento; desconhecido vira um nome neutro, sem número', () => {
+    expect(effectLabel('xp-boost-leve')).toBe('Bônus leve de XP');
+    expect(effectLabel('protecao-de-batalha')).toBe('Proteção de batalha');
+    expect(effectLabel('efeito-desconhecido-9')).toBe('Efeito especial');
+    expect(effectLabel('')).toBe('Efeito especial');
   });
 });

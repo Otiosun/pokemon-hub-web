@@ -54,7 +54,7 @@ export function InventoryPanel({ player }: { player: AdminPlayer360 }) {
 
 export function PokemonListPanel({ player }: { player: AdminPlayer360 }) {
   return (
-    <DeskPanel title="TIME E BOX">
+    <DeskPanel title="POKéMON DO JOGADOR">
       {player.pokemon.length > 0 ? (
         <ul className="pd-list">
           {player.pokemon.map((pokemon) => (

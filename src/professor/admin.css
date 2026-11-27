@@ -211,7 +211,7 @@ body:has(.pd-gate),
 .pd-back {
   gap: 8px;
   font-family: var(--font-pixel);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.6;
   overflow-wrap: normal;
   white-space: nowrap;
@@ -385,7 +385,7 @@ a.pd-nav-item.is-active:hover {
   color: var(--ink);
   cursor: pointer;
   font-family: var(--font-pixel);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.6;
   box-shadow: 2px 2px 0 var(--ink);
 }
@@ -677,7 +677,7 @@ a.pd-card:hover {
 .pd-card-cta {
   color: var(--teal);
   font-family: var(--font-pixel);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -698,7 +698,7 @@ a.pd-card:hover {
 
 .pd-field-label {
   font-family: var(--font-pixel);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -848,7 +848,7 @@ a.pd-card:hover {
   background: var(--white);
   color: var(--teal);
   font-family: var(--font-pixel);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.6;
   text-decoration: none;
 }
@@ -1028,6 +1028,74 @@ a.pd-card:hover {
   display: grid;
   gap: 4px;
   min-width: 0;
+}
+
+/* ── menu recolhido no celular (<details> nativo) ─────────────────────── */
+
+.pd-nav-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.pd-nav-summary::-webkit-details-marker {
+  display: none;
+}
+
+/* a seta é só desenho: o leitor de tela já ouve "recolhido/expandido" do próprio <details> */
+.pd-nav-summary::after {
+  content: "▼" / "";
+  margin-left: auto;
+  color: var(--teal);
+  font-size: 14px;
+}
+
+.pd-nav-fold[open] > .pd-nav-summary::after {
+  content: "▲" / "";
+}
+
+.pd-nav-fold[open] > .pd-nav-summary {
+  margin-bottom: 8px;
+}
+
+.pd-nav-summary-plate {
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.pd-nav-summary-now {
+  color: var(--ink-2);
+  font-size: 16px;
+}
+
+.pd summary:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+
+/* no computador o menu fica sempre à mostra, ao lado: o <details> abre à força e o resumo some (sem ::details-content,
+   o navegador antigo só mostra o resumo, que abre o menu com um toque) */
+@media (min-width: 900px) {
+  @supports selector(::details-content) {
+    .pd-nav-fold::details-content {
+      content-visibility: visible;
+    }
+
+    .pd-nav-summary {
+      display: none;
+    }
+  }
 }
 
 /* ── celular (< 900px): o menu vira lista no topo, o cabeçalho quebra ─── */

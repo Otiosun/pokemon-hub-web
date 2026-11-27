@@ -28,6 +28,18 @@ export function deskTrainerName(name: string | null): string {
   return clean === '' ? 'Treinador sem nome' : clean;
 }
 
+/** O nome do módulo aberto, em texto comum ("Jogadores", "Mundo e batalha"), para o resumo do menu no celular. */
+function activeName(module: ReturnType<typeof activeDeskModule>): string | null {
+  if (module === null) return null;
+  if (module === 'home') return 'Início';
+  if (module === 'premium') return 'Premium';
+  if (BY_PLAYER.has(module)) return null;
+  const name = DESK_MODULES.find((entry) => entry.id === module)?.name;
+  if (!name) return null;
+  const lower = name.toLocaleLowerCase('pt-BR');
+  return lower.charAt(0).toLocaleUpperCase('pt-BR') + lower.slice(1);
+}
+
 function DeskIcon({ src }: { src: string }) {
   return <img className="pd-icon" src={src} width={32} height={32} alt="" />;
 }
@@ -44,65 +56,77 @@ function DeskMenu({
   const premium = premiumEntry(access, currentPremiumManualUiMode());
   return (
     <nav className="pd-nav" aria-label="Módulos da Central" data-menu-phone={phone ? 'on' : 'off'}>
-      <ul className="pd-nav-list">
-        {DESK_MODULES.map((entry) => {
-          const state = deskModuleState(entry, access);
-          const byPlayer = BY_PLAYER.has(entry.id);
-          const active = !byPlayer && module === entry.id;
-          const name = (
-            <span className="pd-nav-name">
-              <PlateText text={entry.name} />
-            </span>
-          );
-          if (!state.available || state.href === null) {
+      {/* No celular: um <details> nativo fechado (MÓDULOS + o módulo aberto). No computador o CSS o deixa sempre
+          aberto e sem o resumo; a lista é uma só. */}
+      <details className="pd-nav-fold">
+        <summary className="pd-nav-summary">
+          <span className="pd-nav-summary-plate">
+            <PlateText text="MÓDULOS" />
+          </span>
+          {activeName(module) ? (
+            <span className="pd-nav-summary-now">{activeName(module)}</span>
+          ) : null}
+        </summary>
+        <ul className="pd-nav-list">
+          {DESK_MODULES.map((entry) => {
+            const state = deskModuleState(entry, access);
+            const byPlayer = BY_PLAYER.has(entry.id);
+            const active = !byPlayer && module === entry.id;
+            const name = (
+              <span className="pd-nav-name">
+                <PlateText text={entry.name} />
+              </span>
+            );
+            if (!state.available || state.href === null) {
+              return (
+                <li key={entry.id}>
+                  <span className="pd-nav-item is-closed" aria-disabled="true">
+                    <DeskIcon src={entry.icon} />
+                    <span className="pd-nav-text">
+                      {name}
+                      <span className="pd-nav-note">sem acesso</span>
+                    </span>
+                  </span>
+                </li>
+              );
+            }
             return (
               <li key={entry.id}>
-                <span className="pd-nav-item is-closed" aria-disabled="true">
+                <a
+                  className={active ? 'pd-nav-item is-active' : 'pd-nav-item'}
+                  href={state.href}
+                  aria-current={active ? 'page' : undefined}
+                >
                   <DeskIcon src={entry.icon} />
                   <span className="pd-nav-text">
                     {name}
-                    <span className="pd-nav-note">sem acesso</span>
+                    {byPlayer ? <span className="pd-nav-note">pelo jogador</span> : null}
                   </span>
-                </span>
+                </a>
               </li>
             );
-          }
-          return (
-            <li key={entry.id}>
+          })}
+          {premium ? (
+            <li>
               <a
-                className={active ? 'pd-nav-item is-active' : 'pd-nav-item'}
-                href={state.href}
-                aria-current={active ? 'page' : undefined}
+                className={module === 'premium' ? 'pd-nav-item is-active' : 'pd-nav-item'}
+                href={premium.href}
+                aria-current={module === 'premium' ? 'page' : undefined}
               >
-                <DeskIcon src={entry.icon} />
+                <DeskIcon src={PREMIUM_ICON} />
                 <span className="pd-nav-text">
-                  {name}
-                  {byPlayer ? <span className="pd-nav-note">pelo jogador</span> : null}
+                  <span className="pd-nav-name">
+                    <PlateText text="PREMIUM" />
+                  </span>
+                  <span className="pd-nav-note">
+                    {premium.badge === 'AO VIVO' ? 'ao vivo' : 'testes'}
+                  </span>
                 </span>
               </a>
             </li>
-          );
-        })}
-        {premium ? (
-          <li>
-            <a
-              className={module === 'premium' ? 'pd-nav-item is-active' : 'pd-nav-item'}
-              href={premium.href}
-              aria-current={module === 'premium' ? 'page' : undefined}
-            >
-              <DeskIcon src={PREMIUM_ICON} />
-              <span className="pd-nav-text">
-                <span className="pd-nav-name">
-                  <PlateText text="PREMIUM" />
-                </span>
-                <span className="pd-nav-note">
-                  {premium.badge === 'AO VIVO' ? 'ao vivo' : 'testes'}
-                </span>
-              </span>
-            </a>
-          </li>
-        ) : null}
-      </ul>
+          ) : null}
+        </ul>
+      </details>
     </nav>
   );
 }

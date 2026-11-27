@@ -40,15 +40,18 @@ function SheetState({
   text,
   title,
   tone,
+  announce: speak = false,
 }: {
   text: string;
   title: string;
   tone: 'normal' | 'error';
+  announce?: boolean;
 }) {
   const announce = useDeskAnnounce();
+  // só não achado, erro e sem nome vão à região (uma vez cada); "carregando" não é anunciado
   useEffect(() => {
-    announce(text);
-  }, [announce, text]);
+    if (speak) announce(text);
+  }, [announce, speak, text]);
   return (
     <>
       <h1 className="pd-title">
@@ -113,10 +116,11 @@ export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
         title="FICHA DO JOGADOR"
         text={PHRASES[state]}
         tone={state === 'loading' ? 'normal' : 'error'}
+        announce={state !== 'loading'}
       />
     );
   } else if (!shown.profile.trainerName) {
-    content = <SheetState title="FICHA INCONSISTENTE" text={NO_NAME} tone="error" />;
+    content = <SheetState title="FICHA INCONSISTENTE" text={NO_NAME} tone="error" announce />;
   } else {
     content = (
       <>

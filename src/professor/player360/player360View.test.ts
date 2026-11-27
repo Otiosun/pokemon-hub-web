@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EMPTY_PLAYER, FULL_PLAYER, searchItem } from './player360Fixtures';
 import {
   activityEntries,
+  effectEntries,
   heroStats,
   localeLabel,
   onboardingLabel,
@@ -151,5 +152,14 @@ describe('rótulos humanos da ficha', () => {
       ['Mudança na mochila', 'Sem motivo registrado'],
     ]);
     expect(JSON.stringify(entries)).not.toContain(FULL_PLAYER.recentActivity[1]?.sourceId ?? '!');
+  });
+});
+
+describe('effectEntries', () => {
+  it('nomes humanos dos efeitos e em quem estão', () => {
+    expect(effectEntries(FULL_PLAYER).map((e) => [e.name, e.on])).toEqual([
+      ['Bônus leve de XP', 'No treinador'],
+      ['Proteção de batalha', 'Em Folha 1'],
+    ]);
   });
 });
