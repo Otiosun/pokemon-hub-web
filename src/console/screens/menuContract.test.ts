@@ -121,4 +121,11 @@ describe('MENU: portão r1 da etapa 6 (A17)', () => {
     expect(menuCss).toMatch(/\.hub-menu-help-arrow\s*\{[^}]*color:\s*var\(--red\)/);
     expect(options).toContain("<PlateText text={skinName.toLocaleUpperCase('pt-BR')} />");
   });
+
+  it('portão r2 (B6): o ▶ da Ajuda tem o mesmo tamanho e letra dos ◀ ▶ das Opções', () => {
+    const font = (selector: string) =>
+      menuCss.match(new RegExp(`${selector}\\s*\\{[^}]*?font:\\s*([^;]+);`))?.[1]?.trim();
+    expect(font('\\.hub-menu-row-arrow')).toBe('16px/1 var(--font-game)');
+    expect(font('\\.hub-menu-help-arrow')).toBe(font('\\.hub-menu-row-arrow'));
+  });
 });

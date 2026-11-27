@@ -469,9 +469,10 @@
 }
 
 /* o ▶ vermelho de "abre", o mesmo das setas das Opções e da ação das telas de estado */
+/* o mesmo ▶ das Opções (16px da letra de jogo): no Press Start de 10px ele tinha ~6px e sumia na linha (B6) */
 .hub-menu-help-arrow {
   color: var(--red);
-  font: 10px / 1 var(--font-pixel);
+  font: 16px/1 var(--font-game);
 }
 
 .hub-help-talk {
