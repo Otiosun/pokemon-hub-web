@@ -1570,6 +1570,361 @@ a.pd-card:hover {
   justify-self: start;
 }
 
+/* ── conteúdo (/admin/content): versões, validar/publicar e modo avançado ── */
+
+/* a frase de abertura das páginas de leitura (conteúdo, auditoria) */
+.pd-lead {
+  max-width: 70ch;
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+}
+
+/* computador: a lista de versões numa coluna estreita; a escolhida e o modo avançado na larga */
+.pd-content {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  min-width: 0;
+}
+
+.pd-content-side,
+.pd-content-main {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.pd-content-run {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.pd-content-none {
+  margin-top: 16px;
+}
+
+/* aguardando aprovação: a faixa dourada (o texto continua --ink) */
+.pd-feedback[data-tone="attention"] {
+  border-left-color: var(--gold);
+}
+
+/* o modo avançado: um <details> nativo fechado com cara de painel */
+.pd-advanced {
+  min-width: 0;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.pd-advanced-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 44px;
+  padding: 14px 20px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.pd-advanced-summary::-webkit-details-marker {
+  display: none;
+}
+
+/* a seta é só desenho: o leitor de tela já ouve "recolhido/expandido" do próprio <details> */
+.pd-advanced-summary::after {
+  content: "▼" / "";
+  margin-left: auto;
+  color: var(--teal);
+  font-size: 14px;
+}
+
+.pd-advanced[open] > .pd-advanced-summary::after {
+  content: "▲" / "";
+}
+
+.pd-advanced-plate {
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.pd-advanced-body {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 0 20px 20px;
+}
+
+.pd-advanced-body > .pd-feedback,
+.pd-advanced-body > .pd-batch-actions {
+  margin-top: 0;
+}
+
+/* o editor de campos (exceção de máquina, DA §4): Atkinson 14 com números tabulares, quebra normal */
+.pd-json {
+  min-height: 280px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  tab-size: 2;
+}
+
+.pd-content-id {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── auditoria (/admin/audit): filtros e registros ───────────────────── */
+
+.pd-audit-desk {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.pd-audit-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 12px 16px;
+}
+
+.pd-audit {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* cada registro: a situação e a hora em cima, os quatro fatos numa fileira, o motivo embaixo */
+.pd-audit-entry {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 2px solid var(--cream-2);
+  border-radius: 4px;
+}
+
+.pd-audit-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.pd-audit-status[data-tone="attention"],
+.pd-guide-seals .pd-seal[data-tone="attention"] {
+  color: var(--gold-ui);
+}
+
+.pd-audit-when {
+  color: var(--ink-2);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pd-audit-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.pd-audit-fact {
+  min-width: 0;
+}
+
+.pd-audit-fact dt {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pd-audit-fact dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 700;
+}
+
+.pd-audit-reason {
+  margin: 0;
+}
+
+.pd-audit-reason-label {
+  display: block;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+/* ── manual (/admin/guia): começo, módulos, comandos do bot ──────────── */
+
+.pd-guide-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 0 12px;
+}
+
+.pd-guide-text {
+  margin: 0;
+}
+
+.pd-guide-start {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-guide-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--cream-2);
+  border-radius: 4px;
+}
+
+/* o número do passo: um quadrado de placa (1 a 4, sem zero à esquerda) */
+.pd-guide-step-n {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.pd-guide-step-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pd-guide-modules,
+.pd-guide-commands {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-guide-commands {
+  margin-top: 16px;
+}
+
+.pd-guide-module,
+.pd-guide-command {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px;
+  border: 2px solid var(--cream-2);
+  border-radius: 4px;
+}
+
+.pd-guide-module-title {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.pd-guide-steps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 1.4em;
+}
+
+.pd-guide-open {
+  justify-self: start;
+  text-decoration: none;
+}
+
+/* busca e seção lado a lado; o SÓ OS MEUS ao fim da fileira */
+.pd-guide-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 16px;
+}
+
+.pd-guide-none {
+  margin-top: 16px;
+}
+
+.pd-guide-seals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pd-guide-command-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pd-guide-command .pd-hint {
+  margin: 0;
+}
+
+/* o comando e o COPIAR: o comando inteiro selecionável de um toque (a saída quando a cópia falha) */
+.pd-guide-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.pd-guide-code {
+  display: flex;
+  flex: 1 1 12em;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+  font-family: var(--font-work);
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.pd-guide-copied {
+  margin: 0;
+  padding-left: 8px;
+  border-left: 4px solid var(--teal);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pd-guide-copied[data-tone="error"] {
+  border-left-color: var(--red);
+}
+
 /* ── menu recolhido no celular (<details> nativo) ─────────────────────── */
 
 .pd-nav-summary {
@@ -1740,6 +2095,57 @@ a.pd-card:hover {
 
   .pd-team .pd-adjust-actions .pd-btn {
     width: 100%;
+  }
+}
+
+/* ── celular (< 900px): conteúdo, auditoria e manual ─────────────────── */
+
+@media (max-width: 899px) {
+  .pd-content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .pd-content-side,
+  .pd-content-main,
+  .pd-audit-desk {
+    gap: 16px;
+  }
+
+  .pd-advanced-summary {
+    padding: 12px 16px;
+  }
+
+  .pd-advanced-body {
+    padding: 0 16px 16px;
+  }
+
+  .pd-content .pd-adjust-actions .pd-btn {
+    width: 100%;
+  }
+
+  .pd-audit-filters,
+  .pd-guide-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* celular (< 900px): auditoria em cartões, os fatos em duas colunas */
+  .pd-audit-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+  }
+
+  .pd-audit-entry {
+    padding: 12px;
+  }
+
+  .pd-guide-module,
+  .pd-guide-command {
+    padding: 12px;
+  }
+
+  .pd-guide-copy .pd-btn {
+    flex: 1 1 8em;
   }
 }
 

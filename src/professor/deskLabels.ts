@@ -84,6 +84,7 @@ const RELEASE_STATUS: Record<string, string> = {
   DRAFT: 'Rascunho',
   VALIDATED: 'Validado',
   PUBLISHED: 'Publicado',
+  ARCHIVED: 'Arquivado',
 };
 
 export function releaseStatusLabel(status: string): string {
