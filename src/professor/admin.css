@@ -1154,6 +1154,14 @@ a.pd-card:hover {
   justify-content: flex-end;
 }
 
+/* durante o envio os campos ficam só para ler (sem `disabled`: o foco não se perde) */
+.pd-input[readonly],
+.pd-input[aria-disabled="true"],
+.pd-choice-option:has(input[aria-disabled="true"]) {
+  background: var(--cream);
+  cursor: default;
+}
+
 .pd-btn[aria-disabled="true"],
 .pd-btn[aria-disabled="true"]:hover {
   cursor: default;

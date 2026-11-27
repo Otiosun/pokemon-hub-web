@@ -91,6 +91,8 @@ export function AdminPlayerAdjustments({
   >({ kind: 'idle' });
   // um SIM = um pedido: a trava nasce no primeiro uso e só abre quando a resposta chega
   const sendLatch = useRef<ActionLatch | null>(null);
+  // enquanto o pedido anda, os campos ficam só para ler (o foco fica onde está) e nada zera o pedido em voo
+  const submitting = state.kind === 'submitting';
 
   const activeKind = availableKinds.includes(selectedKind)
     ? selectedKind
@@ -129,7 +131,7 @@ export function AdminPlayerAdjustments({
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     // enquanto o pedido anda, o botão fica com o foco (sem `disabled`) e não abre outra confirmação
-    if (state.kind === 'submitting') return;
+    if (submitting) return;
     const problem = adjustmentProblem({
       kind: activeKind,
       delta,
@@ -159,6 +161,10 @@ export function AdminPlayerAdjustments({
     if (pendingRequestId === null) setPendingRequestId(requestId);
     setState({ kind: 'submitting' });
 
+    // a resposta só mexe no pedido guardado se ele ainda for este (uma edição pode tê-lo zerado no meio)
+    const settle = (outcome: 'success' | 'rejected' | 'denied' | 'network') =>
+      setPendingRequestId((cur) => (cur === requestId ? nextRequestId(requestId, outcome) : cur));
+
     const base = { requestId, delta: draft.delta, reason: draft.reason };
     const input: AdminPlayerAdjustmentInput =
       draft.kind === 'INVENTORY'
@@ -170,7 +176,7 @@ export function AdminPlayerAdjustments({
     try {
       const result = await adjustAdminPlayer(playerId, input);
       if (result.status === 'ok') {
-        setPendingRequestId(nextRequestId(requestId, 'success'));
+        settle('success');
         setDelta('');
         setReason('');
         show({
@@ -183,9 +189,7 @@ export function AdminPlayerAdjustments({
         return;
       }
 
-      setPendingRequestId(
-        nextRequestId(requestId, result.status === 'rejected' ? 'rejected' : 'denied'),
-      );
+      settle(result.status === 'rejected' ? 'rejected' : 'denied');
       show({
         kind: 'error',
         text:
@@ -194,7 +198,7 @@ export function AdminPlayerAdjustments({
             : 'Sua sessão não possui autorização para esta operação.',
       });
     } catch {
-      setPendingRequestId(nextRequestId(requestId, 'network'));
+      settle('network');
       show({
         kind: 'error',
         text: 'Falha de rede. Tentar de novo repete o mesmo pedido, sem duplicar.',
@@ -205,6 +209,7 @@ export function AdminPlayerAdjustments({
   };
 
   const switchKind = (kind: AdjustmentKind) => {
+    if (submitting) return;
     setSelectedKind(kind);
     setPendingRequestId(null);
     setDelta('');
@@ -212,7 +217,6 @@ export function AdminPlayerAdjustments({
     setState({ kind: 'idle' });
   };
 
-  const submitting = state.kind === 'submitting';
   const hintId = `${ids}-hint`;
 
   return (
@@ -233,6 +237,7 @@ export function AdminPlayerAdjustments({
                     type="radio"
                     name={`${ids}-kind`}
                     checked={activeKind === kind}
+                    aria-disabled={submitting}
                     onChange={() => switchKind(kind)}
                   />
                   <span className="pd-choice-plate">
@@ -262,7 +267,12 @@ export function AdminPlayerAdjustments({
               <select
                 className="pd-input"
                 value={resolvedCurrencyId}
-                onChange={(event) => setCurrencyId(event.target.value)}
+                aria-disabled={submitting}
+                onChange={(event) => {
+                  if (submitting) return;
+                  setCurrencyId(event.target.value);
+                  setPendingRequestId(null);
+                }}
               >
                 {wallets.map((wallet) => (
                   <option key={wallet.currencyId} value={wallet.currencyId}>
@@ -285,7 +295,12 @@ export function AdminPlayerAdjustments({
               <select
                 className="pd-input"
                 value={resolvedItemId}
-                onChange={(event) => setItemId(event.target.value)}
+                aria-disabled={submitting}
+                onChange={(event) => {
+                  if (submitting) return;
+                  setItemId(event.target.value);
+                  setPendingRequestId(null);
+                }}
               >
                 {inventory.map((item) => (
                   <option key={item.itemId} value={item.itemId}>
@@ -307,6 +322,7 @@ export function AdminPlayerAdjustments({
             className="pd-input pd-num"
             inputMode="numeric"
             value={delta}
+            readOnly={submitting}
             onChange={(event) => {
               setDelta(event.target.value);
               setPendingRequestId(null);
@@ -323,6 +339,7 @@ export function AdminPlayerAdjustments({
           <textarea
             className="pd-input pd-textarea"
             value={reason}
+            readOnly={submitting}
             onChange={(event) => {
               setReason(event.target.value);
               setPendingRequestId(null);

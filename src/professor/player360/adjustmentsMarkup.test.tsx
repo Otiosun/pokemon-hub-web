@@ -146,14 +146,56 @@ describe('ajustes auditados: contrato do código', () => {
     expect(source).not.toContain('window.confirm');
   });
 
-  it('o pedido só é zerado por nextRequestId ou ao editar quantidade, motivo e tipo (como hoje)', () => {
-    const resets = source.match(/setPendingRequestId\(null\)/g) ?? [];
-    expect(resets).toHaveLength(3);
-    const calls = source.match(/setPendingRequestId\([^)]*\)?/g) ?? [];
-    for (const call of calls) {
-      expect(call).toMatch(/setPendingRequestId\(\s*(null|nextRequestId\(|requestId)/);
+  it('o pedido só é zerado ao editar quantidade, motivo, tipo e alvo; a resposta só vale para o pedido ainda atual', () => {
+    const calls = [...source.matchAll(/setPendingRequestId\(/g)].map((m) =>
+      source.slice(m.index, source.indexOf('\n', m.index)).trim(),
+    );
+    const allowed = [
+      'setPendingRequestId(null);',
+      'setPendingRequestId(requestId);',
+      'setPendingRequestId((cur) => (cur === requestId ? nextRequestId(requestId, outcome) : cur));',
+    ];
+    for (const call of calls)
+      expect(allowed).toContain(call.replace(/^if \(pendingRequestId === null\) /, ''));
+    expect(calls.filter((call) => call === 'setPendingRequestId(null);')).toHaveLength(5);
+    expect(calls.filter((call) => call.includes('(cur) =>'))).toHaveLength(1);
+    expect(source).toContain('if (pendingRequestId === null) setPendingRequestId(requestId);');
+    // cada desfecho passa pela guarda (nada de setPendingRequestId(nextRequestId(...)) direto)
+    expect(source).not.toMatch(/setPendingRequestId\(\s*nextRequestId/);
+    for (const outcome of [
+      "settle('success')",
+      "settle('network')",
+      "settle(result.status === 'rejected' ? 'rejected' : 'denied')",
+    ]) {
+      expect(source).toContain(outcome);
     }
-    expect(source).toMatch(/nextRequestId\(requestId, 'network'\)/);
+  });
+
+  it('trocar a carteira ou o item zera o pedido (decisão da etapa 7)', () => {
+    for (const setter of ['setCurrencyId', 'setItemId']) {
+      expect(source).toMatch(
+        new RegExp(
+          String.raw`if \(submitting\) return;\s*${setter}\(event\.target\.value\);\s*setPendingRequestId\(null\);`,
+        ),
+      );
+    }
+  });
+
+  it('durante o envio os campos ficam só para ler, sem perder o foco', () => {
+    expect(source.match(/readOnly=\{submitting\}/g)).toHaveLength(2);
+    expect(source.match(/aria-disabled=\{submitting\}/g)?.length).toBeGreaterThanOrEqual(4);
+    expect(source).toMatch(
+      /const switchKind = \(kind: AdjustmentKind\) => \{\s*if \(submitting\) return;/,
+    );
+    expect(source).not.toMatch(/\sdisabled=\{/);
+    expect(source).not.toMatch(/\binert\b/);
+  });
+
+  it('durante o envio a marcação mostra os campos só para ler', () => {
+    // sem DOM não há envio; o atributo nasce do mesmo `submitting` que o teste acima prende
+    const html = adjustments(ALL, WALLET_KINDS);
+    expect(html).not.toContain('readOnly');
+    expect(html).toContain('aria-disabled="false"');
   });
 
   it('as mensagens: recusa humana, falha de rede sem duplicar', () => {

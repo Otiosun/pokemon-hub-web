@@ -13,12 +13,14 @@ export function InventoryTab({
   player: AdminPlayer360;
   children: ReactNode;
 }) {
+  // o vão do ícone só quando algum item da lista tem ícone (os nomes ficam alinhados)
+  const anyIcon = player.inventory.some((item) => bagItemIcon(item.slug) !== null);
   return (
     <>
       <DeskPanel title="MOCHILA">
         {player.inventory.length > 0 ? (
           <ul className="pd-list">
-            {player.inventory.map((item, _index, items) => {
+            {player.inventory.map((item) => {
               const icon = bagItemIcon(item.slug);
               return (
                 <li className="pd-list-item pd-list-pair pd-item" key={item.itemId}>
@@ -32,8 +34,7 @@ export function InventoryTab({
                         height={icon.px}
                         loading="lazy"
                       />
-                    ) : items.some((other) => bagItemIcon(other.slug)) ? (
-                      // o vão do ícone só quando outro item da lista tem ícone (os nomes ficam alinhados)
+                    ) : anyIcon ? (
                       <span className="pd-item-icon" aria-hidden="true" />
                     ) : null}
                     <span className="pd-wrap">{slugLabel(item.slug)}</span>
