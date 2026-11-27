@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { SYSTEMS_GUIDES } from './systemsContent';
-import { guideByRoute, pageCard, pageCounter, pageNeighbors, xpRows } from './systemsView';
+import {
+  guideBarTitle,
+  guideByRoute,
+  guideSections,
+  pageCard,
+  pageCounter,
+  pageIcon,
+  pageNeighbors,
+  pageStatus,
+  xpRows,
+} from './systemsView';
 
 const [professions, progression, training] = SYSTEMS_GUIDES;
 if (!professions || !progression || !training) throw new Error('guias');
@@ -41,7 +51,14 @@ describe('regras das telas dos Sistemas', () => {
     });
     const regra = training.pages[1];
     if (!regra) throw new Error('regra');
-    expect(pageCard(regra).lcd).toEqual({ title: 'TREINAR É UMA CENA', text: 'Regra base' });
+    expect(pageCard(regra)).toMatchObject({
+      title: 'Treinar é uma cena',
+      lcd: { title: 'Treinar é uma cena', text: 'Regra base' },
+    });
+    // a sigla fica: nada de "Xp" no LCD
+    const xp = progression.pages.find((page) => page.id === 'xp');
+    if (!xp) throw new Error('xp');
+    expect(pageCard(xp).lcd).toEqual({ title: 'Progressão de XP', text: 'XP' });
   });
 
   it('xpRows: Nv. 1 → Nv. 2 · 100 XP', () => {
@@ -49,5 +66,45 @@ describe('regras das telas dos Sistemas', () => {
     expect(rows).toHaveLength(9);
     expect(rows[0]).toEqual({ label: 'Nv. 1 → Nv. 2', value: '100 XP' });
     expect(rows.at(-1)).toEqual({ label: 'Nv. 9 → Nv. 10', value: '500 XP' });
+  });
+
+  it('pageStatus: o leitor de tela ouve só a página (o título já foi lido no foco)', () => {
+    expect(pageStatus(2, 12)).toBe('Página 3 de 12');
+  });
+
+  it('guideBarTitle: o contador vai na barra de título (na tela estreita, só a página: o nome não cabe)', () => {
+    expect(guideBarTitle(professions, '3/12', true)).toBe('PROFISSÕES 3/12');
+    expect(guideBarTitle(training, '10/10', true)).toBe('TREINAMENTOS 10/10');
+    // 320px: a barra tem ~11 letras de 12px ao lado do relógio
+    expect(guideBarTitle(training, '10/10', false)).toBe('PÁG. 10/10');
+    expect(guideBarTitle(training, '10/10', false).length).toBeLessThanOrEqual(11);
+  });
+
+  it('guideSections: a abertura (e a abertura premium) viram cabeçalho de seção, o resto a grade', () => {
+    const sections = guideSections(professions);
+    expect(sections.map((section) => section.lead.id)).toEqual(['abertura', 'premium']);
+    expect(sections[0]?.pages.map((page) => page.id)).toHaveLength(7);
+    expect(sections[1]?.pages.map((page) => page.id)).toEqual([
+      'fotografo',
+      'campeao',
+      'colecionador-tcg',
+    ]);
+    expect(guideSections(progression)).toHaveLength(1);
+    expect(guideSections(progression)[0]?.pages).toHaveLength(7);
+    expect(guideSections(training)[0]?.pages).toHaveLength(9);
+    // nenhuma página some
+    for (const guide of SYSTEMS_GUIDES) {
+      const count = guideSections(guide).reduce((total, s) => total + 1 + s.pages.length, 0);
+      expect(count, guide.key).toBe(guide.pages.length);
+    }
+  });
+
+  it('pageIcon: cada página sem arte tem o seu ícone de pixel (nada de folha genérica repetida)', () => {
+    const icons = training.pages.filter((page) => !page.art).map((page) => pageIcon(page));
+    expect(icons).toEqual(['movimentos', 'tecnica', 'vinculo', 'especial']);
+    const tabela = progression.pages.find((page) => page.id === 'tabela');
+    if (!tabela) throw new Error('tabela');
+    expect(pageIcon(tabela)).toBe('tabela');
+    expect(pageIcon({ ...tabela, id: 'outra' })).toBe('doc');
   });
 });

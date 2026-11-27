@@ -6,9 +6,16 @@
 
 /**
  * Arte de uma página: `src` inteira (o GIF só carrega na página aberta e nunca em movimento reduzido), `still` =
- * 1º quadro do GIF em webp (`null` para `.jpg`), `thumb` = miniatura 88 × 88 do cartão.
+ * 1º quadro do GIF em webp (`null` para `.jpg`), `anim` = o mesmo GIF em WebP animado leve (até 720px de largura,
+ * gerado localmente; `null` quando não fica menor), `thumb` = miniatura 88 × 88 do cartão.
  */
-export type SystemsArt = { src: string; still: string | null; thumb: string; alt: string };
+export type SystemsArt = {
+  src: string;
+  still: string | null;
+  anim: string | null;
+  thumb: string;
+  alt: string;
+};
 
 export type SystemsPageBlock = {
   id: string;
@@ -36,12 +43,23 @@ export type SystemsGuide = {
 
 const ROOT = '/systems-doc';
 
+/** Os GIFs com versão em WebP animado bem mais leve (`public/systems-doc/anim/`); os outros ficam no GIF. */
+const LIGHT_ANIM = new Set([
+  '01-crie-seu-treinador',
+  '30-progressao-abertura',
+  '32-progressao-treinador',
+  '37-progressao-xp',
+  '40-treinamentos-abertura',
+  '44-treino-resistencia',
+]);
+
 /** Arte local de `public/systems-doc/`: o quadro parado só existe para GIF. */
 function art(file: string, alt: string): SystemsArt {
   const name = file.replace(/\.[a-z]+$/, '');
   return {
     src: `${ROOT}/${file}`,
     still: file.endsWith('.gif') ? `${ROOT}/still/${name}.webp` : null,
+    anim: LIGHT_ANIM.has(name) ? `${ROOT}/anim/${name}.webp` : null,
     thumb: `${ROOT}/thumbs/${name}-88.webp`,
     alt,
   };

@@ -13,10 +13,10 @@ import { screenTransition, shrinkTo } from '../../consoleTransition';
 import { PlateText } from '../../PlateText';
 import { readScreenItem, rememberScreenItem } from '../../screenMemory';
 import { sfx } from '../../sfx';
+import { readingTitle } from '../../textCase';
 import { focusCursor } from '../../useConsoleInput';
 import { useScreenMore } from '../../useScreenMore';
-import { StatusStrip, StripCount } from '../collection/StatusStrip';
-import { sentenceCase } from '../store/storeView';
+import { useWideScreen } from '../../useWideScreen';
 import { SystemsBlock, SystemsReading, SystemsThumb } from './SystemsReading';
 import {
   SYSTEMS_GUIDES,
@@ -25,7 +25,15 @@ import {
   type SystemsGuide,
   type SystemsGuideKey,
 } from './systemsContent';
-import { pageCard, pageCounter, pageNeighbors } from './systemsView';
+import {
+  guideBarTitle,
+  guideSections,
+  pageCard,
+  pageCounter,
+  pageIcon,
+  pageNeighbors,
+  pageStatus,
+} from './systemsView';
 import '../collection/owned-parts.css';
 import './systems-screen.css';
 
@@ -34,12 +42,21 @@ type SystemsView = { kind: 'list' } | { kind: 'page'; id: string } | { kind: 'ab
 /** Memória da tela (o cartão aberto), para o cursor voltar a ele: o índice e cada guia têm a sua. */
 const INDEX_MEMORY = 'systems';
 const ABOUT = 'about';
-/** ◀ ▶ segurado vira no máximo uma página a cada 250 ms (como as espécies da Pokédex). */
+/**
+ * ◀ ▶ SEGURADO (`event.repeat`) vira no máximo uma página a cada 250 ms (como as espécies da Pokédex); toques
+ * separados nunca são descartados (só a trava curta da casca, a da troca de tela, vale para eles).
+ */
 const TURN_MS = 250;
-const INDEX_LCD = { title: 'SISTEMAS', text: 'Profissões, progressão e treinamentos.' };
-const ABOUT_LCD = { title: 'SOBRE O BEYOND', text: 'A jornada e a criação do seu treinador.' };
+const INDEX_LCD = { title: 'Sistemas', text: 'Profissões, progressão e treinamentos.' };
+const ABOUT_LCD = { title: 'Sobre o Beyond', text: 'A jornada e a criação do seu treinador.' };
 const ABOUT_HINTS = consoleHints(['✚', 'ler'], ['B', 'voltar']);
-const PAGE_HINTS = consoleHints(['◀ ▶', 'página'], ['✚', 'ler'], ['B', 'voltar']);
+// no celular o direcional some das dicas: o "◀ ▶ página" de toque diz que dá para virar (o direcional da tela vira)
+const PAGE_HINTS = consoleHints(
+  ['◀ ▶', 'página'],
+  ['◀ ▶', 'página', 'touch'],
+  ['✚', 'ler'],
+  ['B', 'voltar'],
+);
 
 function consoleScreen(): HTMLElement | null {
   return document.getElementById('console-screen');
@@ -48,11 +65,6 @@ function consoleScreen(): HTMLElement | null {
 /** A dica do B: na raiz do Hub (link direto) ele não promete voltar, como a casca. */
 function backHint(depth: number): HintItem {
   return depth > 0 ? ['B', 'voltar'] : ['START', 'menu'];
-}
-
-/** O que o leitor de tela ouve: o título em caixa de frase (as placas em maiúsculas não são soletradas). */
-function spoken(title: string): string {
-  return title === title.toLocaleUpperCase('pt-BR') ? sentenceCase(title) : title;
 }
 
 /**
@@ -64,6 +76,7 @@ function SystemsScreen({ guide }: { guide: SystemsGuide | null }) {
   const [view, setView] = useState<SystemsView>({ kind: 'list' });
   const [hintA, setHintA] = useState<string | null>(null);
   const depth = useConsoleDepth();
+  const wide = useWideScreen();
   const sectionRef = useRef<HTMLElement>(null);
   const cardsRef = useRef(new Map<string, HTMLElement>());
   const listTopRef = useRef(0);
@@ -108,7 +121,10 @@ function SystemsScreen({ guide }: { guide: SystemsGuide | null }) {
     if (!screen) return;
     if (viewKey !== 'list') {
       screen.scrollTop = 0;
-      const first = sectionRef.current?.querySelector<HTMLElement>('.sys-sub [data-cursor]');
+      // o cursor começa no cabeçalho da página (não na tecla ❚❚ da arte, que vem antes no documento)
+      const first =
+        sectionRef.current?.querySelector<HTMLElement>('.sys-sub .sys-head[data-cursor]') ??
+        sectionRef.current?.querySelector<HTMLElement>('.sys-sub [data-cursor]');
       if (first) focusCursor(screen, first, { scroll: false });
       else screen.focus({ preventScroll: true });
       return;
@@ -130,7 +146,6 @@ function SystemsScreen({ guide }: { guide: SystemsGuide | null }) {
     listTopRef.current = consoleScreen()?.scrollTop ?? 0;
     rememberScreenItem(memory, key);
     screenTransition.request({ kind: 'grow', from: anchor.getBoundingClientRect() }, Date.now());
-    lastTurnRef.current = performance.now();
     setView(next);
   };
 
@@ -140,10 +155,13 @@ function SystemsScreen({ guide }: { guide: SystemsGuide | null }) {
     setView({ kind: 'list' });
   };
 
-  /** Vira para a página `id` (a vizinha), no máximo uma vez a cada 250 ms; sem vizinha, o som de erro. */
-  const flip = (id: string | null) => {
+  /**
+   * Vira para a página `id` (a vizinha); sem vizinha, o som de erro. Só a tecla segurada (`held`) tem a trava de
+   * 250 ms: toque, clique ou tecla apertada de novo sempre viram.
+   */
+  const flip = (id: string | null, held = false) => {
     const now = performance.now();
-    if (now - lastTurnRef.current < TURN_MS) return;
+    if (held && now - lastTurnRef.current < TURN_MS) return;
     lastTurnRef.current = now;
     if (!id) {
       sfx.play('error');
@@ -156,13 +174,15 @@ function SystemsScreen({ guide }: { guide: SystemsGuide | null }) {
   };
 
   // ← → do teclado e o ◀ ▶ do direcional (que chega como tecla nos itens com data-cursor-adjust) viram a página.
+  // Alt/Ctrl/Meta/Shift + seta são do navegador e do sistema (Alt+← volta no histórico): saem antes de tudo.
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (!turn || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (!(event.target instanceof HTMLElement) || !event.target.hasAttribute('data-cursor-adjust'))
       return;
     event.preventDefault();
     event.stopPropagation();
-    flip(event.key === 'ArrowLeft' ? turn.prev : turn.next);
+    flip(event.key === 'ArrowLeft' ? turn.prev : turn.next, event.repeat);
   };
 
   // O cursor andou: as dicas leem o verbo do A do item sob ele (`data-hint-a`).
@@ -178,13 +198,22 @@ function SystemsScreen({ guide }: { guide: SystemsGuide | null }) {
     () => consoleHints(['✚', 'escolher'], ['A', hintA ?? 'ler'], backHint(depth)),
     [hintA, depth],
   );
+  // no botão de virar (ou na pausa da arte) o A diz o que faz; ◀ ▶ continuam virando
   const pageHints = useMemo(
-    () => (hintA ? consoleHints(['✚', 'escolher'], ['A', hintA], ['B', 'voltar']) : PAGE_HINTS),
+    () => (hintA ? consoleHints(['◀ ▶', 'página'], ['A', hintA], ['B', 'voltar']) : PAGE_HINTS),
     [hintA],
   );
 
-  const title = guide ? guide.title : view.kind === 'about' ? 'SOBRE O BEYOND' : 'SISTEMAS';
-  const listLcd = guide ? { title: guide.title, text: guide.summary } : INDEX_LCD;
+  // a página aberta leva o contador na barra de título ("PROFISSÕES 3/12")
+  const title =
+    guide && turn
+      ? guideBarTitle(guide, pageCounter(turn.index, turn.total), wide)
+      : guide
+        ? guide.title
+        : view.kind === 'about'
+          ? 'SOBRE O BEYOND'
+          : 'SISTEMAS';
+  const listLcd = guide ? { title: readingTitle(guide.title), text: guide.summary } : INDEX_LCD;
   useConsoleChrome({
     title,
     green: 'SISTEMAS',
@@ -194,21 +223,22 @@ function SystemsScreen({ guide }: { guide: SystemsGuide | null }) {
     ...(view.kind === 'list' ? {} : { subview: viewKey }),
   });
 
-  // Uma só região do leitor de tela, fora dos ramos: a lista com a contagem, a sobre, ou a página aberta/virada.
+  // Uma só região do leitor de tela, fora dos ramos: a lista com a contagem, a sobre, ou a página aberta/virada (só
+  // "Página N de M": o foco no cabeçalho da página já lê o título).
   const srText =
     page && turn
-      ? `${spoken(page.title)}, página ${turn.index + 1} de ${turn.total}`
+      ? pageStatus(turn.index, turn.total)
       : view.kind === 'about'
         ? 'Sobre o Beyond.'
         : guide
-          ? `${spoken(guide.title)}, ${guide.pages.length} páginas.`
+          ? `${readingTitle(guide.title)}, ${guide.pages.length} páginas.`
           : `Sistemas, ${SYSTEMS_GUIDES.length} guias.`;
 
   return (
     <section
       ref={sectionRef}
       className={`sys-screen is-${view.kind}`}
-      aria-label={guide ? spoken(guide.title) : 'Sistemas'}
+      aria-label={guide ? readingTitle(guide.title) : 'Sistemas'}
       onKeyDown={onKeyDown}
       onFocus={(event) => {
         const next =
@@ -221,118 +251,142 @@ function SystemsScreen({ guide }: { guide: SystemsGuide | null }) {
         {srText}
       </p>
       {view.kind === 'list' ? (
-        <>
-          <StatusStrip
-            kind="systems"
-            message=""
-            error={false}
-            counters={
-              guide ? (
-                <StripCount label="PÁGINAS" value={guide.pages.length} />
-              ) : (
-                <StripCount label="GUIAS" value={SYSTEMS_GUIDES.length} />
-              )
-            }
-          />
-          {guide ? (
-            <ul className="sys-cards" data-cursor-cols="2" aria-label={spoken(guide.title)}>
-              {guide.pages.map((item, index) => {
-                const card = pageCard(item);
-                return (
-                  <li key={item.id}>
+        guide ? (
+          <div className="sys-sections">
+            {guideSections(guide).map((section) => {
+              const lead = pageCard(section.lead);
+              const leadIndex = guide.pages.indexOf(section.lead);
+              return (
+                <div key={lead.id} className="sys-section">
+                  {/* a abertura da seção: um cabeçalho largo (não um item da grade), que também abre a página */}
+                  <div className="sys-lead-row" data-cursor-cols="1">
                     <button
-                      ref={cardRef(item.id)}
+                      ref={cardRef(lead.id)}
                       type="button"
-                      className="sys-card"
+                      className="sys-card sys-lead"
                       data-cursor=""
-                      data-item={item.id}
+                      data-item={lead.id}
                       data-hint-a="ler"
-                      data-lcd-title={card.lcd.title}
-                      data-lcd={card.lcd.text}
-                      aria-label={`${spoken(item.title)}, ${sentenceCase(item.plate)}, página ${index + 1} de ${guide.pages.length}`}
+                      data-lcd-title={lead.lcd.title}
+                      data-lcd={lead.lcd.text}
+                      aria-label={`${lead.title}, ${readingTitle(lead.plate)}, página ${leadIndex + 1} de ${guide.pages.length}`}
                       onClick={(event) =>
-                        openFrom(item.id, event.currentTarget, { kind: 'page', id: item.id })
+                        openFrom(lead.id, event.currentTarget, { kind: 'page', id: lead.id })
                       }
                     >
                       <SystemsThumb
-                        art={item.art}
+                        art={section.lead.art}
+                        icon={pageIcon(section.lead)}
                         size={64}
-                        {...(index >= 8 ? { loading: 'lazy' as const } : {})}
                       />
                       <span className="sys-card-text">
                         <small className="sys-tag">
-                          <PlateText text={item.plate} />
+                          <PlateText text={lead.plate} />
                         </small>
-                        <b className="sys-card-title">{item.title}</b>
+                        <b className="sys-lead-title">{lead.title}</b>
                       </span>
                     </button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <ul className="sys-guides" data-cursor-cols="2" aria-label={SYSTEMS_LABELS.index}>
-              <li>
-                <button
-                  ref={cardRef(ABOUT)}
-                  type="button"
+                  </div>
+                  <ul className="sys-cards" data-cursor-cols="2" aria-label={lead.title}>
+                    {section.pages.map((item) => {
+                      const card = pageCard(item);
+                      const index = guide.pages.indexOf(item);
+                      return (
+                        <li key={item.id}>
+                          <button
+                            ref={cardRef(item.id)}
+                            type="button"
+                            className="sys-card"
+                            data-cursor=""
+                            data-item={item.id}
+                            data-hint-a="ler"
+                            data-lcd-title={card.lcd.title}
+                            data-lcd={card.lcd.text}
+                            aria-label={`${card.title}, ${readingTitle(item.plate)}, página ${index + 1} de ${guide.pages.length}`}
+                            onClick={(event) =>
+                              openFrom(item.id, event.currentTarget, { kind: 'page', id: item.id })
+                            }
+                          >
+                            <SystemsThumb
+                              art={item.art}
+                              icon={pageIcon(item)}
+                              size={64}
+                              {...(index >= 8 ? { loading: 'lazy' as const } : {})}
+                            />
+                            <span className="sys-card-text">
+                              <small className="sys-tag">
+                                <PlateText text={item.plate} />
+                              </small>
+                              <b className="sys-card-title">{card.title}</b>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <ul className="sys-guides" data-cursor-cols="2" aria-label={SYSTEMS_LABELS.index}>
+            <li>
+              <button
+                ref={cardRef(ABOUT)}
+                type="button"
+                className="sys-card sys-guide"
+                data-cursor=""
+                data-hint-a="ler"
+                data-lcd-title={ABOUT_LCD.title}
+                data-lcd={ABOUT_LCD.text}
+                aria-label="Sobre o Beyond"
+                onClick={(event) => openFrom(ABOUT, event.currentTarget, { kind: 'about' })}
+              >
+                <SystemsThumb art={SYSTEMS_INTRO.art} size={88} />
+                <span className="sys-card-text">
+                  <small className="sys-tag">
+                    <PlateText text={SYSTEMS_INTRO.plate} />
+                  </small>
+                  <b className="sys-guide-title">{ABOUT_LCD.title}</b>
+                  <span className="sys-guide-summary">{ABOUT_LCD.text}</span>
+                </span>
+              </button>
+            </li>
+            {SYSTEMS_GUIDES.map((item) => (
+              <li key={item.key}>
+                <a
+                  ref={cardRef(item.key)}
+                  href={item.route}
                   className="sys-card sys-guide"
+                  data-hub-parent="/sistemas"
                   data-cursor=""
-                  data-hint-a="ler"
-                  data-lcd-title={ABOUT_LCD.title}
-                  data-lcd={ABOUT_LCD.text}
-                  aria-label="Sobre o Beyond"
-                  onClick={(event) => openFrom(ABOUT, event.currentTarget, { kind: 'about' })}
+                  data-hint-a="abrir"
+                  data-lcd-title={readingTitle(item.title)}
+                  data-lcd={item.summary}
+                  onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+                    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey)
+                      return;
+                    rememberScreenItem(INDEX_MEMORY, item.key);
+                    screenTransition.request(
+                      { kind: 'grow', from: event.currentTarget.getBoundingClientRect() },
+                      Date.now(),
+                    );
+                  }}
                 >
-                  <SystemsThumb art={SYSTEMS_INTRO.art} size={88} />
+                  <SystemsThumb art={item.cover} size={88} />
                   <span className="sys-card-text">
                     <small className="sys-tag">
-                      <PlateText text={SYSTEMS_INTRO.plate} />
+                      <PlateText text={item.plate} />
                     </small>
-                    <b className="sys-guide-title">
-                      <PlateText text="SOBRE O BEYOND" />
-                    </b>
-                    <span className="sys-guide-summary">{ABOUT_LCD.text}</span>
+                    <b className="sys-guide-title">{readingTitle(item.title)}</b>
+                    <span className="sys-guide-summary">{item.summary}</span>
+                    <span className="sys-guide-meta">{item.pages.length} páginas</span>
                   </span>
-                </button>
+                </a>
               </li>
-              {SYSTEMS_GUIDES.map((item) => (
-                <li key={item.key}>
-                  <a
-                    ref={cardRef(item.key)}
-                    href={item.route}
-                    className="sys-card sys-guide"
-                    data-hub-parent="/sistemas"
-                    data-cursor=""
-                    data-hint-a="abrir"
-                    data-lcd-title={item.title}
-                    data-lcd={item.summary}
-                    onClick={(event: MouseEvent<HTMLAnchorElement>) => {
-                      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey)
-                        return;
-                      rememberScreenItem(INDEX_MEMORY, item.key);
-                      screenTransition.request(
-                        { kind: 'grow', from: event.currentTarget.getBoundingClientRect() },
-                        Date.now(),
-                      );
-                    }}
-                  >
-                    <SystemsThumb art={item.cover} size={88} />
-                    <span className="sys-card-text">
-                      <small className="sys-tag">
-                        <PlateText text={item.plate} />
-                      </small>
-                      <b className="sys-guide-title">
-                        <PlateText text={item.title} />
-                      </b>
-                      <span className="sys-guide-summary">{item.summary}</span>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+            ))}
+          </ul>
+        )
       ) : (
         <>
           {view.kind === 'about' ? (
@@ -370,7 +424,7 @@ function SystemsScreen({ guide }: { guide: SystemsGuide | null }) {
           ) : null}
           {/* Alvo do B na sub-tela: encolhe de volta ao cartão (só o leitor de tela o vê). */}
           <button type="button" className="cs-sr" tabIndex={-1} data-console-back="" onClick={back}>
-            {guide ? `Voltar a ${spoken(guide.title)}` : 'Voltar a Sistemas'}
+            {guide ? `Voltar a ${readingTitle(guide.title)}` : 'Voltar a Sistemas'}
           </button>
         </>
       )}

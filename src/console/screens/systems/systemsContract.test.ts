@@ -124,7 +124,8 @@ describe('SISTEMAS: contrato da tela', () => {
     expect(art).toContain('prefers-reduced-motion');
     expect(reading).toContain('<picture');
     expect(reading).toMatch(/<source[^>]*media=/);
-    expect(reading).toContain('loading="lazy"');
+    // só a arte fora da primeira tela (o 2º bloco) espera a rolagem; a da página aberta carrega já
+    expect(reading).toContain("lazy={side === 'right'}");
     expect(reading).toContain('onError');
     expect(reading).toMatch(/width=\{/);
     expect(reading).toMatch(/height=\{/);
@@ -167,5 +168,78 @@ describe('SISTEMAS: o CSS segue a DA', () => {
     // nada de altura amarrada à tela (esticar/empurrar)
     expect(css).not.toMatch(/min-height:\s*\d+(?:dvh|vh|svh)/);
     expect(css).not.toMatch(/min-height:\s*100%/);
+  });
+});
+
+describe('SISTEMAS: portão r1 (largura, página curta, virar, avisos, artes)', () => {
+  const body = (selector: string) =>
+    blocks(css)
+      .filter((block) => block.selector.split(',').some((part) => part.trim() === selector))
+      .map((block) => block.body)
+      .join(String.fromCharCode(10));
+
+  it('A1: nada rola de lado — barra em grade 1fr · contador · 1fr e, estreita, só ◀ / ▶ em 44px', () => {
+    expect(body('.sys-turn')).toMatch(/display:\s*grid/);
+    expect(body('.sys-turn')).toMatch(
+      /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto\s+minmax\(0,\s*1fr\)/,
+    );
+    expect(body('.sys-turn')).not.toMatch(/flex/);
+    expect(body('.sys-flow')).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    // abaixo de 380px de tela, a palavra sai e o botão é um quadrado de 44px
+    const narrow = mediaBodies(css, '@container systems (max-width: 379px)').join(
+      String.fromCharCode(10),
+    );
+    expect(narrow).toMatch(/\.sys-turn-word\s*\{[^}]*display:\s*none/);
+    expect(narrow).toMatch(/\.sys-turn-btn\s*\{[^}]*width:\s*44px/);
+    expect(body('.sys-turn-btn')).toMatch(/min-width:\s*44px/);
+    expect(body('.sys-turn-btn')).toMatch(/max-width:\s*100%/);
+    // o nome acessível não depende da palavra escondida
+    expect(reading).toContain('aria-label="Página anterior"');
+    expect(reading).toContain('aria-label="Próxima página"');
+    expect(reading).toContain('<PlateText text="PRÓXIMA" />');
+    expect(reading).toContain('<PlateText text="ANTERIOR" />');
+  });
+
+  it('A2: página sem arte não desenha moldura vazia (selo ao lado do título; a falha vira faixa de 64px)', () => {
+    expect(css).not.toMatch(/aspect-ratio:\s*4\s*\/\s*3/);
+    expect(body('.sys-frame.is-mark')).toMatch(/height:\s*64px/);
+    expect(body('.sys-frame.is-mark')).toMatch(/float:\s*none/);
+    expect(reading).toContain('sys-badge');
+    expect(reading).not.toMatch(/page\.xp \? null : \(/);
+  });
+
+  it('A3/A5/A8: sem a faixa vazia; contador na barra; seções; status só "Página N de M"; dica de toque', () => {
+    expect(screen).not.toContain('StatusStrip');
+    expect(screen).toContain('guideBarTitle(');
+    expect(screen).toContain('guideSections(');
+    expect(screen).toContain('pageStatus(');
+    expect(screen).toContain("['◀ ▶', 'página', 'touch']");
+    expect(screen).not.toContain('sentenceCase');
+    expect(reading).not.toContain('sentenceCase');
+  });
+
+  it('A7: modificadoras não viram; trava só para tecla segurada; abrir não arma a trava; ◀ ▶ nos botões', () => {
+    expect(screen).toMatch(
+      /event\.altKey \|\| event\.ctrlKey \|\| event\.metaKey \|\| event\.shiftKey/,
+    );
+    expect(screen).toContain('event.repeat');
+    expect(screen).toMatch(/if \(held && now - lastTurnRef\.current < TURN_MS\) return;/);
+    const openFrom = screen.slice(screen.indexOf('const openFrom'), screen.indexOf('const back'));
+    expect(openFrom).not.toContain('lastTurnRef');
+    const nav = reading.slice(reading.indexOf('<nav className="sys-turn"'));
+    expect(nav.match(/data-cursor-adjust="x"/g) ?? []).toHaveLength(2);
+  });
+
+  it('A9: arte animada com ❚❚/▶ que troca para o quadro parado, e a versão leve em WebP', () => {
+    expect(reading).toContain('aria-label="Pausar animação"');
+    expect(reading).toContain('aria-pressed={paused}');
+    expect(reading).toMatch(/still && paused \?/);
+    expect(reading).toMatch(/<source srcSet=\{art\.anim\} type="image\/webp"/);
+    const reduced = mediaBodies(css, '@media (prefers-reduced-motion: reduce)').join(
+      String.fromCharCode(10),
+    );
+    expect(reduced).toMatch(/\.sys-anim-key\s*\{[^}]*display:\s*none/);
+    expect(body('.sys-anim-key')).toMatch(/width:\s*44px/);
+    expect(body('.sys-anim-key')).toMatch(/height:\s*44px/);
   });
 });

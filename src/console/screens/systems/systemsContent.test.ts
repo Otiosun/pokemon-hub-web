@@ -135,7 +135,12 @@ describe('conteúdo dos Sistemas', () => {
 
   it('toda arte é local e existe; todo GIF tem quadro parado e .jpg não tem', () => {
     for (const art of allArts) {
-      for (const src of [art.src, art.thumb, ...(art.still ? [art.still] : [])]) {
+      for (const src of [
+        art.src,
+        art.thumb,
+        ...(art.still ? [art.still] : []),
+        ...(art.anim ? [art.anim] : []),
+      ]) {
         expect(src.startsWith('http'), src).toBe(false);
         expect(exists(src), src).toBe(true);
       }
@@ -146,7 +151,19 @@ describe('conteúdo dos Sistemas', () => {
         );
       } else {
         expect(art.still, art.src).toBeNull();
+        expect(art.anim, art.src).toBeNull();
       }
+    }
+  });
+
+  it('os GIFs pesados têm a versão leve em WebP animado (o de 2,4 MB e o de 2 MB, pelo menos)', () => {
+    const anim = (name: string) => allArts.find((art) => art.src.includes(name))?.anim;
+    expect(anim('37-progressao-xp')).toBe('/systems-doc/anim/37-progressao-xp.webp');
+    expect(anim('40-treinamentos-abertura')).toBe(
+      '/systems-doc/anim/40-treinamentos-abertura.webp',
+    );
+    for (const art of allArts) {
+      if (art.anim) expect(art.anim, art.src).toMatch(/^\/systems-doc\/anim\/.+\.webp$/);
     }
   });
 

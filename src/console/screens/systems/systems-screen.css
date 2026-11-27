@@ -131,13 +131,67 @@
 .sys-card-title {
   max-width: 100%;
   font: 17px / 1.25 var(--font-game);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .sys-guide-title {
-  font: 13px / 1.5 var(--font-pixel);
+  font: 20px / 1.25 var(--font-game);
   font-weight: 400;
   overflow-wrap: anywhere;
+}
+
+/* o dado do guia no índice: quantas páginas ele tem */
+.sys-guide-meta {
+  color: var(--teal);
+  font: 15px / 1.3 var(--font-game);
+}
+
+/* ================= a lista de um guia: seções com o cabeçalho largo e a grade ================= */
+.sys-sections,
+.sys-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.sys-sections {
+  gap: 18px;
+}
+
+.sys-lead-row {
+  display: grid;
+  min-width: 0;
+}
+
+/* a abertura da seção: um cabeçalho no papel (sem caixa de cartão), a miniatura à esquerda, o título grande e um
+   fio embaixo — é o assunto da seção, não mais um item da grade; continua abrindo a página dela */
+.sys-lead {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  padding: 4px 4px 12px;
+  border: 0;
+  border-bottom: 3px solid var(--ink);
+  border-radius: 0;
+  text-align: left;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sys-lead:active {
+  translate: none;
+  box-shadow: none;
+}
+
+.sys-lead .sys-card-text {
+  align-items: flex-start;
+}
+
+.sys-lead-title {
+  max-width: 100%;
+  font: 22px / 1.2 var(--font-game);
+  font-weight: 400;
+  /* quebra nas palavras; só uma palavra que sozinha não cabe se parte */
+  overflow-wrap: break-word;
 }
 
 .sys-guide-summary {
@@ -163,8 +217,40 @@
   fill: var(--cream-2);
 }
 
-.sys-mark-ink {
+.sys-mark-ink,
+.sys-mark-teal {
   fill: var(--teal);
+}
+
+.sys-mark-red {
+  fill: var(--red);
+}
+
+.sys-mark-gold {
+  fill: var(--gold);
+}
+
+.sys-mark-yellow {
+  fill: var(--badge-thunder);
+}
+
+/* o selo da página sem arte: o ícone da página numa caixa de papel ao lado do título (nada de moldura vazia) */
+.sys-badge {
+  display: grid;
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  box-sizing: border-box;
+  place-items: center;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.sys-badge > .sys-mark {
+  width: 40px;
+  height: 40px;
 }
 
 /* ================= a página aberta ================= */
@@ -175,6 +261,7 @@
 
 .sys-flow {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
 }
 
@@ -201,6 +288,13 @@
 .sys-head {
   display: flex;
   order: -1;
+  align-items: center;
+  gap: 12px;
+}
+
+.sys-head-text {
+  display: flex;
+  min-width: 0;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
@@ -217,21 +311,23 @@
 /* a arte na moldura de cartão (DA §6): borda ink, sombra dura, sem pixelar */
 /* no celular em pé a arte ocupa a largura, mas a quadrada ou em pé nunca passa de 300px de altura (centrada) */
 .sys-frame {
+  position: relative;
   width: min(100%, calc(300px * var(--sys-ar, 1.333)));
   box-sizing: border-box;
   justify-self: center;
   margin: 0;
-  overflow: hidden;
   border: 3px solid var(--ink);
   border-radius: 6px;
   background: var(--paper);
   box-shadow: 3px 3px 0 var(--cream-2);
 }
 
+/* a arte segue o canto da moldura (sem recortar a moldura: a moldura do cursor da tecla ❚❚ fica inteira) */
 .sys-frame img {
   display: block;
   width: 100%;
   height: auto;
+  border-radius: 3px;
 }
 
 /* a tela baixa (celular pequeno): a arte em até 200px de altura, para o título e o texto aparecerem juntos */
@@ -239,12 +335,71 @@
   width: min(100%, calc(200px * var(--sys-ar, 1.333)));
 }
 
-/* sem arte (ou a arte falhou): a marca de pixel numa faixa de papel */
-.sys-frame.is-mark {
+/* a arte falhou: o ícone numa faixa baixa de papel (64px em todos os tamanhos, nunca uma caixa vazia grande) */
+.sys-frame.is-mark,
+.sys-block > .sys-frame.is-mark {
   display: grid;
   width: 100%;
   height: 64px;
+  float: none;
+  margin: 0 0 10px;
   place-items: center;
+}
+
+/* ❚❚ / ▶ da arte animada (WCAG 2.2.2): a tecla no canto da moldura troca a animação pelo quadro parado */
+.sys-anim-key {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  place-items: center;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--white);
+  box-shadow: 2px 2px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.sys-anim-key:active {
+  translate: 2px 2px;
+  box-shadow: 0 0 0 var(--cream-2);
+}
+
+#console-screen .sys-anim-key[data-cursor]:focus-visible,
+#console-screen .sys-anim-key[data-cursor][data-cursor-on]:focus {
+  background: var(--cursor-soft);
+}
+
+/* ❚❚: duas barras de pixel; ▶: o triângulo em degraus */
+.sys-anim-ico {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.sys-anim-ico.is-pause {
+  box-shadow:
+    inset 4px 0 0 var(--ink),
+    inset -4px 0 0 var(--ink);
+}
+
+.sys-anim-ico.is-play {
+  width: 12px;
+  margin-left: 2px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+/* em movimento reduzido a arte já é o quadro parado: a tecla não tem o que pausar */
+@media (prefers-reduced-motion: reduce) {
+  .sys-anim-key {
+    display: none;
+  }
 }
 
 .sys-frame.is-mark > .sys-mark {
@@ -351,33 +506,49 @@
 }
 
 /* ================= ◀ ANTERIOR · 1/12 · PRÓXIMA ▶, no fim do fluxo (nada preso) ================= */
+/* 1fr · contador · 1fr: o contador sempre no meio, um vão no lugar do botão que não existe (nunca rola de lado) */
 .sys-turn {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 22px;
-  padding-top: 12px;
+  column-gap: 16px;
+  margin-top: 14px;
+  padding-top: 10px;
   border-top: 2px solid var(--cream-2);
   clear: both;
 }
 
+.sys-turn > .is-prev {
+  justify-self: end;
+}
+
+.sys-turn > .is-next {
+  justify-self: start;
+}
+
 .sys-turn-btn {
   display: inline-flex;
+  min-width: 44px;
   min-height: 44px;
+  max-width: 100%;
   box-sizing: border-box;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   padding: 0 12px;
   border: 3px solid var(--ink);
   border-radius: 6px;
   color: var(--ink);
-  font: 10px / 1 var(--font-pixel);
+  font: 10px / 1.3 var(--font-pixel);
   white-space: nowrap;
   background: var(--white);
   box-shadow: 3px 3px 0 var(--cream-2);
   cursor: pointer;
   scroll-margin: 10px;
+}
+
+.sys-turn-arrow {
+  font-size: 12px;
 }
 
 .sys-turn-btn:active {
@@ -390,26 +561,39 @@
   background: var(--cursor-soft);
 }
 
-.sys-turn-gap {
-  flex: 0 1 120px;
-}
-
 .sys-turn-count {
   color: var(--ink-2);
   font: 12px / 1 var(--font-pixel);
 }
 
-/* ================= tela estreita (320): o ◀ ▶ sem a palavra não cabe? a palavra fica, a letra desce ========== */
-@container systems (max-width: 340px) {
+/* tela estreita (todo celular em pé): só ◀ / ▶ em 44 × 44 — a palavra sai (o nome acessível diz "Página anterior") */
+@container systems (max-width: 379px) {
+  /* o ritmo um pouco mais justo: a página curta termina com a barra inteira na primeira tela (360 × 640) */
+  .sys-turn {
+    margin-top: 8px;
+  }
+
+  .sys-title {
+    font-size: 22px;
+  }
+
+  /* "Desenvolvimento" cabe inteiro ao lado da miniatura a 320 */
+  .sys-lead-title {
+    font-size: 20px;
+  }
+
   .sys-turn-btn {
-    padding: 0 8px;
-    font-size: 9px;
+    width: 44px;
+    padding: 0;
   }
 
-  .sys-turn-gap {
-    flex-basis: 70px;
+  .sys-turn-word {
+    display: none;
   }
+}
 
+/* ================= tela estreita (320): a grade de cartões vira uma coluna ================= */
+@container systems (max-width: 340px) {
   .sys-guide {
     column-gap: 10px;
   }
@@ -506,22 +690,12 @@
     margin-left: 20px;
   }
 
-  .sys-frame.is-mark {
-    height: auto;
-    aspect-ratio: 4 / 3;
-  }
-
   .sys-bullets > li + li {
     margin-top: 4px;
   }
 
   .sys-turn {
-    justify-content: center;
-    gap: 22px;
-  }
-
-  .sys-turn-gap {
-    flex: 0 0 150px;
+    column-gap: 22px;
   }
 
   /* o celular deitado (tela baixa): a arte menor, para o texto aparecer ao lado já na primeira tela */

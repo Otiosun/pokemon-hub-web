@@ -2,7 +2,7 @@
  * Regras puras das telas dos Sistemas: qual guia a rota abre, as vizinhas de uma página (◀ ▶ sem dar a volta), o
  * contador, o cartão de cada página e as linhas da tabela de XP.
  */
-import { sentenceCase } from '../store/storeView';
+import { readingTitle } from '../../textCase';
 import { SYSTEMS_GUIDES, type SystemsGuide, type SystemsPageBlock } from './systemsContent';
 
 /** O guia da rota (`/sistemas/progressao` ou `/sistemas/progressao/`); o índice e o resto dão `null`. */
@@ -32,7 +32,10 @@ export function pageCounter(index: number, total: number): string {
   return `${index + 1}/${total}`;
 }
 
-/** O cartão de uma página na lista: a placa, o título e o LCD (o 1º fato, ou a placa em caixa de frase). */
+/**
+ * O cartão de uma página na lista: a placa, o título (em caixa de frase, siglas e nomes ficam) e o LCD (o 1º fato, ou
+ * a placa em caixa de frase).
+ */
 export function pageCard(page: SystemsPageBlock): {
   id: string;
   plate: string;
@@ -43,10 +46,10 @@ export function pageCard(page: SystemsPageBlock): {
   return {
     id: page.id,
     plate: page.plate,
-    title: page.title,
+    title: readingTitle(page.title),
     lcd: {
-      title: page.title,
-      text: fact ? `${sentenceCase(fact.term)} · ${fact.value}` : sentenceCase(page.plate),
+      title: readingTitle(page.title),
+      text: fact ? `${readingTitle(fact.term)} · ${fact.value}` : readingTitle(page.plate),
     },
   };
 }
@@ -56,4 +59,52 @@ export function xpRows(
   xp: NonNullable<SystemsPageBlock['xp']>,
 ): { label: string; value: string }[] {
   return xp.map((row) => ({ label: `Nv. ${row.from} → Nv. ${row.to}`, value: `${row.xp} XP` }));
+}
+
+/** O que a região de status diz ao virar: só a página (o foco no cabeçalho já lê o título). */
+export function pageStatus(index: number, total: number): string {
+  return `Página ${index + 1} de ${total}`;
+}
+
+/**
+ * A barra de título da página aberta: o guia e o contador ("PROFISSÕES 3/12"). Na tela estreita (celular em pé) a
+ * barra só tem ~11 letras ao lado do relógio: fica a página ("PÁG. 3/12"), o B volta ao guia.
+ */
+export function guideBarTitle(guide: SystemsGuide, counter: string, wide: boolean): string {
+  return wide ? `${guide.title} ${counter}` : `PÁG. ${counter}`;
+}
+
+/** As páginas que abrem uma seção da lista (a abertura do guia e a abertura das profissões premium). */
+const SECTION_LEADS = new Set(['abertura', 'premium']);
+
+/**
+ * A lista de um guia em seções: a abertura vira o cabeçalho da seção (um cartão largo, não um item da grade) e as
+ * páginas seguintes, a grade. Nenhuma página some nem muda de ordem.
+ */
+export function guideSections(
+  guide: SystemsGuide,
+): { lead: SystemsPageBlock; pages: SystemsPageBlock[] }[] {
+  const sections: { lead: SystemsPageBlock; pages: SystemsPageBlock[] }[] = [];
+  for (const [index, page] of guide.pages.entries()) {
+    const current = sections.at(-1);
+    if (index === 0 || SECTION_LEADS.has(page.id) || !current)
+      sections.push({ lead: page, pages: [] });
+    else current.pages.push(page);
+  }
+  return sections;
+}
+
+export type SystemsIcon = 'movimentos' | 'tecnica' | 'vinculo' | 'especial' | 'tabela' | 'doc';
+
+const PAGE_ICONS: Readonly<Record<string, SystemsIcon>> = {
+  movimentos: 'movimentos',
+  tecnica: 'tecnica',
+  vinculo: 'vinculo',
+  especial: 'especial',
+  tabela: 'tabela',
+};
+
+/** O ícone de pixel de uma página sem arte (cada tipo de treino tem o seu); a folha só quando não há outro. */
+export function pageIcon(page: SystemsPageBlock): SystemsIcon {
+  return PAGE_ICONS[page.id] ?? 'doc';
 }
