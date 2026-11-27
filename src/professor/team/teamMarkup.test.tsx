@@ -180,11 +180,15 @@ describe('equipe · vista pura', () => {
       new Set(['player.read', 'wallet.adjust']),
     );
     expect(diff).toEqual({ added: ['wallet.adjust'], removed: ['audit.read'] });
-    expect(diffLine(diff.added)).toBe('1 poder: Dar/remover dinheiro');
+    expect(diffLine(diff.added)).toBe('1 poder: Dar ou tirar dinheiro');
     expect(diffLine([])).toBe('Nenhum');
     expect(diffLine(CATALOG.map((c) => c.key))).toMatch(/^6 poderes: .+ e mais 1$/);
     expect(diffLine(CATALOG.map((c) => c.key))).not.toMatch(/[a-z]\.[a-z]/);
     expect(powersText(0)).toBe('0 poderes');
+    // na ordem do nome (pt-BR), não da chave
+    expect(diffLine(['wallet.adjust', 'audit.read', 'player.read'])).toBe(
+      '3 poderes: Dar ou tirar dinheiro, Ver auditoria, Ver jogadores',
+    );
   });
 
   it('recusas sem código; conflito com a frase de hoje', () => {
@@ -320,6 +324,40 @@ describe('equipe · contrato com o código', () => {
     expect(source).not.toMatch(/[^-]disabled=\{/);
     expect(source).not.toContain('{capability.key}</');
     expect(source).toContain('teamSaveProblem(');
+  });
+
+  it('cada open* sai cedo durante um envio (e o adicionar também durante a busca)', () => {
+    const body = (name: string) =>
+      source.slice(source.indexOf(`const ${name} = () => {`)).split(/\r?\n/)[1] ?? '';
+    expect(body('openSave').trim()).toBe('if (busy !== null) return;');
+    expect(body('openReception').trim()).toBe('if (busy !== null) return;');
+    expect(body('openAdd').trim()).toBe('if (busy !== null || searching) return;');
+  });
+
+  it('a busca fecha a confirmação de adicionar e, se falhar, limpa a lista e a escolha', () => {
+    const search = source.slice(
+      source.indexOf('const searchPlayersForAdmin'),
+      source.indexOf('const openAdd'),
+    );
+    expect(search).toContain(
+      "setConfirm((current) => (current?.kind === 'add' ? null : current));",
+    );
+    const failure = search.slice(search.indexOf('} catch {'));
+    expect(failure).toMatch(/setAddResults\(\[\]\);\s*setAddPlayerId\(''\);/);
+  });
+
+  it('a confirmação guarda uma foto do pedido: o envio só lê o rascunho', () => {
+    expect(source).toMatch(
+      /const draft = confirm;\s*setConfirm\(null\);\s*if \(yes\) void send\(draft\);/,
+    );
+    expect(source).toContain(
+      'await save(draft.principal, new Set(draft.capabilities), draft.reason);',
+    );
+    expect(source).toContain('await addAdmin(draft.playerId, draft.reception, draft.reason);');
+    expect(source).toContain('await toggleReceptionStaff(draft.principal, draft.reason);');
+    expect(source).toMatch(
+      /kind: 'save',\s*principal: selected,\s*capabilities: \[\.\.\.draft\]\.sort\(\),\s*reason: reason\.trim\(\),/,
+    );
   });
 
   it('a lista dos que já estão na equipe sai da busca (pelo nome, como hoje)', () => {

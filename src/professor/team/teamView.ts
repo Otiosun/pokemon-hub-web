@@ -94,10 +94,13 @@ export function powersDiff(
 
 const SHOWN = 5;
 
-/** Uma linha do resumo: "2 poderes: Ver jogadores, Ver auditoria" (até 5 nomes, depois "e mais N"). */
+/** Uma linha do resumo: "2 poderes: Ver auditoria, Ver jogadores" (em ordem de nome, até 5, depois "e mais N"). */
 export function diffLine(keys: readonly string[]): string {
   if (keys.length === 0) return 'Nenhum';
-  const names = keys.slice(0, SHOWN).map(capabilityLabel);
+  const names = keys
+    .map(capabilityLabel)
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+    .slice(0, SHOWN);
   const rest = keys.length - names.length;
   return `${powersText(keys.length)}: ${names.join(', ')}${rest > 0 ? ` e mais ${rest}` : ''}`;
 }

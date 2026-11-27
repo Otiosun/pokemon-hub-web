@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   activityLine,
   battleTypeLabel,
+  CAPABILITY_KEYS,
   capabilityLabel,
   deskDate,
   dexNumber,
@@ -72,6 +73,34 @@ describe('deskLabels', () => {
     expect(capabilityLabel('audit.read')).toBe('Ver auditoria');
     expect(capabilityLabel('community.moderate')).toBe('Permissão: Community moderate');
     expect(machine(capabilityLabel('admin_ops.deep_clean'))).toBe(false);
+  });
+
+  it('cada poder tem um nome só dele, que diz o que libera, sem "release"', () => {
+    const labels = CAPABILITY_KEYS.map(capabilityLabel);
+    const loose = (text: string) =>
+      text
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .toLocaleLowerCase('pt-BR')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(new Set(labels.map(loose)).size).toBe(labels.length);
+    for (const label of labels) {
+      expect(label).not.toMatch(/release/i);
+      expect(label).not.toMatch(/^Permissão:/);
+      expect(machine(label)).toBe(false);
+    }
+    expect(capabilityLabel('encounter.support')).toMatch(/^Narrar encontros/);
+    for (const [a, b] of [
+      ['pokemon.roster.manage', 'pokemon.roster.move'],
+      ['pokemon.archive', 'pokemon.archive_remove'],
+      ['progression.trainer.adjust', 'progression.adjust'],
+    ] as const) {
+      const [la, lb] = [loose(capabilityLabel(a)), loose(capabilityLabel(b))];
+      expect(la).not.toBe(lb);
+      expect(la.includes(lb) || lb.includes(la)).toBe(false);
+    }
   });
 
   it('recusas', () => {

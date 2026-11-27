@@ -632,7 +632,8 @@ function TeamDesk({
     }
     setSearching(true);
     setAddFeedback(null);
-    setConfirm(null);
+    // a lista vai mudar: um rascunho de adicionar aberto deixa de valer
+    setConfirm((current) => (current?.kind === 'add' ? null : current));
     try {
       const result = await searchAdminPlayers({ query, status: 'ACTIVE', limit: 20 });
       if (result.status !== 'ok') {
@@ -660,6 +661,8 @@ function TeamDesk({
         say(setAddFeedback, 'error', 'Nenhum jogador aprovado disponível para adicionar.');
       }
     } catch {
+      setAddResults([]);
+      setAddPlayerId('');
       say(setAddFeedback, 'error', 'Falha ao buscar jogadores.');
     } finally {
       setSearching(false);
@@ -667,7 +670,7 @@ function TeamDesk({
   };
 
   const openAdd = () => {
-    if (busy !== null) return;
+    if (busy !== null || searching) return;
     const player = addResults.find((candidate) => candidate.playerId === addPlayerId);
     if (!addPlayerId || !player || !addReason.trim()) {
       say(
