@@ -1684,3 +1684,108 @@
     translate: none;
   }
 }
+
+/* ================= portão Premium do checkout de testes (PremiumStagingSessionGate, access="player") =================
+ * O mesmo portão da Central, com os textos de lá, no visual da loja: cartão no roxo fundo, borda 3px neon, sombra
+ * dura 3px ink, placas em Press Start e o resto em DotGothic. Só vale dentro da loja (o checkout mora no carrinho).
+ */
+.store-screen .premium-stage-gate,
+.store-screen .premium-stage-gate-identity {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 14px 0;
+  padding: 14px;
+  border: 3px solid var(--neon);
+  border-radius: 6px;
+  color: var(--white);
+  font: 15px / 1.4 var(--font-game);
+  background: var(--store-deep);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.store-screen .premium-stage-gate-title {
+  margin: 0;
+  font: 10px / 1.6 var(--font-pixel);
+}
+
+.store-screen .premium-stage-gate-text,
+.store-screen .premium-stage-gate-error {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.store-screen .premium-stage-gate-error {
+  padding: 8px 10px;
+  border: 3px solid var(--white);
+  border-radius: 6px;
+}
+
+.store-screen .premium-stage-gate-form {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.store-screen .premium-stage-gate-label {
+  font: 10px / 1.6 var(--font-pixel);
+}
+
+.store-screen .premium-stage-gate-input {
+  min-width: 0;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 3px solid var(--neon-soft);
+  border-radius: 6px;
+  color: var(--white);
+  font: 15px / 1.4 var(--font-game);
+  background: var(--store-night);
+}
+
+.store-screen .premium-stage-gate-go,
+.store-screen .premium-stage-gate-leave {
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--store-night);
+  font: 10px / 1.4 var(--font-pixel);
+  background: var(--neon-soft);
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+}
+
+.store-screen .premium-stage-gate-go[aria-disabled="true"],
+.store-screen .premium-stage-gate-leave[aria-disabled="true"] {
+  color: var(--white);
+  background: var(--store-night);
+  box-shadow: none;
+  cursor: default;
+}
+
+.store-screen .premium-stage-gate-back {
+  color: var(--neon-soft);
+  font: 15px / 1.4 var(--font-game);
+}
+
+.store-screen .premium-stage-gate-input:focus-visible,
+.store-screen .premium-stage-gate-go:focus-visible,
+.store-screen .premium-stage-gate-leave:focus-visible,
+.store-screen .premium-stage-gate-back:focus-visible {
+  outline: 3px solid var(--white);
+  outline-offset: 2px;
+}
+
+.store-screen .premium-stage-gate-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.store-screen .premium-stage-gate-input::placeholder {
+  color: var(--neon-soft);
+}

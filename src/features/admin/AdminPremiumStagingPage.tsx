@@ -1,158 +1,223 @@
 import { useState } from 'react';
+import { PlateText } from '../../console/PlateText';
 import { currentPremiumManualUiMode } from '../../player-api/premiumManualUiMode';
-import { HubMenuTrigger } from '../../components/HubNavigation';
-import { PremiumStagingSessionGate } from './PremiumStagingSessionGate';
-import { AdminPremiumReadPanel } from './AdminPremiumReadPanel';
-import { AdminPremiumDeliveryPanel } from './AdminPremiumDeliveryPanel';
-import { AdminPremiumInventoryPanel } from './AdminPremiumInventoryPanel';
-import { AdminPremiumPokemonPanel } from './AdminPremiumPokemonPanel';
+import { DeskGate, useDeskAccess } from '../../professor/DeskGate';
+import { DeskPanel } from '../../professor/DeskPanel';
+import { DeskTabPanel, DeskTabs } from '../../professor/DeskTabs';
+import type { DeskAccess } from '../../professor/deskModules';
+import { ProfessorDesk } from '../../professor/ProfessorDesk';
+import {
+  PREMIUM_TABS,
+  type PremiumSection,
+  premiumModeBanner,
+  recipientLines,
+} from '../../professor/premium/premiumView';
 import { AdminPremiumCasesPanel } from './AdminPremiumCasesPanel';
+import { AdminPremiumDeliveryPanel } from './AdminPremiumDeliveryPanel';
 import { AdminPremiumFulfillmentCatalog } from './AdminPremiumFulfillmentCatalog';
+import { AdminPremiumInventoryPanel } from './AdminPremiumInventoryPanel';
 import { AdminPremiumMasterBallPanel } from './AdminPremiumMasterBallPanel';
-import { PremiumStagePlayerSearch, type SearchPlayer } from './PremiumStagePlayerSearch';
+import { AdminPremiumPokemonPanel } from './AdminPremiumPokemonPanel';
+import { AdminPremiumReadPanel } from './AdminPremiumReadPanel';
 import { AdminPremiumSupportLedger } from './AdminPremiumSupportLedger';
+import { PremiumStagePlayerSearch, type SearchPlayer } from './PremiumStagePlayerSearch';
+import { PremiumStagingSessionGate } from './PremiumStagingSessionGate';
 import '../../professor/admin.css';
-import './admin-premium-support.css';
-import './admin-premium-staging.css';
 
-type Section = 'delivery' | 'cases' | 'inventory' | 'pokemon' | 'catalog' | 'entitlements' | 'support';
 const PLAYER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+/** Sem a sessão do ADM (testes isolados sem o Hub): a mesa sem módulos liberados. */
+const NO_DESK_ACCESS: DeskAccess = { owner: false, capabilities: [] };
 
-export function AdminPremiumStagingPage() {
-  const local = currentPremiumManualUiMode() === 'local';
-  const [draft, setDraft] = useState('');
-  const [playerId, setPlayerId] = useState<string | null>(null);
-  const [selectedPlayer, setSelectedPlayer] = useState<SearchPlayer | null>(null);
-  const [section, setSection] = useState<Section>('delivery');
+/**
+ * O conteúdo da Central Premium (o destinatário e as 7 seções). `initialPlayer` só serve para desenhar o estado
+ * "jogador escolhido" nos testes de marcação.
+ */
+export function PremiumCentral({
+  local,
+  initialPlayer,
+}: {
+  local: boolean;
+  initialPlayer?: SearchPlayer | undefined;
+}) {
+  const [draft, setDraft] = useState(initialPlayer?.playerId ?? '');
+  const [playerId, setPlayerId] = useState<string | null>(initialPlayer?.playerId ?? null);
+  const [selectedPlayer, setSelectedPlayer] = useState<SearchPlayer | null>(initialPlayer ?? null);
+  const [section, setSection] = useState<PremiumSection>('delivery');
   const valid = PLAYER_ID.test(draft.trim());
+  const who = recipientLines(selectedPlayer);
+  // o nome que os painéis mostram e a confirmação lê (nunca o ID)
+  const playerName = playerId ? who.name : undefined;
 
   return (
-    <main className="admin-page">
-      <header className="admin-topbar">
-        <div><small>POKÉMON BEYOND</small><strong>CENTRAL PREMIUM</strong></div>
-        <HubMenuTrigger />
-      </header>
+    <div className="pd-premium">
+      <p className="pd-warn pd-premium-banner" data-mode={local ? 'live' : 'test'}>
+        {premiumModeBanner(local)}
+      </p>
 
-      <PremiumStagingSessionGate access="owner">
-      <div className="admin-shell">
-        <section className="admin-premium">
-          <header className="admin-premium-heading">
-            <div>
-              <span>CENTRAL ADM · ENTREGAS MANUAIS</span>
-              <h1>Entregas &amp; suporte</h1>
-              <p>Gerencie benefícios disponíveis para entrega e atendimentos pendentes. Pagamentos são verificados exclusivamente pela administração.</p>
-            </div>
-            <strong>{local ? 'API LOCAL · ATIVAÇÃO MANUAL' : 'STAGING · NÃO LIVE'}</strong>
-          </header>
-
-          <p className="premium-staging-disclaimer" role="status">
-            {local
-              ? 'Este painel consulta a API do próprio operador, se habilitada e autenticada pelo servidor. Entregas alteram dados reais: confira destinatário e quantidade. Não aprova pagamentos.'
-              : 'Ambiente de integração em preparação. Os registros só aparecem quando uma API de staging independente e autenticada estiver habilitada. Não há pedidos ou pagamentos de demonstração.'}
-          </p>
-
-          <section className="premium-staging-player" aria-label="Selecionar destinatário Premium">
-            <div className="premium-player-intro">
-              <span>ETAPA 01 · DESTINATÁRIO</span>
-              <h2>Para quem vamos entregar?</h2>
-              <p>Encontre o treinador pelo nome e confira a conta antes de autorizar qualquer benefício.</p>
-            </div>
-            <PremiumStagePlayerSearch
-              onEditing={() => { setSelectedPlayer(null); setPlayerId(null); }}
-              onSelect={(player) => {
-                setDraft(player.playerId);
-                setPlayerId(player.playerId);
-                setSelectedPlayer(player);
-              }}
-            />
-            {playerId ? (
-              <div className="premium-selected-player" role="status">
-                <div>
-                  <span>DESTINATÁRIO SELECIONADO</span>
-                  <strong>{selectedPlayer?.trainerName?.trim() || (selectedPlayer ? 'Treinador sem nome' : 'ID informado manualmente')}</strong>
-                  <small>{selectedPlayer
-                    ? `Nível ${selectedPlayer.trainerLevel} · ${selectedPlayer.status === 'ACTIVE' ? 'Ativo' : selectedPlayer.status}`
-                    : 'Confira a identidade antes de qualquer concessão.'}</small>
-                  <code>{playerId}</code>
-                </div>
-                <button type="button" className="premium-player-change" onClick={() => {
+      <DeskPanel
+        title="1 · DESTINATÁRIO"
+        note="Encontre o treinador pelo nome e confira a conta antes de autorizar qualquer benefício."
+      >
+        <div className="pd-premium-recipient">
+          <PremiumStagePlayerSearch
+            onEditing={() => {
+              setSelectedPlayer(null);
+              setPlayerId(null);
+            }}
+            onSelect={(player) => {
+              setDraft(player.playerId);
+              setPlayerId(player.playerId);
+              setSelectedPlayer(player);
+            }}
+          />
+          {playerId ? (
+            <div className="pd-premium-who">
+              <span className="pd-seal">
+                <PlateText text="QUEM RECEBE" />
+              </span>
+              <strong className="pd-premium-who-name pd-wrap">{who.name}</strong>
+              <span className="pd-premium-who-detail">{who.detail}</span>
+              <button
+                type="button"
+                className="pd-premium-change"
+                onClick={() => {
                   setPlayerId(null);
                   setSelectedPlayer(null);
                   setDraft('');
-                }}>Trocar jogador</button>
-              </div>
-            ) : null}
-            <details className="premium-id-fallback">
-              <summary>Não encontrou? Informar Player ID manualmente</summary>
-              <form onSubmit={(event) => {
+                }}
+              >
+                Trocar jogador
+              </button>
+            </div>
+          ) : null}
+          <details className="pd-advanced pd-premium-manual">
+            <summary className="pd-advanced-summary">
+              <span>Não encontrou? Informar o ID manualmente</span>
+            </summary>
+            <form
+              className="pd-advanced-body"
+              onSubmit={(event) => {
                 event.preventDefault();
                 if (valid) {
                   setPlayerId(draft.trim());
                   setSelectedPlayer(null);
                 }
-              }}>
-                <label htmlFor="premium-staging-player-id">ID completo do jogador (UUID)</label>
-                <div>
-                  <input id="premium-staging-player-id" value={draft}
-                    autoComplete="off" spellCheck={false}
-                    onChange={(event) => { setDraft(event.target.value); setPlayerId(null); setSelectedPlayer(null); }}
-                    placeholder="00000000-0000-4000-8000-000000000000" />
-                  <button type="submit" disabled={!valid}>Selecionar ID</button>
-                </div>
-                <small>Use somente quando tiver conferido o ID no cadastro administrativo.</small>
-              </form>
-            </details>
-          </section>
+              }}
+            >
+              <label className="pd-premium-manual-label" htmlFor="premium-staging-player-id">
+                ID completo do jogador
+              </label>
+              <div className="pd-premium-manual-row">
+                <input
+                  id="premium-staging-player-id"
+                  className="pd-input pd-premium-manual-input"
+                  value={draft}
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(event) => {
+                    setDraft(event.target.value);
+                    setPlayerId(null);
+                    setSelectedPlayer(null);
+                  }}
+                  placeholder="Cole o ID do cadastro"
+                />
+                <button type="submit" className="pd-btn pd-btn-go" aria-disabled={!valid}>
+                  <PlateText text="USAR ESTE ID" />
+                </button>
+              </div>
+              <p className="pd-hint">
+                Use somente quando tiver conferido o ID no cadastro administrativo.
+              </p>
+            </form>
+          </details>
+        </div>
+      </DeskPanel>
 
-          <nav className="admin-premium-tabs premium-staging-tabs" aria-label="Seções da Central Premium">
-            {([
-              ['delivery', 'ENTREGAS', 'MANUAL · PRIORIDADE'],
-              ['cases', 'PENDÊNCIAS', 'PACKS & ATENDIMENTO'],
-              ['inventory', 'ITENS', 'ENTREGA AVULSA'],
-              ['pokemon', 'POKÉMON', 'CRIAÇÃO INDIVIDUAL'],
-              ['catalog', 'GAMEPASSES', 'COBERTURA DO CATÁLOGO'],
-              ['entitlements', 'BENEFÍCIOS', 'EXPIRAÇÃO & ESTADO'],
-              ['support', 'ATENDIMENTOS', 'REGISTROS AUDITÁVEIS'],
-            ] as const).map(([id, label, eyebrow]) => (
-              <button key={id} type="button" aria-pressed={section === id}
-                className={section === id ? 'is-active' : undefined}
-                onClick={() => setSection(id)}>
-                <small>{eyebrow}</small><span>{label}</span>
-              </button>
-            ))}
-          </nav>
+      <DeskTabs
+        label="Seções da Central Premium"
+        tabs={PREMIUM_TABS}
+        active={section}
+        onChange={(id) => setSection(id as PremiumSection)}
+      >
+        <DeskTabPanel id="delivery">
+          <AdminPremiumDeliveryPanel
+            key={playerId ?? 'unselected'}
+            playerId={playerId}
+            playerName={playerName}
+          />
+        </DeskTabPanel>
+        <DeskTabPanel id="cases">
+          <AdminPremiumCasesPanel
+            key={playerId ?? 'unselected'}
+            playerId={playerId}
+            playerName={playerName}
+          />
+        </DeskTabPanel>
+        <DeskTabPanel id="inventory">
+          <AdminPremiumInventoryPanel
+            key={playerId ?? 'unselected'}
+            playerId={playerId}
+            playerName={playerName}
+          />
+        </DeskTabPanel>
+        <DeskTabPanel id="pokemon">
+          <AdminPremiumPokemonPanel
+            key={playerId ?? 'unselected'}
+            playerId={playerId}
+            playerName={playerName}
+          />
+        </DeskTabPanel>
+        <DeskTabPanel id="catalog">
+          <AdminPremiumFulfillmentCatalog />
+          <AdminPremiumMasterBallPanel
+            key={playerId ?? 'unselected'}
+            playerId={playerId}
+            playerName={playerName}
+          />
+        </DeskTabPanel>
+        <DeskTabPanel id="entitlements">
+          <AdminPremiumReadPanel
+            playerId={playerId}
+            playerName={playerName ?? null}
+            resource="entitlements"
+          />
+        </DeskTabPanel>
+        <DeskTabPanel id="support">
+          <AdminPremiumSupportLedger playerId={playerId} playerName={playerName ?? null} />
+        </DeskTabPanel>
+      </DeskTabs>
 
-          {section === 'delivery' ? (
-            <AdminPremiumDeliveryPanel key={playerId ?? 'unselected'} playerId={playerId} />
-          ) : null}
-          {section === 'cases' ? (
-            <AdminPremiumCasesPanel key={playerId ?? 'unselected'} playerId={playerId} />
-          ) : null}
-          {section === 'inventory' ? (
-            <AdminPremiumInventoryPanel key={playerId ?? 'unselected'} playerId={playerId} />
-          ) : null}
-          {section === 'pokemon' ? (
-            <AdminPremiumPokemonPanel key={playerId ?? 'unselected'} playerId={playerId} />
-          ) : null}
-          {section === 'catalog' ? (
-            <>
-              <AdminPremiumFulfillmentCatalog />
-              <AdminPremiumMasterBallPanel key={playerId ?? 'unselected'} playerId={playerId} />
-            </>
-          ) : null}
-          {section === 'entitlements' ? (
-            <AdminPremiumReadPanel playerId={playerId} playerName={playerId} resource="entitlements" />
-          ) : null}
-          {section === 'support' ? (
-            <AdminPremiumSupportLedger playerId={playerId} playerName={playerId} />
-          ) : null}
-          <footer className="premium-staging-foot">
-            <a href="/admin">← VOLTAR À CENTRAL ADM</a>
-            <span>Somente o ADM concede e registra benefícios. Nenhum pagamento é confirmado aqui.</span>
-          </footer>
-        </section>
-      </div>
-      </PremiumStagingSessionGate>
-    </main>
+      <p className="pd-hint pd-premium-foot">
+        Somente o ADM concede e registra benefícios. Nenhum pagamento é confirmado aqui.
+      </p>
+    </div>
+  );
+}
+
+export function AdminPremiumStagingPage() {
+  const local = currentPremiumManualUiMode() === 'local';
+  const { state, trainerName } = useDeskAccess();
+  const access = state.status === 'admin' ? state.admin : NO_DESK_ACCESS;
+  // Ao vivo: a mesma checagem do portão de hoje (dono + central.view), agora com o 404 do console.
+  // Testes isolados: quem decide é a sessão de testes do portão, como hoje.
+  const allowed = local
+    ? state.status === 'admin' &&
+      state.admin.owner &&
+      state.admin.capabilities.includes('central.view')
+    : true;
+
+  return (
+    <DeskGate state={state} allowed={allowed} loadingLabel="ABRINDO…">
+      <ProfessorDesk
+        module="premium"
+        title="CENTRAL PREMIUM"
+        access={access}
+        trainerName={trainerName}
+      >
+        <PremiumStagingSessionGate access="owner">
+          <PremiumCentral local={local} />
+        </PremiumStagingSessionGate>
+      </ProfessorDesk>
+    </DeskGate>
   );
 }

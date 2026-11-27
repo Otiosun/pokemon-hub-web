@@ -1,10 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  getAdminPremiumRead,
   type AdminPremiumReadResult,
-  type PremiumReadResource,
+  getAdminPremiumRead,
   type PremiumOrderStatus,
+  type PremiumReadResource,
 } from '../../player-api/playerPortalAdminPremiumReadClient';
+import { DeskPanel } from '../../professor/DeskPanel';
+import { deskDate } from '../../professor/deskLabels';
+import {
+  entitlementLabel,
+  entitlementStatusLabel,
+  premiumErrorText,
+  recipientName,
+} from '../../professor/premium/premiumView';
 
 type ReadState =
   | { status: 'choose' | 'loading' | 'unavailable' | 'forbidden' | 'unauthenticated' }
@@ -12,25 +20,21 @@ type ReadState =
   | AdminPremiumReadResult;
 
 const LABELS: Record<PremiumOrderStatus, string> = {
-  PENDING: 'AGUARDANDO PAGAMENTO',
-  PAID: 'PAGAMENTO REGISTRADO',
-  APPLIED: 'ENTREGA CONCLUÍDA',
-  CANCELLED: 'CANCELADO',
+  PENDING: 'Aguardando pagamento',
+  PAID: 'Pagamento registrado',
+  APPLIED: 'Entrega concluída',
+  CANCELLED: 'Cancelado',
 };
 
 function dateText(input: string | null) {
-  if (!input) return '—';
-  const parsed = new Date(input);
-  return Number.isFinite(parsed.valueOf())
-    ? parsed.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-    : '—';
+  return input ? deskDate(input) : '—';
 }
 
 function currencyText(cents: number, currency: string) {
   try {
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency }).format(cents / 100);
   } catch {
-    return `${cents} centavos · ${currency}`;
+    return `${cents} centavos`;
   }
 }
 
@@ -60,105 +64,105 @@ export function AdminPremiumReadPanel({
         if (seq === requestSeq.current) {
           setState({
             status: 'error',
-            message: error instanceof Error ? error.message : 'Não foi possível consultar a Central Premium.',
+            message: premiumErrorText(
+              error instanceof Error ? error.message : '',
+              'Não foi possível consultar a Central Premium.',
+            ),
           });
         }
       });
   }, [playerId, resource]);
   useEffect(() => {
     reload();
-    return () => { requestSeq.current += 1; };
+    return () => {
+      requestSeq.current += 1;
+    };
   }, [reload]);
 
-  const title = resource === 'orders' ? 'Pedidos do jogador' : 'Benefícios do jogador';
+  const title = resource === 'orders' ? 'PEDIDOS DO JOGADOR' : 'BENEFÍCIOS DO JOGADOR';
+  const who = recipientName(playerName ?? undefined);
 
   return (
-    <section className="premium-read-console" aria-live="polite">
-      <header className="premium-read-heading">
-        <div>
-          <span>PREMIUM · CONSULTA PROTEGIDA</span>
-          <h3>{title}</h3>
-          <small>{playerName ?? 'Nenhum jogador selecionado'}</small>
-        </div>
-        <span className="premium-read-tag">{'SOMENTE LEITURA'}</span>
-      </header>
-
+    <DeskPanel title={title} note="Somente leitura. Nada é comprado ou concedido nesta tela.">
       {state.status === 'choose' ? (
-        <div className="premium-read-message">
-          Selecione um jogador na aba <strong>RESUMO</strong> para consultar os registros oficiais.
-          Nenhuma compra ou concessão será realizada nesta tela.
-        </div>
+        <p className="pd-empty">
+          Escolha o jogador no passo 1 para consultar os registros oficiais.
+        </p>
       ) : null}
 
-      {state.status === 'loading' ? <div className="premium-read-message">CONSULTANDO DADOS OFICIAIS…</div> : null}
+      {state.status === 'loading' ? <p className="pd-empty">Consultando os registros…</p> : null}
       {state.status === 'unavailable' ? (
-        <div className="premium-read-message is-warning">
-          API administrativa Premium ainda não disponível neste ambiente. Não há dados simulados.
-          A leitura exige publicar primeiro o backend com os novos endpoints protegidos.
-        </div>
+        <p className="pd-warn">
+          A consulta Premium ainda não está disponível neste ambiente. Não há dados simulados.
+        </p>
       ) : null}
       {state.status === 'unauthenticated' || state.status === 'forbidden' ? (
-        <div className="premium-read-message is-warning">
-          ACESSO NEGADO — a sessão atual precisa ter permissão owner para consultar esses registros.
-        </div>
+        <p className="pd-warn">
+          Acesso negado. A sessão atual precisa ser a do dono para consultar esses registros.
+        </p>
       ) : null}
-      {state.status === 'error' ? (
-        <div className="premium-read-message is-warning">ERRO DE CONSULTA — {state.message}</div>
-      ) : null}
+      {state.status === 'error' ? <p className="pd-warn">{state.message}</p> : null}
 
       {state.status === 'ok' && state.orders !== undefined ? (
         state.orders.length === 0 ? (
-          <div className="premium-read-message">Nenhum pedido registrado para este jogador.</div>
+          <p className="pd-empty">Nenhum pedido registrado para {who}.</p>
         ) : (
-          <div className="premium-read-list">
+          <ul className="pd-list">
             {state.orders.map((order) => (
-              <article className="premium-read-record" key={order.id}>
-                <header>
-                  <strong>{order.humanId}</strong>
-                  <span>{LABELS[order.status]}</span>
-                </header>
-                <div className="premium-read-record-meta">
-                  <span>CRIADO {dateText(order.createdAt)}</span>
+              <li className="pd-list-item" key={order.id}>
+                <span className="pd-list-pair">
+                  <strong className="pd-wrap">Pedido {order.humanId}</strong>
+                  <span>{LABELS[order.status] ?? 'Outra situação'}</span>
+                </span>
+                <span className="pd-list-pair">
+                  <span>Criado em {dateText(order.createdAt)}</span>
                   <span>{currencyText(order.totalCents, order.currency)}</span>
-                </div>
-                <ul>
+                </span>
+                <ul className="pd-premium-order-lines">
                   {order.items.map((item) => (
-                    <li key={item.id}>
-                      <span>{item.quantity}× {item.title} · {item.sku}</span>
-                      <span>{item.fulfilled ? 'ENTREGUE' : 'PENDENTE'}</span>
+                    <li key={item.id} className="pd-list-pair">
+                      <span className="pd-wrap">
+                        {item.quantity}× {item.title}
+                      </span>
+                      <span>{item.fulfilled ? 'Entregue' : 'Pendente'}</span>
                     </li>
                   ))}
                 </ul>
-                <small>PAGO {dateText(order.paidAt)} · APLICADO {dateText(order.appliedAt)}</small>
-              </article>
+                <span className="pd-list-note">
+                  Pago em {dateText(order.paidAt)} · Aplicado em {dateText(order.appliedAt)}
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
         )
       ) : null}
 
       {state.status === 'ok' && state.entitlements !== undefined ? (
         state.entitlements.length === 0 ? (
-          <div className="premium-read-message">Nenhum benefício registrado para este jogador.</div>
+          <p className="pd-empty">Nenhum benefício registrado para {who}.</p>
         ) : (
-          <div className="premium-read-list">
+          <ul className="pd-list">
             {state.entitlements.map((entitlement) => (
-              <article className="premium-read-record" key={entitlement.entitlementKey}>
-                <header>
-                  <strong>{entitlement.entitlementKey}</strong>
-                  <span>{entitlement.currentlyActive ? 'ATIVO AGORA' : 'NÃO ATIVO'}</span>
-                </header>
-                <div className="premium-read-record-meta">
-                  <span>{entitlement.grantModel === 'TIMED' ? 'TEMPORÁRIO' : 'PERMANENTE'}</span>
-                  <span>{entitlement.administrativeStatus}</span>
-                </div>
-                <small>
-                  INÍCIO {dateText(entitlement.startsAt)} · VALIDADE {dateText(entitlement.expiresAt)}
-                </small>
-              </article>
+              <li className="pd-list-item" key={entitlement.entitlementKey}>
+                <span className="pd-list-pair">
+                  <strong className="pd-wrap">
+                    {entitlementLabel(entitlement.entitlementKey)}
+                  </strong>
+                  <span>{entitlement.currentlyActive ? 'Ativo agora' : 'Inativo'}</span>
+                </span>
+                <span className="pd-list-pair">
+                  <span>{entitlement.grantModel === 'TIMED' ? 'Temporário' : 'Permanente'}</span>
+                  <span>{entitlementStatusLabel(entitlement.administrativeStatus)}</span>
+                </span>
+                <span className="pd-list-note">
+                  Início {dateText(entitlement.startsAt)} · Validade{' '}
+                  {entitlement.expiresAt ? deskDate(entitlement.expiresAt) : 'sem fim'}
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
         )
       ) : null}
-    </section>
+    </DeskPanel>
   );
 }
