@@ -11,7 +11,7 @@ import { AdminPremiumFulfillmentCatalog } from './AdminPremiumFulfillmentCatalog
 import { AdminPremiumMasterBallPanel } from './AdminPremiumMasterBallPanel';
 import { PremiumStagePlayerSearch, type SearchPlayer } from './PremiumStagePlayerSearch';
 import { AdminPremiumSupportLedger } from './AdminPremiumSupportLedger';
-import './admin-page.css';
+import '../../professor/admin.css';
 import './admin-premium-support.css';
 import './admin-premium-staging.css';
 

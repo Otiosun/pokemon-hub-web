@@ -19,7 +19,7 @@ import {
   runBatchRewardPreview,
   type AdminBatchRewardPreview,
 } from './adminBatchRewardWorkflow';
-import './admin-page.css';
+import '../../professor/admin.css';
 import './admin-batch-rewards.css';
 
 type TargetMode = 'SELECTED' | 'STATUS';

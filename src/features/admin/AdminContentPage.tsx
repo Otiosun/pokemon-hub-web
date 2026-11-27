@@ -6,7 +6,7 @@ import {
 } from '../../player-api/playerPortalAdminRewardCatalogClient';
 import { usePlayerPortalAdmin } from '../../player-api/usePlayerPortalAdmin';
 import { runAdminRepairOperation } from './adminRepairOperationWorkflow';
-import './admin-page.css';
+import '../../professor/admin.css';
 import './admin-content.css';
 
 type ResourceKind =

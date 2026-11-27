@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { HubMenuTrigger } from '../../components/HubNavigation';
 import { usePlayerPortalAdmin } from '../../player-api/usePlayerPortalAdmin';
-import './admin-page.css';
+import '../../professor/admin.css';
 import './admin-guide.css';
 
 type GuideCommand = {

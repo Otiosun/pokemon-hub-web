@@ -6,7 +6,7 @@ import {
   type AdminPlayerStatus,
 } from '../../player-api/playerPortalAdminPlayersClient';
 import { usePlayerPortalAdmin } from '../../player-api/usePlayerPortalAdmin';
-import './admin-page.css';
+import '../../professor/admin.css';
 import './admin-player360.css';
 
 const STATUSES: Array<{ value: '' | AdminPlayerStatus; label: string }> = [

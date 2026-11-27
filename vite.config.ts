@@ -33,6 +33,7 @@ export default defineConfig(({ command }) => {
         include: [
           /src\/styles\/(fonts|tokens)\.css/,
           /src\/console\/.+\.css/,
+          /src\/professor\/.+\.css/,
           /src\/pokedex-qa-fixes\.css/,
           /src\/features\/collection\/owned-pokemon-detail-menu\.css/,
           /src\/features\/journey\/journey-trainer-card-[^/]*\.css/,

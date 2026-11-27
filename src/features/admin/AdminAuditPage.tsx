@@ -6,7 +6,7 @@ import {
   type AdminAuditStatus,
 } from '../../player-api/playerPortalAdminAuditClient';
 import { usePlayerPortalAdmin } from '../../player-api/usePlayerPortalAdmin';
-import './admin-page.css';
+import '../../professor/admin.css';
 import './admin-audit.css';
 
 const OPERATION_LABELS: Record<string, string> = {

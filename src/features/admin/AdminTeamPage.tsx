@@ -13,7 +13,7 @@ import {
   type AdminPlayerSearchItem,
 } from '../../player-api/playerPortalAdminPlayersClient';
 import { usePlayerPortalAdmin } from '../../player-api/usePlayerPortalAdmin';
-import './admin-page.css';
+import '../../professor/admin.css';
 import './admin-team.css';
 
 type LoadState = 'loading' | 'ready' | 'error' | 'forbidden';

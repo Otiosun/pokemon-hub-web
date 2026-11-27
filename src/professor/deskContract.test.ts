@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+
+// Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
+const cssFiles = import.meta.glob('./admin.css', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+const css = cssFiles['./admin.css'] ?? '';
+
+const sources = import.meta.glob(['./*.ts', './*.tsx', '!./*.test.ts', '!./*.test.tsx'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+const source = (name: string) => sources[`./${name}`] ?? '';
+
+const oldCss = import.meta.glob('/src/features/admin/admin-page.css', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+/** As regras do CSS (seletor + corpo), sem os comentários. */
+function rules(text: string): { selector: string; body: string }[] {
+  const clean = text.replace(/\/\*[\s\S]*?\*\//g, '');
+  const out: { selector: string; body: string }[] = [];
+  const re = /([^{}]+)\{([^{}]*)\}/g;
+  for (const match of clean.matchAll(re)) {
+    out.push({ selector: (match[1] ?? '').trim(), body: match[2] ?? '' });
+  }
+  return out;
+}
+
+describe('admin.css — a mesa não se mexe e só usa tokens', () => {
+  it('existe e tem conteúdo', () => {
+    expect(css.length).toBeGreaterThan(500);
+  });
+
+  it('nenhuma cor solta, desfoque, degradê ou movimento', () => {
+    const clean = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(clean).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    expect(clean).not.toMatch(/rgba?\(|hsla?\(/i);
+    expect(clean).not.toContain('blur(');
+    expect(clean).not.toMatch(/gradient/i);
+    expect(clean).not.toMatch(/animation/i);
+    expect(clean).not.toContain('@keyframes');
+    expect(clean).not.toMatch(/transition/i);
+    expect(clean).not.toMatch(/\d(?:[sdl]?vh|cqh)\b/);
+  });
+
+  it('sombra sempre dura (sem desfoque)', () => {
+    const shadows = [...css.matchAll(/box-shadow\s*:\s*([^;]+);/g)].map((m) => m[1] ?? '');
+    expect(shadows.length).toBeGreaterThan(0);
+    for (const shadow of shadows) {
+      if (shadow.trim() === 'none') continue;
+      for (const part of shadow.split(',')) {
+        const lengths = part.replace(/var\([^)]*\)/g, '').match(/-?\d*\.?\d+(?:px|em)?/g) ?? [];
+        // x, y e (se houver) desfoque 0
+        if (lengths.length >= 3) expect(Number.parseFloat(lengths[2] ?? '0')).toBe(0);
+      }
+    }
+  });
+
+  it('só as fontes do Hub: Press Start (pixel) e Atkinson (trabalho)', () => {
+    const families = [...css.matchAll(/font-family\s*:\s*([^;]+);/g)].map((m) =>
+      (m[1] ?? '').trim(),
+    );
+    expect(families.length).toBeGreaterThan(0);
+    for (const family of families) expect(family).toMatch(/^var\(--font-(pixel|work)\)$/);
+    expect(css).not.toMatch(/(^|[;{\s])font\s*:/);
+    expect(css).not.toMatch(/italic/);
+  });
+
+  it('letra mínima: 14px no texto de trabalho, 9px no pixel', () => {
+    for (const { selector, body } of rules(css)) {
+      const size = body.match(/font-size\s*:\s*(\d+(?:\.\d+)?)px/);
+      if (!size) continue;
+      const px = Number(size[1]);
+      const pixel = body.includes('var(--font-pixel)');
+      expect(px, `${selector}: ${px}px`).toBeGreaterThanOrEqual(pixel ? 9 : 14);
+    }
+    expect(css).not.toMatch(/font-size\s*:\s*[\d.]+(?:rem|em)/);
+  });
+
+  it('foco visível com contorno e controles de pelo menos 44px', () => {
+    // `:not(:focus-visible)` é o contrário (esconder o "pular", tirar o contorno do foco por script)
+    const focus = rules(css).filter((rule) =>
+      rule.selector.replaceAll(':not(:focus-visible)', '').includes(':focus-visible'),
+    );
+    expect(focus.length).toBeGreaterThan(0);
+    for (const rule of focus) expect(rule.body).toMatch(/outline\s*:/);
+    expect(css).toContain('min-height: 44px');
+  });
+});
+
+describe('peças da Central', () => {
+  it('o diálogo prende o fundo, trava o SIM e guarda a trava num ref', () => {
+    const confirm = source('DeskConfirm.tsx');
+    expect(confirm).toContain('inert');
+    expect(confirm).toContain('createActionLatch');
+    expect(confirm).toContain('useRef');
+  });
+
+  it('nenhuma peça fala com a rede nem formata número com zero à esquerda', () => {
+    const names = Object.keys(sources);
+    expect(names).toContain('./ProfessorDesk.tsx');
+    expect(names).toContain('./DeskGate.tsx');
+    for (const [name, text] of Object.entries(sources)) {
+      expect(text, name).not.toContain('fetch(');
+      expect(text, name).not.toContain('/api/');
+      expect(text, name).not.toContain('padStart');
+      expect(text, name).not.toContain('http');
+    }
+  });
+
+  it('a mesa não tem o gatilho do menu do Hub', () => {
+    expect(source('ProfessorDesk.tsx')).not.toContain('HubMenuTrigger');
+  });
+
+  it('o CSS antigo da página do ADM foi apagado', () => {
+    expect(Object.keys(oldCss)).toEqual([]);
+  });
+});
