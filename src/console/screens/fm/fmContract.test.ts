@@ -182,3 +182,19 @@ describe('tela FM', () => {
     expect(consoleCss).not.toContain('beyond-music');
   });
 });
+
+describe('Beyond FM na telinha verde', () => {
+  it('o ♪ da telinha verde é uma linha com reticências; o título some abaixo de 900px', () => {
+    const fm = blocks(consoleCss).filter((b) => /\.cs-green-fm\b/.test(b.selector));
+    expect(
+      fm.some(
+        (b) => /text-overflow:\s*ellipsis/.test(b.body) && /white-space:\s*nowrap/.test(b.body),
+      ),
+    ).toBe(true);
+    expect(consoleCss).toMatch(
+      /@media \(max-width: 899px\), \(max-height: 519px\) \{\s*\.cs-green-fm-title \{\s*display: none;/,
+    );
+    // nada pisca: o ♪ fica fora do texto que pisca no B sem volta
+    expect(consoleCss).not.toMatch(/\.cs-green-fm[^{]*\{[^}]*animation/);
+  });
+});

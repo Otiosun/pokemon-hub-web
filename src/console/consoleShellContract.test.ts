@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import appSource from '../App.tsx?raw';
 import shellSource from './ConsoleShell.tsx?raw';
-import inputSource from './useConsoleInput.ts?raw';
 import rotomSource from './RotomDialog.tsx?raw';
+import inputSource from './useConsoleInput.ts?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
 const cssFiles = import.meta.glob('./console.css', {
@@ -72,5 +72,24 @@ describe('rodada 3 do portão: casca', () => {
   it('Q1: a casca não tem regra da FM flutuante (a Beyond FM é uma tela do MENU)', () => {
     expect(cssSource).not.toContain('beyond-music');
     expect(cssSource).not.toContain('beyond-fm');
+  });
+});
+
+describe('Beyond FM na casca (tecla FM, telinha verde e recuperação)', () => {
+  it('a tecla FM é de verdade: abre o MENU na FM, sem "em breve"', () => {
+    expect(shellSource).not.toContain('soon');
+    expect(shellSource).not.toContain('is-soon');
+    expect(shellSource).not.toContain('em breve');
+    expect(shellSource).toContain("view: 'fm'");
+    expect(shellSource).toContain("name: 'Beyond FM'");
+    expect(shellSource).toContain("lcdText: 'A rádio do Beyond enquanto você explora.'");
+    expect(cssSource).not.toContain('is-soon');
+  });
+
+  it('a casca lê a estação por pedaço e abre a FM no link de recuperação', () => {
+    expect(shellSource).toContain('useFmSelect(');
+    expect(shellSource).toContain('fmRecoveryOpen(');
+    expect(shellSource).toContain('className="cs-green-fm"');
+    expect(shellSource).toContain('· Tocando ');
   });
 });

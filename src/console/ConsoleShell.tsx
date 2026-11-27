@@ -43,7 +43,8 @@ import { knownLevelMini } from './screenMemory';
 import { isAudioActivation, sfx } from './sfx';
 import { readItemLcd } from './consoleLcd';
 import { useFmSelect } from './fm/fmStation';
-import { fmHints, fmLcd } from './fm/fmView';
+import { fmRecoveryOpen } from './fm/fmRecovery';
+import { fmGreen, fmHints, fmLcd } from './fm/fmView';
 import {
   type Box,
   onShrinkTarget,
@@ -83,8 +84,6 @@ type Shortcut = {
   href?: (destinations: HubDestinations) => string;
   /** Atalhos sem rota abrem o MENU direto na sub-tela. */
   view?: MenuView;
-  /** Tecla que ainda não tem tela (a FM vira tela do console na etapa 6): o LCD explica. */
-  soon?: string;
   /** O que o LCD diz com a tecla sob o mouse ou com foco. */
   lcdTitle: string;
   lcdText: string;
@@ -140,11 +139,11 @@ const SHORTCUTS: readonly Shortcut[] = [
   {
     key: 'fm',
     label: 'FM',
-    name: 'Beyond FM (em breve no console)',
+    name: 'Beyond FM',
     icon: 'key-item/poke-flute',
-    soon: 'A Beyond FM vira uma tela do console em breve. Por enquanto, use o botão da rádio.',
+    view: 'fm',
     lcdTitle: 'BEYOND FM',
-    lcdText: 'Em breve como tela do console.',
+    lcdText: 'A rádio do Beyond enquanto você explora.',
   },
   {
     key: 'benefits',
@@ -183,6 +182,9 @@ const SHORTCUTS: readonly Shortcut[] = [
     lcdText: 'Todos os destinos do Hub.',
   },
 ];
+
+/** O link de recuperação já abriu a FM nesta carga da página (vale para a casca remontada e o StrictMode). */
+let fmRecoveryOpened = false;
 
 function sectionInfo(section: HubSection | null, path: string): SectionInfo {
   if (section) return SECTION_INFO[section];
@@ -374,7 +376,7 @@ export function ConsoleShell({
   const [blink, setBlink] = useState(0);
   // B sem volta: a telinha verde e o LCD trocam o texto por ~1,5s.
   const [noBack, setNoBack] = useState(false);
-  // Região viva (role=status): avisos curtos para leitor de tela (B sem volta, FM em breve).
+  // Região viva (role=status): avisos curtos para leitor de tela (B sem volta, skin).
   const [announce, setAnnounce] = useState('');
   const [wipe, setWipe] = useState(0);
   // A trava de cliques de cada troca de tela (cortina, página ou peça): sai pelo animationend ou, se ele não
@@ -870,6 +872,18 @@ export function ConsoleShell({
   );
 
   const fmLcdText = useFmSelect((s) => fmLcd(s).text);
+  // A faixa no ar (só tocando): o ♪ da telinha verde e o nome acessível dela. Seletor primitivo: a casca não redesenha
+  // a cada tique da rádio.
+  const fmTrack = useFmSelect((s) => fmGreen(s)?.replace(/^♪ /, '') ?? null);
+  const fmRecovery = useFmSelect((s) => s.recovery);
+  // O link de recuperação abre o MENU na FM (onde mora o bloco de recuperação), uma vez por carga, depois da
+  // tela-título. Sem o som do START: ninguém apertou nada.
+  useEffect(() => {
+    if (!menu) return;
+    if (!fmRecoveryOpen({ recovery: fmRecovery, alreadyOpened: fmRecoveryOpened, titleOn, menuOpen })) return;
+    fmRecoveryOpened = true;
+    menu.openMenuAt('fm');
+  }, [menu, fmRecovery, titleOn, menuOpen]);
   const menuFocus = focusItem?.isConnected && screenRef.current?.contains(focusItem) ? focusItem : null;
   const menuChrome = menu?.open
     ? menu.view === 'fm'
@@ -888,6 +902,8 @@ export function ConsoleShell({
   const hintsMore = showMore || (!titleOn && fmOpen && fmMore);
   const hintsMoreKey = fmOpen ? 'menu|fm' : moreKey;
   const moreSeenRef = useRef(new Set<string>());
+  // O aviso do B sem volta (e a tela-título) têm prioridade sobre o ♪.
+  const greenFm = !titleOn && !noBack ? fmTrack : null;
   const green = titleOn
     ? TITLE_CHROME.green
     : noBack
@@ -1089,29 +1105,6 @@ export function ConsoleShell({
                     <span>{shortcut.label}</span>
                   </>
                 );
-                if (shortcut.soon) {
-                  const soon = shortcut.soon;
-                  return (
-                    <button
-                      key={shortcut.key}
-                      type="button"
-                      className="cs-key is-soon"
-                      aria-label={shortcut.name}
-                      aria-disabled="true"
-                      onClick={() => {
-                        sfx.play('error');
-                        setKeyInfo({ title: shortcut.lcdTitle, text: soon });
-                        say(soon);
-                      }}
-                      onFocus={keyEnter(shortcut)}
-                      onBlur={keyLeave}
-                      onPointerEnter={keyEnter(shortcut)}
-                      onPointerLeave={keyLeave}
-                    >
-                      {content}
-                    </button>
-                  );
-                }
                 if (shortcut.href && menu) {
                   const href = shortcut.href(menu.destinations);
                   const here = !titleOn && !menuOpen && pathOnly(href) === currentPath;
@@ -1258,7 +1251,7 @@ export function ConsoleShell({
             <button
               type="button"
               className="cs-green"
-              aria-label={`Tela verde: ${green}. Abre a ajuda (SELECT)`}
+              aria-label={`Tela verde: ${green}${greenFm ? ` · Tocando ${greenFm}` : ''}. Abre a ajuda (SELECT)`}
               data-pressed={isPressed('select')}
               onMouseDown={keepScreenFocus}
               onClick={() => press('select')}
@@ -1278,6 +1271,12 @@ export function ConsoleShell({
                   </span>
                 ) : null}
               </span>
+              {/* tocando: ♪ e a faixa (no celular só o ♪; o nome vai no nome acessível). Fora do texto que pisca. */}
+              {greenFm ? (
+                <span className="cs-green-fm" aria-hidden="true">
+                  ♪<span className="cs-green-fm-title"> {greenFm}</span>
+                </span>
+              ) : null}
             </button>
 
             <div className="cs-ab">

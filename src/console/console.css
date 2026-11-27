@@ -900,6 +900,28 @@ html.cs-mounted body {
   overflow-wrap: normal;
   color: #0d3b0f;
 }
+/* tocando: ♪ e a faixa embaixo do lugar, numa linha só (o nome longo termina em reticências); nada pisca */
+.cs-green-fm {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  font: 15px/1.1 var(--font-game);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  color: #0d3b0f;
+}
+/* o lugar e o ♪ ficam juntos no meio da telinha (sem uma linha em cada metade) */
+.cs-green:has(.cs-green-fm) {
+  align-content: center;
+  row-gap: 2px;
+}
+/* a telinha do celular é pequena: só o ♪ (o nome da faixa vai no nome acessível e na FM) */
+@media (max-width: 899px), (max-height: 519px) {
+  .cs-green-fm-title {
+    display: none;
+  }
+}
 .cs-green:active,
 .cs-green[data-pressed] {
   filter: brightness(1.08);
@@ -1437,11 +1459,6 @@ html.cs-mounted body {
   .cs-key[aria-current] {
     outline: calc(0.3 * var(--u)) solid #fff;
     outline-offset: calc(-0.6 * var(--u));
-  }
-  /* FM ainda não é tela do console (etapa 6): tecla apagada */
-  .cs-key.is-soon {
-    filter: saturate(0.3) brightness(0.9);
-    cursor: default;
   }
   .cs-info {
     position: relative;
