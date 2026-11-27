@@ -409,6 +409,8 @@ describe('portão r2 — acentos, cartões e cabeçalho deitado', () => {
     const head = rules(css).find((rule) => rule.selector === '.pd-card-head');
     expect(head?.body).toMatch(/column-gap: 16px;/);
     expect(css).toMatch(/@media \(max-width: 399px\) \{\s*\.pd-card-head \{\s*column-gap: 12px;/);
+    // a 390 o ícone, o nome de 15 letras e o selo cabem numa linha só
+    expect(css).toMatch(/@media \(max-width: 399px\) \{[^@]*\.pd-card \{\s*padding-inline: 10px;/);
   });
 
   it('deitado (600–899px, tela baixa): cabeçalho numa linha, sem a contagem de permissões', () => {

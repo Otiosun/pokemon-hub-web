@@ -798,6 +798,11 @@ body:has(.pd-gate),
   .pd-card-head {
     column-gap: 12px;
   }
+
+  /* a 390 o nome de 15 letras, o ícone e o selo cabem numa linha só com 10px de cada lado */
+  .pd-card {
+    padding-inline: 10px;
+  }
 }
 
 /* o nome do módulo numa linha só ("MUNDO E BATALHA"); sem espaço, o selo desce */
