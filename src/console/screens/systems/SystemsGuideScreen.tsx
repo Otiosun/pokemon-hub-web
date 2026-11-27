@@ -8,7 +8,8 @@ import {
   useState,
 } from 'react';
 import { useConsoleChrome, useConsoleDepth } from '../../ConsoleContext';
-import { consoleHints, type HintItem } from '../../consoleHints';
+import { consoleHints } from '../../consoleHints';
+import { backHint } from '../../consoleRules';
 import { screenTransition, shrinkTo } from '../../consoleTransition';
 import { PlateText } from '../../PlateText';
 import { readScreenItem, rememberScreenItem } from '../../screenMemory';
@@ -63,9 +64,10 @@ function consoleScreen(): HTMLElement | null {
   return document.getElementById('console-screen');
 }
 
-/** A dica do B: na raiz do Hub (link direto) ele não promete voltar, como a casca. */
-function backHint(depth: number): HintItem {
-  return depth > 0 ? ['B', 'voltar'] : ['START', 'menu'];
+/** O verbo do A do item com o cursor (`data-hint-a`) dentro da tela, ou nenhum. */
+function hintAOf(section: HTMLElement | null, target: EventTarget | null): string | null {
+  const inside = target instanceof HTMLElement && Boolean(section?.contains(target));
+  return inside ? (target.dataset.hintA ?? null) : null;
 }
 
 /**
@@ -186,17 +188,19 @@ function SystemsScreen({ guide }: { guide: SystemsGuide | null }) {
     flip(event.key === 'ArrowLeft' ? turn.prev : turn.next, event.repeat);
   };
 
-  // O cursor andou: as dicas leem o verbo do A do item sob ele (`data-hint-a`).
-  useLayoutEffect(() => {
-    const active = document.activeElement;
-    const inside = active instanceof HTMLElement && sectionRef.current?.contains(active);
-    const next = inside ? (active.dataset.hintA ?? null) : null;
+  // O verbo do A do item sob o cursor (`data-hint-a`), lido num lugar só (C43): o foco que chega (onFocus) e cada
+  // desenho (o item sob o cursor pode trocar de verbo sem o foco andar, como a ❚❚ da arte).
+  const syncHintA = (target: EventTarget | null) => {
+    const next = hintAOf(sectionRef.current, target);
     setHintA((current) => (current === next ? current : next));
+  };
+  useLayoutEffect(() => {
+    syncHintA(document.activeElement);
   });
 
   const moreBelow = useScreenMore(sectionRef, viewKey);
   const listHints = useMemo(
-    () => consoleHints(['✚', 'escolher'], ['A', hintA ?? 'ler'], backHint(depth)),
+    () => consoleHints(['✚', 'escolher'], ['A', hintA ?? 'ler'], backHint({ depth })),
     [hintA, depth],
   );
   // no botão de virar (ou na pausa da arte) o A diz o que faz; ◀ ▶ continuam virando — no celular também (o "◀ ▶
@@ -219,7 +223,7 @@ function SystemsScreen({ guide }: { guide: SystemsGuide | null }) {
           ? 'SOBRE O BEYOND'
           : 'SISTEMAS';
   // o h1 escondido diz sempre o guia e a página (nunca o "PÁG. 3/12" curto da barra, M2)
-  const heading = guide && turn ? guideHeading(guide, turn.index, turn.total) : title;
+  const heading = guide && page ? guideHeading(guide, page) : title;
   const listLcd = guide ? { title: readingTitle(guide.title), text: guide.summary } : INDEX_LCD;
   useConsoleChrome({
     title,
@@ -252,11 +256,7 @@ function SystemsScreen({ guide }: { guide: SystemsGuide | null }) {
       className={`sys-screen is-${view.kind}`}
       aria-label={guide ? readingTitle(guide.title) : 'Sistemas'}
       onKeyDown={onKeyDown}
-      onFocus={(event) => {
-        const next =
-          event.target instanceof HTMLElement ? (event.target.dataset.hintA ?? null) : null;
-        setHintA((current) => (current === next ? current : next));
-      }}
+      onFocus={(event) => syncHintA(event.target)}
     >
       <h1 className="cs-sr">{heading}</h1>
       <p className="cs-sr" role="status">

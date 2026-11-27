@@ -21,3 +21,23 @@ describe('sentenceCase em src/console/text.ts', () => {
     }
   });
 });
+
+// Todos os fontes do app (sem os testes): quem usa `sentenceCase` importa daqui, nunca de outra tela (C40).
+const sources = import.meta.glob(['/src/**/*.{ts,tsx}', '!/src/**/*.test.{ts,tsx}'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+describe('C40: sentenceCase mora só em src/console/text.ts', () => {
+  it('quem usa importa de console/text; ninguém mais a define nem a reexporta', () => {
+    const users = Object.entries(sources).filter(([, source]) => source.includes('sentenceCase'));
+    expect(users.length).toBeGreaterThan(1);
+    for (const [path, source] of users) {
+      if (path === '/src/console/text.ts') continue;
+      expect(source, path).not.toMatch(/function sentenceCase|export \{[^}]*sentenceCase/);
+      const from = source.match(/import \{[^}]*\bsentenceCase\b[^}]*\} from '([^']+)'/)?.[1] ?? '';
+      expect(from, path).toMatch(/(^|\/)console\/text$|^(\.\.\/)+text$|^\.\/text$/);
+    }
+  });
+});

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ART_SIZES } from './SystemsReading';
 import {
   PROFESSIONS,
   SYSTEMS_GUIDES,
@@ -46,6 +47,82 @@ const allArts: SystemsArt[] = [
   ...SYSTEMS_GUIDES.map((item) => item.cover),
   ...allPages.flatMap((page) => (page.art ? [page.art] : [])),
 ];
+
+/**
+ * Zero à esquerda num número ("05", "Nº 007"), fora o relógio ("1:05"), o milhar ("1.000") e os centavos redondos
+ * ("R$ 35,00"): ",05" também é zero à esquerda (C39).
+ */
+function hasLeadingZero(text: string): boolean {
+  return /(?<![:.\d])(?<!\d,(?=00\b))0\d+\b/.test(text);
+}
+
+describe('C39: a régua do zero à esquerda', () => {
+  it('reprova "05", "Nº 007" e ",05"; aceita "R$ 35,00", "1:05" e "10"', () => {
+    expect(hasLeadingZero('Nível 05')).toBe(true);
+    expect(hasLeadingZero('Nº 007')).toBe(true);
+    expect(hasLeadingZero('R$ 35,05')).toBe(true);
+    expect(hasLeadingZero('custa ,05')).toBe(true);
+    expect(hasLeadingZero('R$ 35,00')).toBe(false);
+    expect(hasLeadingZero('1:05')).toBe(false);
+    expect(hasLeadingZero('10 páginas')).toBe(false);
+    expect(hasLeadingZero('2.500 Insígnias e 1.000 XP')).toBe(false);
+  });
+});
+
+/** Os bytes de um arquivo do `public/` (o `?inline` dá o data URL em base64). */
+const inline = import.meta.glob('/public/systems-doc/{thumbs,still}/*.webp', {
+  query: '?inline',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+function bytesOf(src: string): Uint8Array {
+  const url = inline[`/public${src}`] ?? '';
+  const base64 = url.slice(url.indexOf(',') + 1);
+  return Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+}
+
+/** Largura × altura de um WebP (VP8, VP8L ou VP8X), lidas do cabeçalho. */
+function webpSize(bytes: Uint8Array): readonly [number, number] {
+  const tag = String.fromCharCode(...bytes.slice(12, 16));
+  const at = (index: number) => bytes[index] ?? 0;
+  if (tag === 'VP8X') {
+    return [
+      1 + (at(24) | (at(25) << 8) | (at(26) << 16)),
+      1 + (at(27) | (at(28) << 8) | (at(29) << 16)),
+    ];
+  }
+  if (tag === 'VP8L') {
+    const [b0, b1, b2, b3] = [at(21), at(22), at(23), at(24)];
+    return [
+      1 + (((b1 & 0x3f) << 8) | b0),
+      1 + (((b3 & 0xf) << 10) | (b2 << 2) | ((b1 & 0xc0) >> 6)),
+    ];
+  }
+  return [(at(26) | (at(27) << 8)) & 0x3fff, (at(28) | (at(29) << 8)) & 0x3fff];
+}
+
+const artName = (src: string) => src.replace(/^.*\//, '').replace(/\.[a-z]+$/, '');
+
+describe('C41/C43: as artes geradas dos Sistemas', () => {
+  it('toda miniatura tem 88 × 88 e todo quadro parado tem bytes e o tamanho do GIF (ART_SIZES)', () => {
+    for (const art of allArts) {
+      const thumb = bytesOf(art.thumb);
+      expect(thumb.length, art.thumb).toBeGreaterThan(0);
+      expect(webpSize(thumb), art.thumb).toEqual([88, 88]);
+      if (!art.still) continue;
+      const still = bytesOf(art.still);
+      expect(still.length, art.still).toBeGreaterThan(0);
+      expect(webpSize(still), art.still).toEqual(ART_SIZES[artName(art.src)]);
+    }
+  });
+
+  it('C43: toda arte tem o tamanho de verdade em ART_SIZES (nada cai calado em 16:9)', () => {
+    for (const art of allArts) {
+      expect(Object.hasOwn(ART_SIZES, artName(art.src)), art.src).toBe(true);
+    }
+  });
+});
 
 describe('conteúdo dos Sistemas', () => {
   it('as 10 profissões na ordem de hoje, com os 3 preços em R$', () => {
@@ -170,8 +247,8 @@ describe('conteúdo dos Sistemas', () => {
   it('nenhum texto de máquina: sem http, sem zero à esquerda, sem $ sem R', () => {
     for (const text of allTexts) {
       expect(text.startsWith('http'), text).toBe(false);
-      // A vírgula dos centavos ("R$ 35,00") não é zero à esquerda.
-      expect(text, text).not.toMatch(/(?<![:,\d])0\d\b/);
+      // A vírgula dos centavos ("R$ 35,00") não é zero à esquerda; ",05" é (C39).
+      expect(hasLeadingZero(text), text).toBe(false);
       expect(text, text).not.toMatch(/(?<!R)\$/);
     }
   });

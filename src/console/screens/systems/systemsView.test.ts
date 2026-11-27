@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readingTitle } from '../../textCase';
 import { SYSTEMS_GUIDES } from './systemsContent';
 import {
   guideBarTitle,
@@ -116,9 +117,13 @@ describe('portão r2 da etapa 6 (B5, M2): um contador por tela e o h1 completo',
     expect(guideBarTitle(training, '10/10', false)).toBe('PÁG. 10/10');
   });
 
-  it('guideHeading: o h1 escondido diz sempre o guia e a página, em qualquer largura', () => {
-    expect(guideHeading(professions, 2, 12)).toBe('Profissões, página 3 de 12');
-    expect(guideHeading(progression, 6, 8)).toBe('Progressão, página 7 de 8');
+  it('guideHeading (C47): o h1 escondido diz o guia e a página pelo nome; o número fica só com o status', () => {
+    const third = professions.pages[2];
+    const seventh = progression.pages[6];
+    if (!third || !seventh) throw new Error('páginas');
+    expect(guideHeading(professions, third)).toBe(`Profissões: ${readingTitle(third.title)}`);
+    expect(guideHeading(progression, seventh)).toBe(`Progressão: ${readingTitle(seventh.title)}`);
+    expect(guideHeading(professions, third)).not.toMatch(/página|\d+ de \d+/i);
   });
 
   it('pageCard com a posição: sem fato, a 2ª linha do LCD é "Página N de M" (não a placa repetida)', () => {

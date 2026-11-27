@@ -83,9 +83,12 @@ export function guideBarTitle(guide: SystemsGuide, counter: string, wide: boolea
   return wide ? guide.title : `PÁG. ${counter}`;
 }
 
-/** O h1 escondido da página aberta: sempre o guia e a página, em qualquer largura (M2). */
-export function guideHeading(guide: SystemsGuide, index: number, total: number): string {
-  return `${readingTitle(guide.title)}, página ${index + 1} de ${total}`;
+/**
+ * O h1 escondido da página aberta: o guia e a página pelo nome, em qualquer largura (M2). O número da página fica só
+ * com o status ("Página 3 de 12"): ao virar, o leitor de tela não o ouve duas vezes (C47).
+ */
+export function guideHeading(guide: SystemsGuide, page: SystemsPageBlock): string {
+  return `${readingTitle(guide.title)}: ${readingTitle(page.title)}`;
 }
 
 /** As páginas que abrem uma seção da lista (a abertura do guia e a abertura das profissões premium). */

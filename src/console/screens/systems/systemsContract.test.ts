@@ -252,8 +252,8 @@ describe('portão r2 da etapa 6 (B5, B7, B10, M2)', () => {
     );
   });
 
-  it('M2: o h1 escondido é sempre "Guia, página N de M" (nunca o "PÁG. 3/12" da barra)', () => {
-    expect(screen).toContain('guideHeading(');
+  it('M2/C47: o h1 escondido diz o guia e a página (nunca o "PÁG. 3/12" da barra; o número só no status)', () => {
+    expect(screen).toContain('guideHeading(guide, page)');
     expect(screen).not.toMatch(/<h1 className="cs-sr">\{title\}<\/h1>/);
   });
 
@@ -266,5 +266,16 @@ describe('portão r2 da etapa 6 (B5, B7, B10, M2)', () => {
   it('B5: o LCD da página aberta sabe a posição (sem fato, "Página N de M")', () => {
     expect(screen).toMatch(/pageCard\(page, \{ index: turn\.index, total: turn\.total \}\)/);
     expect(reading).toMatch(/pageCard\(page, position\)/);
+  });
+});
+
+describe('etapa 8, Task 5 (C43): a tela dos Sistemas sem cópias', () => {
+  it('a dica do B vem de consoleRules (não uma cópia local)', () => {
+    expect(screen).not.toContain('function backHint');
+    expect(screen).toMatch(/import \{[^}]*\bbackHint\b[^}]*\} from '\.\.\/\.\.\/consoleRules'/);
+  });
+
+  it('o verbo do A é lido num lugar só (o foco e o desenho chamam a mesma leitura)', () => {
+    expect(screen.match(/dataset\.hintA/g) ?? []).toHaveLength(1);
   });
 });

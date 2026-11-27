@@ -8,7 +8,7 @@ import { pageCard, pageIcon, type SystemsIcon, xpRows } from './systemsView';
  * O tamanho de verdade de cada arte de `public/systems-doc/` (o quadro parado tem o mesmo tamanho do GIF): a página
  * não pula quando a arte chega.
  */
-const ART_SIZES: Readonly<Record<string, readonly [number, number]>> = {
+export const ART_SIZES: Readonly<Record<string, readonly [number, number]>> = {
   '00-beyond-intro': [736, 736],
   '01-crie-seu-treinador': [500, 375],
   '10-profissao-criador': [736, 414],
@@ -38,7 +38,10 @@ const ART_SIZES: Readonly<Record<string, readonly [number, number]>> = {
   '45-treino-velocidade': [500, 426],
 };
 
-/** O tamanho da arte pelo nome do arquivo (o que faltar fica 16:9, só para reservar o lugar). */
+/**
+ * O tamanho da arte pelo nome do arquivo. Um teste exige toda arte dos Sistemas em ART_SIZES (C43); o 16:9 só reserva
+ * o lugar se um dia faltar.
+ */
 export function artSize(src: string): readonly [number, number] {
   const name = src.replace(/^.*\//, '').replace(/\.[a-z]+$/, '');
   return ART_SIZES[name] ?? [640, 360];
