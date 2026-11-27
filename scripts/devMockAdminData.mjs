@@ -499,7 +499,7 @@ function detail(p, now) {
           subjectId: id,
           sourceType: 'ADMIN_ADJUSTMENT',
           sourceId: uid('d4', 1),
-          reason: 'Ajuste combinado depois do evento de sabado',
+          reason: 'Ajuste combinado depois do evento de sábado',
           correlationId: uid('d5', 1),
         },
         {

@@ -684,7 +684,7 @@ body:has(.pd-gate),
   gap: 10px;
   min-width: 0;
   min-height: 44px;
-  padding: 16px;
+  padding: 16px 14px;
   border: 2px solid var(--ink);
   border-radius: 4px;
   background: var(--white);
@@ -714,7 +714,7 @@ body:has(.pd-gate),
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  gap: 8px;
 }
 
 /* o nome do módulo numa linha só ("MUNDO E BATALHA"); sem espaço, o selo desce */
