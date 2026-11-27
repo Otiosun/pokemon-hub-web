@@ -50,7 +50,6 @@
   --strip-edge: var(--teal);
   position: relative;
   display: flex;
-  min-height: var(--strip-h);
   height: var(--strip-h);
   box-sizing: border-box;
   align-items: center;

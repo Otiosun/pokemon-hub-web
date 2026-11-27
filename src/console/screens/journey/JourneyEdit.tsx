@@ -224,16 +224,14 @@ export function JourneyEdit({
 
   // A idade recusada (A10): o cursor vai ao cartão IDADE, que pisca com o erro escrito nele.
   const [ageBlink, setAgeBlink] = useState(0);
-  const showAgeError = () => {
-    const row = ageRowRef.current;
-    const screen = row?.closest<HTMLElement>('#console-screen');
-    if (row && screen) focusCursor(screen, row);
-    setAgeBlink((n) => n + 1);
-  };
-  // o piscar recomeça a cada recusa (a classe sai e volta depois do desenho; o cursor não sai do cartão)
+  const showAgeError = () => setAgeBlink((n) => n + 1);
+  // depois do desenho: o cartão já tem o erro no data-lcd, e o LCD do pc lê o erro ao receber o cursor (a11y r6 2);
+  // o piscar recomeça a cada recusa (a classe sai e volta; o cursor não sai do cartão)
   useEffect(() => {
     const row = ageRowRef.current;
     if (!ageBlink || !row) return;
+    const screen = row.closest<HTMLElement>('#console-screen');
+    if (screen) focusCursor(screen, row);
     row.classList.remove('is-blink');
     void row.offsetWidth;
     row.classList.add('is-blink');
@@ -513,7 +511,8 @@ export function JourneyEdit({
                     </span>
                   )}
                   {invalid ? (
-                    <small className="journey-edit-error" id={AGE_HINT_ID}>
+                    // o botão já é descrito por ele (aria-describedby): fora do nome, lido uma vez (a11y r6 1)
+                    <small className="journey-edit-error" id={AGE_HINT_ID} aria-hidden="true">
                       {AGE_HINT}
                     </small>
                   ) : null}
@@ -607,7 +606,7 @@ export function JourneyEdit({
                 {...(textConfig.sanitize ? { sanitize: textConfig.sanitize } : {})}
                 {...(textRow === 'title' ? { onInput: setLiveTitle } : {})}
                 {...(textRow === 'age' && ageError ? { invalid: AGE_HINT } : {})}
-                onFocusPart={(part) => setOnButtons(part === 'buttons')}
+                onFocusPart={(part) => setOnButtons(part !== 'field')}
                 onDone={(value) => {
                   onDraft({ ...draft, [textRow]: value });
                   closeText();

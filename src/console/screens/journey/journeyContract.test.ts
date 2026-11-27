@@ -17,19 +17,7 @@ const ownCss = import.meta.glob(['./journey-screen.css'], {
 }) as Record<string, string>;
 const css = ownCss['./journey-screen.css'] ?? '';
 
-// Todos os .ts/.tsx de src como texto: ninguém importa os CSS apagados da Jornada.
-const sources = import.meta.glob(['../../../**/*.{ts,tsx}', '!../../../**/*.test.{ts,tsx}'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
-
-const DELETED = [
-  'journey-page.css',
-  'journey-page-review-fixes.css',
-  'journey-uat-polish.css',
-  'journey-benefits-entry.css',
-];
+// Quem ainda cita um CSS apagado: o src/styles/legacyCleanup.test.ts lê o src uma vez para todos (etapa 8, B12).
 // Sem `eager`, o glob só lista os arquivos que existem.
 const deletedFiles = import.meta.glob([
   '../../../features/journey/journey-page.css',
@@ -126,9 +114,6 @@ describe('Jornada: contrato da página', () => {
     expect(screen).not.toContain('<details');
     expect(screen).not.toContain('raw.githubusercontent');
     expect(Object.keys(deletedFiles)).toEqual([]);
-    for (const [path, source] of Object.entries(sources)) {
-      for (const file of DELETED) expect(source, path).not.toContain(file);
-    }
   });
 
   it('o CSS do cartão compartilhável continua (CI do Trainer Card)', () => {

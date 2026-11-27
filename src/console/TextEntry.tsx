@@ -47,8 +47,11 @@ export function TextEntry({
   onInput?(value: string): void;
   /** O valor de antes foi recusado (A10): o campo diz por quê (aria-invalid + a frase curta). */
   invalid?: string;
-  /** Quem tem o cursor dentro do diálogo: o campo ou os botões OK/VOLTAR (as dicas acompanham, G14). */
-  onFocusPart?(part: 'field' | 'buttons'): void;
+  /**
+   * Quem tem o cursor dentro do diálogo: o campo, os botões OK/VOLTAR ou ninguém (o campo perdeu o foco, como ao
+   * fechar o teclado do celular): as dicas acompanham (G14) — "B sai do campo" só com o campo em foco (B20).
+   */
+  onFocusPart?(part: 'field' | 'buttons' | 'away'): void;
   onDone(value: string): void;
   onCancel(): void;
 }) {
@@ -180,6 +183,8 @@ export function TextEntry({
     autoComplete: 'off',
     spellCheck: multiline,
     onChange,
+    // o foco que vai a um botão do diálogo chega logo depois pelo focusin (e diz 'buttons')
+    onBlur: () => onFocusPart?.('away'),
   };
 
   return (

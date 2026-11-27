@@ -26,6 +26,13 @@ const stageCss = Object.entries(cssFiles).filter(
   ([path]) => path === './stage4-shared.css' || /\.\/(journey|bag|benefits)\//.test(path),
 );
 
+/** Os px de todo tamanho de fonte de um bloco: px, rem e em (1rem = 1em = 16px). */
+function fontSizesPx(block: string): number[] {
+  return [
+    ...block.matchAll(/font(?:-size)?:\s*(?:[a-z0-9 ]*\s)?(\d+(?:\.\d+)?)(px|rem|em)\b/g),
+  ].map((m) => Number(m[1]) * (m[2] === 'px' ? 1 : 16));
+}
+
 describe('etapa 4: peças compartilhadas', () => {
   it('a faixa tem classe base e os 7 kinds (a loja entrou na etapa 5, os Sistemas na 6)', () => {
     expect(statusStrip).toContain('cs-strip');
@@ -33,7 +40,8 @@ describe('etapa 4: peças compartilhadas', () => {
       "export type StripKind = 'box' | 'team' | 'bag' | 'benefits' | 'journey' | 'store' | 'systems';",
     );
     expect(statusStrip).toContain('className={`cs-strip $' + '{kind}-strip');
-    expect(parts).toMatch(/\.cs-strip\s*\{[^}]*min-height/);
+    // a altura fixa da faixa (o min-height igual ao lado era redundante e saiu: etapa 8, Task 4, B3)
+    expect(parts).toMatch(/\.cs-strip\s*\{[^}]*[^-]height: var\(--strip-h\)/);
     expect(boxPage).toContain('kind="box"');
     expect(teamPage).toContain('kind="team"');
   });
@@ -74,14 +82,17 @@ describe('etapa 4: peças compartilhadas', () => {
     }
   });
 
+  it('o teste de fonte lê px, rem e em (etapa 8, Task 4, B1: antes só px)', () => {
+    expect(fontSizesPx('a { font: 0.8rem / 1.2 var(--font-game); }')).toEqual([12.8]);
+    expect(fontSizesPx('a { font-size: 1em; }')).toEqual([16]);
+    expect(fontSizesPx('a { font: 15px / 1.3 var(--font-game); }')).toEqual([15]);
+  });
+
   it('fonte: DotGothic nunca abaixo de 15px', () => {
     for (const [path, css] of stageCss) {
       for (const block of css.match(/[^{}]*\{[^{}]*\}/g) ?? []) {
         if (!block.includes('var(--font-game)')) continue;
-        const sizes = [
-          ...block.matchAll(/font(?:-size)?:\s*(?:[a-z0-9 ]*\s)?(\d+(?:\.\d+)?)px/g),
-        ].map((m) => Number(m[1]));
-        for (const size of sizes)
+        for (const size of fontSizesPx(block))
           expect(size, `${path}: ${block.trim().slice(0, 60)}`).toBeGreaterThanOrEqual(15);
       }
     }
@@ -95,7 +106,7 @@ describe('etapa 4 — rodada 3 do portão (arte 5): arte genérica numa escala s
   it('o cartão marca a arte genérica e, no pc, o palco dela tem a altura do bloco de texto', () => {
     expect(detailCard).toContain("className={`dt-art${genericArt ? ' is-generic' : ''}`}");
     expect(shared).toMatch(
-      /\.cs-detail \.dt:has\(> \.dt-art\.is-generic\) \{\s*grid-template-areas:\s*"\. \."\s*"art cat"/,
+      /\.cs-detail \.dt:has\(> \.dt-pill\):has\(> \.dt-art\.is-generic\) \{\s*grid-template-areas:\s*"\. \."\s*"art cat"/,
     );
     expect(bagPageSource).toContain('genericArt={!openRow.icon}');
     expect(benefitsPageSource).toMatch(/genericArt=\{!isBannerArt\(openRow\.art\)\}/);

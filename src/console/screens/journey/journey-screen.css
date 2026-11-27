@@ -145,6 +145,14 @@
   margin: 0 0 0 10px;
 }
 
+/* no celular "Perfil salvo." (uma linha, o ✔ antes) tem a altura da faixa de contadores: quando o recado sai e a faixa
+   deixa de ficar presa, nada abaixo dela pula (etapa 8, B33; interação r6 3) */
+@container journey (max-width: 439px) {
+  .cs-strip.journey-strip.is-grow.has-message:has(.journey-check) .strip-msg {
+    padding-block: 0;
+  }
+}
+
 /* ================= a linha-resumo do celular (G2): o que pede atenção, logo abaixo da faixa ================= */
 .journey-summary {
   display: grid;
@@ -1245,6 +1253,17 @@
 
 .journey-battle-talk .cs-rotom {
   margin: 0;
+}
+
+/* celular baixo em pé (360×640, 320×568): o balão do Rotom compacto, como o do cartão de detalhe — ~30px de papel
+   morto a menos e o VS do campo entra inteiro na primeira tela a 360 (etapa 8, B29; arte r6 3) */
+@container journey (max-width: 439px) {
+  #console-screen[data-short] .journey-battle-talk .cs-rotom {
+    min-height: 0;
+    padding: 12px 10px 8px;
+    font-size: 15px;
+    line-height: 1.3;
+  }
 }
 
 /* r5 E4: na abertura, o item fatiado pela borda de baixo (os golpes; a linha sob a máscara do pé do PERFIL) desce

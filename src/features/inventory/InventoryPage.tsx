@@ -14,6 +14,7 @@ import {
 import { StatusStrip, StripCount } from '../../console/screens/collection/StatusStrip';
 import { DetailCard, revealDetailCursor } from '../../console/screens/DetailCard';
 import { ScreenState } from '../../console/screens/ScreenState';
+import { useDetailSubview } from '../../console/screens/useDetailSubview';
 import { focusCursor } from '../../console/useConsoleInput';
 import { useScreenMore } from '../../console/useScreenMore';
 import {
@@ -90,7 +91,6 @@ function rowLcd(row: BagRow): string {
  */
 export function InventoryPage() {
   const [state, setState] = useState<InventoryState>({ status: 'loading' });
-  const [openId, setOpenId] = useState<string | null>(null);
   const route = useConsoleRoute();
   const sectionRef = useRef<HTMLElement>(null);
   // A rolagem da lista quando o item abriu: volta junto com o cursor (a sub-tela abre no topo).
@@ -129,6 +129,8 @@ export function InventoryPage() {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  // o item aberto: zera na mesma pintura em que a lista recarrega indisponível (B9, B10)
+  const { openKey: openId, open: setOpenId, close: clearOpenId } = useDetailSubview(state.status);
   const inventory = useMemo(
     () => (state.status === 'authenticated' ? state.inventory : []),
     [state],
@@ -147,7 +149,12 @@ export function InventoryPage() {
   // recomeça o cursor no efeito da troca de rota).
   const onBagRoute = isBagRoute(route);
   useEffect(() => {
-    if (!onBagRoute || !ready || enteredRef.current) return;
+    // saindo da Bolsa, a entrada zera: voltando, o cursor recomeça na primeira linha (B7)
+    if (!onBagRoute) {
+      enteredRef.current = false;
+      return;
+    }
+    if (!ready || enteredRef.current) return;
     const frame = requestAnimationFrame(() => {
       enteredRef.current = true;
       const screen = consoleScreen();
@@ -161,9 +168,8 @@ export function InventoryPage() {
   }, [onBagRoute, ready]);
 
   // Troca entre a lista e o item, antes da pintura: o item abre no topo com o cursor na caixa do Rotom (rolando só
-  // o que falta para ela aparecer no celular baixo); a volta
-  // devolve a rolagem da lista, o cursor à linha e diz à casca até onde o cartão encolhe (um quadro depois: a
-  // peça do encolher nasce no efeito da troca de sub-tela).
+  // o que falta para ela aparecer no celular baixo); a volta devolve a rolagem da lista, o cursor à linha e diz à
+  // casca até onde o cartão encolhe (um quadro depois: a peça do encolher nasce no efeito da troca de sub-tela).
   const previousViewRef = useRef(view);
   useLayoutEffect(() => {
     if (previousViewRef.current === view) return;
@@ -205,19 +211,17 @@ export function InventoryPage() {
   const closeItem = () => {
     returningRef.current = openId;
     screenTransition.request({ kind: 'shrink' }, Date.now());
-    setOpenId(null);
+    clearOpenId();
   };
 
   // O item sumiu da Bolsa numa recarga: o id sai e a lista volta com o recado (G13). Uma recarga que falhou (sem
-  // sessão, indisponível) também tira o id: a próxima recarga boa não reabre o item sozinha (code-r1 M3).
+  // sessão, indisponível) tira o id no próprio useDetailSubview (code-r1 M3, B10).
   useEffect(() => {
-    if (!openId) return;
-    if (ready && !openRow) {
-      setOpenId(null);
+    if (openId && ready && !openRow) {
+      clearOpenId();
       setNotice(VANISHED);
-    } else if (state.status === 'unauthenticated' || state.status === 'unavailable')
-      setOpenId(null);
-  }, [openId, ready, openRow, state.status]);
+    }
+  }, [openId, ready, openRow, clearOpenId]);
 
   const itemLcd = openRow ? { title: openRow.name, text: rowLcd(openRow) } : null;
   const moreBelow = useScreenMore(

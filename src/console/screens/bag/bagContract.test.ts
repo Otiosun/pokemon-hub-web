@@ -11,13 +11,7 @@ const ownCss = import.meta.glob(['./bag-screen.css'], {
 }) as Record<string, string>;
 const css = ownCss['./bag-screen.css'] ?? '';
 
-// Todos os .ts/.tsx de src como texto: ninguém importa o CSS apagado do Inventário.
-const sources = import.meta.glob(['../../../**/*.{ts,tsx}', '!../../../**/*.test.{ts,tsx}'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
-
+// Quem ainda cita um CSS apagado: o src/styles/legacyCleanup.test.ts lê o src uma vez para todos (etapa 8, B12).
 // Sem `eager`, o glob só lista os arquivos que existem.
 const deletedFiles = import.meta.glob(['../../../features/inventory/inventory-page.css']);
 
@@ -43,7 +37,8 @@ describe('BOLSA: contrato da página', () => {
 
   it('o item que some volta à lista com recado; recarga que falha tira o item aberto (G13)', () => {
     expect(page).toContain("'Esse item não está mais na Bolsa.'");
-    expect(page).toContain("state.status === 'unauthenticated' || state.status === 'unavailable'");
+    // a recarga que falha zera o item no useDetailSubview (etapa 8, Task 4, B9/B10; o teste puro está lá)
+    expect(page).toContain('useDetailSubview(state.status)');
   });
 
   it('voltar à Jornada é o alvo do B', () => {
@@ -61,9 +56,6 @@ describe('BOLSA: contrato da página', () => {
     expect(page).not.toContain('HubModuleHeader');
     expect(page).not.toContain('inventory-page.css');
     expect(Object.keys(deletedFiles)).toEqual([]);
-    for (const [path, source] of Object.entries(sources)) {
-      expect(source, path).not.toContain('inventory-page.css');
-    }
   });
 
   it('peças do console: faixa, estado, detalhe e a sub-tela que cresce e volta', () => {
@@ -106,13 +98,11 @@ describe('ficha do item — rodada 2 do portão (R7)', () => {
     expect(page).not.toContain('openRow.category.toUpperCase()');
   });
 
-  it('r4 D8: no computador o saquinho a 6× num palco de no máximo 150px, em pé na sombra do chão', () => {
+  it('r4 D8: no computador o saquinho a 6×, em pé na sombra do chão (o palco agora é o inteiro: etapa 8, B30)', () => {
     expect(css).toMatch(
       /#console-screen:not\(\[data-short\]\) \.bag-detail \.dt-art > \.bag-sack \{[^}]*bottom: calc\(22% \+ 32px\);[^}]*scale: 3;/,
     );
-    expect(css).toMatch(
-      /#console-screen:not\(\[data-short\]\) \.bag-detail \.dt-art\.is-generic \{\s*max-height: 150px;\s*align-self: center;/,
-    );
+    expect(css).not.toContain('max-height: 150px;');
     expect(css).not.toMatch(/scale: 5;/);
   });
 
@@ -124,10 +114,12 @@ describe('ficha do item — rodada 2 do portão (R7)', () => {
   });
 });
 
-describe('ficha do item — rodada 5 do portão (E6)', () => {
-  it('no computador o cartão do item genérico tem a altura do conteúdo e fica centrado na tela (sem branco sobrando)', () => {
-    expect(css).toMatch(
-      /#console-screen:not\(\[data-short\]\) \.bag-screen > \.cs-detail:has\(\.dt-art\.is-generic\) \{\s*flex: 0 0 auto;\s*margin-block: auto;/,
+describe('ficha do item — etapa 8, Task 4 (B30: troca o r5 E6)', () => {
+  it('no computador o cartão do item genérico vai até a barra de dicas, com o palco inteiro (sem papel pautado em cima e embaixo, sem branco em volta de um palco pequeno)', () => {
+    expect(css).not.toMatch(/\.cs-detail:has\(\.dt-art\.is-generic\) \{\s*flex: 0 0 auto;/);
+    // o palco compacto da arte genérica só vale com pílula (o ovo); o layout mora no CSS comum (ruling da etapa 4)
+    expect(sharedCss).toMatch(
+      /\.cs-detail \.dt:has\(> \.dt-pill\):has\(> \.dt-art\.is-generic\) \{\s*grid-template-areas:\s*"\. \."\s*"art cat"/,
     );
   });
 });

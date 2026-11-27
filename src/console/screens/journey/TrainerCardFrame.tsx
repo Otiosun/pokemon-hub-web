@@ -218,7 +218,16 @@ export function TrainerCardFrame({
     if (!frame || !dialog) return;
     const view = holdFrameView(frame, dialog);
     view.pick();
-    frame.addEventListener('scroll', view.pick, { passive: true });
+    // a rolagem escolhe a âncora uma vez por quadro, não a cada evento (code-r6 5, a11y r6 3)
+    let pickFrame = 0;
+    const schedulePick = () => {
+      if (pickFrame) return;
+      pickFrame = requestAnimationFrame(() => {
+        pickFrame = 0;
+        view.pick();
+      });
+    };
+    frame.addEventListener('scroll', schedulePick, { passive: true });
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(view.hold) : null;
     observer?.observe(frame);
     for (const child of Array.from(dialog.children)) observer?.observe(child, BORDER_BOX);
@@ -235,7 +244,8 @@ export function TrainerCardFrame({
         : null;
     mutations?.observe(dialog, { childList: true, subtree: true });
     return () => {
-      frame.removeEventListener('scroll', view.pick);
+      frame.removeEventListener('scroll', schedulePick);
+      cancelAnimationFrame(pickFrame);
       observer?.disconnect();
       mutations?.disconnect();
     };

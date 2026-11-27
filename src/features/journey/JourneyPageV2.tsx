@@ -364,6 +364,14 @@ export function JourneyPageV2({
   const avatar = useImagePreview('avatar');
   const currentCustomization =
     authoritativeProfile?.profileCustomization ?? DEFAULT_PLAYER_PORTAL_PROFILE_CUSTOMIZATION;
+  // o título da prévia quando o rascunho não tem título: o padrão do motor (journeyProfilePreview), pedido sem o
+  // título gravado — importado, não copiado (B18)
+  const defaultTitle = authoritativeProfile
+    ? createJourneyProfileView({
+        ...authoritativeProfile,
+        profileCustomization: { ...currentCustomization, title: null },
+      }).trainerTitle
+    : profile.trainerTitle;
   const [editing, setEditing] = useState(false);
   const [profileDraft, setProfileDraft] = useState<ProfileCustomizationDraft>(() =>
     customizationDraft(currentCustomization),
@@ -705,6 +713,8 @@ export function JourneyPageV2({
     const place = () => {
       enteredRef.current = true;
       const key = readScreenItem(ITEM_MEMORY);
+      // lida uma vez: a próxima entrada sem nada aberto começa onde o G2 manda, não num item de antes (B16)
+      rememberScreenItem(ITEM_MEMORY, null);
       const screen = consoleScreen();
       const remembered = key ? itemByKey(sectionRef.current, key) : null;
       // sem memória, o cursor começa à vista (G2): na linha-resumo (celular) ou na ação que pede atenção; sem
@@ -842,15 +852,13 @@ export function JourneyPageV2({
     setEditing(false);
   }
 
-  // O cartão fecha: o cursor volta ao botão que o abriu.
+  // O cartão fecha: o cursor volta ao botão que o abriu pelo useConsoleDialog da moldura (uma volta só, B24); aqui só
+  // a peça do encolher volta ao botão do cartão (ou some, se ele não está à vista).
   const closeShareCard = () => {
     screenTransition.request({ kind: 'shrink' }, Date.now());
     setShowShareCard(false);
     requestAnimationFrame(() => {
-      const screen = consoleScreen();
       const el = itemByKey(sectionRef.current, 'card');
-      if (screen && el) focusCursor(screen, el, { scroll: false });
-      // a peça do encolher volta ao botão do cartão (ou some, se ele não está à vista)
       requestAnimationFrame(() => shrinkTo(el ? el.getBoundingClientRect() : null));
     });
   };
@@ -989,11 +997,7 @@ export function JourneyPageV2({
             setProfileEditError(null);
           }}
           trainerName={profile.trainerName}
-          previewTitle={
-            authoritativeProfile
-              ? `Treinador · Nv. ${authoritativeProfile.trainerLevel}`
-              : profile.trainerTitle
-          }
+          previewTitle={defaultTitle}
           coverUrl={cover.url}
           avatarUrl={avatar.url}
           onCover={cover.select}

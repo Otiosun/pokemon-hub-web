@@ -38,12 +38,12 @@ export function DetailCard({
   /** A fala do Rotom vai à região viva dela; `false` quando a página já diz a ficha na região única (G16). */
   announce?: boolean;
 }) {
-  // Press Start só em placa curta MAIÚSCULA (o acento desenhado, G6); com minúsculas, DotGothic 15px
-  const gameFont = plateFont(category) === 'game';
+  // Press Start só em placa curta MAIÚSCULA (o acento desenhado, G6); com minúsculas, a categoria é texto em DotGothic
+  const categoryIsText = plateFont(category) === 'game';
   return (
     <article className={tone === 'store' ? 'dt is-store' : 'dt'} aria-label={name}>
-      <p className={`dt-category${gameFont ? ' is-game' : ''}`}>
-        {gameFont ? category : <PlateText text={category} />}
+      <p className={`dt-category${categoryIsText ? ' is-game' : ''}`}>
+        {categoryIsText ? category : <PlateText text={category} />}
       </p>
       <div className={`dt-art${genericArt ? ' is-generic' : ''}`}>{art}</div>
       <h2 className="dt-name">{name}</h2>

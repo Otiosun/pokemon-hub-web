@@ -18,6 +18,7 @@ import {
 import { StatusStrip, StripCount } from '../../console/screens/collection/StatusStrip';
 import { DetailCard, revealDetailCursor } from '../../console/screens/DetailCard';
 import { ScreenState } from '../../console/screens/ScreenState';
+import { useDetailSubview } from '../../console/screens/useDetailSubview';
 import { focusCursor } from '../../console/useConsoleInput';
 import { useScreenMore } from '../../console/useScreenMore';
 import {
@@ -102,7 +103,6 @@ function BenefitArt({ row, detail = false }: { row: BenefitRow; detail?: boolean
 export function BenefitsPage() {
   const [state, setState] = useState<BenefitsState>({ status: 'loading' });
   const [now, setNow] = useState(() => Date.now());
-  const [openKey, setOpenKey] = useState<string | null>(null);
   const route = useConsoleRoute();
   const sectionRef = useRef<HTMLElement>(null);
   // A rolagem da lista quando o benefício abriu: volta junto com o cursor (a sub-tela abre no topo).
@@ -142,6 +142,8 @@ export function BenefitsPage() {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  // o benefício aberto: zera na mesma pintura em que a lista recarrega indisponível (B9, B10)
+  const { openKey, open: setOpenKey, close: clearOpenKey } = useDetailSubview(state.status);
   const rows = useMemo(
     () => (state.status === 'authenticated' ? benefitRows(state.benefits, now) : []),
     [state, now],
@@ -161,7 +163,12 @@ export function BenefitsPage() {
   const onBenefitsRoute = isBenefitsRoute(route);
   const hasRows = rows.length > 0;
   useEffect(() => {
-    if (!onBenefitsRoute || !ready || !hasRows || enteredRef.current) return;
+    // saindo dos Benefícios, a entrada zera: voltando, o cursor recomeça na primeira linha (B7)
+    if (!onBenefitsRoute) {
+      enteredRef.current = false;
+      return;
+    }
+    if (!ready || !hasRows || enteredRef.current) return;
     const frame = requestAnimationFrame(() => {
       enteredRef.current = true;
       const screen = consoleScreen();
@@ -218,19 +225,17 @@ export function BenefitsPage() {
   const closeBenefit = () => {
     returningRef.current = openKey;
     screenTransition.request({ kind: 'shrink' }, Date.now());
-    setOpenKey(null);
+    clearOpenKey();
   };
 
   // O benefício sumiu numa recarga: a chave sai e a lista volta com o recado (G13). Uma recarga que falhou (sem
-  // sessão, indisponível) também tira a chave: a próxima recarga boa não reabre o detalhe sozinha (code-r1 M3).
+  // sessão, indisponível) tira a chave no próprio useDetailSubview (code-r1 M3, B10).
   useEffect(() => {
-    if (!openKey) return;
-    if (ready && !openRow) {
-      setOpenKey(null);
+    if (openKey && ready && !openRow) {
+      clearOpenKey();
       setNotice(VANISHED);
-    } else if (state.status === 'unauthenticated' || state.status === 'unavailable')
-      setOpenKey(null);
-  }, [openKey, ready, openRow, state.status]);
+    }
+  }, [openKey, ready, openRow, clearOpenKey]);
 
   const detailLcd = openRow ? { title: openRow.name, text: rowLcd(openRow) } : null;
   const moreBelow = useScreenMore(

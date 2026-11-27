@@ -275,7 +275,7 @@ describe('Trainer Card — rodada 5 do portão (E1: sem empurrão)', () => {
       /\(\(min-aspect-ratio: (8 \/ 5|3 \/ 2)\) or \(min-width: 560px\)\)/,
     );
     const wide = containerBlocks(frameCss).filter(
-      (b) => b.query === 'card-frame (min-width: 560px) and (max-aspect-ratio: 999 / 1000)',
+      (b) => b.query === 'card-frame (min-width: 560px) and (not (min-aspect-ratio: 1 / 1))',
     );
     expect(wide.map((b) => b.body).join(' ')).toMatch(/"actions facts"/);
   });

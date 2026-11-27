@@ -28,15 +28,38 @@ export function restFit(input: {
   if (index < 1 || !item) return null;
   if (item.bottom - item.top > fold) return null;
   const shift = Math.ceil(fold - item.top) + 2;
-  if (shift > (input.max ?? REST_MAX)) return null;
-  return { index, gap: Math.ceil(shift / index) };
+  const gap = Math.ceil(shift / index);
+  // o item fatiado desce gap·index (o arredondamento pode somar até index − 1 px ao empurrão): é ele que tem o limite
+  if (gap * index > (input.max ?? REST_MAX)) return null;
+  return { index, gap };
+}
+
+/** Algum item da coluna está fatiado pela borda (`fold`)? 1px de raspão não conta, como no `restFit`. */
+export function hasSlicedItem(input: { fold: number; items: readonly Box[] }): boolean {
+  return input.items.some((item) => item.top < input.fold && item.bottom > input.fold + 1);
+}
+
+/**
+ * O que fazer a cada medida: com a tela rolada, esperar a volta ao alto (também a primeira medida, que pode rodar
+ * antes de a página voltar a tela ao topo, code-r6 2); a abertura mede sempre; depois dela, só refaz com um item
+ * fatiado — sem isso os vãos de agora ficam (nada de reajuste de ~15px ao voltar ao alto, interação r6 1).
+ */
+export function refitStep(input: {
+  opened: boolean;
+  scrollTop: number;
+  sliced: boolean;
+}): 'wait' | 'fit' | 'keep' {
+  if (input.scrollTop > 0) return 'wait';
+  if (!input.opened || input.sliced) return 'fit';
+  return 'keep';
 }
 
 /**
  * Aplica o `restFit` à coluna `ref` (os filhos dela são os itens): os filhos 1…index ganham `[data-rest-fit]`, que
  * soma `--rest-gap` à margem de cima (journey-screen.css). Medido antes de pintar, na abertura e, com a tela no alto,
- * quando a tela ou um item mudam de tamanho (e quando as fontes chegam); a rolagem livre não é tocada. `foldOf` diz onde a primeira tela acaba
- * (a borda da tela, ou a máscara do pé preso do PERFIL), em px a partir do alto da tela.
+ * quando a tela ou um item mudam de tamanho, quando um item entra e quando as fontes chegam (`refitStep`); a rolagem
+ * livre não é tocada. `foldOf` diz onde a primeira tela acaba (a borda da tela, ou a máscara do pé preso do PERFIL),
+ * em px a partir do alto da tela.
  */
 export function useRestFit(
   ref: RefObject<HTMLElement | null>,
@@ -50,24 +73,31 @@ export function useRestFit(
     let opened = false;
     // uma mudança vista com a tela rolada espera a tela voltar ao alto
     let pending = false;
+    const origin = () => screen.getBoundingClientRect().top + screen.clientTop - screen.scrollTop;
+    const measure = (items: readonly HTMLElement[]) => {
+      const top = origin();
+      return items.map((el) => {
+        const rect = el.getBoundingClientRect();
+        return { top: rect.top - top, bottom: rect.bottom - top };
+      });
+    };
+    const visible = () =>
+      (Array.from(box.children) as HTMLElement[]).filter((el) => el.getClientRects().length > 0);
     const refit = () => {
-      // depois da abertura, só com a tela no alto (o estado parado): rolada, nada acima da vista se mexe
-      if (opened && screen.scrollTop > 0) {
-        pending = true;
-        return;
-      }
+      const step = refitStep({
+        opened,
+        scrollTop: screen.scrollTop,
+        // medido com os vãos de agora
+        sliced: opened && hasSlicedItem({ fold: fold(screen), items: measure(visible()) }),
+      });
+      pending = step === 'wait';
+      if (step !== 'fit') return;
       opened = true;
-      pending = false;
       const children = Array.from(box.children) as HTMLElement[];
       for (const child of children) child.removeAttribute('data-rest-fit');
       box.style.removeProperty('--rest-gap');
-      const items = children.filter((el) => el.getClientRects().length > 0);
-      const origin = screen.getBoundingClientRect().top + screen.clientTop - screen.scrollTop;
-      const boxes = items.map((el) => {
-        const rect = el.getBoundingClientRect();
-        return { top: rect.top - origin, bottom: rect.bottom - origin };
-      });
-      const result = restFit({ fold: fold(screen), items: boxes });
+      const items = visible();
+      const result = restFit({ fold: fold(screen), items: measure(items) });
       if (!result) return;
       box.style.setProperty('--rest-gap', `${result.gap}px`);
       for (const el of items.slice(1, result.index + 1)) el.setAttribute('data-rest-fit', '');
@@ -85,10 +115,20 @@ export function useRestFit(
     observer?.observe(screen);
     // um item que muda de altura (o erro de IDADE escrito no cartão) refaz a conta
     for (const child of Array.from(box.children)) observer?.observe(child);
+    // um item que entra depois (os golpes da batalha chegando pela consulta) também é observado (code-r6 3)
+    const mutations =
+      typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(() => {
+            for (const child of Array.from(box.children)) observer?.observe(child);
+            refit();
+          })
+        : null;
+    mutations?.observe(box, { childList: true });
     return () => {
       live = false;
       screen.removeEventListener('scroll', onScroll);
       observer?.disconnect();
+      mutations?.disconnect();
     };
   }, [ref, fold]);
 }

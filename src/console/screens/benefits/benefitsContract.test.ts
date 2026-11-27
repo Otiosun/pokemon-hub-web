@@ -19,13 +19,7 @@ const css = cssFiles['./benefits-screen.css'] ?? '';
 const shared = cssFiles['../stage4-shared.css'] ?? '';
 const bagCss = cssFiles['../bag/bag-screen.css'] ?? '';
 
-// Todos os .ts/.tsx de src como texto: ninguém importa o CSS apagado dos Benefícios.
-const sources = import.meta.glob(['../../../**/*.{ts,tsx}', '!../../../**/*.test.{ts,tsx}'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
-
+// Quem ainda cita um CSS apagado: o src/styles/legacyCleanup.test.ts lê o src uma vez para todos (etapa 8, B12).
 // Sem `eager`, o glob só lista os arquivos que existem.
 const deletedFiles = import.meta.glob(['../../../features/benefits/benefits-page.css']);
 
@@ -60,9 +54,6 @@ describe('BENEFÍCIOS: contrato da página', () => {
     expect(page).not.toContain('HubModuleHeader');
     expect(page).not.toContain('benefits-page.css');
     expect(Object.keys(deletedFiles)).toEqual([]);
-    for (const [path, source] of Object.entries(sources)) {
-      expect(source, path).not.toContain('benefits-page.css');
-    }
   });
 
   it('peças do console: faixa, estado, detalhe e a sub-tela que cresce e volta', () => {

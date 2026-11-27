@@ -470,9 +470,11 @@
     z-index: 1;
   }
 
-  /* a arte genérica (o saquinho, o ovo): o palco tem a altura do bloco de texto, não da tela — a arte pequena não
-     fica perdida num palco alto (r3, arte 5); o bloco inteiro continua centrado na altura do cartão */
-  #console-screen:not([data-short]) .cs-detail .dt:has(> .dt-art.is-generic) {
+  /* a arte genérica com pílula (o ovo dos Benefícios): o palco tem a altura do bloco de texto, não da tela — a arte
+     pequena não fica perdida num palco alto (r3, arte 5); o bloco inteiro continua centrado na altura do cartão. O
+     saquinho da Bolsa (sem pílula, um fato só) fica no palco inteiro de todo item: com o palco do bloco de texto o
+     cartão sobrava ~60px de papel em cima e embaixo (etapa 8, B30) */
+  #console-screen:not([data-short]) .cs-detail .dt:has(> .dt-pill):has(> .dt-art.is-generic) {
     grid-template-areas:
       ". ."
       "art cat"
@@ -483,7 +485,7 @@
       ". .";
   }
 
-  #console-screen:not([data-short]) .cs-detail .dt-art.is-generic {
+  #console-screen:not([data-short]) .cs-detail .dt:has(> .dt-pill) > .dt-art.is-generic {
     min-height: 0;
   }
 

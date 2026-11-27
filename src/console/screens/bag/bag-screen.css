@@ -403,13 +403,9 @@
     height: 240px;
   }
 
-  /* o saquinho genérico (o item sem PNG local) a 6× (pixel de 6px) num palco de no máximo 150px (r4 D8): legível
-     sem palco vazio dominante; em pé na sombra do chão, que acompanha o tamanho */
-  #console-screen:not([data-short]) .bag-detail .dt-art.is-generic {
-    max-height: 150px;
-    align-self: center;
-  }
-
+  /* o saquinho genérico (o item sem PNG local) a 6× (pixel de 6px), em pé na sombra do chão, no palco inteiro de todo
+     item (stage4-shared.css): o cartão vai até a barra de dicas, sem os ~60px de papel pautado em cima e embaixo do
+     cartão do tamanho do conteúdo (etapa 8, B30; antes o palco de 150px, r4 D8, e o cartão centrado, r5 E6) */
   #console-screen:not([data-short]) .bag-detail .dt-art > .bag-sack {
     position: absolute;
     bottom: calc(22% + 32px);
@@ -421,13 +417,6 @@
   #console-screen:not([data-short]) .bag-detail .dt-art:has(> .bag-sack)::after {
     width: 112px;
     height: 16px;
-  }
-
-  /* r5 E6: o cartão do item genérico tem a altura do conteúdo, centrado na altura da tela (esticado até a barra de
-     dicas ele deixava ~90px de branco em cima e embaixo do palco de 150px) */
-  #console-screen:not([data-short]) .bag-screen > .cs-detail:has(.dt-art.is-generic) {
-    flex: 0 0 auto;
-    margin-block: auto;
   }
 }
 
