@@ -78,6 +78,11 @@ export function fmLevel(volume: number): number {
   return Math.min(MAX_LEVEL, Math.max(0, Math.round((volume * 100) / 5)));
 }
 
+/** O verbo do A na linha VOLUME: no nível 13 ele não aumenta mais. */
+export function fmVolumeVerb(level: number): 'aumentar' | 'no máximo' {
+  return level >= MAX_LEVEL ? 'no máximo' : 'aumentar';
+}
+
 export function fmVolumeAfter(volume: number, step: 1 | -1): number {
   const level = Math.min(MAX_LEVEL, Math.max(0, fmLevel(volume) + step));
   return (level * 5) / 100;
@@ -88,6 +93,12 @@ export function fmGreen(s: FmSnapshot): string | null {
   const track = trackById(s.activeId);
   return track ? `♪ ${track.title}` : null;
 }
+
+/** O aviso único da região viva da casca quando o primeiro toque liga a rádio (Decisão 4). */
+export const FM_ON_ANNOUNCE = 'Rádio ligada. Para pausar: MENU › FM.';
+
+/** O LCD com a rádio fora do ar (o ▶ tenta de novo). */
+export const FM_OFF_AIR_LCD = 'A rádio está fora do ar. A tenta de novo.';
 
 export const FM_WAIT_LINE = 'Toque em ▶ para ouvir. O navegador pede um toque antes do som.';
 
@@ -110,19 +121,43 @@ const ENGINE_LINES: Readonly<Record<string, string>> = {
     'Este navegador não toca a faixa em M4A. Abra o link de recuperação e importe o pacote em MP3.',
 };
 
-export function fmEngineLine(issue: string): string {
+/**
+ * Os textos do motor que mandam verificar a conexão: o motor diz isso para qualquer recusa da rádio (também
+ * `NotSupportedError`). Com o navegador em rede, o Rotom não culpa a conexão.
+ */
+const CONNECTION_LINES = new Set([
+  'Não foi possível carregar a rádio pública. Verifique sua conexão.',
+  'Rádio pública indisponível no momento. Verifique a conexão e tente novamente.',
+  'Não foi possível carregar a música do servidor. Verifique sua conexão e tente novamente.',
+]);
+export const FM_ONLINE_FAIL_LINE = 'Bzzt! A rádio não tocou agora. Tente ▶ de novo daqui a pouco.';
+
+/** `online`: o navegador diz que tem rede (`navigator.onLine`); sem a informação, vale `true`. */
+export function fmEngineLine(issue: string, { online = true }: { online?: boolean } = {}): string {
+  if (CONNECTION_LINES.has(issue)) return online ? FM_ONLINE_FAIL_LINE : issue;
   return ENGINE_LINES[issue] ?? issue;
 }
 
 /** A fala do Rotom (fonte única): o texto do motor (em fala de jogo), ou a espera pelo toque. */
-export function fmRotomLine(s: FmSnapshot): string | null {
-  if (s.playbackIssue) return fmEngineLine(s.playbackIssue);
+export function fmRotomLine(
+  s: FmSnapshot,
+  { online = true }: { online?: boolean } = {},
+): string | null {
+  if (s.playbackIssue) return fmEngineLine(s.playbackIssue, { online });
   if (s.playback === 'waiting') return FM_WAIT_LINE;
   return null;
 }
 
-/** O que a região de status anuncia; nunca repete a fala do Rotom. */
-export function fmAnnouncement(s: FmSnapshot): string {
+/**
+ * O que a região de status anuncia — a única da tela: a fala do Rotom não anuncia (`announce={false}`), então o erro
+ * do motor (em fala de jogo) e a sintonia vêm primeiro; depois a importação, a troca e o estado.
+ */
+export function fmAnnouncement(
+  s: FmSnapshot,
+  { tuning = false, online = true }: { tuning?: boolean; online?: boolean } = {},
+): string {
+  if (s.playbackIssue) return fmEngineLine(s.playbackIssue, { online });
+  if (tuning) return FM_TUNING_LINE;
   if (s.importError) return s.importError;
   if (s.replacementMessage) return s.replacementMessage;
   if (s.library === 'loading' || s.library === 'importing') return 'Carregando a rádio.';
@@ -137,6 +172,8 @@ export function fmAnnouncement(s: FmSnapshot): string {
 }
 
 export function fmLcd(s: FmSnapshot): { title: 'BEYOND FM'; text: string } {
+  // fora do ar, o LCD não promete uma faixa que não toca
+  if (s.playback === 'unavailable') return { title: 'BEYOND FM', text: FM_OFF_AIR_LCD };
   const track = trackById(s.activeId);
   return {
     title: 'BEYOND FM',
@@ -147,6 +184,6 @@ export function fmLcd(s: FmSnapshot): { title: 'BEYOND FM'; text: string } {
 export function fmHints(hintA: string | null, adjust: boolean): ReactNode {
   // a linha de ajuste diz o que o A dela faz (o VOLUME: "aumentar"); sem verbo, "trocar" como nas Opções
   if (adjust)
-    return consoleHints(['◀ ▶', 'mudar'], ['B', 'voltar'], ['A', hintA ?? 'trocar', 'touch']);
+    return consoleHints(['◀ ▶', 'mudar'], ['A', hintA ?? 'trocar', 'touch'], ['B', 'voltar']);
   return consoleHints(['✚', 'escolher'], ['A', hintA ?? 'tocar'], ['B', 'voltar']);
 }

@@ -540,6 +540,9 @@ export function HubNavigation({ active, destinations, children }: HubNavigationP
       if (back) focusCursor(panel, back);
       // Ajuda (aprovada na etapa 1): rola até a fala do Rotom, onde está o cursor (tela baixa: o Rotom inteiro)
       else if (view === 'help' && preferred) focusCursor(panel, preferred);
+      // FM pelo link de recuperação: o cursor no bloco de recuperação, rolado até ele (o ZIP inteiro à vista)
+      else if (view === 'fm' && preferred?.classList.contains('fm-recovery-key'))
+        focusCursor(panel, preferred);
       else focusMenuItem(preferred ?? fallback);
     });
     return () => window.cancelAnimationFrame(focusFrame);

@@ -165,7 +165,7 @@ describe('tela FM', () => {
   });
 
   it('a fala do Rotom fica logo embaixo do cartão; a fala de espera some no celular', () => {
-    const talk = screen.indexOf('className={idle');
+    const talk = screen.indexOf("idle ? 'fm-talk is-idle'");
     expect(talk).toBeGreaterThan(screen.indexOf('className="fm-now"'));
     expect(talk).toBeLessThan(screen.indexOf('className="hub-menu-list fm-volume"'));
     expect(screen).toContain('rotom === FM_WAIT_LINE');
@@ -173,7 +173,8 @@ describe('tela FM', () => {
   });
 
   it('o A da linha VOLUME diz o que faz', () => {
-    expect(screen).toContain('hintA="aumentar"');
+    // "aumentar", e "no máximo" no nível 13 (fmView.test)
+    expect(screen).toContain('hintA={fmVolumeVerb(level)}');
   });
 
   it('o CSS do player flutuante saiu', () => {
@@ -196,5 +197,75 @@ describe('Beyond FM na telinha verde', () => {
     );
     // nada pisca: o ♪ fica fora do texto que pisca no B sem volta
     expect(consoleCss).not.toMatch(/\.cs-green-fm[^{]*\{[^}]*animation/);
+  });
+});
+
+describe('FM: portão r1 (gesto, botões, avisos, volume, LIGANDO, recuperação, acabamento)', () => {
+  const body = (selector: string) =>
+    blocks(css.replace(/\/\*[\s\S]*?\*\//g, ''))
+      .filter((block) => block.selector.split(',').some((part) => part.trim() === selector))
+      .map((block) => block.body)
+      .join(' ');
+
+  it('A10: o primeiro gesto só liga a rádio com ativação de verdade, e avisa uma vez como pausar', () => {
+    expect(controller).toContain('FM_UNLOCK_EVENTS');
+    expect(controller).toContain('isFmUnlockGesture(');
+    expect(controller).toContain('userActivation');
+    expect(controller).not.toMatch(/addEventListener\('pointerdown', unlock/);
+    expect(controller).not.toMatch(/addEventListener\('keydown', unlock/);
+    expect(controller).toContain('fmStation.announce(FM_ON_ANNOUNCE)');
+    // fora do ar, o desbloqueio não insiste sozinho
+    expect(controller).toContain('unlockGaveUpRef');
+  });
+
+  it('A11: MUDO com nome fixo igual ao texto e aria-pressed; ▶/❚❚ sem aria-pressed (afundado em data-pressed)', () => {
+    expect(screen).toContain('aria-label="Mudo"');
+    expect(screen).toContain('aria-pressed={s.muted}');
+    expect(screen).not.toContain('aria-pressed={playing}');
+    expect(screen).toContain("data-pressed={playing ? 'true' : undefined}");
+    expect(css).toMatch(/\.fm-key\[data-pressed="true"\]/);
+  });
+
+  it('A12: a fala do Rotom não anuncia (uma região só)', () => {
+    expect(screen).toContain('announce={false}');
+    expect(screen).toMatch(/fmAnnouncement\(s, \{ tuning: busy && tuning, online \}\)/);
+  });
+
+  it('A13/A14: volume com som de cursor e de erro nas pontas; LIGANDO não pede de novo', () => {
+    expect(screen).toContain("sfx.play(changed ? 'cursor' : 'error')");
+    expect(screen).toContain('hintA={fmVolumeVerb(level)}');
+    expect(screen).toMatch(
+      /if \(s\.playback === 'starting'\) \{\s*sfx\.play\('cursor'\);\s*return;/,
+    );
+    expect(controller).toMatch(/if \(status === 'starting'\) return;/);
+  });
+
+  it('A15: recuperação com o cursor no bloco e aria-disabled em vez de disabled', () => {
+    expect(screen).not.toMatch(/[^-]disabled=\{/);
+    expect(screen).toContain("aria-disabled={busy ? 'true' : undefined}");
+    expect(screen).toContain("data-cursor-start={s.recovery ? undefined : ''}");
+  });
+
+  it('A16: crédito sem cara de link, progresso por transform, :active 2px 2px, relógio fino só com a FM à vista', () => {
+    expect(body('.fm-credit a')).toMatch(/text-decoration:\s*none/);
+    expect(body('.fm-credit a')).toMatch(/color:\s*var\(--ink-2\)/);
+    expect(body('.fm-credit a')).toMatch(/min-height:\s*44px/);
+    expect(screen).toContain('(abre em nova aba)');
+    expect(screen).toContain('scaleX(');
+    expect(screen).not.toMatch(/width: `\$\{percent\}%`/);
+    expect(body('.fm-key:active')).toMatch(/translate:\s*2px 2px/);
+    expect(controller).toContain('fineClock ? 120 : 1000');
+    expect(controller).toContain('fmStation.watched()');
+    expect(screen).toContain('fmStation.watch()');
+    // a posição do MediaSession não vai a cada tique
+    const tick = controller.slice(
+      controller.indexOf('const refreshProgress'),
+      controller.indexOf('refreshProgress();'),
+    );
+    expect(tick).not.toContain('updatePosition');
+    // a faixa é h3; o h2 escondido diz o nome (a seção não repete o nome do diálogo)
+    expect(screen).toContain('<h3 className="fm-title">');
+    expect(screen).not.toContain('aria-label="Beyond FM"');
+    expect(body('.fm-talk.is-error .cs-rotom')).toMatch(/border-color:\s*var\(--red-ui\)/);
   });
 });

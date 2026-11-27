@@ -3,6 +3,7 @@ import { PUBLIC_FM_TRACK } from '../../../features/music/beyondFmLibrary';
 import { type ActionLatch, createActionLatch } from '../../actionLatch';
 import { type FmCommands, type FmSnapshot, fmStation, useFmSnapshot } from '../../fm/fmStation';
 import {
+  FM_OFF_AIR_LCD,
   FM_TUNING_LINE,
   FM_WAIT_LINE,
   fmAnnouncement,
@@ -12,6 +13,8 @@ import {
   fmPlate,
   fmRotomLine,
   fmRows,
+  fmVolumeAfter,
+  fmVolumeVerb,
 } from '../../fm/fmView';
 import { PlateText } from '../../PlateText';
 import { RotomDialog } from '../../RotomDialog';
@@ -20,6 +23,8 @@ import { OptionRow } from '../OptionRow';
 import './fm-screen.css';
 
 const EQ_BARS = Array.from({ length: 12 }, (_, index) => index);
+/** O navegador diz que tem rede? (sem a informação, vale sim: o Rotom não culpa a conexão à toa) */
+const isOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;
 const VOLUME_CELLS = Array.from({ length: 13 }, (_, index) => index);
 
 /**
@@ -42,11 +47,13 @@ export function FmScreen({
   const alolaRef = useRef<HTMLInputElement>(null);
   // tocar com a biblioteca ainda carregando: som de erro e o Rotom explica (enquanto ela carrega)
   const [tuning, setTuning] = useState(false);
-  const busyNow = s.library === 'loading' || s.library === 'importing';
+  const busy = s.library === 'loading' || s.library === 'importing';
   // a biblioteca terminou de carregar: o aviso sai (e não volta sozinho numa importação depois)
   useEffect(() => {
-    if (!busyNow) setTuning(false);
-  }, [busyNow]);
+    if (!busy) setTuning(false);
+  }, [busy]);
+  // a tela FM à vista: o relógio da rádio anda fino (120 ms) só enquanto ela está montada
+  useEffect(() => fmStation.watch(), []);
 
   const rows = fmRows(s);
   const current = rows.find((row) => row.current);
@@ -55,8 +62,9 @@ export function FmScreen({
   const plate = fmPlate(s);
   const level = fmLevel(s.volume);
   const privateLibrary = s.library === 'ready' || s.library === 'hosted';
-  const busy = s.library === 'loading' || s.library === 'importing';
-  const rotom = busy && tuning ? FM_TUNING_LINE : fmRotomLine(s);
+  const online = isOnline();
+  const offAir = s.playback === 'unavailable';
+  const rotom = busy && tuning ? FM_TUNING_LINE : fmRotomLine(s, { online });
   // a fala de espera (sem aviso nem erro): no celular ela some, a placa e a dica já dizem
   const idle = rotom === FM_WAIT_LINE;
   // um aviso ou erro novo do Rotom vem à vista (na tela baixa o cartão ocupa o vidro inteiro); a espera não rola nada
@@ -65,15 +73,21 @@ export function FmScreen({
   useEffect(() => {
     if (notice) talkRef.current?.scrollIntoView({ block: 'nearest' });
   }, [notice]);
-  const percent = Math.round(Math.min(1, Math.max(0, s.progress)) * 1000) / 10;
+  // a barra anda por transform (sem refazer o layout a cada tique)
+  const fraction = Math.round(Math.min(1, Math.max(0, s.progress)) * 1000) / 1000;
   // sem duração conhecida (nada no ar), nada de "0:00 / 0:00": só a barra, como a lista sem duração
   const timed = s.duration > 0;
 
-  // Um gesto = um pedido de tocar (a trava abre no tick seguinte); com a rádio carregando, o pedido vira aviso.
+  // Um gesto = um pedido de tocar (a trava abre no tick seguinte); com a rádio carregando, o pedido vira aviso; já
+  // LIGANDO, o pedido não sai de novo (só o som do cursor: o primeiro ainda está a caminho).
   const once = (run: () => void) => () => {
     if (busy) {
       sfx.play('error');
       setTuning(true);
+      return;
+    }
+    if (s.playback === 'starting') {
+      sfx.play('cursor');
       return;
     }
     const latch = latchRef.current;
@@ -89,10 +103,11 @@ export function FmScreen({
   return (
     <section
       className="hub-menu-sub fm"
-      aria-label="Beyond FM"
       data-recovery={s.recovery ? 'true' : 'false'}
       data-playback={s.playback}
     >
+      {/* o diálogo do MENU já se chama BEYOND FM: aqui só o título escondido, e a faixa é o h3 */}
+      <h2 className="cs-sr">Beyond FM</h2>
       {/* a primeira página: o cartão, o volume e as faixas (a fala do Rotom fica depois dela) */}
       <div className="fm-main">
         <div className="fm-deck">
@@ -104,7 +119,7 @@ export function FmScreen({
               </span>
             </div>
             <div className="fm-info">
-              <h2 className="fm-title">{current?.title ?? 'Beyond FM'}</h2>
+              <h3 className="fm-title">{current?.title ?? 'Beyond FM'}</h3>
               <p className="fm-artist">{current?.artist ?? 'A rádio do Beyond.'}</p>
               <div className="fm-eq" aria-hidden="true">
                 {EQ_BARS.map((bar) => (
@@ -114,7 +129,7 @@ export function FmScreen({
               <div className="fm-time">
                 <span>{timed ? fmClock(s.seconds) : ''}</span>
                 <span className="fm-bar" aria-hidden="true">
-                  <i style={{ width: `${percent}%` }} />
+                  <i style={{ transform: `scaleX(${fraction})` }} />
                 </span>
                 <span>{timed ? fmClock(s.duration) : ''}</span>
               </div>
@@ -139,13 +154,21 @@ export function FmScreen({
                 type="button"
                 className="fm-key fm-play"
                 data-cursor=""
-                data-cursor-start=""
+                // pelo link de recuperação o cursor começa no bloco de recuperação
+                data-cursor-start={s.recovery ? undefined : ''}
                 data-sfx=""
                 data-fm-control=""
                 data-hint-a={playing ? 'pausar' : 'tocar'}
-                data-lcd={current ? `${current.title} · ${current.artist}` : undefined}
+                data-lcd={
+                  offAir
+                    ? FM_OFF_AIR_LCD
+                    : current
+                      ? `${current.title} · ${current.artist}`
+                      : undefined
+                }
+                // padrão de player: o nome muda (tocar/pausar), sem aria-pressed; o afundado é só visual
                 aria-label={playing ? 'Pausar música' : 'Tocar música'}
-                aria-pressed={playing}
+                data-pressed={playing ? 'true' : undefined}
                 onClick={once(() => commands.toggle())}
               >
                 <i className={playing ? 'fm-ico is-pause' : 'fm-ico is-play'} aria-hidden="true" />
@@ -164,17 +187,23 @@ export function FmScreen({
                   <i className="fm-ico is-next" aria-hidden="true" />
                 </button>
               ) : null}
+              {/* MUDO: nome fixo igual ao texto (WCAG 2.5.3) e aria-pressed diz se está ligado */}
               <button
                 type="button"
                 className="fm-key fm-mute"
                 data-cursor=""
                 data-fm-control=""
                 data-hint-a={s.muted ? 'ligar som' : 'silenciar'}
-                aria-label={s.muted ? 'Ativar som' : 'Silenciar música'}
+                data-lcd={
+                  s.muted
+                    ? 'Ativar som: A liga a música de novo.'
+                    : 'Silenciar música: A deixa a rádio muda.'
+                }
+                aria-label="Mudo"
                 aria-pressed={s.muted}
                 onClick={() => commands.toggleMute()}
               >
-                {s.muted ? 'MUDO' : 'SOM'}
+                MUDO
               </button>
             </div>
           </div>
@@ -182,15 +211,22 @@ export function FmScreen({
           {/* a fala do Rotom logo embaixo do cartão: é para onde o jogador olha quando aperta ▶. No celular, a fala de
               espera não aparece em repouso (a placa TOQUE PARA OUVIR e a dica "A tocar" já dizem); só avisos e erros. */}
           {rotom ? (
-            <div ref={talkRef} className={idle ? 'fm-talk is-idle' : 'fm-talk'}>
-              <RotomDialog lines={[rotom]} />
+            <div
+              ref={talkRef}
+              className={
+                idle ? 'fm-talk is-idle' : s.playbackIssue ? 'fm-talk is-error' : 'fm-talk'
+              }
+            >
+              {/* a região de status da tela (fmAnnouncement) já diz o aviso: a fala não anuncia de novo */}
+              <RotomDialog lines={[rotom]} announce={false} />
             </div>
           ) : null}
 
           <ul className="hub-menu-list fm-volume" data-cursor-cols="1">
             <OptionRow
               label="VOLUME"
-              hint={s.muted ? 'Mudo: SOM liga de novo.' : 'O som da rádio.'}
+              // curto: a frase não muda de altura ao apertar MUDO (as FAIXAS não pulam)
+              hint={s.muted ? 'Mudo.' : 'O som da rádio.'}
               value={
                 <>
                   <span className={s.muted ? 'fm-cells is-muted' : 'fm-cells'} aria-hidden="true">
@@ -203,9 +239,14 @@ export function FmScreen({
               }
               valueLabel={`Volume da música: ${level} de 13`}
               lcd="O volume da rádio. ◀ ▶ muda."
-              hintA="aumentar"
+              hintA={fmVolumeVerb(level)}
               fmControl
-              onStep={(step) => commands.volumeStep(step)}
+              onStep={(step) => {
+                // a linha cala a casca (data-sfx): o som é daqui — o cursor quando muda, o erro nas pontas
+                const changed = fmLevel(fmVolumeAfter(s.volume, step)) !== level;
+                sfx.play(changed ? 'cursor' : 'error');
+                if (changed) commands.volumeStep(step);
+              }}
             />
           </ul>
         </div>
@@ -255,6 +296,10 @@ export function FmScreen({
               data-hint-a="abrir"
             >
               Town Theme por cynicmusic (licença CC0)
+              <span className="fm-credit-out" aria-hidden="true">
+                ↗
+              </span>
+              <span className="cs-sr"> (abre em nova aba)</span>
             </a>
           </p>
 
@@ -296,14 +341,22 @@ export function FmScreen({
                   commands.importFiles(files);
                 }}
               />
+              {/* VERIFICANDO: aria-disabled (o cursor não perde o lugar), o clique só dá o som de erro */}
               <button
                 type="button"
                 className="fm-recovery-key"
                 data-cursor=""
+                data-cursor-start=""
                 data-fm-control=""
                 data-hint-a="escolher"
-                disabled={busy}
-                onClick={() => zipRef.current?.click()}
+                aria-disabled={busy ? 'true' : undefined}
+                onClick={() => {
+                  if (busy) {
+                    sfx.play('error');
+                    return;
+                  }
+                  zipRef.current?.click();
+                }}
               >
                 <PlateText
                   text={
@@ -335,8 +388,14 @@ export function FmScreen({
                     data-cursor=""
                     data-fm-control=""
                     data-hint-a="escolher"
-                    disabled={s.replacement === 'saving'}
-                    onClick={() => alolaRef.current?.click()}
+                    aria-disabled={s.replacement === 'saving' ? 'true' : undefined}
+                    onClick={() => {
+                      if (s.replacement === 'saving') {
+                        sfx.play('error');
+                        return;
+                      }
+                      alolaRef.current?.click();
+                    }}
                   >
                     {s.replacement === 'saving' ? 'SALVANDO…' : 'REPARAR FAIXA LOCAL'}
                   </button>
@@ -361,7 +420,7 @@ export function FmScreen({
       </div>
 
       <p className="cs-sr" role="status">
-        {fmAnnouncement(s)}
+        {fmAnnouncement(s, { tuning: busy && tuning, online })}
       </p>
     </section>
   );

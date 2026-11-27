@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   createFmStation,
+  FM_UNLOCK_EVENTS,
   type FmCommands,
   fmInitial,
   isFmControlGesture,
   isFmLibraryRecoveryRoute,
+  isFmUnlockGesture,
 } from './fmStation';
 
 function fakeElement(insideFm: boolean): Element {
@@ -139,5 +141,89 @@ describe('gesto num controle da FM', () => {
   it('nenhum dos dois', () => {
     expect(isFmControlGesture(fakeElement(false), fakeElement(false))).toBe(false);
     expect(isFmControlGesture(null, null)).toBe(false);
+  });
+});
+
+describe('a tela FM à vista e os avisos da rádio', () => {
+  it('watch conta quem olha a FM; onWatch avisa a cada mudança; o desligar velho não solta duas vezes', () => {
+    const station = createFmStation();
+    const seen: boolean[] = [];
+    const off = station.onWatch(() => seen.push(station.watched()));
+    expect(station.watched()).toBe(false);
+    const a = station.watch();
+    const b = station.watch();
+    expect(station.watched()).toBe(true);
+    a();
+    a();
+    expect(station.watched()).toBe(true);
+    b();
+    expect(station.watched()).toBe(false);
+    off();
+    station.watch();
+    expect(seen).toEqual([true, true, true, false]);
+  });
+
+  it('announce entrega o texto a quem ouve (a casca põe na região viva)', () => {
+    const station = createFmStation();
+    const heard: string[] = [];
+    const off = station.onAnnounce((text) => heard.push(text));
+    station.announce('Rádio ligada. Para pausar: MENU › FM.');
+    off();
+    station.announce('ninguém ouve');
+    expect(heard).toEqual(['Rádio ligada. Para pausar: MENU › FM.']);
+  });
+});
+
+describe('o primeiro gesto que liga a rádio (Decisão 4) só vale como ativação de verdade', () => {
+  it('ouve pointerup, click e keyup (pointerdown não é ativação no celular)', () => {
+    expect([...FM_UNLOCK_EVENTS].sort()).toEqual(['click', 'keyup', 'pointerup']);
+  });
+
+  it('com a API do navegador, só com navigator.userActivation.isActive; tecla segurada nunca', () => {
+    expect(
+      isFmUnlockGesture({
+        type: 'keyup',
+        key: 'Enter',
+        repeat: false,
+        trusted: true,
+        userActivation: true,
+      }),
+    ).toBe(true);
+    // um clique feito por script (el.click()) não é gesto, mesmo com a página já ativada
+    expect(
+      isFmUnlockGesture({
+        type: 'click',
+        key: '',
+        repeat: false,
+        trusted: false,
+        userActivation: true,
+      }),
+    ).toBe(false);
+    expect(
+      isFmUnlockGesture({
+        type: 'pointerup',
+        key: '',
+        repeat: false,
+        trusted: true,
+        userActivation: false,
+      }),
+    ).toBe(false);
+    expect(
+      isFmUnlockGesture({
+        type: 'keyup',
+        key: 'ArrowDown',
+        repeat: true,
+        trusted: true,
+        userActivation: true,
+      }),
+    ).toBe(false);
+  });
+
+  it('sem a API: clique, pointerup e keyup (menos Esc), como o desbloqueio dos sons da casca', () => {
+    const base = { key: '', repeat: false, trusted: true, userActivation: undefined };
+    expect(isFmUnlockGesture({ ...base, type: 'click' })).toBe(true);
+    expect(isFmUnlockGesture({ ...base, type: 'pointerup' })).toBe(true);
+    expect(isFmUnlockGesture({ ...base, type: 'keyup', key: 'Escape' })).toBe(false);
+    expect(isFmUnlockGesture({ ...base, type: 'keydown', key: 'Enter' })).toBe(false);
   });
 });

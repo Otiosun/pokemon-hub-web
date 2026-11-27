@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  FM_UNLOCK_EVENTS,
   type FmCommands,
   type FmLibrary,
   type FmPlayback,
@@ -8,8 +9,9 @@ import {
   fmStation,
   isFmControlGesture,
   isFmLibraryRecoveryRoute,
+  isFmUnlockGesture,
 } from '../../console/fm/fmStation';
-import { fmVolumeAfter } from '../../console/fm/fmView';
+import { FM_ON_ANNOUNCE, fmVolumeAfter } from '../../console/fm/fmView';
 import { BeyondFmPlaylistEngine } from './beyondFmPlaylistEngine';
 import { BeyondFmMediaSession } from './beyondFmMediaSession';
 import {
@@ -43,6 +45,9 @@ function readInitial(): FmSnapshot {
   }
   return fmInitial(window.location.search, stored);
 }
+
+/** O aviso "a rádio ligou no primeiro toque" sai uma vez por carga (quem usa leitor de tela sabe como pausar). */
+let unlockAnnounced = false;
 
 function recoveryModeFromLocation(): boolean {
   return typeof window !== 'undefined' && isFmLibraryRecoveryRoute(window.location.search);
@@ -80,6 +85,10 @@ export function BeyondMusicPlayer(): null {
   const engineRef = useRef<BeyondFmPlaylistEngine | null>(null);
   const mediaSessionRef = useRef<BeyondFmMediaSession | null>(null);
   const settingsRef = useRef(settings);
+  // o desbloqueio desistiu (a rádio ficou fora do ar): só um comando da FM tenta de novo
+  const unlockGaveUpRef = useRef(false);
+  // o relógio fino (120 ms) só com a tela FM montada e a página à vista; senão, 1 s
+  const [fineClock, setFineClock] = useState(false);
 
   settingsRef.current = settings;
 
@@ -130,12 +139,13 @@ export function BeyondMusicPlayer(): null {
     engine.setMuted(settingsRef.current.muted);
 
     const requestPlayback = async () => {
-      if (!settingsRef.current.enabled || !engine.hasTracks) return;
+      if (!settingsRef.current.enabled || !engine.hasTracks) return null;
       const state = await engine.start();
       if (mounted) {
         setStatus(state === 'running' ? 'playing' : state === 'closed' ? 'unavailable' : 'waiting');
         setPlaybackIssue(engine.playbackIssue);
       }
+      return state;
     };
 
     const enablePlayback = () => {
@@ -210,22 +220,44 @@ export function BeyondMusicPlayer(): null {
         setLibrary('public');
       });
 
+    // O primeiro gesto liga a rádio (Decisão 4), mas só com uma ativação que o navegador aceita (pointerup, click,
+    // keyup + navigator.userActivation, como o desbloqueio dos sons da casca): pointerdown não é ativação no celular.
+    let unlocking = false;
     const unlock = (event: Event) => {
+      const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+      const keyboard = event instanceof KeyboardEvent;
+      if (
+        !isFmUnlockGesture({
+          type: event.type,
+          key: keyboard ? event.key : '',
+          repeat: keyboard && event.repeat,
+          trusted: event.isTrusted,
+          userActivation: activation?.isActive,
+        })
+      )
+        return;
       // Os controles da FM pedem o próprio play (alvo ou foco, o A da casca chega com o foco no controle):
       // o desbloqueio global não corre atrás com um segundo play().
       const target = event.target instanceof Element ? event.target : null;
       if (isFmControlGesture(target, document.activeElement)) return;
-      if (settingsRef.current.enabled && engine.hasTracks && engine.state !== 'running') {
-        void requestPlayback();
-      }
+      if (unlocking || unlockGaveUpRef.current) return;
+      if (!settingsRef.current.enabled || !engine.hasTracks || engine.state === 'running') return;
+      unlocking = true;
+      void requestPlayback().then((state) => {
+        unlocking = false;
+        // fora do ar: as próximas teclas não tentam de novo sozinhas (só o ▶ da FM)
+        if (state === 'closed') unlockGaveUpRef.current = true;
+        if (state === 'running' && !unlockAnnounced) {
+          unlockAnnounced = true;
+          fmStation.announce(FM_ON_ANNOUNCE);
+        }
+      });
     };
-    window.addEventListener('pointerdown', unlock, { passive: true });
-    window.addEventListener('keydown', unlock);
+    for (const type of FM_UNLOCK_EVENTS) window.addEventListener(type, unlock, { passive: true });
 
     return () => {
       mounted = false;
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
+      for (const type of FM_UNLOCK_EVENTS) window.removeEventListener(type, unlock);
       mediaSession?.destroy();
       mediaSessionRef.current = null;
       engineRef.current = null;
@@ -246,24 +278,47 @@ export function BeyondMusicPlayer(): null {
     engine.setMuted(settings.muted);
   }, [settings]);
 
-  // A short tick updates only while playing; pause retains the last actual audio position.
+  // O relógio fino só serve a quem olha: a tela FM montada (a estação conta) e a página à vista.
+  useEffect(() => {
+    const update = () =>
+      setFineClock(fmStation.watched() && document.visibilityState === 'visible');
+    update();
+    const off = fmStation.onWatch(update);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      off();
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, []);
+
+  // A tick updates only while playing (120 ms with the FM screen in view, else 1 s); pause keeps the last position.
   useEffect(() => {
     const refreshProgress = () => {
       const engine = engineRef.current;
       setProgress(engine?.progress ?? 0);
       setSeconds(engine?.currentTime ?? 0);
       if (engine?.duration) setDuration(engine.duration);
-      if (engine) mediaSessionRef.current?.updatePosition(engine.currentTime, engine.duration);
     };
     refreshProgress();
     if (status !== 'playing') return;
-    const intervalId = window.setInterval(refreshProgress, 120);
+    const intervalId = window.setInterval(refreshProgress, fineClock ? 120 : 1000);
     return () => window.clearInterval(intervalId);
-  }, [status]);
+  }, [status, fineClock]);
+
+  // O MediaSession recebe a posição só quando a faixa ou o estado mudam (não a cada tique).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a faixa e o estado são os gatilhos
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (engine) mediaSessionRef.current?.updatePosition(engine.currentTime, engine.duration);
+  }, [activeId, status]);
 
   const togglePlayback = async () => {
     const engine = engineRef.current;
     if (!engine?.hasTracks) return;
+    // LIGANDO: o primeiro pedido ainda está a caminho; um segundo start() o abortaria
+    if (status === 'starting') return;
+    // um comando da FM: o desbloqueio do primeiro toque pode tentar de novo depois
+    unlockGaveUpRef.current = false;
 
     if (status === 'playing') {
       const next = { ...settings, enabled: false };

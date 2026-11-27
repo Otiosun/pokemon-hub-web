@@ -82,6 +82,30 @@ export function isFmControlGesture(target: Element | null, active: Element | nul
   return Boolean(target?.closest(FM_CONTROL) ?? active?.closest(FM_CONTROL));
 }
 
+/**
+ * O primeiro gesto que liga a rádio (Decisão 4): só eventos que o navegador aceita como ativação para tocar som
+ * (`pointerdown` não é, no celular: o play() seria recusado). Os mesmos do desbloqueio dos sons da casca.
+ */
+export const FM_UNLOCK_EVENTS = ['pointerup', 'click', 'keyup'] as const;
+
+/**
+ * Vale como ativação? Só evento do jogador (`isTrusted`: um `el.click()` de script não conta) e nunca tecla segurada
+ * (`repeat`). Com a API do navegador, `navigator.userActivation.isActive` decide; sem ela, clique, pointerup e keyup
+ * (menos Esc).
+ */
+export function isFmUnlockGesture(input: {
+  type: string;
+  key: string;
+  repeat: boolean;
+  trusted: boolean;
+  userActivation: boolean | undefined;
+}): boolean {
+  if (input.repeat || !input.trusted) return false;
+  if (!(FM_UNLOCK_EVENTS as readonly string[]).includes(input.type)) return false;
+  if (input.userActivation !== undefined) return input.userActivation;
+  return input.type !== 'keyup' || input.key !== 'Escape';
+}
+
 function readInitial(): FmSnapshot {
   if (typeof window === 'undefined') return fmInitial('', null);
   let stored: string | null = null;
@@ -97,6 +121,10 @@ export function createFmStation() {
   let snapshot = readInitial();
   let connected: FmCommands | null = null;
   const listeners = new Set<() => void>();
+  // quantas telas FM estão montadas (o relógio fino de 120 ms só com alguém olhando)
+  let watchers = 0;
+  const watchListeners = new Set<() => void>();
+  const announceListeners = new Set<(text: string) => void>();
   const commands: FmCommands = {
     toggle: () => connected?.toggle(),
     step: (direction) => connected?.step(direction),
@@ -124,6 +152,35 @@ export function createFmStation() {
      * Liga os comandos do controlador. Devolve quem desliga: só desliga se ainda for o mesmo (um efeito velho do
      * StrictMode ou de uma remontagem nunca solta o controlador que conectou depois). `connect(null)` solta qualquer um.
      */
+    /** A tela FM montou: o relógio da rádio fica fino. Devolve quem solta (uma vez só). */
+    watch(): () => void {
+      watchers += 1;
+      for (const listener of [...watchListeners]) listener();
+      let released = false;
+      return () => {
+        if (released) return;
+        released = true;
+        watchers -= 1;
+        for (const listener of [...watchListeners]) listener();
+      };
+    },
+    watched: (): boolean => watchers > 0,
+    onWatch(listener: () => void): () => void {
+      watchListeners.add(listener);
+      return () => {
+        watchListeners.delete(listener);
+      };
+    },
+    /** Um aviso curto para a região viva da casca (a rádio ligou no primeiro toque). */
+    announce(text: string): void {
+      for (const listener of [...announceListeners]) listener(text);
+    },
+    onAnnounce(listener: (text: string) => void): () => void {
+      announceListeners.add(listener);
+      return () => {
+        announceListeners.delete(listener);
+      };
+    },
     connect(next: FmCommands | null): () => void {
       connected = next;
       return () => {

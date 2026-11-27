@@ -14,7 +14,8 @@ const commands: FmCommands = {
   importFiles: vi.fn(),
   replaceAlola: vi.fn(),
 };
-const render = (snapshot: FmSnapshot) => renderToStaticMarkup(createElement(FmScreen, { snapshot, commands }));
+const render = (snapshot: FmSnapshot) =>
+  renderToStaticMarkup(createElement(FmScreen, { snapshot, commands }));
 
 describe('Beyond FM Play interaction safety', () => {
   it('does not silently disable Play when no local song library is installed', () => {
@@ -28,10 +29,29 @@ describe('Beyond FM Play interaction safety', () => {
   });
 
   it('tocando: o mesmo botão pausa e fica apertado', () => {
-    const html = render({ ...fmInitial('', null), library: 'public', playback: 'playing', activeId: 'town-theme' });
+    const html = render({
+      ...fmInitial('', null),
+      library: 'public',
+      playback: 'playing',
+      activeId: 'town-theme',
+    });
     const play = html.match(/<button[^>]*class="[^"]*\bfm-play\b[^"]*"[^>]*>/)?.[0] ?? '';
     expect(play).toContain('aria-label="Pausar música"');
-    expect(play).toContain('aria-pressed="true"');
+    // portão r1 (a11y 3): padrão de player — o nome muda, sem aria-pressed; o afundado é só desenho
+    expect(play).not.toContain('aria-pressed');
+    expect(play).toContain('data-pressed="true"');
+  });
+
+  it('MUDO: nome fixo igual ao texto e aria-pressed diz se está mudo (WCAG 2.5.3)', () => {
+    const on = render({ ...fmInitial('', null), library: 'public', muted: true });
+    const off = render({ ...fmInitial('', null), library: 'public', muted: false });
+    const mute = (html: string) =>
+      html.match(/<button[^>]*class="[^"]*fm-mute[^"]*"[^>]*>[^<]*/)?.[0] ?? '';
+    expect(mute(on)).toContain('aria-label="Mudo"');
+    expect(mute(on)).toContain('aria-pressed="true"');
+    expect(mute(on)).toMatch(/>MUDO$/);
+    expect(mute(off)).toContain('aria-label="Mudo"');
+    expect(mute(off)).toContain('aria-pressed="false"');
   });
 
   it('rádio pública (1 faixa): sem anterior e próxima', () => {

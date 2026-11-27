@@ -42,7 +42,7 @@ import { plateFont } from './plateFont';
 import { knownLevelMini } from './screenMemory';
 import { isAudioActivation, sfx } from './sfx';
 import { readItemLcd } from './consoleLcd';
-import { useFmSelect } from './fm/fmStation';
+import { fmStation, useFmSelect } from './fm/fmStation';
 import { fmRecoveryOpen } from './fm/fmRecovery';
 import { fmGreen, fmHints, fmLcd } from './fm/fmView';
 import {
@@ -494,6 +494,9 @@ export function ConsoleShell({
     }, 60);
   }, []);
   useEffect(() => () => window.clearTimeout(sayTimerRef.current), []);
+
+  // A rádio ligou no primeiro toque (Decisão 4): a região viva avisa uma vez como pausar (quem usa leitor de tela).
+  useEffect(() => fmStation.onAnnounce((text) => say(text, 6000)), [say]);
 
   // Cada B sem volta (blink) recomeça a contagem de ~1,5s.
   // biome-ignore lint/correctness/useExhaustiveDependencies: blink é o gatilho de recomeçar

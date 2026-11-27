@@ -199,10 +199,14 @@
   background: var(--white);
 }
 
+/* o progresso anda por transform (nada de refazer o layout a cada tique) */
 .fm-bar i {
   display: block;
+  width: 100%;
   height: 100%;
   background: var(--red);
+  transform: scaleX(0);
+  transform-origin: left center;
 }
 
 /* ---------- controles: ◀◀ ▶/❚❚ ▶▶ SOM ---------- */
@@ -233,11 +237,12 @@
 }
 
 .fm-key:active {
-  translate: 0 2px;
+  translate: 2px 2px;
   box-shadow: 1px 1px 0 var(--cream-2);
 }
 
-/* tocando (▶ vira ❚❚) e mudo: a tecla fica apertada, como um botão de rádio */
+/* tocando (▶ vira ❚❚, só no desenho: data-pressed) e mudo (aria-pressed): a tecla fica apertada, como um rádio */
+.fm-key[data-pressed="true"],
 .fm-key[aria-pressed="true"] {
   background: var(--cream-hi);
   box-shadow: inset 0 3px 0 var(--cream-2);
@@ -252,6 +257,13 @@
 .fm-key[data-cursor-on]:focus {
   color: var(--white);
   background: var(--red-ui);
+}
+
+/* fora do ar: o ▶ (tentar de novo) não vira um bloco vermelho de alarme — o cursor é o anel, o fundo o de leitura */
+.fm[data-playback="unavailable"] .fm-play:focus-visible,
+.fm[data-playback="unavailable"] .fm-play[data-cursor-on]:focus {
+  color: var(--ink);
+  background: var(--cursor-soft);
 }
 
 /* ícones de pixel desenhados em degraus de 2px (o Press Start não tem ◀ ▶) */
@@ -451,10 +463,21 @@
   text-wrap: balance;
 }
 
+/* o crédito é uma linha do jogo, não um link azul de navegador: ink-2 (≥ 4,5:1 no creme), sem sublinhado, o ↗ diz
+   que sai do Hub, e o alvo tem 44px de altura */
 .fm-credit a {
+  display: inline-flex;
+  min-height: 44px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.fm-credit-out {
   color: var(--teal);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font: 15px / 1 var(--font-game);
 }
 
 /* ---------- recuperação da biblioteca (só pelo link de recuperação) ---------- */
@@ -504,7 +527,7 @@
   cursor: pointer;
 }
 
-.fm-recovery-key:disabled {
+.fm-recovery-key[aria-disabled="true"] {
   color: var(--ink-2);
   cursor: default;
 }
@@ -536,6 +559,11 @@
   padding: 14px 10px 10px;
   font-size: 15px;
   line-height: 1.3;
+}
+
+/* a fala de erro (a rádio não tocou): a moldura dupla em vermelho, a mesma leitura de alerta da Pokédex */
+.fm-talk.is-error .cs-rotom {
+  border-color: var(--red-ui);
 }
 
 /* ================= celular (em pé e deitado) ================= */

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type FmSnapshot, fmInitial } from './fmStation';
 import {
   FM_TRACK_FAIL_LINE,
+  FM_TUNING_LINE,
   fmAnnouncement,
   fmCanSkip,
   fmClock,
@@ -14,6 +15,7 @@ import {
   fmRows,
   fmTracks,
   fmVolumeAfter,
+  fmVolumeVerb,
 } from './fmView';
 
 const WAIT_LINE = 'Toque em ▶ para ouvir. O navegador pede um toque antes do som.';
@@ -125,7 +127,12 @@ describe('telinha verde, Rotom, anúncio e LCD', () => {
       'Este navegador não toca a faixa em M4A. Abra o link de recuperação e importe o pacote em MP3.',
     );
     expect(
-      fmEngineLine('Rádio pública indisponível no momento. Verifique a conexão e tente novamente.'),
+      fmEngineLine(
+        'Rádio pública indisponível no momento. Verifique a conexão e tente novamente.',
+        {
+          online: false,
+        },
+      ),
     ).toBe('Rádio pública indisponível no momento. Verifique a conexão e tente novamente.');
     expect(
       fmRotomLine(
@@ -159,14 +166,38 @@ describe('telinha verde, Rotom, anúncio e LCD', () => {
     expect(fmAnnouncement(snap({ playback: 'waiting' }))).toBe('Toque em tocar para ouvir.');
   });
 
-  it('o anúncio nunca repete a fala do Rotom', () => {
-    const states: FmSnapshot[] = [
-      snap({ playback: 'waiting' }),
-      snap({ playback: 'unavailable', playbackIssue: 'A rádio pública não respondeu.' }),
-      snap({ playback: 'unavailable', playbackIssue: 'Falhou.', importError: 'Arquivo ruim.' }),
-      snap({ playback: 'playing', activeId: 'alola' }),
-    ];
-    for (const s of states) expect(fmAnnouncement(s)).not.toBe(fmRotomLine(s));
+  it('anúncio (região única: a fala do Rotom não anuncia): o erro do motor e a sintonia vêm primeiro', () => {
+    const issue = 'O navegador bloqueou o som automático. Clique em Play novamente.';
+    expect(fmAnnouncement(snap({ playback: 'waiting', playbackIssue: issue }))).toBe(
+      'O navegador segurou o som. Toque em ▶ de novo para ouvir.',
+    );
+    expect(fmAnnouncement(snap({ library: 'loading' }), { tuning: true })).toBe(FM_TUNING_LINE);
+    // a espera não é aviso: o anúncio continua curto
+    expect(fmAnnouncement(snap({ playback: 'waiting' }))).toBe('Toque em tocar para ouvir.');
+  });
+
+  it('"Verifique sua conexão" só quando o navegador está sem rede', () => {
+    const offline = 'Não foi possível carregar a rádio pública. Verifique sua conexão.';
+    expect(fmEngineLine(offline, { online: false })).toMatch(/conexão/);
+    expect(fmEngineLine(offline, { online: true })).not.toMatch(/conexão/);
+    expect(fmEngineLine(offline, { online: true })).toMatch(/▶/);
+    const hosted =
+      'Não foi possível carregar a música do servidor. Verifique sua conexão e tente novamente.';
+    expect(fmEngineLine(hosted, { online: true })).not.toMatch(/conexão|servidor/);
+    expect(
+      fmRotomLine(snap({ playback: 'unavailable', playbackIssue: offline }), { online: true }),
+    ).not.toMatch(/conexão/);
+  });
+
+  it('volume: o A diz "no máximo" no nível 13', () => {
+    expect(fmVolumeVerb(12)).toBe('aumentar');
+    expect(fmVolumeVerb(13)).toBe('no máximo');
+  });
+
+  it('LCD indisponível não promete a faixa', () => {
+    expect(fmLcd(snap({ activeId: 'town-theme', playback: 'unavailable' })).text).not.toMatch(
+      /Town Theme/,
+    );
   });
 
   it('LCD: faixa · artista, ou o texto padrão', () => {
