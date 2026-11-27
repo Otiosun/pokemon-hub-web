@@ -27,10 +27,10 @@ const stageCss = Object.entries(cssFiles).filter(
 );
 
 describe('etapa 4: peças compartilhadas', () => {
-  it('a faixa tem classe base e os 6 kinds (a loja entrou na etapa 5)', () => {
+  it('a faixa tem classe base e os 7 kinds (a loja entrou na etapa 5, os Sistemas na 6)', () => {
     expect(statusStrip).toContain('cs-strip');
     expect(statusStrip).toContain(
-      "export type StripKind = 'box' | 'team' | 'bag' | 'benefits' | 'journey' | 'store';",
+      "export type StripKind = 'box' | 'team' | 'bag' | 'benefits' | 'journey' | 'store' | 'systems';",
     );
     expect(statusStrip).toContain('className={`cs-strip $' + '{kind}-strip');
     expect(parts).toMatch(/\.cs-strip\s*\{[^}]*min-height/);
