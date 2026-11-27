@@ -167,6 +167,15 @@ describe('recompensas em massa: marcação', () => {
     expect(text).not.toMatch(/ACTIVE|SUSPENDED|ARCHIVED/);
   });
 
+  it('BUSCAR carregando continua focável (aria-disabled, nunca disabled)', () => {
+    const html = target({ searchState: 'loading' });
+    expect(visible(html)).toContain('BUSCANDO…');
+    expect(html).toMatch(
+      /<button[^>]*aria-disabled="true"[^>]*type="submit"|<button[^>]*type="submit"[^>]*aria-disabled="true"/,
+    );
+    expect(html).not.toMatch(/\sdisabled=""/);
+  });
+
   it('a busca que falhou mostra a frase', () => {
     expect(visible(target({ searchState: 'error' }))).toContain(
       'Não foi possível consultar os jogadores. Nada foi alterado.',
@@ -234,6 +243,10 @@ describe('recompensas em massa: marcação', () => {
     const prep = review({ busy: 'previewing' });
     expect(visible(prep)).toContain('PREPARANDO…');
     expect(prep).not.toMatch(/\sdisabled=""/);
+    // sem o catálogo: PREPARAR continua focável (aria-disabled), nunca disabled
+    const blocked = review({ canPrepare: false });
+    expect(blocked).toMatch(/aria-disabled="true"/);
+    expect(blocked).not.toMatch(/\sdisabled=""/);
     const sent = review({ review: REVIEW, sent: true });
     expect(visible(sent)).toContain('ENVIADO');
   });
@@ -319,6 +332,26 @@ describe('recompensas em massa: contrato do código', () => {
     expect(source).toMatch(
       /onAnswer=\{\(yes\) => \{\s*const draft = confirm;\s*setConfirm\(null\);/,
     );
+  });
+
+  it('nenhum disabled nativo: PREPARAR e BUSCAR seguram o foco com aria-disabled e saída antecipada', () => {
+    expect(source).not.toMatch(/\sdisabled=\{/);
+    expect(source).toMatch(
+      /const previewBatch = async \(\) => \{\s*if \(locked \|\| !canPrepare\) return;/,
+    );
+    expect(source).toMatch(
+      /const search = async \(event: FormEvent\) => \{\s*event\.preventDefault\(\);\s*if \(searchState === 'loading'\) return;/,
+    );
+  });
+
+  it('quando a revisão chega, o foco vai para CONFIRMAR E ENVIAR (uma vez) e o anúncio sai uma vez', () => {
+    expect(source).toMatch(/useRef<HTMLButtonElement>\(null\)/);
+    expect(source).toMatch(
+      /useEffect\(\(\) => \{\s*if \(hasReview\) confirmRef\.current\?\.focus\(\);\s*\}, \[hasReview\]\);/,
+    );
+    expect(source).toContain('ref={confirmRef}');
+    expect(source.match(/Revisão pronta\./g)).toHaveLength(1);
+    expect(source).toContain('sampleNames(preview.sampleTargetIds, players, preview.targetCount)');
   });
 
   it('mensagem de rede sem requestId; o CSS antigo saiu', () => {

@@ -98,10 +98,6 @@ export function DeskConfirm({
             ))}
           </dl>
         ) : null}
-        <div className="pd-confirm-reason">
-          <span className="pd-confirm-reason-label">Motivo</span>
-          <p>{reason}</p>
-        </div>
         <div className="pd-confirm-actions">
           <button
             ref={noRef}
@@ -120,6 +116,11 @@ export function DeskConfirm({
           >
             <PlateText text={yes} />
           </button>
+        </div>
+        {/* o motivo vem por último: com 2000 letras, o foco no NÃO ainda deixa o título e o resumo à vista */}
+        <div className="pd-confirm-reason">
+          <span className="pd-confirm-reason-label">Motivo</span>
+          <p>{reason}</p>
         </div>
       </div>
     </div>

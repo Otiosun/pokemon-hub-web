@@ -163,6 +163,21 @@ describe('DeskConfirm', () => {
     expect(noTag).toContain('data-default');
   });
 
+  it('ordem: título, resumo, NÃO/SIM e só depois o motivo (o foco no NÃO mantém título e resumo à vista)', () => {
+    const title = html.indexOf('pd-confirm-title');
+    const lines = html.indexOf('pd-confirm-lines');
+    const actions = html.indexOf('pd-confirm-actions');
+    const no = html.indexOf('>NÃO<');
+    const yes = html.indexOf('>ARQUIVAR<');
+    const reason = html.indexOf('pd-confirm-reason');
+    expect(title).toBeGreaterThan(-1);
+    expect(lines).toBeGreaterThan(title);
+    expect(actions).toBeGreaterThan(lines);
+    expect(yes).toBeGreaterThan(no);
+    expect(no).toBeGreaterThan(actions);
+    expect(reason).toBeGreaterThan(yes);
+  });
+
   it('deskConfirmFocus: Esc cancela, Tab e setas alternam', () => {
     expect(deskConfirmFocus({ key: 'Escape', shiftKey: false }, true)).toBe('cancel');
     expect(deskConfirmFocus({ key: 'Tab', shiftKey: false }, true)).toBe('yes');

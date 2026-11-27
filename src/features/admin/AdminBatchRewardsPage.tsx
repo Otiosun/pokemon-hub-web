@@ -187,7 +187,7 @@ export function BatchTargetPanel({
               <button
                 className="pd-btn pd-btn-go"
                 type="submit"
-                disabled={searchState === 'loading'}
+                aria-disabled={searchState === 'loading' ? 'true' : undefined}
               >
                 <PlateText text={searchState === 'loading' ? 'BUSCANDO…' : 'BUSCAR'} />
               </button>
@@ -486,6 +486,12 @@ export function BatchReviewPanel({
   onConfirm,
 }: BatchReviewPanelProps) {
   const others = review?.sample.others ?? 0;
+  const hasReview = review !== null;
+  // a revisão troca o PREPARAR pelo CONFIRMAR: o foco vai junto (o anúncio da revisão sai uma vez, pela página)
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (hasReview) confirmRef.current?.focus();
+  }, [hasReview]);
   return (
     <DeskPanel
       title="3 · REVISAR E ENVIAR"
@@ -532,6 +538,7 @@ export function BatchReviewPanel({
           </dl>
           <div className="pd-adjust-actions pd-batch-actions">
             <button
+              ref={confirmRef}
               type="button"
               className={review.danger ? 'pd-btn pd-btn-danger' : 'pd-btn pd-btn-go'}
               aria-disabled={busy !== null || sent ? 'true' : undefined}
@@ -552,8 +559,7 @@ export function BatchReviewPanel({
             <button
               type="button"
               className="pd-btn pd-btn-go"
-              aria-disabled={busy !== null ? 'true' : undefined}
-              disabled={!canPrepare && busy === null}
+              aria-disabled={busy !== null || !canPrepare ? 'true' : undefined}
               onClick={onPrepare}
             >
               <PlateText text={busy === 'previewing' ? 'PREPARANDO…' : 'PREPARAR REVISÃO'} />
@@ -716,6 +722,7 @@ function BatchRewardsDesk({ capabilities }: { capabilities: readonly string[] })
 
   const search = async (event: FormEvent) => {
     event.preventDefault();
+    if (searchState === 'loading') return;
     setSearchState('loading');
     try {
       const result = await searchAdminPlayers({
@@ -761,8 +768,14 @@ function BatchRewardsDesk({ capabilities }: { capabilities: readonly string[] })
     return '';
   };
 
+  const canPrepare = !(
+    (form.rewardKind === 'WALLET' && !form.currencyId) ||
+    (form.rewardKind === 'ITEM' && !form.itemId) ||
+    (form.rewardKind === 'POKEDEX_SEEN' && !form.speciesId)
+  );
+
   const previewBatch = async () => {
-    if (locked) return;
+    if (locked || !canPrepare) return;
     previewLatch.current ??= createActionLatch();
     if (!previewLatch.current.enter()) return;
     try {
@@ -901,16 +914,10 @@ function BatchRewardsDesk({ capabilities }: { capabilities: readonly string[] })
           shiny: form.shinySeen,
         }),
         chunks: chunksLine(preview.estimatedChunks, preview.chunkSize),
-        sample: sampleNames(preview.sampleTargetIds, players),
+        sample: sampleNames(preview.sampleTargetIds, players, preview.targetCount),
         danger: form.rewardKind !== 'POKEDEX_SEEN' && form.direction === 'REMOVE',
       }
     : null;
-
-  const canPrepare = !(
-    (form.rewardKind === 'WALLET' && !form.currencyId) ||
-    (form.rewardKind === 'ITEM' && !form.itemId) ||
-    (form.rewardKind === 'POKEDEX_SEEN' && !form.speciesId)
-  );
 
   const feedback =
     state.kind === 'previewed' || state.kind === 'success'

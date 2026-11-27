@@ -128,21 +128,21 @@ export function rewardLine(input: {
   return `${signed} · ${input.targetName}`;
 }
 
-/** A amostra da revisão por nome; quem não está na lista carregada entra só na conta (nunca o ID). */
+/**
+ * A amostra da revisão por nome; quem não tem nome na lista carregada nunca aparece pelo ID. "Os outros" contam contra
+ * o total real do lote (`total` = `targetCount`), não só contra a amostra.
+ */
 export function sampleNames(
   ids: readonly string[],
   players: readonly { playerId: string; trainerName: string | null }[],
+  total: number,
 ): { names: string[]; others: number } {
   const names: string[] = [];
-  let others = 0;
   for (const id of ids) {
     const found = players.find((player) => player.playerId === id);
-    if (!found) {
-      others += 1;
-      continue;
-    }
+    if (!found) continue;
     const name = found.trainerName?.trim() ?? '';
     names.push(name === '' ? 'Treinador sem nome' : name);
   }
-  return { names, others };
+  return { names, others: Math.max(0, total - names.length) };
 }

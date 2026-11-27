@@ -210,15 +210,21 @@ describe('linhas da revisão', () => {
     ).toBe('Visto como shiny · Pikachu');
   });
 
-  it('amostra por nome; quem não está na lista entra na conta, nunca o ID', () => {
+  it('amostra por nome; "os outros" contam contra o total real, nunca o ID', () => {
     const players = [
       { playerId: 'a', trainerName: 'Aurora Vento' },
       { playerId: 'b', trainerName: null },
     ];
-    expect(sampleNames(['a', 'b', 'c', 'd'], players)).toEqual({
+    // 4 ids na amostra, 2 com nome na lista, 120 no total: os outros são 118
+    expect(sampleNames(['a', 'b', 'c', 'd'], players, 120)).toEqual({
       names: ['Aurora Vento', 'Treinador sem nome'],
-      others: 2,
+      others: 118,
     });
-    expect(sampleNames([], players)).toEqual({ names: [], others: 0 });
+    expect(sampleNames(['a', 'b'], players, 2)).toEqual({
+      names: ['Aurora Vento', 'Treinador sem nome'],
+      others: 0,
+    });
+    expect(sampleNames([], players, 5)).toEqual({ names: [], others: 5 });
+    expect(sampleNames([], players, 0)).toEqual({ names: [], others: 0 });
   });
 });
