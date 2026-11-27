@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { type ActionLatch, createActionLatch } from '../../console/actionLatch';
 import { PlateText } from '../../console/PlateText';
 import {
@@ -120,6 +120,51 @@ export function TeamList({ principals, selectedId, locked, focusId, onSelect }: 
 
 /* ── PODERES do escolhido ────────────────────────────────────────────────── */
 
+/** Computador (≥ 900px, a mesma linha do CSS): os grupos começam abertos; no celular, fechados. */
+function wideScreen(): boolean {
+  return (
+    typeof window !== 'undefined' && window.matchMedia?.('(min-width: 900px)').matches === true
+  );
+}
+
+/**
+ * Um grupo de poderes num <details> nativo com a contagem no resumo ("JOGADORES 2/15"). Abre sozinho enquanto há
+ * busca (o que casou fica à vista); fora disso, quem manda é quem toca no resumo.
+ */
+function TeamGroup({
+  category,
+  count,
+  searching,
+  children,
+}: {
+  category: string;
+  count: string;
+  searching: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(wideScreen);
+  return (
+    <details
+      className="pd-team-group"
+      open={searching || open}
+      onToggle={(event) => {
+        if (!searching) setOpen(event.currentTarget.open);
+      }}
+    >
+      <summary className="pd-team-group-head">
+        <span className="pd-field-label">
+          <PlateText text={category} />
+        </span>
+        <span className="pd-hint pd-num">{count}</span>
+      </summary>
+      <fieldset className="pd-team-group-set">
+        <legend className="pd-sr">{category}</legend>
+        {children}
+      </fieldset>
+    </details>
+  );
+}
+
 export type TeamPowersPanelProps = {
   selected: AdminTeamPrincipal | null;
   catalog: readonly AdminTeamCapability[];
@@ -218,15 +263,12 @@ export function TeamPowersPanel({
           ) : (
             <div className="pd-team-groups">
               {groups.map((group) => (
-                <fieldset key={group.category} className="pd-team-group">
-                  <legend className="pd-team-group-head">
-                    <span className="pd-field-label">
-                      <PlateText text={group.category} />
-                    </span>
-                    <span className="pd-hint pd-num">
-                      {`${group.capabilities.filter((capability) => draft.has(capability.key)).length}/${group.capabilities.length}`}
-                    </span>
-                  </legend>
+                <TeamGroup
+                  key={group.category}
+                  category={group.category}
+                  count={`${group.capabilities.filter((capability) => draft.has(capability.key)).length}/${group.capabilities.length}`}
+                  searching={query.trim() !== ''}
+                >
                   <ul className="pd-team-caps">
                     {group.capabilities.map((capability) => (
                       <li key={capability.key}>
@@ -243,7 +285,7 @@ export function TeamPowersPanel({
                       </li>
                     ))}
                   </ul>
-                </fieldset>
+                </TeamGroup>
               ))}
             </div>
           )}

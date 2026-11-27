@@ -94,9 +94,12 @@ export function releaseStatusLabel(status: string): string {
 /*
  * Os poderes (a chave nunca aparece). O nome é a única coisa que o dono vê ao dar um poder, então diz o que ele libera
  * de verdade, conferido no Manual (`AdminGuidePage`), nos workflows e nas checagens das páginas. Algumas chaves do
- * catálogo são tipos de operação (o que a auditoria registra), não poderes que as páginas conferem: elas ganham o
- * prefixo "Operação:" e dizem qual registro são. Dois nomes nunca se repetem (teste).
+ * catálogo são tipos de operação (o que a auditoria registra), não poderes que as páginas conferem: elas são frases
+ * naturais que começam por "Executar" (a etapa que roda e fica registrada), sem prefixo. Dois nomes nunca se repetem
+ * (teste).
  */
+const UNKNOWN_CAPABILITY = 'Permissão nova (sem nome ainda)';
+
 const CAPABILITY_LABELS: Record<string, string> = {
   'central.view': 'Acessar a Central do Professor',
   'player.read': 'Ver jogadores',
@@ -126,29 +129,29 @@ const CAPABILITY_LABELS: Record<string, string> = {
   'pokemon.training.edit': 'Editar treino e valores de Pokémon',
   'pokemon.ability.edit': 'Editar habilidade de Pokémon',
   'pokemon.archive_remove': 'Arquivar Pokémon de um jogador',
-  'pokemon.roster.move': 'Operação: troca de lugar no Time ou na Box',
-  'pokemon.progress.correct': 'Operação: correção de nível de Pokémon',
-  'pokemon.hp.correct': 'Operação: correção de HP de Pokémon',
-  'pokemon.status.correct': 'Operação: correção de condição de Pokémon',
-  'pokemon.archive': 'Operação: arquivamento de Pokémon',
-  'pokemon.effect.apply': 'Operação: aplicação de efeito em Pokémon',
-  'pokemon.effect.remove': 'Operação: remoção de efeito de Pokémon',
+  'pokemon.roster.move': 'Executar a troca de lugar de um Pokémon',
+  'pokemon.progress.correct': 'Executar a correção de nível de um Pokémon',
+  'pokemon.hp.correct': 'Executar a correção de HP de um Pokémon',
+  'pokemon.status.correct': 'Executar a correção de condição de um Pokémon',
+  'pokemon.archive': 'Executar o arquivamento de um Pokémon',
+  'pokemon.effect.apply': 'Executar a aplicação de efeito em um Pokémon',
+  'pokemon.effect.remove': 'Executar a remoção de efeito de um Pokémon',
   'batch.preview': 'Preparar a revisão de recompensas em massa',
   'batch.execute.low_risk': 'Enviar recompensas em massa já revisadas',
   'encounter.support': 'Narrar encontros (criar, iniciar batalha, controlar o selvagem)',
   'encounter.force_close': 'Encerrar à força um encontro travado',
-  'encounter.close': 'Operação: encerramento de encontro',
+  'encounter.close': 'Executar o encerramento de um encontro',
   'battle.force_cancel': 'Cancelar à força uma batalha travada',
   'battle.correct_state': 'Corrigir HP, contadores e PP dentro de uma batalha',
   'content.draft.edit': 'Criar, trocar e desativar conteúdo em rascunho',
-  'content.draft.create': 'Operação: criação de conteúdo no rascunho',
-  'content.draft.replace': 'Operação: troca de conteúdo no rascunho',
-  'content.draft.deactivate': 'Operação: desativação de conteúdo no rascunho',
+  'content.draft.create': 'Executar a criação de conteúdo no rascunho',
+  'content.draft.replace': 'Executar a troca de conteúdo no rascunho',
+  'content.draft.deactivate': 'Executar a desativação de conteúdo no rascunho',
   'content.validate': 'Validar versões de conteúdo',
   'content.publish': 'Publicar versões de conteúdo validadas',
   'content.rollback_release': 'Voltar a uma versão anterior de conteúdo',
-  'content.release.validate': 'Operação: validação de versão de conteúdo',
-  'content.release.publish': 'Operação: publicação de versão de conteúdo',
+  'content.release.validate': 'Executar a validação de uma versão de conteúdo',
+  'content.release.publish': 'Executar a publicação de uma versão de conteúdo',
   'community.group.manage': 'Habilitar grupos de jogo e da Recepção',
   'admin.role.assign': 'Mudar funções administrativas',
   'audit.read': 'Ver auditoria',
@@ -158,7 +161,8 @@ const CAPABILITY_LABELS: Record<string, string> = {
 export const CAPABILITY_KEYS: readonly string[] = Object.keys(CAPABILITY_LABELS);
 
 export function capabilityLabel(key: string): string {
-  return CAPABILITY_LABELS[key] ?? `Permissão: ${words(key)}`;
+  // sem nome conhecido: um texto neutro em português (a chave costuma vir em inglês)
+  return CAPABILITY_LABELS[key] ?? UNKNOWN_CAPABILITY;
 }
 
 const NEUTRAL_REJECTION = 'O servidor recusou a operação. Nada foi alterado.';

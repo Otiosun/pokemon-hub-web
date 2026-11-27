@@ -29,6 +29,12 @@ const sources = import.meta.glob(
   { query: '?raw', import: 'default', eager: true },
 ) as Record<string, string>;
 const source = sources['/src/features/admin/AdminTeamPage.tsx'] ?? '';
+const cssFiles = import.meta.glob('/src/professor/admin.css', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+const css = cssFiles['/src/professor/admin.css'] ?? '';
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const KEY = />[a-z_]+\.[a-z_.]+</;
@@ -228,12 +234,34 @@ describe('equipe · marcação', () => {
     expect(html).toContain('aria-pressed="true"');
   });
 
+  it('poderes: cada grupo é um <details> com a contagem no resumo (fechado de saída; aberto com busca)', () => {
+    const html = powers();
+    const groups = html.match(/<details class="pd-team-group"[^>]*>/g) ?? [];
+    expect(groups.length).toBeGreaterThan(0);
+    for (const tag of groups) expect(tag).not.toContain('open');
+    const summary =
+      html.match(/<summary class="pd-team-group-head">([\s\S]*?)<\/summary>/)?.[1] ?? '';
+    expect(summary).toMatch(/\d+\/\d+/);
+    const searching = powers({ query: 'ver' });
+    const open = searching.match(/<details class="pd-team-group"[^>]*>/g) ?? [];
+    expect(open.length).toBeGreaterThan(0);
+    for (const tag of open) expect(tag).toContain('open');
+  });
+
+  it('computador: a coluna das pessoas fica presa ao rolar (sticky só a partir de 900px)', () => {
+    const desktop = css.slice(css.indexOf('/* ── equipe (/admin/team'));
+    expect(desktop).toMatch(
+      /@media \(min-width: 900px\) \{\s*\.pd-team-side \{[^}]*position: sticky;[^}]*top: /,
+    );
+  });
+
   it('poderes: rótulos humanos, nenhuma chave visível, contagem por categoria', () => {
     const html = powers();
     expect(html).not.toMatch(KEY);
     expect(visible(html)).not.toMatch(/\b[a-z_]+\.[a-z_.]+\b/);
     expect(html).toContain('Ver jogadores');
-    expect(html).toContain('Permissão: Future capability unknown');
+    expect(html).toContain('Permissão nova (sem nome ainda)');
+    expect(visible(html)).not.toMatch(/Future|capability|unknown/i);
     expect(html).toContain('MARCAR VISÍVEIS');
     expect(html).toContain('DESMARCAR VISÍVEIS');
     expect(html).toContain('SALVAR PODERES');

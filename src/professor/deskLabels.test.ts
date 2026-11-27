@@ -71,7 +71,9 @@ describe('deskLabels', () => {
   it('capacidades', () => {
     expect(capabilityLabel('player.read')).toBe('Ver jogadores');
     expect(capabilityLabel('audit.read')).toBe('Ver auditoria');
-    expect(capabilityLabel('community.moderate')).toBe('Permissão: Community moderate');
+    // sem nome conhecido: um texto neutro em português, nunca as palavras da chave (em inglês)
+    expect(capabilityLabel('community.moderate')).toBe('Permissão nova (sem nome ainda)');
+    expect(capabilityLabel('future.capability.unknown')).toBe('Permissão nova (sem nome ainda)');
     expect(machine(capabilityLabel('admin_ops.deep_clean'))).toBe(false);
   });
 
@@ -89,6 +91,8 @@ describe('deskLabels', () => {
     for (const label of labels) {
       expect(label).not.toMatch(/release/i);
       expect(label).not.toMatch(/^Permissão:/);
+      // nada de prefixo "Operação:": frases naturais
+      expect(label).not.toMatch(/^Operação|:/);
       expect(machine(label)).toBe(false);
     }
     expect(capabilityLabel('encounter.support')).toMatch(/^Narrar encontros/);

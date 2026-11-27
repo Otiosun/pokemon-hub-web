@@ -1550,6 +1550,14 @@ body:has(.pd-gate),
   min-width: 0;
 }
 
+/* computador: as pessoas ficam à vista enquanto a coluna dos poderes rola (no celular nada fica preso) */
+@media (min-width: 900px) {
+  .pd-team-side {
+    position: sticky;
+    top: 16px;
+  }
+}
+
 .pd-team-people {
   display: grid;
   gap: 8px;
@@ -1649,20 +1657,45 @@ body:has(.pd-gate),
   min-width: 0;
 }
 
+/* cada grupo: um <details> nativo com a contagem no resumo (fechado no celular, aberto no computador) */
 .pd-team-group {
   min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
+  border: 2px solid var(--cream-2);
+  border-radius: 4px;
 }
 
 .pd-team-group-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 4px 12px;
-  margin-bottom: 8px;
-  padding: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.pd-team-group-head::-webkit-details-marker {
+  display: none;
+}
+
+/* a seta é só desenho: o leitor de tela já ouve "recolhido/expandido" do próprio <details> */
+.pd-team-group-head::after {
+  content: "▼" / "";
+  margin-left: auto;
+  color: var(--teal);
+  font-size: 14px;
+}
+
+.pd-team-group[open] > .pd-team-group-head::after {
+  content: "▲" / "";
+}
+
+.pd-team-group-set {
+  min-width: 0;
+  margin: 0;
+  padding: 0 12px 12px;
+  border: 0;
 }
 
 .pd-team-caps {
