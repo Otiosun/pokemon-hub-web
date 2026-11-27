@@ -1,0 +1,182 @@
+import { describe, expect, it } from 'vitest';
+import {
+  PROFESSIONS,
+  SYSTEMS_GUIDES,
+  SYSTEMS_INTRO,
+  type SystemsArt,
+  type SystemsPageBlock,
+  TRAININGS,
+  TRAININGS_HEADING,
+} from './systemsContent';
+
+const files = import.meta.glob('/public/systems-doc/**/*.{jpg,gif,webp}');
+const exists = (src: string) => Object.hasOwn(files, `/public${src}`);
+
+const guide = (key: string) => {
+  const found = SYSTEMS_GUIDES.find((item) => item.key === key);
+  if (!found) throw new Error(key);
+  return found;
+};
+
+function pageTexts(page: SystemsPageBlock): string[] {
+  return [
+    page.plate,
+    page.title,
+    ...page.paragraphs,
+    ...(page.bullets ?? []),
+    ...(page.facts ?? []).flatMap((fact) => [fact.term, fact.value]),
+    ...(page.callout ? [page.callout] : []),
+    ...(page.art ? [page.art.alt] : []),
+  ];
+}
+
+const allPages = [SYSTEMS_INTRO.trainer, ...SYSTEMS_GUIDES.flatMap((item) => item.pages)];
+const allTexts = [
+  SYSTEMS_INTRO.plate,
+  SYSTEMS_INTRO.title,
+  ...SYSTEMS_INTRO.paragraphs,
+  SYSTEMS_INTRO.art.alt,
+  TRAININGS_HEADING.plate,
+  TRAININGS_HEADING.title,
+  ...SYSTEMS_GUIDES.flatMap((item) => [item.title, item.plate, item.summary]),
+  ...allPages.flatMap(pageTexts),
+];
+const allArts: SystemsArt[] = [
+  SYSTEMS_INTRO.art,
+  ...SYSTEMS_GUIDES.map((item) => item.cover),
+  ...allPages.flatMap((page) => (page.art ? [page.art] : [])),
+];
+
+describe('conteúdo dos Sistemas', () => {
+  it('as 10 profissões na ordem de hoje, com os 3 preços em R$', () => {
+    expect(PROFESSIONS.map((profession) => profession.name)).toEqual([
+      'Criador',
+      'Pesquisador',
+      'Explorador',
+      'Ranger',
+      'Pescador',
+      'Artesão',
+      'Coordenador',
+      'Fotógrafo',
+      'Campeão',
+      'Colecionador — TCG',
+    ]);
+    const premium = guide('profissoes').pages.filter((page) => page.plate === 'PREMIUM');
+    expect(premium.map((page) => page.facts)).toEqual([
+      [{ term: 'PREÇO', value: 'R$ 35,00' }],
+      [{ term: 'PREÇO', value: 'R$ 40,00' }],
+      [{ term: 'PREÇO', value: 'R$ 35,00' }],
+    ]);
+    const common = guide('profissoes').pages.filter((page) => page.plate === 'COMUM');
+    expect(common).toHaveLength(7);
+    expect(common[0]?.facts).toEqual([{ term: 'HABILIDADE', value: 'Criador Pokémon' }]);
+  });
+
+  it('12, 8 e 10 páginas, com ids únicos por guia', () => {
+    expect(SYSTEMS_GUIDES.map((item) => item.key)).toEqual([
+      'profissoes',
+      'progressao',
+      'treinamentos',
+    ]);
+    expect(SYSTEMS_GUIDES.map((item) => item.pages.length)).toEqual([12, 8, 10]);
+    for (const item of SYSTEMS_GUIDES) {
+      const ids = item.pages.map((page) => page.id);
+      expect(new Set(ids).size, item.key).toBe(ids.length);
+    }
+    expect(guide('profissoes').pages[8]?.title).toBe('UMA MECÂNICA PRÓPRIA NA JORNADA');
+  });
+
+  it('placas e resumos do índice, sem número na frente', () => {
+    expect(SYSTEMS_GUIDES.map((item) => item.plate)).toEqual([
+      'ESPECIALIZAÇÃO',
+      'DESENVOLVIMENTO',
+      'CENAS',
+    ]);
+    expect(SYSTEMS_GUIDES.map((item) => item.cover.src)).toEqual([
+      '/systems-doc/18-profissoes-premium.jpg',
+      '/systems-doc/30-progressao-abertura.gif',
+      '/systems-doc/40-treinamentos-abertura.gif',
+    ]);
+  });
+
+  it('os 7 tipos de treino com os nomes de hoje, Combate/Resistência/Velocidade com arte', () => {
+    expect(TRAININGS.map((training) => training.name)).toEqual([
+      'Treinamento de Combate',
+      'Treinamento de Movimentos',
+      'Treinamento de Resistência',
+      'Treinamento de Velocidade',
+      'Treinamento de Técnica',
+      'Treinamento de Vínculo',
+      'Treinamento Especial',
+    ]);
+    const types = guide('treinamentos').pages.filter((page) => page.plate === 'TIPO DE TREINO');
+    expect(types).toHaveLength(7);
+    expect(types.map((page) => page.art?.src ?? null)).toEqual([
+      '/systems-doc/43-treino-combate-movimentos.gif',
+      null,
+      '/systems-doc/44-treino-resistencia.gif',
+      '/systems-doc/45-treino-velocidade.gif',
+      null,
+      null,
+      null,
+    ]);
+    expect(guide('treinamentos').pages[1]?.callout).toBe(
+      'LIMITE · 3 TREINAMENTOS POR SEMANA · ATÉ 2 POKÉMON POR CENA',
+    );
+  });
+
+  it('a tabela de XP tem 9 linhas, de 100 a 500', () => {
+    const table = guide('progressao').pages.at(-1);
+    expect(table?.plate).toBe('TABELA OFICIAL');
+    expect(table?.xp).toHaveLength(9);
+    expect(table?.xp?.map((row) => row.xp)).toEqual([100, 150, 200, 250, 300, 350, 400, 450, 500]);
+    expect(table?.xp?.[0]).toEqual({ from: 1, to: 2, xp: 100 });
+  });
+
+  it('toda arte é local e existe; todo GIF tem quadro parado e .jpg não tem', () => {
+    for (const art of allArts) {
+      for (const src of [art.src, art.thumb, ...(art.still ? [art.still] : [])]) {
+        expect(src.startsWith('http'), src).toBe(false);
+        expect(exists(src), src).toBe(true);
+      }
+      expect(art.thumb, art.src).toMatch(/^\/systems-doc\/thumbs\/.+-88\.webp$/);
+      if (art.src.endsWith('.gif')) {
+        expect(art.still, art.src).toBe(
+          art.src.replace('/systems-doc/', '/systems-doc/still/').replace(/\.gif$/, '.webp'),
+        );
+      } else {
+        expect(art.still, art.src).toBeNull();
+      }
+    }
+  });
+
+  it('nenhum texto de máquina: sem http, sem zero à esquerda, sem $ sem R', () => {
+    for (const text of allTexts) {
+      expect(text.startsWith('http'), text).toBe(false);
+      // A vírgula dos centavos ("R$ 35,00") não é zero à esquerda.
+      expect(text, text).not.toMatch(/(?<![:,\d])0\d\b/);
+      expect(text, text).not.toMatch(/(?<!R)\$/);
+    }
+  });
+
+  it('um parágrafo por guia, palavra por palavra como hoje', () => {
+    const pescador = guide('profissoes').pages.find((page) => page.id === 'pescador');
+    expect(pescador?.bullets).toContain(
+      'D20: 1–9 comum · 10–14 incomum · 15–17 raro · 18–19 muito raro · 20 especial.',
+    );
+    expect(pescador?.facts).toEqual([{ term: 'HABILIDADE', value: 'Pesca' }]);
+    expect(guide('progressao').pages.find((page) => page.id === 'nivel')?.paragraphs[1]).toBe(
+      'As Insígnias continuam sendo acumuladas após o jogador subir de nível. Um treinador com 2.500 Insígnias está no Nível 2, com 500 Insígnias acumuladas para o próximo nível.',
+    );
+    expect(guide('treinamentos').pages[0]?.paragraphs).toEqual([
+      'Os treinamentos permitem que o jogador desenvolva seus Pokémon através de cenas próprias, sem depender exclusivamente de batalhas para obter XP.',
+    ]);
+  });
+
+  it('a abertura e o "Crie seu treinador" de hoje', () => {
+    expect(SYSTEMS_INTRO.title).toBe('SISTEMAS DA JORNADA');
+    expect(SYSTEMS_INTRO.paragraphs).toHaveLength(2);
+    expect(SYSTEMS_INTRO.trainer.title).toBe('CRIE SEU TREINADOR');
+    expect(SYSTEMS_INTRO.trainer.art?.still).toBe('/systems-doc/still/01-crie-seu-treinador.webp');
+  });
+});
