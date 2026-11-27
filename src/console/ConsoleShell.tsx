@@ -1110,7 +1110,7 @@ export function ConsoleShell({
               {SHORTCUTS.map((shortcut) => {
                 const content = (
                   <>
-                    <img src={`${ITEM_ICONS}/${shortcut.icon.replaceAll('/', '-')}.png`} alt="" loading="lazy" decoding="async" />
+                    <img src={`${ITEM_ICONS}/${shortcut.icon.replaceAll('/', '-')}.png`} width={32} height={32} alt="" loading="lazy" decoding="async" />
                     <span>{shortcut.label}</span>
                   </>
                 );

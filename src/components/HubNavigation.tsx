@@ -347,7 +347,7 @@ function HubMenuDialog({ inConsole }: { inConsole: boolean }) {
                     setDescription(item.description);
                   }}
                 >
-                  <img src={item.asset} alt="" loading="eager" decoding="async" />
+                  <img src={item.asset} width={32} height={32} alt="" loading="eager" decoding="async" />
                   <span>
                     {item.prefix ? <span className="hub-menu-tile-prefix">{item.prefix} </span> : null}
                     {item.label}
@@ -373,7 +373,7 @@ function HubMenuDialog({ inConsole }: { inConsole: boolean }) {
                 setDescription(SYSTEMS_ITEM.description);
               }}
             >
-              <img src={SYSTEMS_ITEM.asset} alt="" loading="eager" decoding="async" />
+              <img src={SYSTEMS_ITEM.asset} width={32} height={32} alt="" loading="eager" decoding="async" />
               <span>{SYSTEMS_ITEM.label}</span>
             </a>
             {inConsole
@@ -390,7 +390,7 @@ function HubMenuDialog({ inConsole }: { inConsole: boolean }) {
                     onFocus={describe(item.description)}
                     onPointerEnter={describe(item.description)}
                   >
-                    <img src={item.asset} alt="" loading="eager" decoding="async" />
+                    <img src={item.asset} width={32} height={32} alt="" loading="eager" decoding="async" />
                     <span>
                       {item.prefix ? <span className="hub-menu-tile-prefix">{item.prefix} </span> : null}
                       {item.label}
@@ -417,7 +417,7 @@ function HubMenuDialog({ inConsole }: { inConsole: boolean }) {
                   setDescription(ADMIN_ITEM.description);
                 }}
               >
-                <img src={ADMIN_ITEM.asset} alt="" loading="eager" decoding="async" />
+                <img src={ADMIN_ITEM.asset} width={32} height={32} alt="" loading="eager" decoding="async" />
                 <span>{ADMIN_ITEM.label}</span>
               </a>
             ) : null}

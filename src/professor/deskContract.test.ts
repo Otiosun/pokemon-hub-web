@@ -354,3 +354,22 @@ describe('portão r1 — nenhuma classe da mesa sem regra', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('portão r1 — ícones do MENU do console com width/height (32×32, o tamanho natural)', () => {
+  const consoleSources = import.meta.glob(
+    ['/src/components/HubNavigation.tsx', '/src/console/ConsoleShell.tsx'],
+    { query: '?raw', import: 'default', eager: true },
+  ) as Record<string, string>;
+
+  it('todo <img> do MENU e do teclado de atalhos declara width e height', () => {
+    expect(Object.keys(consoleSources)).toHaveLength(2);
+    for (const [name, text] of Object.entries(consoleSources)) {
+      const imgs = text.match(/<img\b[^>]*>/g) ?? [];
+      expect(imgs.length, name).toBeGreaterThan(0);
+      for (const img of imgs) {
+        expect(img, name).toContain('width={32}');
+        expect(img, name).toContain('height={32}');
+      }
+    }
+  });
+});
