@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { AdminPlayer360 } from '../../player-api/playerPortalAdminPlayersClient';
 import { FULL_PLAYER } from './player360Fixtures';
-import { createLoadSequence, EMPTY_SHEET, REFRESH_FAILED, settleSheet } from './sheetLoad';
+import {
+  createLoadSequence,
+  EMPTY_SHEET,
+  lastTryText,
+  REFRESH_FAILED,
+  settleSheet,
+} from './sheetLoad';
 
 const pages = import.meta.glob('/src/features/admin/AdminPlayerDetailPage.tsx', {
   query: '?raw',
@@ -11,44 +17,62 @@ const pages = import.meta.glob('/src/features/admin/AdminPlayerDetailPage.tsx', 
 const page = pages['/src/features/admin/AdminPlayerDetailPage.tsx'] ?? '';
 
 const ID = FULL_PLAYER.player.id;
+const AT = 1_000;
 const ready = {
   player: FULL_PLAYER as AdminPlayer360,
   load: 'ready',
   refreshFailed: false,
+  failedAt: null,
 } as const;
 
 describe('ficha: a recarga que falha não apaga a ficha (portão r1)', () => {
   it('primeira carga: ok mostra, não achado e erro ficam sem jogador', () => {
-    expect(settleSheet(EMPTY_SHEET, { status: 'ok', player: FULL_PLAYER }, ID)).toEqual(ready);
-    expect(settleSheet(EMPTY_SHEET, { status: 'not-found' }, ID)).toEqual({
+    expect(settleSheet(EMPTY_SHEET, { status: 'ok', player: FULL_PLAYER }, ID, AT)).toEqual(ready);
+    expect(settleSheet(EMPTY_SHEET, { status: 'not-found' }, ID, AT)).toEqual({
       player: null,
       load: 'not-found',
       refreshFailed: false,
+      failedAt: null,
     });
-    expect(settleSheet(EMPTY_SHEET, { status: 'error' }, ID)).toEqual({
+    expect(settleSheet(EMPTY_SHEET, { status: 'error' }, ID, AT)).toEqual({
       player: null,
       load: 'error',
       refreshFailed: false,
+      failedAt: null,
     });
   });
 
-  it('recarga que falha: o mesmo jogador fica na tela, com o aviso', () => {
-    for (const result of [{ status: 'error' }, { status: 'not-found' }] as const) {
-      const next = settleSheet(ready, result, ID);
-      expect(next.player).toBe(FULL_PLAYER);
-      expect(next.load).toBe('ready');
-      expect(next.refreshFailed).toBe(true);
-    }
+  it('recarga com erro: o mesmo jogador fica na tela, com o aviso e a hora da tentativa', () => {
+    const next = settleSheet(ready, { status: 'error' }, ID, AT);
+    expect(next.player).toBe(FULL_PLAYER);
+    expect(next.load).toBe('ready');
+    expect(next.refreshFailed).toBe(true);
+    expect(next.failedAt).toBe(AT);
     // e uma recarga boa depois tira o aviso
-    const failed = settleSheet(ready, { status: 'error' }, ID);
-    expect(settleSheet(failed, { status: 'ok', player: FULL_PLAYER }, ID).refreshFailed).toBe(
+    expect(settleSheet(next, { status: 'ok', player: FULL_PLAYER }, ID, AT + 1).refreshFailed).toBe(
       false,
     );
     expect(REFRESH_FAILED).toBe('Não deu para atualizar a ficha.');
   });
 
+  it('nova falha no TENTAR DE NOVO: outra hora (o aviso é anunciado de novo)', () => {
+    const first = settleSheet(ready, { status: 'error' }, ID, AT);
+    const second = settleSheet(first, { status: 'error' }, ID, AT + 60_000);
+    expect(second.refreshFailed).toBe(true);
+    expect(second.failedAt).toBe(AT + 60_000);
+  });
+
+  it('recarga que volta "não encontrado": a frase própria, nunca a ficha velha (code-r2)', () => {
+    expect(settleSheet(ready, { status: 'not-found' }, ID, AT)).toEqual({
+      player: null,
+      load: 'not-found',
+      refreshFailed: false,
+      failedAt: null,
+    });
+  });
+
   it('outro jogador no endereço: a ficha velha não serve de reserva', () => {
-    expect(settleSheet(ready, { status: 'error' }, 'outro').player).toBeNull();
+    expect(settleSheet(ready, { status: 'error' }, 'outro', AT).player).toBeNull();
   });
 
   it('respostas fora de ordem: só a da última recarga vale', () => {
@@ -59,11 +83,25 @@ describe('ficha: a recarga que falha não apaga a ficha (portão r1)', () => {
     expect(seq.isCurrent(second)).toBe(true);
   });
 
+  it('a hora da última tentativa, sem zero à esquerda na hora', () => {
+    expect(lastTryText(new Date(2026, 10, 27, 11, 9).getTime())).toBe('Última tentativa: 11:09');
+    expect(lastTryText(new Date(2026, 10, 27, 9, 5).getTime())).toBe('Última tentativa: 9:05');
+    expect(lastTryText(new Date(2026, 10, 27, 0, 30).getTime())).toBe('Última tentativa: 0:30');
+  });
+
   it('a página usa a sequência, mostra TENTAR DE NOVO e não zera o jogador na recarga', () => {
     expect(page).toContain('createLoadSequence');
     expect(page).toContain('isCurrent(');
     expect(page).toContain('settleSheet(');
     expect(page).toContain('TENTAR DE NOVO');
     expect(page).not.toContain('setPlayer(null)');
+  });
+
+  it('TENTAR DE NOVO: "ATUALIZANDO…" com aria-disabled e saída antecipada; anuncia cada falha', () => {
+    expect(page).toContain("retrying ? 'ATUALIZANDO…' : 'TENTAR DE NOVO'");
+    expect(page).toMatch(/aria-disabled=\{retrying \? 'true' : undefined\}/);
+    expect(page).toMatch(/if \(retrying\) return;/);
+    expect(page).toMatch(/announce\(REFRESH_FAILED\);\s*\}, \[announce, failedAt\]\);/);
+    expect(page).toContain('lastTryText(failedAt)');
   });
 });

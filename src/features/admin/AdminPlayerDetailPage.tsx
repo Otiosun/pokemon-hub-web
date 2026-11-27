@@ -14,6 +14,7 @@ import { RepairTab } from '../../professor/player360/RepairTab';
 import {
   createLoadSequence,
   EMPTY_SHEET,
+  lastTryText,
   REFRESH_FAILED,
   type SheetResult,
   type SheetState,
@@ -64,15 +65,25 @@ function SheetMessage({
 }
 
 /**
- * A recarga falhou: a ficha anterior fica na tela, com a frase e o TENTAR DE NOVO (anunciado uma vez). Quando some
- * (a nova tentativa deu certo) com o foco dentro, o foco vai para o conteúdo, nunca para o <body>.
+ * A recarga falhou: a ficha anterior fica na tela, com a frase, a hora da última tentativa e o TENTAR DE NOVO. Cada
+ * falha é anunciada (uma vez cada, pela hora dela). Enquanto tenta, o botão diz ATUALIZANDO… e não pede de novo.
+ * Quando some (a nova tentativa deu certo) com o foco dentro, o foco vai para o conteúdo, nunca para o <body>.
  */
-function RefreshFailed({ onRetry }: { onRetry(): void }) {
+function RefreshFailed({
+  failedAt,
+  retrying,
+  onRetry,
+}: {
+  failedAt: number;
+  retrying: boolean;
+  onRetry(): void;
+}) {
   const announce = useDeskAnnounce();
   const boxRef = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a hora da falha é o gatilho (uma falha nova, outro anúncio)
   useEffect(() => {
     announce(REFRESH_FAILED);
-  }, [announce]);
+  }, [announce, failedAt]);
   useLayoutEffect(() => {
     const box = boxRef.current;
     return () => {
@@ -82,10 +93,15 @@ function RefreshFailed({ onRetry }: { onRetry(): void }) {
   return (
     <div className="pd-refresh" ref={boxRef}>
       <p className="pd-phrase" data-tone="error">
-        {REFRESH_FAILED}
+        {REFRESH_FAILED} <span className="pd-hint">{lastTryText(failedAt)}</span>
       </p>
-      <button type="button" className="pd-btn" onClick={onRetry}>
-        <PlateText text="TENTAR DE NOVO" />
+      <button
+        type="button"
+        className="pd-btn"
+        aria-disabled={retrying ? 'true' : undefined}
+        onClick={onRetry}
+      >
+        <PlateText text={retrying ? 'ATUALIZANDO…' : 'TENTAR DE NOVO'} />
       </button>
     </div>
   );
@@ -94,6 +110,7 @@ function RefreshFailed({ onRetry }: { onRetry(): void }) {
 export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
   const { state: admin, trainerName } = useDeskAccess();
   const [sheet, setSheet] = useState<SheetState>(EMPTY_SHEET);
+  const [retrying, setRetrying] = useState(false);
   // só a resposta da última carga vale (duas recargas seguidas chegam fora de ordem)
   const sequence = useRef<ReturnType<typeof createLoadSequence> | null>(null);
   const canReadPlayers =
@@ -106,7 +123,8 @@ export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
       const n = seq.next();
       const settle = (result: SheetResult) => {
         if (signal?.aborted || !seq.isCurrent(n)) return;
-        setSheet((prev) => settleSheet(prev, result, playerId));
+        const at = Date.now();
+        setSheet((prev) => settleSheet(prev, result, playerId, at));
       };
       try {
         const result = await getAdminPlayer(playerId);
@@ -136,7 +154,9 @@ export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
   const player = sheet.player;
   const shown = player !== null && player.player.id === playerId ? player : null;
   const retry = () => {
-    void loadPlayer();
+    if (retrying) return;
+    setRetrying(true);
+    void loadPlayer().finally(() => setRetrying(false));
   };
 
   let content: ReactNode;
@@ -156,7 +176,9 @@ export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
     content = (
       <>
         <PlayerHero player={shown} />
-        {sheet.refreshFailed ? <RefreshFailed onRetry={retry} /> : null}
+        {sheet.refreshFailed && sheet.failedAt !== null ? (
+          <RefreshFailed failedAt={sheet.failedAt} retrying={retrying} onRetry={retry} />
+        ) : null}
         <PlayerTabs
           player={shown}
           panels={{
