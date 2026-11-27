@@ -53,6 +53,7 @@
 }
 
 .pdx-search-key {
+  position: relative;
   flex: none;
   padding: 0 8px;
   border: 0;
@@ -61,6 +62,13 @@
   font: 9px/1 var(--font-pixel);
   background: var(--ink);
   cursor: pointer;
+}
+
+/* alvo de 44px invisível (fix round 1 da Task 8): a tecla também pega o toque na borda de 3px da barra */
+.pdx-search-key::before {
+  content: '';
+  position: absolute;
+  inset: -3px 0;
 }
 
 #console-screen .pdx-search-key[data-cursor]:focus-visible,
@@ -74,6 +82,9 @@
 .pdx-search-field {
   flex: 1 1 auto;
   min-width: 0;
+  /* alvo de 44px invisível (fix round 1 da Task 8): o campo (transparente, sem borda) se estica sobre a borda de
+     3px da barra; o texto fica no mesmo lugar (centrado no meio da mesma altura) */
+  margin-block: -3px;
   padding: 0 6px 0 8px;
   border: 0;
   border-radius: 0 3px 3px 0;

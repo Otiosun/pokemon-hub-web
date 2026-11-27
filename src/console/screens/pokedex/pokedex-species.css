@@ -581,6 +581,7 @@
 }
 
 .pds-variant {
+  position: relative;
   min-width: 0;
   min-height: 36px;
   padding: 0 12px;
@@ -591,6 +592,14 @@
   white-space: nowrap;
   background: transparent;
   cursor: pointer;
+}
+
+/* alvo de 44px invisível (fix round 1 da Task 8): 4px a mais em cima e embaixo, dentro do padding + borda do
+   seletor (5px); nada para o lado, então NORMAL e SHINY não se encostam */
+.pds-variant::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
 }
 
 .pds-variant.is-active {
