@@ -346,19 +346,22 @@ export function SystemsBlock({
 export function SystemsReading({
   page,
   counter,
+  position,
   prev,
   next,
   onFlip,
 }: {
   page: SystemsPageBlock;
   counter: string;
+  /** Onde a página está no guia: sem fato, a 2ª linha do LCD diz "Página N de M". */
+  position: { index: number; total: number };
   prev: string | null;
   next: string | null;
   onFlip(id: string): void;
 }) {
-  const { lcd } = pageCard(page);
+  const { lcd } = pageCard(page, position);
   return (
-    <article className="sys-sub sys-page" aria-label={page.title}>
+    <article className="sys-sub sys-page" aria-label={readingTitle(page.title)}>
       <div className="sys-flow" data-cursor-cols="reading">
         <SystemsBlock page={page} lcd={lcd} turn />
       </div>

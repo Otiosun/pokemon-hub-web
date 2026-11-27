@@ -27,6 +27,7 @@ import {
 } from './systemsContent';
 import {
   guideBarTitle,
+  guideHeading,
   guideSections,
   pageCard,
   pageCounter,
@@ -198,13 +199,17 @@ function SystemsScreen({ guide }: { guide: SystemsGuide | null }) {
     () => consoleHints(['✚', 'escolher'], ['A', hintA ?? 'ler'], backHint(depth)),
     [hintA, depth],
   );
-  // no botão de virar (ou na pausa da arte) o A diz o que faz; ◀ ▶ continuam virando
+  // no botão de virar (ou na pausa da arte) o A diz o que faz; ◀ ▶ continuam virando — no celular também (o "◀ ▶
+  // página" de toque fica, o B sai: o celular mostra duas dicas, B7)
   const pageHints = useMemo(
-    () => (hintA ? consoleHints(['◀ ▶', 'página'], ['A', hintA], ['B', 'voltar']) : PAGE_HINTS),
+    () =>
+      hintA
+        ? consoleHints(['◀ ▶', 'página'], ['◀ ▶', 'página', 'touch'], ['A', hintA], ['B', 'voltar'])
+        : PAGE_HINTS,
     [hintA],
   );
 
-  // a página aberta leva o contador na barra de título ("PROFISSÕES 3/12")
+  // a página aberta: na tela larga a barra fica com o guia (o contador está na barra de virar); na estreita, "PÁG. 3/12"
   const title =
     guide && turn
       ? guideBarTitle(guide, pageCounter(turn.index, turn.total), wide)
@@ -213,12 +218,19 @@ function SystemsScreen({ guide }: { guide: SystemsGuide | null }) {
         : view.kind === 'about'
           ? 'SOBRE O BEYOND'
           : 'SISTEMAS';
+  // o h1 escondido diz sempre o guia e a página (nunca o "PÁG. 3/12" curto da barra, M2)
+  const heading = guide && turn ? guideHeading(guide, turn.index, turn.total) : title;
   const listLcd = guide ? { title: readingTitle(guide.title), text: guide.summary } : INDEX_LCD;
   useConsoleChrome({
     title,
     green: 'SISTEMAS',
     hints: view.kind === 'list' ? listHints : view.kind === 'about' ? ABOUT_HINTS : pageHints,
-    lcd: page ? pageCard(page).lcd : view.kind === 'about' ? ABOUT_LCD : listLcd,
+    lcd:
+      page && turn
+        ? pageCard(page, { index: turn.index, total: turn.total }).lcd
+        : view.kind === 'about'
+          ? ABOUT_LCD
+          : listLcd,
     more: moreBelow,
     ...(view.kind === 'list' ? {} : { subview: viewKey }),
   });
@@ -246,7 +258,7 @@ function SystemsScreen({ guide }: { guide: SystemsGuide | null }) {
         setHintA((current) => (current === next ? current : next));
       }}
     >
-      <h1 className="cs-sr">{title}</h1>
+      <h1 className="cs-sr">{heading}</h1>
       <p className="cs-sr" role="status">
         {srText}
       </p>
@@ -417,6 +429,7 @@ function SystemsScreen({ guide }: { guide: SystemsGuide | null }) {
               key={page.id}
               page={page}
               counter={pageCounter(turn.index, turn.total)}
+              position={{ index: turn.index, total: turn.total }}
               prev={turn.prev}
               next={turn.next}
               onFlip={flip}

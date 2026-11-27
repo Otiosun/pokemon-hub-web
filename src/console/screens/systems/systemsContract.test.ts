@@ -243,3 +243,28 @@ describe('SISTEMAS: portão r1 (largura, página curta, virar, avisos, artes)', 
     expect(body('.sys-anim-key')).toMatch(/height:\s*44px/);
   });
 });
+
+describe('portão r2 da etapa 6 (B5, B7, B10, M2)', () => {
+  it('B7: com o cursor num botão de virar (ou na ❚❚), a dica "◀ ▶ página" de toque continua', () => {
+    const hints = screen.slice(screen.indexOf('const pageHints'), screen.indexOf('[hintA]);'));
+    expect(hints).toMatch(
+      /consoleHints\(\s*\['◀ ▶', 'página'\],\s*\['◀ ▶', 'página', 'touch'\],\s*\['A', hintA\],\s*\['B', 'voltar'\],?\s*\)/,
+    );
+  });
+
+  it('M2: o h1 escondido é sempre "Guia, página N de M" (nunca o "PÁG. 3/12" da barra)', () => {
+    expect(screen).toContain('guideHeading(');
+    expect(screen).not.toMatch(/<h1 className="cs-sr">\{title\}<\/h1>/);
+  });
+
+  it('B10: o artigo da página tem o título em caixa de frase', () => {
+    expect(reading).toContain(
+      '<article className="sys-sub sys-page" aria-label={readingTitle(page.title)}>',
+    );
+  });
+
+  it('B5: o LCD da página aberta sabe a posição (sem fato, "Página N de M")', () => {
+    expect(screen).toMatch(/pageCard\(page, \{ index: turn\.index, total: turn\.total \}\)/);
+    expect(reading).toMatch(/pageCard\(page, position\)/);
+  });
+});

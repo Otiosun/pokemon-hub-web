@@ -3,6 +3,7 @@ import { SYSTEMS_GUIDES } from './systemsContent';
 import {
   guideBarTitle,
   guideByRoute,
+  guideHeading,
   guideSections,
   pageCard,
   pageCounter,
@@ -72,10 +73,8 @@ describe('regras das telas dos Sistemas', () => {
     expect(pageStatus(2, 12)).toBe('Página 3 de 12');
   });
 
-  it('guideBarTitle: o contador vai na barra de título (na tela estreita, só a página: o nome não cabe)', () => {
-    expect(guideBarTitle(professions, '3/12', true)).toBe('PROFISSÕES 3/12');
-    expect(guideBarTitle(training, '10/10', true)).toBe('TREINAMENTOS 10/10');
-    // 320px: a barra tem ~11 letras de 12px ao lado do relógio
+  it('guideBarTitle: na tela estreita, só a página (o nome não cabe ao lado do relógio)', () => {
+    // 320px: a barra tem ~11 letras de 12px ao lado do relógio (a tela larga: o teste do portão r2, abaixo)
     expect(guideBarTitle(training, '10/10', false)).toBe('PÁG. 10/10');
     expect(guideBarTitle(training, '10/10', false).length).toBeLessThanOrEqual(11);
   });
@@ -106,5 +105,32 @@ describe('regras das telas dos Sistemas', () => {
     if (!tabela) throw new Error('tabela');
     expect(pageIcon(tabela)).toBe('tabela');
     expect(pageIcon({ ...tabela, id: 'outra' })).toBe('doc');
+  });
+});
+
+describe('portão r2 da etapa 6 (B5, M2): um contador por tela e o h1 completo', () => {
+  it('guideBarTitle: na tela larga a barra fica só com o nome (o contador é da barra de virar)', () => {
+    expect(guideBarTitle(professions, '3/12', true)).toBe('PROFISSÕES');
+    expect(guideBarTitle(training, '10/10', true)).toBe('TREINAMENTOS');
+    // na estreita a barra de virar fica longe, abaixo da dobra: a barra de título leva a página
+    expect(guideBarTitle(training, '10/10', false)).toBe('PÁG. 10/10');
+  });
+
+  it('guideHeading: o h1 escondido diz sempre o guia e a página, em qualquer largura', () => {
+    expect(guideHeading(professions, 2, 12)).toBe('Profissões, página 3 de 12');
+    expect(guideHeading(progression, 6, 8)).toBe('Progressão, página 7 de 8');
+  });
+
+  it('pageCard com a posição: sem fato, a 2ª linha do LCD é "Página N de M" (não a placa repetida)', () => {
+    const xp = progression.pages.find((page) => page.id === 'xp');
+    if (!xp) throw new Error('xp');
+    expect(pageCard(xp, { index: 6, total: 8 }).lcd).toEqual({
+      title: 'Progressão de XP',
+      text: 'Página 7 de 8',
+    });
+    // com fato, o fato continua
+    const fotografo = professions.pages.find((page) => page.id === 'fotografo');
+    if (!fotografo) throw new Error('fotógrafo');
+    expect(pageCard(fotografo, { index: 8, total: 12 }).lcd.text).toBe('Preço · R$ 35,00');
   });
 });

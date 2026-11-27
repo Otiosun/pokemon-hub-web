@@ -33,10 +33,14 @@ export function pageCounter(index: number, total: number): string {
 }
 
 /**
- * O cartão de uma página na lista: a placa, o título (em caixa de frase, siglas e nomes ficam) e o LCD (o 1º fato, ou
- * a placa em caixa de frase).
+ * O cartão de uma página na lista: a placa, o título (em caixa de frase, siglas e nomes ficam) e o LCD (o 1º fato;
+ * sem fato, a posição — "Página 7 de 8" — quando se sabe, senão a placa em caixa de frase). A placa repetida no LCD
+ * era só eco ("XP" embaixo de "Progressão de XP", portão r2 da etapa 6, B5).
  */
-export function pageCard(page: SystemsPageBlock): {
+export function pageCard(
+  page: SystemsPageBlock,
+  position?: { index: number; total: number },
+): {
   id: string;
   plate: string;
   title: string;
@@ -49,7 +53,11 @@ export function pageCard(page: SystemsPageBlock): {
     title: readingTitle(page.title),
     lcd: {
       title: readingTitle(page.title),
-      text: fact ? `${readingTitle(fact.term)} · ${fact.value}` : readingTitle(page.plate),
+      text: fact
+        ? `${readingTitle(fact.term)} · ${fact.value}`
+        : position
+          ? pageStatus(position.index, position.total)
+          : readingTitle(page.plate),
     },
   };
 }
@@ -67,11 +75,17 @@ export function pageStatus(index: number, total: number): string {
 }
 
 /**
- * A barra de título da página aberta: o guia e o contador ("PROFISSÕES 3/12"). Na tela estreita (celular em pé) a
- * barra só tem ~11 letras ao lado do relógio: fica a página ("PÁG. 3/12"), o B volta ao guia.
+ * A barra de título da página aberta. Na tela larga (pc, deitado) a barra de virar já mostra o contador à vista: a
+ * barra fica só com o guia (um contador por tela, portão r2 da etapa 6, B5). Na estreita (celular em pé) a barra de
+ * virar fica abaixo da dobra e a barra de título só tem ~11 letras ao lado do relógio: fica a página ("PÁG. 3/12").
  */
 export function guideBarTitle(guide: SystemsGuide, counter: string, wide: boolean): string {
-  return wide ? `${guide.title} ${counter}` : `PÁG. ${counter}`;
+  return wide ? guide.title : `PÁG. ${counter}`;
+}
+
+/** O h1 escondido da página aberta: sempre o guia e a página, em qualquer largura (M2). */
+export function guideHeading(guide: SystemsGuide, index: number, total: number): string {
+  return `${readingTitle(guide.title)}, página ${index + 1} de ${total}`;
 }
 
 /** As páginas que abrem uma seção da lista (a abertura do guia e a abertura das profissões premium). */
