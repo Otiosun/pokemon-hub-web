@@ -1,46 +1,138 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { HubMenuTrigger } from '../../components/HubNavigation';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { PlateText } from '../../console/PlateText';
 import {
-  searchAdminPlayers,
   type AdminPlayerSearchItem,
   type AdminPlayerStatus,
+  searchAdminPlayers,
 } from '../../player-api/playerPortalAdminPlayersClient';
-import { usePlayerPortalAdmin } from '../../player-api/usePlayerPortalAdmin';
+import { DeskGate, useDeskAccess } from '../../professor/DeskGate';
+import { DeskPanel } from '../../professor/DeskPanel';
+import { useDeskAnnounce } from '../../professor/DeskStatus';
+import { ProfessorDesk } from '../../professor/ProfessorDesk';
+import { SheetPhrase } from '../../professor/player360/PlayerHero';
+import { playerRow } from '../../professor/player360/player360View';
 import '../../professor/admin.css';
-import './admin-player360.css';
 
 const STATUSES: Array<{ value: '' | AdminPlayerStatus; label: string }> = [
-  { value: '', label: 'TODOS' },
-  { value: 'ACTIVE', label: 'ATIVOS' },
-  { value: 'SUSPENDED', label: 'SUSPENSOS' },
-  { value: 'ARCHIVED', label: 'ARQUIVADOS' },
+  { value: '', label: 'Todos' },
+  { value: 'ACTIVE', label: 'Ativos' },
+  { value: 'SUSPENDED', label: 'Suspensos' },
+  { value: 'ARCHIVED', label: 'Arquivados' },
 ];
 
-function stateLabel(player: AdminPlayerSearchItem) {
-  if (player.activeBattleId) return `BATALHA · ${player.activeBattleStatus ?? 'ATIVA'}`;
-  if (player.activeEncounterId) return `ENCONTRO · ${player.activeEncounterStatus ?? 'ATIVO'}`;
-  return 'LIVRE';
+const EMPTY_TEXT = 'Nenhum jogador encontrado. Ajuste a busca ou a situação.';
+const ERROR_TEXT = 'Não foi possível consultar os jogadores. Nada foi alterado.';
+
+function countText(n: number): string {
+  return n === 1 ? '1 jogador na lista.' : `${n} jogadores na lista.`;
 }
 
-function AccessDenied() {
+type SearchState = 'idle' | 'loading' | 'error';
+
+/** O resultado de cada busca vai uma vez para a região única da página (a contagem, o vazio ou o erro). */
+function useAnnounceSearch(searchState: SearchState, count: number) {
+  const announce = useDeskAnnounce();
+  const searched = useRef(false);
+  useEffect(() => {
+    if (searchState === 'loading') {
+      searched.current = true;
+      return;
+    }
+    if (!searched.current) return;
+    if (searchState === 'error') announce(ERROR_TEXT);
+    else announce(count === 0 ? EMPTY_TEXT : countText(count));
+    // a contagem muda no mesmo render em que a busca termina: um anúncio por busca
+  }, [searchState, count, announce]);
+}
+
+function PlayerResults({
+  players,
+  searchState,
+  nextCursor,
+  onMore,
+}: {
+  players: AdminPlayerSearchItem[];
+  searchState: SearchState;
+  nextCursor: string | null;
+  onMore(): void;
+}) {
+  useAnnounceSearch(searchState, players.length);
   return (
-    <main className="admin-page admin-page-hidden">
-      <section>
-        <span>404</span>
-        <strong>ENDEREÇO INDISPONÍVEL</strong>
-        <a href="/jornada">VOLTAR À JORNADA</a>
-      </section>
-    </main>
+    <DeskPanel
+      title="RESULTADOS"
+      note={searchState === 'loading' ? 'Buscando…' : countText(players.length)}
+    >
+      {searchState === 'error' ? (
+        <SheetPhrase text={ERROR_TEXT} tone="error" />
+      ) : players.length === 0 && searchState === 'loading' ? (
+        <SheetPhrase text="Buscando jogadores…" />
+      ) : players.length === 0 ? (
+        <SheetPhrase text={EMPTY_TEXT} />
+      ) : (
+        <>
+          <div className="pd-rows-head" aria-hidden="true">
+            <span>Nome</span>
+            <span>Situação</span>
+            <span>Nível</span>
+            <span>Pontos</span>
+            <span>Agora</span>
+          </div>
+          <ul className="pd-rows">
+            {players.map((player) => {
+              const row = playerRow(player);
+              return (
+                <li key={player.playerId}>
+                  <a className="pd-row" href={`/admin/players/${player.playerId}`}>
+                    <strong className="pd-row-name">{row.name}</strong>
+                    <span
+                      className="pd-row-cell"
+                      data-status={player.status === 'SUSPENDED' ? 'attention' : undefined}
+                    >
+                      <span className="pd-row-label">Situação</span> {row.status}
+                    </span>
+                    <span className="pd-row-cell pd-num">
+                      <span className="pd-row-label">Nível</span> {row.level}
+                    </span>
+                    <span className="pd-row-cell pd-num">
+                      <span className="pd-row-label">Pontos</span> {row.points}
+                    </span>
+                    <span className="pd-row-cell">
+                      <span className="pd-row-label">Agora</span> {row.live}
+                    </span>
+                    <span className="pd-row-arrow" aria-hidden="true">
+                      ›
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+
+      {nextCursor ? (
+        <div className="pd-more">
+          <button
+            className="pd-btn"
+            type="button"
+            disabled={searchState === 'loading'}
+            onClick={onMore}
+          >
+            <PlateText text="CARREGAR MAIS" />
+          </button>
+        </div>
+      ) : null}
+    </DeskPanel>
   );
 }
 
 export function AdminPlayersPage() {
-  const admin = usePlayerPortalAdmin();
+  const { state: admin, trainerName } = useDeskAccess();
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<'' | AdminPlayerStatus>('');
   const [players, setPlayers] = useState<AdminPlayerSearchItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [searchState, setSearchState] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [searchState, setSearchState] = useState<SearchState>('idle');
 
   const canReadPlayers =
     admin.status === 'admin' && admin.admin.capabilities.includes('player.read');
@@ -95,129 +187,69 @@ export function AdminPlayersPage() {
     };
   }, [canReadPlayers]);
 
-  if (admin.status === 'loading') {
-    return (
-      <main className="admin-page">
-        <header className="admin-topbar">
-          <div><small>POKÉMON BEYOND</small><strong>PLAYER 360</strong></div>
-          <HubMenuTrigger />
-        </header>
-        <section className="admin-loading">VALIDANDO ACESSO A JOGADORES…</section>
-      </main>
-    );
-  }
-
-  if (!canReadPlayers) return <AccessDenied />;
-
   const submit = (event: FormEvent) => {
     event.preventDefault();
     void runSearch(false, null);
   };
 
   return (
-    <main className="admin-page">
-      <header className="admin-topbar">
-        <div><small>CENTRAL ADM</small><strong>JOGADORES · PLAYER 360</strong></div>
-        <HubMenuTrigger />
-      </header>
-
-      <section className="admin-shell admin-players-shell">
-        <div className="admin-breadcrumb">
-          <a href="/admin">CENTRAL ADM</a><span>›</span><strong>JOGADORES</strong>
-        </div>
-
-        <header className="admin-player-heading">
-          <div>
-            <span className="admin-kicker">SALA DO MESTRE</span>
-            <h1>Jogadores</h1>
-            <p>Busque uma ficha e abra o estado completo do jogador antes de qualquer intervenção.</p>
-          </div>
-          <div className="admin-player-heading-stat">
-            <span>RESULTADOS</span>
-            <strong>{players.length}</strong>
-          </div>
-        </header>
-
-        <form className="admin-player-search" onSubmit={submit}>
-          <label>
-            <span>BUSCAR TREINADOR</span>
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Nome do treinador"
-              maxLength={80}
-            />
-          </label>
-          <label>
-            <span>STATUS</span>
-            <select
-              value={status}
-              onChange={(event) => setStatus(event.target.value as '' | AdminPlayerStatus)}
-            >
-              {STATUSES.map((item) => (
-                <option key={item.value || 'all'} value={item.value}>{item.label}</option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" disabled={searchState === 'loading'}>
-            {searchState === 'loading' ? 'BUSCANDO…' : 'BUSCAR'}
-          </button>
-        </form>
-
-        {searchState === 'error' ? (
-          <div className="admin-player-empty is-error">
-            <strong>NÃO FOI POSSÍVEL CONSULTAR OS JOGADORES</strong>
-            <span>Nenhuma alteração foi executada. Tente novamente.</span>
-          </div>
-        ) : players.length === 0 && searchState !== 'loading' ? (
-          <div className="admin-player-empty">
-            <strong>NENHUM JOGADOR ENCONTRADO</strong>
-            <span>Ajuste a busca ou o status.</span>
-          </div>
-        ) : (
-          <div className="admin-player-list">
-            {players.map((player) => (
-              <a
-                className="admin-player-row"
-                href={`/admin/players/${player.playerId}`}
-                key={player.playerId}
+    <DeskGate state={admin} allowed={canReadPlayers} loadingLabel="ABRINDO…">
+      {admin.status === 'admin' ? (
+        <ProfessorDesk
+          module="players"
+          title="JOGADORES"
+          access={admin.admin}
+          trainerName={trainerName}
+        >
+          <DeskPanel title="BUSCA">
+            <form className="pd-search" onSubmit={submit}>
+              <label className="pd-field">
+                <span className="pd-field-label">
+                  <PlateText text="BUSCAR TREINADOR" />
+                </span>
+                <input
+                  className="pd-input"
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Nome do treinador"
+                  maxLength={80}
+                />
+              </label>
+              <label className="pd-field">
+                <span className="pd-field-label">
+                  <PlateText text="SITUAÇÃO" />
+                </span>
+                <select
+                  className="pd-input"
+                  value={status}
+                  onChange={(event) => setStatus(event.target.value as '' | AdminPlayerStatus)}
+                >
+                  {STATUSES.map((item) => (
+                    <option key={item.value || 'all'} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                className="pd-btn pd-btn-go"
+                type="submit"
+                disabled={searchState === 'loading'}
               >
-                <div className="admin-player-row-main">
-                  <span className="admin-player-status-dot" data-status={player.status} />
-                  <div>
-                    <strong>{player.trainerName}</strong>
-                    <small>{player.status === 'SUSPENDED' ? 'ACESSO SUSPENSO' : 'JOGADOR APROVADO'}</small>
-                  </div>
-                </div>
-                <div className="admin-player-row-metric">
-                  <span>NÍVEL</span>
-                  <strong>{player.trainerLevel}</strong>
-                </div>
-                <div className="admin-player-row-metric">
-                  <span>PROGRESSÃO</span>
-                  <strong>{player.insigniaPoints}</strong>
-                </div>
-                <div className="admin-player-row-state">
-                  <span>{player.status}</span>
-                  <strong>{stateLabel(player)}</strong>
-                </div>
-                <span className="admin-player-row-arrow" aria-hidden="true">›</span>
-              </a>
-            ))}
-          </div>
-        )}
+                <PlateText text={searchState === 'loading' ? 'BUSCANDO…' : 'BUSCAR'} />
+              </button>
+            </form>
+          </DeskPanel>
 
-        {nextCursor ? (
-          <button
-            className="admin-load-more"
-            type="button"
-            disabled={searchState === 'loading'}
-            onClick={() => void runSearch(true, nextCursor)}
-          >
-            CARREGAR MAIS
-          </button>
-        ) : null}
-      </section>
-    </main>
+          <PlayerResults
+            players={players}
+            searchState={searchState}
+            nextCursor={nextCursor}
+            onMore={() => void runSearch(true, nextCursor)}
+          />
+        </ProfessorDesk>
+      ) : null}
+    </DeskGate>
   );
 }

@@ -681,6 +681,355 @@ a.pd-card:hover {
   line-height: 1.6;
 }
 
+/* ── jogadores (/admin/players): busca e lista ────────────────────────── */
+
+.pd-search {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 16px;
+}
+
+.pd-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pd-field-label {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.pd-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--font-work);
+  font-size: 16px;
+}
+
+.pd-input::placeholder {
+  color: var(--ink-2);
+}
+
+.pd-btn:disabled {
+  cursor: default;
+  background: var(--cream-2);
+  color: var(--ink-2);
+  box-shadow: none;
+}
+
+.pd-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* as colunas da lista: Nome · Situação · Nível · Pontos · Agora (+ a seta) */
+.pd-rows-head,
+.pd-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 1fr) minmax(
+      0,
+      1.1fr
+    ) 16px;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.pd-rows-head {
+  padding: 0 14px 6px;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pd-rows {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-row {
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.pd-row:hover {
+  border-color: var(--teal);
+  background: var(--cream);
+}
+
+.pd-row-name {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pd-row-cell {
+  min-width: 0;
+  font-size: 16px;
+}
+
+.pd-row-cell[data-status="attention"] {
+  color: var(--gold-ui);
+  font-weight: 700;
+}
+
+/* o nome da coluna só para o leitor de tela no computador (no celular ele aparece no cartão) */
+.pd-row-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pd-row-arrow {
+  color: var(--teal);
+  font-weight: 700;
+  text-align: right;
+}
+
+.pd-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+/* caixa de frase: carregando, vazio, não achado, erro */
+.pd-phrase {
+  margin: 0;
+  padding: 14px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.pd-phrase[data-tone="error"] {
+  border-left: 8px solid var(--red);
+}
+
+.pd-panel-body .pd-phrase {
+  border-color: var(--cream-2);
+}
+
+.pd-panel-body .pd-phrase[data-tone="error"] {
+  border-left-color: var(--red);
+}
+
+/* ── ficha do jogador (Player 360): volta, herói, abas e Perfil ───────── */
+
+.pd-backlink {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--teal);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--teal);
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  line-height: 1.6;
+  text-decoration: none;
+}
+
+.pd-backlink:hover {
+  background: var(--teal);
+  color: var(--white);
+}
+
+.pd-hero {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.pd-hero-id {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pd-hero-name {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.pd-hero-status {
+  margin: 0;
+  font-size: 16px;
+}
+
+.pd-hero-status-label {
+  color: var(--ink-2);
+}
+
+.pd-hero-status[data-tone="attention"] strong {
+  color: var(--gold-ui);
+}
+
+.pd-hero-status[data-tone="muted"] strong {
+  color: var(--ink-2);
+}
+
+.pd-hero-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.pd-stat {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+}
+
+.pd-stat dt {
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pd-stat dd {
+  display: grid;
+  margin: 0;
+}
+
+.pd-stat-value {
+  font-size: 16px;
+}
+
+.pd-stat-note {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pd-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.pd-fact {
+  display: grid;
+  grid-template-columns: minmax(8em, 13em) minmax(0, 1fr);
+  gap: 4px 16px;
+}
+
+.pd-fact dt {
+  color: var(--ink-2);
+}
+
+.pd-fact dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 700;
+}
+
+.pd-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-list-item {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--cream-2);
+  border-radius: 4px;
+}
+
+.pd-list-pair {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.pd-list-note {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pd-empty {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 16px;
+}
+
+/* ponte: as peças de ação de hoje dentro das abas, legíveis na mesa até as tarefas 5–8 as refazerem.
+   :where() deixa a especificidade em zero (as classes da mesa, como .pd-btn, continuam valendo). */
+:where(.pd-tabpanel) :where(input, select, textarea, button) {
+  max-width: 100%;
+  min-height: 44px;
+  font-family: var(--font-work);
+  font-size: 16px;
+}
+
+:where(.pd-tabpanel) :where(textarea, select) {
+  width: 100%;
+}
+
+/* nada de largura mínima automática: um <select> de nome comprido não empurra a aba para fora da tela */
+:where(.pd-tabpanel) :where(div, label, header, section, form, fieldset, nav, article) {
+  min-width: 0;
+}
+
+:where(.pd-tabpanel) :where(.admin-player-adjustments) {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 20px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+:where(.pd-tabpanel) :where(.admin-player-adjustments label) {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
 /* ── celular (< 900px): o menu vira lista no topo, o cabeçalho quebra ─── */
 
 @media (max-width: 899px) {
@@ -741,5 +1090,98 @@ a.pd-card:hover {
   .pd-confirm-line {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
+  }
+}
+
+/* ── celular (< 900px): jogadores e ficha ─────────────────────────────── */
+
+@media (max-width: 899px) {
+  .pd-search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pd-search .pd-btn {
+    justify-self: start;
+  }
+
+  /* a lista vira cartão empilhado: o nome em cima, os quatro dados em duas colunas com o nome de cada um */
+  .pd-rows-head {
+    display: none;
+  }
+
+  .pd-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 12px;
+  }
+
+  .pd-row-name {
+    grid-column: 1 / -1;
+  }
+
+  .pd-row-cell {
+    display: grid;
+  }
+
+  .pd-row-label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    color: var(--ink-2);
+    font-size: 14px;
+    white-space: normal;
+  }
+
+  .pd-row-arrow {
+    display: none;
+  }
+
+  /* as 6 abas da ficha em grade de 2 colunas (sem a fileira quebrada pela metade); a aberta ganha a faixa teal */
+  .pd-tablist {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .pd-tab {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 6px;
+    margin-bottom: 0;
+    padding: 4px 8px;
+    border-radius: 4px;
+  }
+
+  /* a palavra da aba nunca se parte; sem espaço, o selo desce para a linha de baixo */
+  .pd-tab-label,
+  .pd-tab-badge {
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+
+  .pd-tab[aria-selected="true"] {
+    border-bottom-color: var(--ink);
+    box-shadow: inset 0 -4px 0 var(--teal);
+  }
+
+  .pd-tabpanel {
+    padding-top: 16px;
+  }
+
+  .pd-hero {
+    padding: 16px;
+  }
+
+  .pd-fact {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  :where(.pd-tabpanel) :where(.admin-player-adjustments) {
+    padding: 16px;
   }
 }

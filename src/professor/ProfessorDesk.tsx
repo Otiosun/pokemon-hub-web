@@ -120,7 +120,8 @@ export function ProfessorDesk({
   menuOnPhone = true,
 }: {
   module: ReturnType<typeof activeDeskModule>;
-  title: string;
+  /** A placa h1 da página; sem ela, a própria página traz o seu h1 (a ficha do jogador usa o nome). */
+  title?: string | undefined;
   access: DeskAccess;
   trainerName: string | null;
   children: ReactNode;
@@ -159,9 +160,11 @@ export function ProfessorDesk({
         <div className="pd-body">
           <DeskMenu module={module} access={access} phone={menuOnPhone} />
           <main className="pd-main" id="pd-main" tabIndex={-1}>
-            <h1 className="pd-title">
-              <PlateText text={title} />
-            </h1>
+            {title ? (
+              <h1 className="pd-title">
+                <PlateText text={title} />
+              </h1>
+            ) : null}
             {children}
           </main>
         </div>
