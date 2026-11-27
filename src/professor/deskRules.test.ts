@@ -72,24 +72,24 @@ describe('grantPokemonProblem', () => {
     expect(grantPokemonProblem({ ...base, level: '101' })).toBe(
       'O nível deve estar entre 1 e 100.',
     );
-    expect(grantPokemonProblem({ ...base, slotNo: '0' })).toBe('Informe um slot válido.');
-    expect(grantPokemonProblem({ ...base, slotNo: '7' })).toBe('O time possui slots de 1 a 6.');
+    expect(grantPokemonProblem({ ...base, slotNo: '0' })).toBe('Informe um espaço válido.');
+    expect(grantPokemonProblem({ ...base, slotNo: '7' })).toBe('O Time tem espaços de 1 a 6.');
     expect(grantPokemonProblem({ ...base, placementKind: 'BOX', boxNo: '0' })).toBe(
       'Informe uma Box válida.',
     );
     expect(
       grantPokemonProblem({ ...base, occupied: [{ kind: 'TEAM', boxNo: null, slotNo: 1 }] }),
-    ).toBe('Esse slot já está ocupado.');
+    ).toBe('Esse espaço já está ocupado.');
     expect(grantPokemonProblem({ ...base, reason: '  ' })).toBe('Informe o motivo da entrega.');
   });
-  it('Box só colide na mesma Box e Box aceita slot acima de 6', () => {
+  it('Box só colide na mesma Box e Box aceita espaço acima de 6', () => {
     const box = { ...base, placementKind: 'BOX' as const, boxNo: '2', slotNo: '9' };
     expect(grantPokemonProblem(box)).toBeNull();
     expect(
       grantPokemonProblem({ ...box, occupied: [{ kind: 'BOX', boxNo: 1, slotNo: 9 }] }),
     ).toBeNull();
     expect(grantPokemonProblem({ ...box, occupied: [{ kind: 'BOX', boxNo: 2, slotNo: 9 }] })).toBe(
-      'Esse slot já está ocupado.',
+      'Esse espaço já está ocupado.',
     );
   });
 });
@@ -308,7 +308,7 @@ describe('nenhuma mensagem tem texto de máquina', () => {
       expect(result.ok).toBe(false);
       if (!result.ok) texts.push(result.message);
     }
-    const banned = /_|PVP|DRAFT|wallet|subject|release|[0-9a-f]{8}-/i;
+    const banned = /_|PVP|DRAFT|wallet|subject|release|\bslots?\b|[0-9a-f]{8}-/i;
     for (const text of texts) {
       if (text === null) continue;
       expect(text, text).not.toMatch(banned);

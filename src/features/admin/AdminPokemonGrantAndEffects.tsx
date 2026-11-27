@@ -16,7 +16,12 @@ import { DeskConfirm } from '../../professor/DeskConfirm';
 import { DeskPanel } from '../../professor/DeskPanel';
 import { useDeskAnnounce } from '../../professor/DeskStatus';
 import { effectLabel, placementLabel, rejectionText, slugLabel } from '../../professor/deskLabels';
-import { effectProblem, grantPokemonProblem, reasonHint } from '../../professor/deskRules';
+import {
+  effectProblem,
+  grantPokemonProblem,
+  nextRequestId,
+  reasonHint,
+} from '../../professor/deskRules';
 import {
   formOptionLabel,
   GENDER_OPTIONS,
@@ -62,7 +67,21 @@ function resultMessage(
   return { kind: 'error', text: rejectionText(result.code) };
 }
 
-/** O que a confirmação mostra e o que o SIM envia (o pedido nasce no SIM, com um requestId novo, como hoje). */
+/** O desfecho de uma resposta para o ciclo do pedido (aprovação pendente conta como aceito). */
+function outcomeOf(
+  result: Awaited<ReturnType<typeof runAdminPokemonOperation>>,
+): 'success' | 'rejected' | 'denied' {
+  if (result.status === 'applied' || result.status === 'awaiting-approval') return 'success';
+  return result.status === 'denied' ? 'denied' : 'rejected';
+}
+
+const NETWORK_TEXT = 'Falha de rede. Tentar de novo repete o mesmo pedido, sem duplicar.';
+
+/** O Pokémon na versão que os efeitos miraram: outra versão (recarga) é outro alvo. */
+const versionOf = (pokemon: AdminPlayerPokemon | undefined) =>
+  pokemon ? `${pokemon.id}:${pokemon.revision}` : '';
+
+/** O que a confirmação mostra e o que o SIM envia (o pedido nasce no primeiro SIM e volta igual depois de falha de rede). */
 type Confirm = { title: string; lines: SummaryLine[]; reason: string } & (
   | { kind: 'grant'; input: Record<string, unknown> }
   | { kind: 'apply'; pokemon: AdminPlayerPokemon; effectId: string }
@@ -128,12 +147,35 @@ export function AdminPokemonGrantAndEffects({
   const [effectReason, setEffectReason] = useState('');
   const [effectState, setEffectState] = useState<Feedback>({ kind: 'idle' });
   const [confirm, setConfirm] = useState<Confirm | null>(null);
+  /*
+   * Ciclo do pedido (decisão da etapa 7, mudança deliberada em relação a hoje, que mandava um id novo a cada envio):
+   * o id nasce no primeiro SIM, fica depois de falha de rede (tentar de novo não entrega duas vezes) e é zerado no
+   * sucesso, na recusa, em qualquer edição e na troca de alvo. Aplicar e remover têm cada um o seu.
+   */
+  const [pendingGrantId, setPendingGrantId] = useState<string | null>(null);
+  const [pendingApplyId, setPendingApplyId] = useState<string | null>(null);
+  const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null);
+  const [effectVersion, setEffectVersion] = useState(() => versionOf(selectedPokemon));
   // um SIM = um pedido: as travas nascem no primeiro uso e só abrem quando a resposta chega
   const grantLatch = useRef<ActionLatch | null>(null);
   const effectLatch = useRef<ActionLatch | null>(null);
   // enquanto o pedido anda, os campos ficam só para ler (o foco fica onde está)
   const createBusy = createState.kind === 'busy';
   const effectBusy = effectState.kind === 'busy';
+  const clearGrantRequest = () => setPendingGrantId(null);
+  const clearEffectRequests = () => {
+    setPendingApplyId(null);
+    setPendingRemoveId(null);
+  };
+
+  // A ficha recarregou com outra versão do Pokémon dos efeitos (ou ele saiu dos ativos): é outro alvo, os pedidos
+  // guardados de efeito são zerados. Nunca durante o envio.
+  const currentEffectVersion = versionOf(selectedPokemon);
+  if (currentEffectVersion !== effectVersion && !effectBusy) {
+    setEffectVersion(currentEffectVersion);
+    setPendingApplyId(null);
+    setPendingRemoveId(null);
+  }
 
   useEffect(() => {
     if (!canCreate && !canEffects) return;
@@ -238,14 +280,20 @@ export function AdminPokemonGrantAndEffects({
   const sendGrant = async (draft: Extract<Confirm, { kind: 'grant' }>) => {
     grantLatch.current ??= createActionLatch();
     if (!grantLatch.current.enter()) return;
+    const requestId = pendingGrantId ?? crypto.randomUUID();
+    if (pendingGrantId === null) setPendingGrantId(requestId);
     setCreateState({ kind: 'busy' });
+    // a resposta só mexe no pedido guardado se ele ainda for este (uma edição pode tê-lo zerado no meio)
+    const settle = (outcome: 'success' | 'rejected' | 'denied' | 'network') =>
+      setPendingGrantId((cur) => (cur === requestId ? nextRequestId(requestId, outcome) : cur));
     try {
       const result = await runAdminPokemonOperation({
-        requestId: crypto.randomUUID(),
+        requestId,
         operationType: 'pokemon.create',
         input: draft.input,
         reason: draft.reason,
       });
+      settle(outcomeOf(result));
       const feedback = resultMessage(result, 'Pokémon entregue e registrado na auditoria.');
       showCreate(feedback);
       if (feedback.kind === 'success') {
@@ -258,10 +306,8 @@ export function AdminPokemonGrantAndEffects({
         onApplied();
       }
     } catch {
-      showCreate({
-        kind: 'error',
-        text: 'Falha de rede ao entregar o Pokémon. Confira a ficha antes de tentar de novo: cada envio é uma entrega nova.',
-      });
+      settle('network');
+      showCreate({ kind: 'error', text: NETWORK_TEXT });
     } finally {
       grantLatch.current.leave();
     }
@@ -314,20 +360,27 @@ export function AdminPokemonGrantAndEffects({
   const sendEffect = async (draft: Extract<Confirm, { kind: 'apply' | 'remove' }>) => {
     effectLatch.current ??= createActionLatch();
     if (!effectLatch.current.enter()) return;
+    const pending = draft.kind === 'apply' ? pendingApplyId : pendingRemoveId;
+    const setPending = draft.kind === 'apply' ? setPendingApplyId : setPendingRemoveId;
+    const requestId = pending ?? crypto.randomUUID();
+    if (pending === null) setPending(requestId);
     setEffectState({ kind: 'busy' });
+    // a resposta só mexe no pedido guardado se ele ainda for este (uma edição pode tê-lo zerado no meio)
+    const settle = (outcome: 'success' | 'rejected' | 'denied' | 'network') =>
+      setPending((cur) => (cur === requestId ? nextRequestId(requestId, outcome) : cur));
     const selectedPokemon = draft.pokemon;
     try {
       const result =
         draft.kind === 'apply'
           ? await runAdminPokemonOperation({
-              requestId: crypto.randomUUID(),
+              requestId,
               operationType: 'pokemon.effect.apply',
               input: { playerId, pokemonInstanceId: selectedPokemon.id, effectId: draft.effectId },
               reason: draft.reason,
               expectedRevision: selectedPokemon.revision,
             })
           : await runAdminPokemonOperation({
-              requestId: crypto.randomUUID(),
+              requestId,
               operationType: 'pokemon.effect.remove',
               input: {
                 playerId,
@@ -337,6 +390,7 @@ export function AdminPokemonGrantAndEffects({
               reason: draft.reason,
               expectedRevision: selectedPokemon.revision,
             });
+      settle(outcomeOf(result));
       const feedback = resultMessage(
         result,
         draft.kind === 'apply'
@@ -349,13 +403,8 @@ export function AdminPokemonGrantAndEffects({
         onApplied();
       }
     } catch {
-      showEffect({
-        kind: 'error',
-        text:
-          draft.kind === 'apply'
-            ? 'Falha de rede ao aplicar o efeito. Confira a ficha antes de tentar de novo.'
-            : 'Falha de rede ao remover o efeito. Confira a ficha antes de tentar de novo.',
-      });
+      settle('network');
+      showEffect({ kind: 'error', text: NETWORK_TEXT });
     } finally {
       effectLatch.current.leave();
     }
@@ -404,7 +453,9 @@ export function AdminPokemonGrantAndEffects({
                   value={formId}
                   aria-disabled={createBusy}
                   onChange={(event) => {
-                    if (!createBusy) setFormId(event.target.value);
+                    if (createBusy) return;
+                    setFormId(event.target.value);
+                    clearGrantRequest();
                   }}
                 >
                   {forms.length > 0 ? (
@@ -425,7 +476,10 @@ export function AdminPokemonGrantAndEffects({
                   inputMode="numeric"
                   value={level}
                   readOnly={createBusy}
-                  onChange={(event) => setLevel(event.target.value.replace(/\D/g, ''))}
+                  onChange={(event) => {
+                    setLevel(event.target.value.replace(/\D/g, ''));
+                    clearGrantRequest();
+                  }}
                   autoComplete="off"
                 />
               </label>
@@ -436,7 +490,10 @@ export function AdminPokemonGrantAndEffects({
                   value={nickname}
                   maxLength={64}
                   readOnly={createBusy}
-                  onChange={(event) => setNickname(event.target.value)}
+                  onChange={(event) => {
+                    setNickname(event.target.value);
+                    clearGrantRequest();
+                  }}
                   placeholder="Opcional · sem apelido"
                   autoComplete="off"
                 />
@@ -448,7 +505,9 @@ export function AdminPokemonGrantAndEffects({
                   value={shiny ? 'yes' : 'no'}
                   aria-disabled={createBusy}
                   onChange={(event) => {
-                    if (!createBusy) setShiny(event.target.value === 'yes');
+                    if (createBusy) return;
+                    setShiny(event.target.value === 'yes');
+                    clearGrantRequest();
                   }}
                 >
                   <option value="no">Não</option>
@@ -462,7 +521,9 @@ export function AdminPokemonGrantAndEffects({
                   value={gender}
                   aria-disabled={createBusy}
                   onChange={(event) => {
-                    if (!createBusy) setGender(event.target.value);
+                    if (createBusy) return;
+                    setGender(event.target.value);
+                    clearGrantRequest();
                   }}
                 >
                   {GENDER_OPTIONS.map((option) => (
@@ -479,7 +540,9 @@ export function AdminPokemonGrantAndEffects({
                   value={natureId}
                   aria-disabled={createBusy}
                   onChange={(event) => {
-                    if (!createBusy) setNatureId(event.target.value);
+                    if (createBusy) return;
+                    setNatureId(event.target.value);
+                    clearGrantRequest();
                   }}
                 >
                   <option value="">Automática</option>
@@ -497,7 +560,9 @@ export function AdminPokemonGrantAndEffects({
                   value={resolvedAbilityId}
                   aria-disabled={createBusy}
                   onChange={(event) => {
-                    if (!createBusy) setAbilityId(event.target.value);
+                    if (createBusy) return;
+                    setAbilityId(event.target.value);
+                    clearGrantRequest();
                   }}
                 >
                   <option value="">Automática</option>
@@ -515,7 +580,9 @@ export function AdminPokemonGrantAndEffects({
                   value={placementKind}
                   aria-disabled={createBusy}
                   onChange={(event) => {
-                    if (!createBusy) setPlacementKind(event.target.value as 'TEAM' | 'BOX');
+                    if (createBusy) return;
+                    setPlacementKind(event.target.value as 'TEAM' | 'BOX');
+                    clearGrantRequest();
                   }}
                 >
                   <option value="TEAM">Time</option>
@@ -530,7 +597,10 @@ export function AdminPokemonGrantAndEffects({
                     inputMode="numeric"
                     value={boxNo}
                     readOnly={createBusy}
-                    onChange={(event) => setBoxNo(event.target.value.replace(/\D/g, ''))}
+                    onChange={(event) => {
+                      setBoxNo(event.target.value.replace(/\D/g, ''));
+                      clearGrantRequest();
+                    }}
                     autoComplete="off"
                   />
                 </label>
@@ -542,7 +612,10 @@ export function AdminPokemonGrantAndEffects({
                   inputMode="numeric"
                   value={slotNo}
                   readOnly={createBusy}
-                  onChange={(event) => setSlotNo(event.target.value.replace(/\D/g, ''))}
+                  onChange={(event) => {
+                    setSlotNo(event.target.value.replace(/\D/g, ''));
+                    clearGrantRequest();
+                  }}
                   autoComplete="off"
                 />
               </label>
@@ -553,7 +626,10 @@ export function AdminPokemonGrantAndEffects({
                 className="pd-input pd-textarea"
                 value={createReason}
                 readOnly={createBusy}
-                onChange={(event) => setCreateReason(event.target.value)}
+                onChange={(event) => {
+                  setCreateReason(event.target.value);
+                  clearGrantRequest();
+                }}
                 placeholder="Ex.: recompensa de evento"
                 maxLength={REASON_MAX}
                 rows={4}
@@ -588,7 +664,9 @@ export function AdminPokemonGrantAndEffects({
                   value={selectedPokemon.id}
                   aria-disabled={effectBusy}
                   onChange={(event) => {
-                    if (!effectBusy) setPokemonId(event.target.value);
+                    if (effectBusy) return;
+                    setPokemonId(event.target.value);
+                    clearEffectRequests();
                   }}
                 >
                   {activePokemon.map((entry) => (
@@ -605,7 +683,9 @@ export function AdminPokemonGrantAndEffects({
                   value={effectId}
                   aria-disabled={effectBusy}
                   onChange={(event) => {
-                    if (!effectBusy) setEffectId(event.target.value);
+                    if (effectBusy) return;
+                    setEffectId(event.target.value);
+                    clearEffectRequests();
                   }}
                 >
                   {effectCatalog.length > 0 ? (
@@ -627,7 +707,9 @@ export function AdminPokemonGrantAndEffects({
                     value={resolvedRemoveId}
                     aria-disabled={effectBusy}
                     onChange={(event) => {
-                      if (!effectBusy) setRemoveEffectId(event.target.value);
+                      if (effectBusy) return;
+                      setRemoveEffectId(event.target.value);
+                      clearEffectRequests();
                     }}
                   >
                     {pokemonEffects.map((effect) => (
@@ -647,7 +729,10 @@ export function AdminPokemonGrantAndEffects({
                 className="pd-input pd-textarea"
                 value={effectReason}
                 readOnly={effectBusy}
-                onChange={(event) => setEffectReason(event.target.value)}
+                onChange={(event) => {
+                  setEffectReason(event.target.value);
+                  clearEffectRequests();
+                }}
                 placeholder="Explique a alteração."
                 maxLength={REASON_MAX}
                 rows={4}

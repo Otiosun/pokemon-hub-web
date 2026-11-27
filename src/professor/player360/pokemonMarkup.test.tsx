@@ -30,7 +30,8 @@ const everySource = import.meta.glob(['/src/**/*.{ts,tsx}', '!/src/**/*.test.{ts
 }) as Record<string, string>;
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
-const ENUMS = /\b(ACTIVE|ARCHIVED|TEAM|BURN|POISON|PARALYSIS|SLEEP|FREEZE|PENDING_\w+)\b/;
+// `BOX` em maiúsculas é código; "Box" (o nome que se lê) passa pela fronteira de palavra e pela caixa
+const ENUMS = /\b(ACTIVE|ARCHIVED|TEAM|BOX|BURN|POISON|PARALYSIS|SLEEP|FREEZE|PENDING_\w+)\b/;
 const visible = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const ALL = [
   'player.read',
@@ -203,7 +204,9 @@ describe('aba Pokémon: os três painéis por capacidade', () => {
     expect(visible(html)).not.toMatch(UUID);
     expect(html).not.toContain('role="status"');
     expect(html).not.toContain('aria-live');
-    expect(visible(html)).not.toMatch(ENUMS);
+    // a placa TIME / BOX é o rótulo aprovado da ação; fora dela, nenhum código
+    expect(visible(html).replace('TIME / BOX', '')).not.toMatch(ENUMS);
+    expect(visible(html)).toContain('Box');
   });
 
   it('estados de saúde: BURN e companhia só como value= de <option>', () => {
@@ -239,10 +242,49 @@ describe('aba Pokémon: contrato (mesmas chamadas, confirmação e pedido proteg
     expect(grant.match(/runAdminPokemonOperation\(/g)).toHaveLength(3);
   });
 
-  it('efeitos com expectedRevision do Pokémon escolhido; um requestId novo por envio na entrega e nos efeitos', () => {
+  it('efeitos com expectedRevision do Pokémon escolhido', () => {
     expect(grant.match(/expectedRevision: selectedPokemon\.revision/g)).toHaveLength(2);
-    expect(grant.match(/requestId: crypto\.randomUUID\(\)/g)).toHaveLength(3);
-    expect(grant).not.toContain('setPendingRequestId');
+  });
+
+  it('entrega e efeitos: o mesmo pedido volta depois de falha de rede (decisão da etapa 7)', () => {
+    // nada de id novo direto no envio: o id vem do guardado ou nasce no primeiro SIM
+    expect(grant).not.toContain('requestId: crypto.randomUUID()');
+    expect(grant).toContain('const requestId = pendingGrantId ?? crypto.randomUUID();');
+    expect(grant).toContain('const requestId = pending ?? crypto.randomUUID();');
+    expect(grant.match(/^\s+requestId,$/gm)).toHaveLength(3);
+    // a resposta só mexe no pedido guardado se ainda for este
+    expect(grant).toContain(
+      'setPendingGrantId((cur) => (cur === requestId ? nextRequestId(requestId, outcome) : cur))',
+    );
+    expect(grant).toContain(
+      'setPending((cur) => (cur === requestId ? nextRequestId(requestId, outcome) : cur))',
+    );
+    expect(grant.match(/settle\(outcomeOf\(result\)\);/g)).toHaveLength(2);
+    expect(grant.match(/settle\('network'\);/g)).toHaveLength(2);
+    // cada chamada aos guardados é: zerar, guardar o novo, ou a forma funcional
+    const calls = grant.match(/setPending(Grant|Apply|Remove)?(Id)?\([^;]*;/g) ?? [];
+    expect(calls.length).toBeGreaterThan(0);
+    for (const call of calls) {
+      expect(call).toMatch(
+        /^setPending(Grant|Apply|Remove)?(Id)?\((null\);|requestId\);|\(cur\) => \(cur === requestId \? nextRequestId\(requestId, outcome\) : cur\)\);)$/,
+      );
+    }
+    // toda edição e troca de alvo zera: 11 campos da entrega, 4 dos efeitos
+    expect(grant.match(/clearGrantRequest\(\);/g)).toHaveLength(11);
+    expect(grant.match(/clearEffectRequests\(\);/g)).toHaveLength(4);
+    // a mensagem de rede padrão, sem o aviso antigo
+    expect(grant).toContain("'Falha de rede. Tentar de novo repete o mesmo pedido, sem duplicar.'");
+    expect(grant).not.toContain('Confira a ficha');
+    expect(grant).not.toContain('cada envio é uma entrega nova');
+  });
+
+  it('a troca de versão do alvo zera o pedido guardado, nunca durante o envio', () => {
+    expect(operations).toMatch(
+      /if \(currentVersion !== fieldsVersion && !submitting\) \{[^}]*setPendingRequestId\(null\);[^}]*\}/,
+    );
+    expect(grant).toMatch(
+      /if \(currentEffectVersion !== effectVersion && !effectBusy\) \{[^}]*setPendingApplyId\(null\);[^}]*setPendingRemoveId\(null\);[^}]*\}/,
+    );
   });
 
   it('cada envio passa pela confirmação; arquivar e remover efeito com danger', () => {

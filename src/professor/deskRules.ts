@@ -46,8 +46,8 @@ export function grantPokemonProblem(input: {
   }
   const slotNo = Number(input.slotNo);
   const boxNo = Number(input.boxNo);
-  if (!Number.isInteger(slotNo) || slotNo < 1) return 'Informe um slot válido.';
-  if (input.placementKind === 'TEAM' && slotNo > 6) return 'O time possui slots de 1 a 6.';
+  if (!Number.isInteger(slotNo) || slotNo < 1) return 'Informe um espaço válido.';
+  if (input.placementKind === 'TEAM' && slotNo > 6) return 'O Time tem espaços de 1 a 6.';
   if (input.placementKind === 'BOX' && (!Number.isInteger(boxNo) || boxNo < 1)) {
     return 'Informe uma Box válida.';
   }
@@ -55,7 +55,7 @@ export function grantPokemonProblem(input: {
     if (entry.kind !== input.placementKind || entry.slotNo !== slotNo) return false;
     return input.placementKind === 'TEAM' || entry.boxNo === boxNo;
   });
-  if (taken) return 'Esse slot já está ocupado.';
+  if (taken) return 'Esse espaço já está ocupado.';
   if (!input.reason.trim()) return 'Informe o motivo da entrega.';
   return null;
 }
