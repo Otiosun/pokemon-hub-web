@@ -221,6 +221,8 @@ export function ShareTrainerCardV2({
                 speciesSlug={profile.leadPokemon.speciesSlug}
                 assetRole="home-artwork"
                 alt={profile.leadPokemon.nickname}
+                width={512}
+                height={512}
                 loading="eager"
                 decoding="async"
                 fallbackLabel="?"

@@ -151,6 +151,8 @@ export function CardArt({
         loading={seat ? 'eager' : 'lazy'}
         decoding="async"
         fallbackLabel="?"
+        width={96}
+        height={96}
         style={style}
       />
     </span>

@@ -16,6 +16,13 @@
   font: 700 1.8rem / 1 var(--font-work);
 }
 
+/* com width/height no <img> (fix round 1 da Task 8): no console, o sprite ainda sem medida fica no tamanho
+   natural, como antes. Especificidade zero: qualquer regra que já dá o tamanho continua mandando. */
+:where(.cs-dex .owned-sprite img, .cs-dex img.pds-sprite, .cs-dex .pds-evo-card .pdx-card-sprite.is-seated img) {
+  width: auto;
+  height: auto;
+}
+
 .pokemon-asset-pixel {
   image-rendering: pixelated;
 }

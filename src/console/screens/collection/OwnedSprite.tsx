@@ -136,7 +136,9 @@ function SeatedSprite({ pokemon, max = 1, eager = false, size }: SpriteProps) {
         loading={eager ? 'eager' : 'lazy'}
         decoding="async"
         fallbackLabel="?"
-        {...(size ? { width: size, height: size } : {})}
+        // a proporção antes de carregar (o sprite de 96px); o tamanho à vista é o do encaixe (style) ou o natural
+        width={size ?? 96}
+        height={size ?? 96}
         {...(style ? { style } : {})}
       />
     </span>

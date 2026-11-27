@@ -574,6 +574,9 @@ export function SpeciesStage({
                   variant: layer.variant,
                   className: `pds-sprite${layer.previous || spriteReady ? ' is-ready' : ''}${layer.previous ? ' is-previous' : ''}${model3dOff ? ' is-faded' : ''}`,
                   style: spriteStyle(layer),
+                  // a proporção antes de carregar; o tamanho à vista é o do encaixe (style) ou o natural (CSS)
+                  width: 96,
+                  height: 96,
                   'data-sprite-key': layer.key,
                   alt: layer.previous ? '' : `Ilustração de ${name}`,
                   decoding: 'async',

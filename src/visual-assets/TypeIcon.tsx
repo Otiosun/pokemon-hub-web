@@ -57,6 +57,9 @@ export function TypeIcon({ type, className = '', fallbackColor = 'currentColor' 
       src={src}
       alt=""
       aria-hidden="true"
+      // o mesmo 20×20 do CSS (.pokemon-type-icon; o selo compacto encolhe para 17 pelo CSS)
+      width={20}
+      height={20}
       decoding="async"
       onError={() => setFailed(true)}
     />
