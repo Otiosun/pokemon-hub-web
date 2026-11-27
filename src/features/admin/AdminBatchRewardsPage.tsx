@@ -1,144 +1,646 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { HubMenuTrigger } from '../../components/HubNavigation';
+import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { type ActionLatch, createActionLatch } from '../../console/actionLatch';
+import { PlateText } from '../../console/PlateText';
 import {
-  searchAdminPlayers,
   type AdminPlayerSearchItem,
   type AdminPlayerStatus,
+  searchAdminPlayers,
 } from '../../player-api/playerPortalAdminPlayersClient';
 import {
-  getAdminRewardCatalog,
   type AdminRewardCatalogCurrency,
   type AdminRewardCatalogItem,
   type AdminRewardCatalogSpecies,
+  getAdminRewardCatalog,
 } from '../../player-api/playerPortalAdminRewardCatalogClient';
-import { usePlayerPortalAdmin } from '../../player-api/usePlayerPortalAdmin';
+import { DeskConfirm } from '../../professor/DeskConfirm';
+import { DeskGate, useDeskAccess } from '../../professor/DeskGate';
+import { DeskPanel } from '../../professor/DeskPanel';
+import { useDeskAnnounce } from '../../professor/DeskStatus';
+import { dexNumber } from '../../professor/deskLabels';
+import { nextRequestId, reasonHint } from '../../professor/deskRules';
+import { ProfessorDesk } from '../../professor/ProfessorDesk';
 import {
+  adminBatchErrorMessage,
+  batchProblemText,
+  batchResultText,
+  canUseBatch,
+  chunksLine,
+  playersCount,
+  type RewardDirection,
+  type RewardKind,
+  rewardKindsFor,
+  rewardLine,
+  sampleNames,
+} from '../../professor/rewards/rewardsView';
+import {
+  type AdminBatchRewardPreview,
   buildBatchRewardExecuteRequest,
   buildBatchRewardPreviewRequest,
   runBatchRewardExecution,
   runBatchRewardPreview,
-  type AdminBatchRewardPreview,
 } from './adminBatchRewardWorkflow';
 import '../../professor/admin.css';
-import './admin-batch-rewards.css';
 
 type TargetMode = 'SELECTED' | 'STATUS';
-type RewardKind = 'PROGRESSION' | 'WALLET' | 'ITEM' | 'POKEDEX_SEEN';
-type RewardDirection = 'ADD' | 'REMOVE';
+type SearchState = 'idle' | 'loading' | 'error';
 
 const STATUS_OPTIONS: Array<{ value: AdminPlayerStatus; label: string }> = [
-  { value: 'ACTIVE', label: 'ATIVOS' },
-  { value: 'SUSPENDED', label: 'SUSPENSOS' },
-  { value: 'ARCHIVED', label: 'ARQUIVADOS' },
+  { value: 'ACTIVE', label: 'Ativos' },
+  { value: 'SUSPENDED', label: 'Suspensos' },
+  { value: 'ARCHIVED', label: 'Arquivados' },
 ];
 
-function batchFailureCodeSummary(failures: Array<Record<string, unknown>>): string {
-  const counts = new Map<string, number>();
-  for (const failure of failures) {
-    const code = typeof failure.errorCode === 'string' ? failure.errorCode : 'UNKNOWN';
-    counts.set(code, (counts.get(code) ?? 0) + 1);
-  }
-  return [...counts.entries()]
-    .map(([code, count]) => `${code} ×${count}`)
-    .join(' · ');
+const REASON_MAX = 2000;
+const NO_CAPABILITIES: readonly string[] = [];
+const SEARCH_ERROR = 'Não foi possível consultar os jogadores. Nada foi alterado.';
+const NETWORK_TEXT = 'Falha de rede. Tentar de novo repete o mesmo pedido, sem duplicar.';
+
+/** O formulário inteiro: toda mudança de campo passa por `edit`, que invalida a revisão (como hoje). */
+export type BatchForm = {
+  targetMode: TargetMode;
+  filterStatus: AdminPlayerStatus;
+  selectedIds: string[];
+  rewardKind: RewardKind;
+  amount: string;
+  direction: RewardDirection;
+  currencyId: string;
+  itemId: string;
+  speciesId: string;
+  shinySeen: boolean;
+  reason: string;
+};
+
+export const INITIAL_BATCH_FORM: BatchForm = {
+  targetMode: 'SELECTED',
+  filterStatus: 'ACTIVE',
+  selectedIds: [],
+  rewardKind: 'PROGRESSION',
+  amount: '',
+  direction: 'ADD',
+  currencyId: '',
+  itemId: '',
+  speciesId: '',
+  shinySeen: false,
+  reason: '',
+};
+
+type BatchCatalog = {
+  state: 'idle' | 'loading' | 'error';
+  items: AdminRewardCatalogItem[];
+  currencies: AdminRewardCatalogCurrency[];
+  species: AdminRewardCatalogSpecies[];
+};
+
+function selectedText(n: number): string {
+  if (n === 0) return 'Nenhum jogador marcado.';
+  return n === 1 ? '1 selecionado' : `${n} selecionados`;
 }
 
-function adminBatchErrorMessage(stage: 'preview' | 'execute', code: string): string {
-  if (code === 'HTTP_404') {
-    return 'A Central não encontrou a etapa seguinte da operação. Atualize a página e tente novamente.';
-  }
-  if (code === 'ADMIN_BATCH_UNEXPECTED_APPROVAL_GATE') {
-    return 'Esta recompensa exige uma aprovação administrativa adicional.';
-  }
-  if (code === 'ADMIN_BATCH_INVALID_RESULT') {
-    return 'A Central recebeu uma resposta inválida e não aplicou a recompensa.';
-  }
-  return stage === 'preview'
-    ? 'Não foi possível preparar a revisão da recompensa.'
-    : 'Não foi possível concluir a recompensa.';
+function statusPlural(status: AdminPlayerStatus): string {
+  return STATUS_OPTIONS.find((option) => option.value === status)?.label ?? 'Outra situação';
 }
 
-function HiddenAdminRoute() {
+/* ── 1 · QUEM RECEBE ─────────────────────────────────────────────────────── */
+
+export type BatchTargetPanelProps = {
+  form: BatchForm;
+  query: string;
+  players: AdminPlayerSearchItem[];
+  searchState: SearchState;
+  locked: boolean;
+  onEdit(patch: Partial<BatchForm>): void;
+  onQuery(query: string): void;
+  onSearch(event: FormEvent<HTMLFormElement>): void;
+};
+
+export function BatchTargetPanel({
+  form,
+  query,
+  players,
+  searchState,
+  locked,
+  onEdit,
+  onQuery,
+  onSearch,
+}: BatchTargetPanelProps) {
+  const ids = useId();
+  const selected = new Set(form.selectedIds);
+  const toggle = (playerId: string) =>
+    onEdit({
+      selectedIds: selected.has(playerId)
+        ? form.selectedIds.filter((id) => id !== playerId)
+        : [...form.selectedIds, playerId],
+    });
+
   return (
-    <main className="admin-page admin-page-hidden">
-      <section>
-        <span>404</span>
-        <strong>ENDEREÇO INDISPONÍVEL</strong>
-        <a href="/jornada">VOLTAR À JORNADA</a>
-      </section>
-    </main>
+    <DeskPanel
+      title="1 · QUEM RECEBE"
+      note={
+        form.targetMode === 'SELECTED'
+          ? selectedText(form.selectedIds.length)
+          : `Todos os jogadores ${statusPlural(form.filterStatus).toLocaleLowerCase('pt-BR')}.`
+      }
+    >
+      <fieldset
+        className="pd-batch-set"
+        aria-disabled={locked ? 'true' : undefined}
+        inert={locked || undefined}
+      >
+        <legend className="pd-sr">Quem recebe</legend>
+        <div className="pd-choice-row" role="radiogroup" aria-label="Como escolher">
+          {(
+            [
+              ['SELECTED', 'SELECIONADOS'],
+              ['STATUS', 'POR SITUAÇÃO'],
+            ] as const
+          ).map(([value, label]) => (
+            <label key={value} className="pd-choice-option">
+              <input
+                type="radio"
+                name={`${ids}-mode`}
+                checked={form.targetMode === value}
+                onChange={() => onEdit({ targetMode: value })}
+              />
+              <span className="pd-choice-plate">
+                <PlateText text={label} />
+              </span>
+            </label>
+          ))}
+        </div>
+
+        {form.targetMode === 'SELECTED' ? (
+          <>
+            <form className="pd-batch-search" onSubmit={onSearch}>
+              <label className="pd-field">
+                <span className="pd-field-label">
+                  <PlateText text="BUSCAR TREINADOR" />
+                </span>
+                <input
+                  className="pd-input"
+                  type="search"
+                  value={query}
+                  onChange={(event) => onQuery(event.target.value)}
+                  placeholder="Nome do treinador"
+                  maxLength={80}
+                />
+              </label>
+              <button
+                className="pd-btn pd-btn-go"
+                type="submit"
+                disabled={searchState === 'loading'}
+              >
+                <PlateText text={searchState === 'loading' ? 'BUSCANDO…' : 'BUSCAR'} />
+              </button>
+            </form>
+            {searchState === 'error' ? (
+              <p className="pd-feedback" data-tone="error">
+                {SEARCH_ERROR}
+              </p>
+            ) : players.length === 0 ? (
+              <p className="pd-empty">
+                {searchState === 'loading'
+                  ? 'Buscando jogadores…'
+                  : 'Nenhum jogador ativo encontrado.'}
+              </p>
+            ) : (
+              <ul className="pd-batch-players" aria-label="Jogadores ativos">
+                {players.map((player) => (
+                  <li key={player.playerId}>
+                    <label className="pd-batch-player">
+                      <input
+                        type="checkbox"
+                        checked={selected.has(player.playerId)}
+                        onChange={() => toggle(player.playerId)}
+                      />
+                      <span className="pd-batch-player-text">
+                        <strong>{player.trainerName?.trim() || 'Treinador sem nome'}</strong>
+                        <span className="pd-batch-player-note">
+                          Nv. {player.trainerLevel} ·{' '}
+                          {BigInt(
+                            /^-?\d+$/.test(player.insigniaPoints) ? player.insigniaPoints : '0',
+                          ).toLocaleString('pt-BR')}{' '}
+                          pontos
+                        </span>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        ) : (
+          <label className="pd-field">
+            <span className="pd-field-label">
+              <PlateText text="SITUAÇÃO" />
+            </span>
+            <select
+              className="pd-input"
+              value={form.filterStatus}
+              onChange={(event) =>
+                onEdit({ filterStatus: event.target.value as AdminPlayerStatus })
+              }
+            >
+              {STATUS_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <span className="pd-hint">
+              A revisão conta todos os jogadores nesta situação antes do envio.
+            </span>
+          </label>
+        )}
+      </fieldset>
+    </DeskPanel>
   );
 }
 
-export function AdminBatchRewardsPage() {
-  const admin = usePlayerPortalAdmin();
-  const [targetMode, setTargetMode] = useState<TargetMode>('SELECTED');
-  const [filterStatus, setFilterStatus] = useState<AdminPlayerStatus>('ACTIVE');
+/* ── 2 · RECOMPENSA ──────────────────────────────────────────────────────── */
+
+export type BatchRewardPanelProps = {
+  form: BatchForm;
+  kinds: readonly { value: RewardKind; label: string }[];
+  catalog: BatchCatalog;
+  locked: boolean;
+  onEdit(patch: Partial<BatchForm>): void;
+};
+
+export function BatchRewardPanel({ form, kinds, catalog, locked, onEdit }: BatchRewardPanelProps) {
+  const ids = useId();
+  const hintId = `${ids}-hint`;
+  const amountHintId = `${ids}-amount`;
+  const loading = catalog.state === 'loading';
+  const kind = form.rewardKind;
+
+  return (
+    <DeskPanel title="2 · RECOMPENSA" note="Motivo obrigatório. Tudo fica registrado na auditoria.">
+      <fieldset
+        className="pd-batch-set"
+        aria-disabled={locked ? 'true' : undefined}
+        inert={locked || undefined}
+      >
+        <legend className="pd-sr">Recompensa</legend>
+        <fieldset className="pd-choice">
+          <legend className="pd-field-label">
+            <PlateText text="TIPO" />
+          </legend>
+          <div className="pd-choice-row">
+            {kinds.map((option) => (
+              <label key={option.value} className="pd-choice-option">
+                <input
+                  type="radio"
+                  name={`${ids}-kind`}
+                  checked={kind === option.value}
+                  onChange={() => onEdit({ rewardKind: option.value })}
+                />
+                <span className="pd-choice-plate">
+                  <PlateText text={option.label} />
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="pd-batch-fields">
+          {kind === 'WALLET' ? (
+            <label className="pd-field">
+              <span className="pd-field-label">
+                <PlateText text="MOEDA" />
+              </span>
+              <select
+                className="pd-input"
+                value={form.currencyId}
+                aria-disabled={loading ? 'true' : undefined}
+                onChange={(event) => onEdit({ currencyId: event.target.value })}
+              >
+                {catalog.currencies.map((currency) => (
+                  <option key={currency.currencyId} value={currency.currencyId}>
+                    {currency.displayName}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : kind === 'ITEM' ? (
+            <label className="pd-field">
+              <span className="pd-field-label">
+                <PlateText text="ITEM" />
+              </span>
+              <select
+                className="pd-input"
+                value={form.itemId}
+                aria-disabled={loading ? 'true' : undefined}
+                onChange={(event) => onEdit({ itemId: event.target.value })}
+              >
+                {catalog.items.map((item) => (
+                  <option key={item.itemId} value={item.itemId}>
+                    {item.displayName}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : kind === 'POKEDEX_SEEN' ? (
+            <>
+              <label className="pd-field">
+                <span className="pd-field-label">
+                  <PlateText text="ESPÉCIE" />
+                </span>
+                <select
+                  className="pd-input"
+                  value={form.speciesId}
+                  aria-disabled={loading ? 'true' : undefined}
+                  onChange={(event) => onEdit({ speciesId: event.target.value })}
+                >
+                  {catalog.species.map((species) => (
+                    <option key={species.speciesId} value={species.speciesId}>
+                      {dexNumber(species.nationalDex)} · {species.displayName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="pd-field">
+                <span className="pd-field-label">
+                  <PlateText text="REGISTRO" />
+                </span>
+                <select
+                  className="pd-input"
+                  value={form.shinySeen ? 'SHINY' : 'NORMAL'}
+                  onChange={(event) => onEdit({ shinySeen: event.target.value === 'SHINY' })}
+                >
+                  <option value="NORMAL">Visto</option>
+                  <option value="SHINY">Visto como shiny</option>
+                </select>
+              </label>
+            </>
+          ) : null}
+
+          {kind !== 'POKEDEX_SEEN' ? (
+            <>
+              <fieldset className="pd-choice">
+                <legend className="pd-field-label">
+                  <PlateText text="O QUE FAZER" />
+                </legend>
+                <div className="pd-choice-row">
+                  {(
+                    [
+                      ['ADD', 'DAR'],
+                      ['REMOVE', 'TIRAR'],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <label key={value} className="pd-choice-option" data-tone={value}>
+                      <input
+                        type="radio"
+                        name={`${ids}-direction`}
+                        checked={form.direction === value}
+                        onChange={() => onEdit({ direction: value })}
+                      />
+                      <span className="pd-choice-plate">
+                        <PlateText text={label} />
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <label className="pd-field">
+                <span className="pd-field-label">
+                  <PlateText text={kind === 'PROGRESSION' ? 'PONTOS' : 'QUANTIDADE'} />
+                </span>
+                <input
+                  className="pd-input pd-num"
+                  value={form.amount}
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoComplete="off"
+                  placeholder={kind === 'PROGRESSION' ? '50' : '1'}
+                  aria-describedby={amountHintId}
+                  onChange={(event) => onEdit({ amount: event.target.value.replace(/\D/g, '') })}
+                />
+                <span className="pd-hint" id={amountHintId}>
+                  {form.amount
+                    ? form.direction === 'ADD'
+                      ? `Cada jogador recebe +${form.amount}.`
+                      : `Cada jogador perde −${form.amount}.`
+                    : 'Só o número. DAR soma e TIRAR subtrai.'}
+                </span>
+              </label>
+            </>
+          ) : null}
+
+          <label className="pd-field pd-batch-wide">
+            <span className="pd-field-label">
+              <PlateText text="MOTIVO" />
+            </span>
+            <textarea
+              className="pd-input pd-textarea"
+              value={form.reason}
+              maxLength={REASON_MAX}
+              rows={4}
+              placeholder="Ex.: recompensa do evento semanal"
+              aria-describedby={hintId}
+              onChange={(event) => onEdit({ reason: event.target.value })}
+            />
+            <span className="pd-hint" id={hintId}>
+              {reasonHint(form.reason, 1, REASON_MAX)}
+            </span>
+          </label>
+        </div>
+
+        {catalog.state === 'error' && kind !== 'PROGRESSION' ? (
+          <p className="pd-feedback" data-tone="error">
+            Não foi possível carregar o catálogo de recompensas.
+          </p>
+        ) : null}
+      </fieldset>
+    </DeskPanel>
+  );
+}
+
+/* ── 3 · REVISAR E ENVIAR ────────────────────────────────────────────────── */
+
+export type BatchReview = {
+  players: string;
+  reward: string;
+  chunks: string;
+  sample: { names: string[]; others: number };
+  danger: boolean;
+};
+
+export type BatchReviewPanelProps = {
+  review: BatchReview | null;
+  busy: 'previewing' | 'executing' | null;
+  sent: boolean;
+  /** false só quando falta escolher a moeda, o item ou a espécie (o catálogo ainda não chegou). */
+  canPrepare: boolean;
+  feedback: { tone: 'success' | 'error'; text: string } | null;
+  onPrepare(): void;
+  onConfirm(): void;
+};
+
+export function BatchReviewPanel({
+  review,
+  busy,
+  sent,
+  canPrepare,
+  feedback,
+  onPrepare,
+  onConfirm,
+}: BatchReviewPanelProps) {
+  const others = review?.sample.others ?? 0;
+  return (
+    <DeskPanel
+      title="3 · REVISAR E ENVIAR"
+      tone={review?.danger ? 'danger' : 'normal'}
+      note="Nada muda antes do envio. Qualquer mudança acima pede uma revisão nova."
+    >
+      {review ? (
+        <>
+          <dl className="pd-facts">
+            <div className="pd-fact">
+              <dt>Quem recebe</dt>
+              <dd>{review.players}</dd>
+            </div>
+            <div className="pd-fact">
+              <dt>Recompensa</dt>
+              <dd className="pd-wrap">{review.reward}</dd>
+            </div>
+            <div className="pd-fact">
+              <dt>Envio</dt>
+              <dd>{review.chunks}</dd>
+            </div>
+            {review.sample.names.length > 0 || others > 0 ? (
+              <div className="pd-fact">
+                <dt>Alguns nomes</dt>
+                <dd>
+                  <ul className="pd-batch-sample">
+                    {review.sample.names.map((name, index) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: dois treinadores podem ter o mesmo nome
+                      <li key={`${index}-${name}`} className="pd-wrap">
+                        {name}
+                      </li>
+                    ))}
+                    {others > 0 ? (
+                      <li>
+                        {review.sample.names.length > 0
+                          ? `e mais ${playersCount(others)}`
+                          : playersCount(others)}
+                      </li>
+                    ) : null}
+                  </ul>
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+          <div className="pd-adjust-actions pd-batch-actions">
+            <button
+              type="button"
+              className={review.danger ? 'pd-btn pd-btn-danger' : 'pd-btn pd-btn-go'}
+              aria-disabled={busy !== null || sent ? 'true' : undefined}
+              onClick={onConfirm}
+            >
+              <PlateText
+                text={busy === 'executing' ? 'ENVIANDO…' : sent ? 'ENVIADO' : 'CONFIRMAR E ENVIAR'}
+              />
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="pd-empty">
+            Prepare a revisão para ver quantos jogadores recebem antes de enviar.
+          </p>
+          <div className="pd-adjust-actions pd-batch-actions">
+            <button
+              type="button"
+              className="pd-btn pd-btn-go"
+              aria-disabled={busy !== null ? 'true' : undefined}
+              disabled={!canPrepare && busy === null}
+              onClick={onPrepare}
+            >
+              <PlateText text={busy === 'previewing' ? 'PREPARANDO…' : 'PREPARAR REVISÃO'} />
+            </button>
+          </div>
+        </>
+      )}
+
+      {feedback ? (
+        <p className="pd-feedback" data-tone={feedback.tone}>
+          {feedback.text}
+        </p>
+      ) : null}
+    </DeskPanel>
+  );
+}
+
+/* ── a página ────────────────────────────────────────────────────────────── */
+
+type ConfirmDraft = {
+  preview: AdminBatchRewardPreview;
+  reason: string;
+  players: string;
+  reward: string;
+  chunks: string;
+  danger: boolean;
+};
+
+/** O estado e os pedidos da página; mora dentro da mesa para anunciar na região única dela. */
+function BatchRewardsDesk({ capabilities }: { capabilities: readonly string[] }) {
+  const announce = useDeskAnnounce();
+  const [form, setForm] = useState<BatchForm>(INITIAL_BATCH_FORM);
   const [query, setQuery] = useState('');
   const [players, setPlayers] = useState<AdminPlayerSearchItem[]>([]);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [searchState, setSearchState] = useState<'idle' | 'loading' | 'error'>('idle');
-  const [rewardKind, setRewardKind] = useState<RewardKind>('PROGRESSION');
-  const [amount, setAmount] = useState('');
-  const [direction, setDirection] = useState<RewardDirection>('ADD');
-  const [currencyId, setCurrencyId] = useState('');
-  const [itemId, setItemId] = useState('');
-  const [speciesId, setSpeciesId] = useState('');
-  const [shinySeen, setShinySeen] = useState(false);
+  const [searchState, setSearchState] = useState<SearchState>('idle');
   const [catalogItems, setCatalogItems] = useState<AdminRewardCatalogItem[]>([]);
   const [catalogCurrencies, setCatalogCurrencies] = useState<AdminRewardCatalogCurrency[]>([]);
   const [catalogSpecies, setCatalogSpecies] = useState<AdminRewardCatalogSpecies[]>([]);
   const [catalogState, setCatalogState] = useState<'idle' | 'loading' | 'error'>('idle');
-  const [reason, setReason] = useState('');
   const [preview, setPreview] = useState<AdminBatchRewardPreview | null>(null);
   const [previewRequestId, setPreviewRequestId] = useState<string | null>(null);
   const [executeRequestId, setExecuteRequestId] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<ConfirmDraft | null>(null);
   const [state, setState] = useState<
     | { kind: 'idle' }
-    | { kind: 'previewing'; text: string }
+    | { kind: 'previewing' }
     | { kind: 'previewed'; text: string }
-    | { kind: 'executing'; text: string }
+    | { kind: 'executing' }
     | { kind: 'success'; text: string }
     | { kind: 'error'; text: string }
   >({ kind: 'idle' });
+  // uma prévia por clique e um envio por SIM: as travas nascem no primeiro uso e abrem quando a resposta chega
+  const previewLatch = useRef<ActionLatch | null>(null);
+  const sendLatch = useRef<ActionLatch | null>(null);
+  // enquanto a prévia ou o envio andam, os campos ficam travados e nada zera o pedido em voo
+  const locked = state.kind === 'previewing' || state.kind === 'executing';
 
-  const capabilities = admin.status === 'admin' ? admin.admin.capabilities : [];
-  const canUseProgression = capabilities.includes('progression.adjust');
-  const canUseWallet =
-    capabilities.includes('wallet.adjust') && capabilities.includes('economy.read');
-  const canUseItem =
-    capabilities.includes('inventory.adjust') && capabilities.includes('inventory.read');
-  const canUsePokedexSeen =
-    capabilities.includes('pokedex.seen.grant') && capabilities.includes('pokedex.read');
-  const canUseBatch =
-    capabilities.includes('batch.preview') &&
-    capabilities.includes('batch.execute.low_risk') &&
-    capabilities.includes('player.read') &&
-    (canUseProgression || canUseWallet || canUseItem || canUsePokedexSeen);
+  const canUse = canUseBatch(capabilities);
+  const rewardKinds = useMemo(() => rewardKindsFor(capabilities), [capabilities]);
+  const canUseProgression = rewardKinds.some((kind) => kind.value === 'PROGRESSION');
+  const canUseWallet = rewardKinds.some((kind) => kind.value === 'WALLET');
+  const canUseItem = rewardKinds.some((kind) => kind.value === 'ITEM');
+  const canUsePokedexSeen = rewardKinds.some((kind) => kind.value === 'POKEDEX_SEEN');
 
-  const rewardKinds = useMemo(
-    () => [
-      ...(canUseProgression ? ([{ value: 'PROGRESSION', label: 'PROGRESSÃO' }] as const) : []),
-      ...(canUseWallet ? ([{ value: 'WALLET', label: 'DINHEIRO' }] as const) : []),
-      ...(canUseItem ? ([{ value: 'ITEM', label: 'ITEM' }] as const) : []),
-      ...(canUsePokedexSeen ? ([{ value: 'POKEDEX_SEEN', label: 'POKÉDEX · VISTO' }] as const) : []),
-    ],
-    [canUseItem, canUsePokedexSeen, canUseProgression, canUseWallet],
-  );
+  const signedDelta = form.direction === 'REMOVE' ? `-${form.amount}` : form.amount;
 
-  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
-  const signedDelta = direction === 'REMOVE' ? `-${amount}` : amount;
-  const displayDelta = amount ? `${direction === 'REMOVE' ? '−' : '+'}${amount}` : '—';
+  const show = (next: { kind: 'previewed' | 'success' | 'error'; text: string }) => {
+    setState(next);
+    announce(next.text);
+  };
 
   const invalidatePreview = () => {
     setPreview(null);
     setPreviewRequestId(null);
     setExecuteRequestId(null);
+    setConfirm(null);
     setState({ kind: 'idle' });
   };
 
+  const edit = (patch: Partial<BatchForm>) => {
+    if (locked) return;
+    setForm((current) => ({ ...current, ...patch }));
+    invalidatePreview();
+  };
+
   useEffect(() => {
-    if (!canUseBatch || targetMode !== 'SELECTED') return;
+    if (!canUse || form.targetMode !== 'SELECTED') return;
     let active = true;
     setSearchState('loading');
     void searchAdminPlayers({ status: 'ACTIVE', limit: 50 })
@@ -159,10 +661,10 @@ export function AdminBatchRewardsPage() {
     return () => {
       active = false;
     };
-  }, [canUseBatch, targetMode]);
+  }, [canUse, form.targetMode]);
 
   useEffect(() => {
-    if (!canUseBatch || (!canUseWallet && !canUseItem && !canUsePokedexSeen)) return;
+    if (!canUse || (!canUseWallet && !canUseItem && !canUsePokedexSeen)) return;
     let active = true;
     setCatalogState('loading');
     void getAdminRewardCatalog()
@@ -178,9 +680,12 @@ export function AdminBatchRewardsPage() {
         setCatalogItems(result.items);
         setCatalogCurrencies(result.currencies);
         setCatalogSpecies(result.species);
-        setCurrencyId((current) => current || result.currencies[0]?.currencyId || '');
-        setItemId((current) => current || result.items[0]?.itemId || '');
-        setSpeciesId((current) => current || result.species[0]?.speciesId || '');
+        setForm((current) => ({
+          ...current,
+          currencyId: current.currencyId || result.currencies[0]?.currencyId || '',
+          itemId: current.itemId || result.items[0]?.itemId || '',
+          speciesId: current.speciesId || result.species[0]?.speciesId || '',
+        }));
         setCatalogState('idle');
       })
       .catch(() => {
@@ -190,16 +695,24 @@ export function AdminBatchRewardsPage() {
     return () => {
       active = false;
     };
-  }, [canUseBatch, canUseItem, canUsePokedexSeen, canUseWallet]);
+  }, [canUse, canUseItem, canUsePokedexSeen, canUseWallet]);
 
   useEffect(() => {
-    if (rewardKind === 'PROGRESSION' && canUseProgression) return;
-    if (rewardKind === 'WALLET' && canUseWallet) return;
-    if (rewardKind === 'ITEM' && canUseItem) return;
-    if (rewardKind === 'POKEDEX_SEEN' && canUsePokedexSeen) return;
+    const kind = form.rewardKind;
+    if (kind === 'PROGRESSION' && canUseProgression) return;
+    if (kind === 'WALLET' && canUseWallet) return;
+    if (kind === 'ITEM' && canUseItem) return;
+    if (kind === 'POKEDEX_SEEN' && canUsePokedexSeen) return;
     const first = rewardKinds[0]?.value;
-    if (first) setRewardKind(first);
-  }, [canUseItem, canUsePokedexSeen, canUseProgression, canUseWallet, rewardKind, rewardKinds]);
+    if (first) setForm((current) => ({ ...current, rewardKind: first }));
+  }, [
+    canUseItem,
+    canUsePokedexSeen,
+    canUseProgression,
+    canUseWallet,
+    form.rewardKind,
+    rewardKinds,
+  ]);
 
   const search = async (event: FormEvent) => {
     event.preventDefault();
@@ -213,488 +726,276 @@ export function AdminBatchRewardsPage() {
       if (result.status !== 'ok') {
         setPlayers([]);
         setSearchState('error');
+        announce(SEARCH_ERROR);
         return;
       }
       setPlayers(result.players);
       setSearchState('idle');
+      announce(
+        result.players.length === 0
+          ? 'Nenhum jogador ativo encontrado.'
+          : `${playersCount(result.players.length)} na lista.`,
+      );
     } catch {
       setSearchState('error');
+      announce(SEARCH_ERROR);
     }
   };
 
-  if (admin.status === 'loading') {
-    return (
-      <main className="admin-page">
-        <header className="admin-topbar">
-          <div><small>POKÉMON BEYOND</small><strong>RECOMPENSAS EM MASSA</strong></div>
-          <HubMenuTrigger />
-        </header>
-        <section className="admin-loading">VALIDANDO ACESSO ADMINISTRATIVO…</section>
-      </main>
-    );
-  }
-
-  if (!canUseBatch) return <HiddenAdminRoute />;
-
-  const togglePlayer = (playerId: string) => {
-    setSelectedIds((current) =>
-      current.includes(playerId)
-        ? current.filter((id) => id !== playerId)
-        : [...current, playerId],
-    );
-    invalidatePreview();
+  const targetName = (): string => {
+    if (form.rewardKind === 'WALLET') {
+      return (
+        catalogCurrencies.find((currency) => currency.currencyId === form.currencyId)
+          ?.displayName ?? 'moeda'
+      );
+    }
+    if (form.rewardKind === 'ITEM') {
+      return catalogItems.find((item) => item.itemId === form.itemId)?.displayName ?? 'item';
+    }
+    if (form.rewardKind === 'POKEDEX_SEEN') {
+      return (
+        catalogSpecies.find((species) => species.speciesId === form.speciesId)?.displayName ??
+        'espécie'
+      );
+    }
+    return '';
   };
 
   const previewBatch = async () => {
-    const requestId = previewRequestId ?? crypto.randomUUID();
-    const built = buildBatchRewardPreviewRequest({
-      requestId,
-      target:
-        targetMode === 'SELECTED'
-          ? { kind: 'PLAYER_IDS', playerIds: selectedIds }
-          : { kind: 'PLAYER_FILTER', status: filterStatus },
-      reward:
-        rewardKind === 'PROGRESSION'
-          ? { kind: 'TRAINER_PROGRESSION', delta: signedDelta }
-          : rewardKind === 'WALLET'
-            ? { kind: 'WALLET', currencyId, delta: signedDelta }
-            : rewardKind === 'ITEM'
-              ? { kind: 'ITEM', itemId, delta: signedDelta }
-              : { kind: 'POKEDEX_SEEN', speciesId, shiny: shinySeen },
-      reason,
-    });
-
-    if (!built.ok) {
-      setState({ kind: 'error', text: built.message });
-      return;
-    }
-
-    if (previewRequestId === null) setPreviewRequestId(requestId);
-    setState({ kind: 'previewing', text: 'PREPARANDO REVISÃO…' });
-
+    if (locked) return;
+    previewLatch.current ??= createActionLatch();
+    if (!previewLatch.current.enter()) return;
     try {
-      const result = await runBatchRewardPreview(built.request);
-      if (result.status === 'applied') {
-        setPreview(result.value);
-        setPreviewRequestId(null);
-        setExecuteRequestId(null);
-        setState({
-          kind: 'previewed',
-          text: 'Revisão pronta. Confira os jogadores e a recompensa antes de confirmar.',
-        });
+      const requestId = previewRequestId ?? crypto.randomUUID();
+      const built = buildBatchRewardPreviewRequest({
+        requestId,
+        target:
+          form.targetMode === 'SELECTED'
+            ? { kind: 'PLAYER_IDS', playerIds: form.selectedIds }
+            : { kind: 'PLAYER_FILTER', status: form.filterStatus },
+        reward:
+          form.rewardKind === 'PROGRESSION'
+            ? { kind: 'TRAINER_PROGRESSION', delta: signedDelta }
+            : form.rewardKind === 'WALLET'
+              ? { kind: 'WALLET', currencyId: form.currencyId, delta: signedDelta }
+              : form.rewardKind === 'ITEM'
+                ? { kind: 'ITEM', itemId: form.itemId, delta: signedDelta }
+                : { kind: 'POKEDEX_SEEN', speciesId: form.speciesId, shiny: form.shinySeen },
+        reason: form.reason,
+      });
+
+      if (!built.ok) {
+        show({ kind: 'error', text: batchProblemText(built.message) });
         return;
       }
 
-      setPreviewRequestId(null);
-      setState({
-        kind: 'error',
-        text:
-          result.status === 'denied'
-            ? 'Sua sessão não possui autorização para criar este lote.'
-            : adminBatchErrorMessage('preview', result.code),
-      });
-    } catch {
-      setState({
-        kind: 'error',
-        text: 'Falha de rede. O mesmo requestId será reutilizado na próxima tentativa.',
-      });
-    }
-  };
+      if (previewRequestId === null) setPreviewRequestId(requestId);
+      setState({ kind: 'previewing' });
 
-  const executeBatch = async () => {
-    if (preview === null) return;
-    const requestId = executeRequestId ?? crypto.randomUUID();
-    const built = buildBatchRewardExecuteRequest({
-      requestId,
-      preview,
-      reason,
-    });
-    if (!built.ok) {
-      setState({ kind: 'error', text: built.message });
-      return;
-    }
+      // a resposta só mexe no pedido guardado se ele ainda for este
+      const settle = (outcome: 'success' | 'rejected' | 'denied' | 'network') =>
+        setPreviewRequestId((cur) => (cur === requestId ? nextRequestId(requestId, outcome) : cur));
 
-    if (executeRequestId === null) setExecuteRequestId(requestId);
-    setState({ kind: 'executing', text: 'CONFIRMANDO E EXECUTANDO LOTE…' });
+      try {
+        const result = await runBatchRewardPreview(built.request);
+        if (result.status === 'applied') {
+          setPreview(result.value);
+          settle('success');
+          setExecuteRequestId(null);
+          show({
+            kind: 'previewed',
+            text: 'Revisão pronta. Confira os jogadores e a recompensa antes de confirmar.',
+          });
+          return;
+        }
 
-    try {
-      const result = await runBatchRewardExecution(built.request);
-      if (result.status === 'applied') {
-        setExecuteRequestId(null);
-        setState({
-          kind: 'success',
+        settle(result.status === 'denied' ? 'denied' : 'rejected');
+        show({
+          kind: 'error',
           text:
-            result.value.failureCount === 0
-              ? `Concluído: ${result.value.successCount}/${result.value.targetCount} jogadores atualizados.`
-              : `Concluído com erros: ${result.value.successCount} sucessos e ${result.value.failureCount} falhas. ${batchFailureCodeSummary(result.value.failures)}`,
+            result.status === 'denied'
+              ? 'Sua sessão não possui autorização para criar este lote.'
+              : adminBatchErrorMessage('preview', result.code),
         });
-        return;
+      } catch {
+        settle('network');
+        show({ kind: 'error', text: NETWORK_TEXT });
       }
-
-      setExecuteRequestId(null);
-      setState({
-        kind: 'error',
-        text:
-          result.status === 'denied'
-            ? 'Sua sessão não possui autorização para executar este lote.'
-            : adminBatchErrorMessage('execute', result.code),
-      });
-    } catch {
-      setState({
-        kind: 'error',
-        text: 'Falha de rede. O mesmo requestId será reutilizado na próxima tentativa.',
-      });
+    } finally {
+      previewLatch.current.leave();
     }
   };
 
-  const previewName = (playerId: string) =>
-    players.find((player) => player.playerId === playerId)?.trainerName ?? playerId;
+  const openConfirm = () => {
+    if (preview === null || locked || state.kind === 'success') return;
+    setConfirm({
+      preview,
+      reason: form.reason.trim(),
+      players: playersCount(preview.targetCount),
+      reward: rewardLine({
+        kind: form.rewardKind,
+        direction: form.direction,
+        amount: form.amount,
+        targetName: targetName(),
+        shiny: form.shinySeen,
+      }),
+      chunks: chunksLine(preview.estimatedChunks, preview.chunkSize),
+      danger: form.rewardKind !== 'POKEDEX_SEEN' && form.direction === 'REMOVE',
+    });
+  };
+
+  const executeBatch = async (draft: ConfirmDraft) => {
+    sendLatch.current ??= createActionLatch();
+    if (!sendLatch.current.enter()) return;
+    try {
+      const requestId = executeRequestId ?? crypto.randomUUID();
+      const built = buildBatchRewardExecuteRequest({
+        requestId,
+        preview: draft.preview,
+        reason: draft.reason,
+      });
+      if (!built.ok) {
+        show({ kind: 'error', text: batchProblemText(built.message) });
+        return;
+      }
+
+      if (executeRequestId === null) setExecuteRequestId(requestId);
+      setState({ kind: 'executing' });
+
+      const settle = (outcome: 'success' | 'rejected' | 'denied' | 'network') =>
+        setExecuteRequestId((cur) => (cur === requestId ? nextRequestId(requestId, outcome) : cur));
+
+      try {
+        const result = await runBatchRewardExecution(built.request);
+        if (result.status === 'applied') {
+          settle('success');
+          show({ kind: 'success', text: batchResultText(result.value) });
+          return;
+        }
+
+        settle(result.status === 'denied' ? 'denied' : 'rejected');
+        show({
+          kind: 'error',
+          text:
+            result.status === 'denied'
+              ? 'Sua sessão não possui autorização para executar este lote.'
+              : adminBatchErrorMessage('execute', result.code),
+        });
+      } catch {
+        settle('network');
+        show({ kind: 'error', text: NETWORK_TEXT });
+      }
+    } finally {
+      sendLatch.current.leave();
+    }
+  };
+
+  const review: BatchReview | null = preview
+    ? {
+        players: playersCount(preview.targetCount),
+        reward: rewardLine({
+          kind: form.rewardKind,
+          direction: form.direction,
+          amount: form.amount,
+          targetName: targetName(),
+          shiny: form.shinySeen,
+        }),
+        chunks: chunksLine(preview.estimatedChunks, preview.chunkSize),
+        sample: sampleNames(preview.sampleTargetIds, players),
+        danger: form.rewardKind !== 'POKEDEX_SEEN' && form.direction === 'REMOVE',
+      }
+    : null;
+
+  const canPrepare = !(
+    (form.rewardKind === 'WALLET' && !form.currencyId) ||
+    (form.rewardKind === 'ITEM' && !form.itemId) ||
+    (form.rewardKind === 'POKEDEX_SEEN' && !form.speciesId)
+  );
+
+  const feedback =
+    state.kind === 'previewed' || state.kind === 'success'
+      ? { tone: 'success' as const, text: state.text }
+      : state.kind === 'error'
+        ? { tone: 'error' as const, text: state.text }
+        : null;
 
   return (
-    <main className="admin-page">
-      <header className="admin-topbar">
-        <div><small>CENTRAL ADM · ECONOMIA</small><strong>RECOMPENSAS EM MASSA</strong></div>
-        <HubMenuTrigger />
-      </header>
+    <>
+      <BatchTargetPanel
+        form={form}
+        query={query}
+        players={players}
+        searchState={searchState}
+        locked={locked}
+        onEdit={edit}
+        onQuery={setQuery}
+        onSearch={(event) => void search(event)}
+      />
+      <BatchRewardPanel
+        form={form}
+        kinds={rewardKinds}
+        catalog={{
+          state: catalogState,
+          items: catalogItems,
+          currencies: catalogCurrencies,
+          species: catalogSpecies,
+        }}
+        locked={locked}
+        onEdit={edit}
+      />
+      <BatchReviewPanel
+        review={review}
+        busy={
+          state.kind === 'previewing'
+            ? 'previewing'
+            : state.kind === 'executing'
+              ? 'executing'
+              : null
+        }
+        sent={state.kind === 'success'}
+        canPrepare={canPrepare}
+        feedback={feedback}
+        onPrepare={() => void previewBatch()}
+        onConfirm={openConfirm}
+      />
 
-      <section className="admin-shell admin-batch-shell">
-        <div className="admin-breadcrumb">
-          <a href="/admin">CENTRAL ADM</a><span>›</span><strong>RECOMPENSAS EM MASSA</strong>
-        </div>
+      {confirm ? (
+        <DeskConfirm
+          title={`Enviar recompensa para ${confirm.players}`}
+          lines={[
+            { term: 'Quem recebe', value: confirm.players },
+            { term: 'Recompensa', value: confirm.reward },
+            { term: 'Envio', value: confirm.chunks },
+          ]}
+          reason={confirm.reason}
+          yes="SIM"
+          danger={confirm.danger}
+          onAnswer={(yes) => {
+            const draft = confirm;
+            setConfirm(null);
+            if (yes) void executeBatch(draft);
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
 
-        <header className="admin-batch-heading">
-          <div>
-            <span className="admin-kicker">CENTRAL ADM · RECOMPENSAS</span>
-            <h1>Dar recompensa</h1>
-            <p>
-              Escolha quem recebe, defina a recompensa e confira tudo antes de enviar.
-            </p>
-          </div>
-          <div className="admin-batch-badge">
-            <span>RECOMPENSA</span>
-            <strong>{rewardKind === 'PROGRESSION'
-              ? 'PROGRESSÃO'
-              : rewardKind === 'WALLET'
-                ? 'DINHEIRO'
-                : rewardKind === 'ITEM'
-                  ? 'ITEM'
-                  : 'POKÉDEX · VISTO'}</strong>
-            <small>nenhuma alteração antes da confirmação</small>
-          </div>
-        </header>
-
-        <section className="admin-batch-builder">
-          <header><span>01 · QUEM RECEBE</span><strong>{targetMode === 'SELECTED' ? selectedIds.length : filterStatus}</strong></header>
-          <nav className="admin-batch-mode">
-            <button
-              type="button"
-              className={targetMode === 'SELECTED' ? 'is-active' : ''}
-              onClick={() => {
-                setTargetMode('SELECTED');
-                invalidatePreview();
-              }}
-            >
-              ESCOLHER JOGADORES
-            </button>
-            <button
-              type="button"
-              className={targetMode === 'STATUS' ? 'is-active' : ''}
-              onClick={() => {
-                setTargetMode('STATUS');
-                invalidatePreview();
-              }}
-            >
-              TODOS POR STATUS
-            </button>
-          </nav>
-
-          {targetMode === 'SELECTED' ? (
-            <>
-              <form className="admin-batch-search" onSubmit={search}>
-                <input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Buscar nome do treinador"
-                  maxLength={80}
-                />
-                <button type="submit" disabled={searchState === 'loading'}>
-                  {searchState === 'loading' ? 'BUSCANDO…' : 'BUSCAR'}
-                </button>
-              </form>
-              {searchState === 'error' ? (
-                <p className="admin-batch-message is-error">Falha ao consultar jogadores.</p>
-              ) : (
-                <div className="admin-batch-player-list">
-                  {players.map((player) => (
-                    <label key={player.playerId} className={selectedSet.has(player.playerId) ? 'is-selected' : ''}>
-                      <input
-                        type="checkbox"
-                        checked={selectedSet.has(player.playerId)}
-                        onChange={() => togglePlayer(player.playerId)}
-                      />
-                      <span>
-                        <strong>{player.trainerName ?? 'Treinador sem nome'}</strong>
-                        <small>Lv. {player.trainerLevel} · {player.insigniaPoints} pontos</small>
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            </>
-          ) : (
-            <label className="admin-batch-status-filter">
-              <span>STATUS DOS JOGADORES</span>
-              <select
-                value={filterStatus}
-                onChange={(event) => {
-                  setFilterStatus(event.target.value as AdminPlayerStatus);
-                  invalidatePreview();
-                }}
-              >
-                {STATUS_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-              </select>
-              <small>A recompensa será preparada para os jogadores com este status.</small>
-            </label>
-          )}
-        </section>
-
-        <section className="admin-batch-builder">
-          <header>
-            <span>02 · O QUE RECEBEM</span>
-            <strong>{rewardKind === 'PROGRESSION'
-              ? 'PROGRESSÃO'
-              : rewardKind === 'WALLET'
-                ? 'DINHEIRO'
-                : rewardKind === 'ITEM'
-                  ? 'ITEM'
-                  : 'POKÉDEX · VISTO'}</strong>
-          </header>
-
-          <div className="admin-batch-mode">
-            {rewardKinds.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className={rewardKind === option.value ? 'is-active' : ''}
-                onClick={() => {
-                  setRewardKind(option.value);
-                  invalidatePreview();
-                }}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="admin-batch-fields">
-            {rewardKind === 'WALLET' ? (
-              <label>
-                <span>MOEDA</span>
-                <select
-                  value={currencyId}
-                  disabled={catalogState === 'loading'}
-                  onChange={(event) => {
-                    setCurrencyId(event.target.value);
-                    invalidatePreview();
-                  }}
-                >
-                  {catalogCurrencies.map((currency) => (
-                    <option key={currency.currencyId} value={currency.currencyId}>
-                      {currency.displayName}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : rewardKind === 'ITEM' ? (
-              <label>
-                <span>ITEM</span>
-                <select
-                  value={itemId}
-                  disabled={catalogState === 'loading'}
-                  onChange={(event) => {
-                    setItemId(event.target.value);
-                    invalidatePreview();
-                  }}
-                >
-                  {catalogItems.map((item) => (
-                    <option key={item.itemId} value={item.itemId}>
-                      {item.displayName} · {item.itemKind}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : rewardKind === 'POKEDEX_SEEN' ? (
-              <>
-                <label>
-                  <span>ESPÉCIE</span>
-                  <select
-                    value={speciesId}
-                    disabled={catalogState === 'loading'}
-                    onChange={(event) => {
-                      setSpeciesId(event.target.value);
-                      invalidatePreview();
-                    }}
-                  >
-                    {catalogSpecies.map((species) => (
-                      <option key={species.speciesId} value={species.speciesId}>
-                        #{String(species.nationalDex).padStart(3, '0')} · {species.displayName}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <span>REGISTRO</span>
-                  <select
-                    value={shinySeen ? 'SHINY' : 'NORMAL'}
-                    onChange={(event) => {
-                      setShinySeen(event.target.value === 'SHINY');
-                      invalidatePreview();
-                    }}
-                  >
-                    <option value="NORMAL">VISTO</option>
-                    <option value="SHINY">VISTO · SHINY</option>
-                  </select>
-                </label>
-              </>
-            ) : null}
-
-            {rewardKind !== 'POKEDEX_SEEN' ? (
-              <div className="admin-batch-amount">
-                <fieldset className="admin-batch-direction">
-                  <legend className="admin-batch-field-label">O QUE FAZER</legend>
-                  <button
-                    type="button"
-                    className={direction === 'ADD' ? 'is-active' : ''}
-                    onClick={() => {
-                      setDirection('ADD');
-                      invalidatePreview();
-                    }}
-                  >
-                    + DAR
-                  </button>
-                  <button
-                    type="button"
-                    className={direction === 'REMOVE' ? 'is-active is-remove' : 'is-remove'}
-                    onClick={() => {
-                      setDirection('REMOVE');
-                      invalidatePreview();
-                    }}
-                  >
-                    − REMOVER
-                  </button>
-                </fieldset>
-                <label>
-                  <span>{rewardKind === 'PROGRESSION' ? 'QUANTIDADE DE PONTOS' : 'QUANTIDADE'}</span>
-                  <input
-                    value={amount}
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    placeholder={rewardKind === 'PROGRESSION' ? '50' : '1'}
-                    onChange={(event) => {
-                      setAmount(event.target.value.replace(/\D/g, ''));
-                      invalidatePreview();
-                    }}
-                  />
-                </label>
-                <small className="admin-batch-change-preview">
-                  {amount
-                    ? direction === 'ADD'
-                      ? `Será adicionado: +${amount}`
-                      : `Será removido: −${amount}`
-                    : 'Digite somente o número. O sinal é aplicado automaticamente.'}
-                </small>
-              </div>
-            ) : null}
-
-            <label className="is-reason">
-              <span>MOTIVO · PARA O HISTÓRICO</span>
-              <textarea
-                value={reason}
-                maxLength={2000}
-                placeholder="Ex.: recompensa do evento semanal"
-                onChange={(event) => {
-                  setReason(event.target.value);
-                  invalidatePreview();
-                }}
-              />
-            </label>
-          </div>
-
-          {catalogState === 'error' && rewardKind !== 'PROGRESSION' ? (
-            <p className="admin-batch-message is-error">
-              Falha ao carregar o catálogo real de recompensas.
-            </p>
-          ) : null}
-
-          <button
-            className="admin-batch-preview-button"
-            type="button"
-            disabled={
-              state.kind === 'previewing' ||
-              state.kind === 'executing' ||
-              (rewardKind === 'WALLET' && !currencyId) ||
-              (rewardKind === 'ITEM' && !itemId) ||
-              (rewardKind === 'POKEDEX_SEEN' && !speciesId)
-            }
-            onClick={() => void previewBatch()}
-          >
-            {state.kind === 'previewing' ? 'PREPARANDO…' : 'REVISAR RECOMPENSA'}
-          </button>
-        </section>
-
-        {preview ? (
-          <section className="admin-batch-preview">
-            <header>
-              <div><span>03 · REVISÃO</span><strong>{preview.targetCount} JOGADORES</strong></div>
-            </header>
-            <div className="admin-batch-preview-grid">
-              <article><span>QUEM RECEBE</span><strong>{preview.targetCount} jogador{preview.targetCount === 1 ? '' : 'es'}</strong></article>
-              <article>
-                <span>RECOMPENSA</span>
-                <strong>
-                  {rewardKind === 'PROGRESSION'
-                    ? displayDelta
-                    : rewardKind === 'WALLET'
-                      ? `${displayDelta} · ${catalogCurrencies.find((currency) => currency.currencyId === currencyId)?.displayName ?? 'moeda'}`
-                      : rewardKind === 'ITEM'
-                        ? `${displayDelta} × ${catalogItems.find((item) => item.itemId === itemId)?.displayName ?? 'item'}`
-                        : `${shinySeen ? 'VISTO · SHINY' : 'VISTO'} · ${catalogSpecies.find((species) => species.speciesId === speciesId)?.displayName ?? 'espécie'}`}
-                </strong>
-              </article>
-
-            </div>
-            {preview.sampleTargetIds.length ? (
-              <div className="admin-batch-sample">
-                <span>JOGADORES DA REVISÃO</span>
-                {preview.sampleTargetIds.map((id) => <code key={id}>{previewName(id)}</code>)}
-              </div>
-            ) : null}
-            <div className="admin-batch-confirm">
-              <div>
-                <strong>CONFIRMAR RECOMPENSA</strong>
-                <p>
-                  Confira os jogadores e a recompensa acima. Só depois confirme o envio.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={state.kind === 'executing' || state.kind === 'success'}
-                onClick={() => void executeBatch()}
-              >
-                {state.kind === 'executing' ? 'ENVIANDO…' : 'CONFIRMAR E ENVIAR'}
-              </button>
-            </div>
-          </section>
-        ) : null}
-
-        {state.kind === 'previewed' || state.kind === 'success' ? (
-          <p className="admin-batch-message is-success">{state.text}</p>
-        ) : state.kind === 'error' ? (
-          <p className="admin-batch-message is-error">{state.text}</p>
-        ) : null}
-      </section>
-    </main>
+export function AdminBatchRewardsPage() {
+  const { state: admin, trainerName } = useDeskAccess();
+  const capabilities = admin.status === 'admin' ? admin.admin.capabilities : NO_CAPABILITIES;
+  return (
+    <DeskGate state={admin} allowed={canUseBatch(capabilities)} loadingLabel="ABRINDO…">
+      {admin.status === 'admin' ? (
+        <ProfessorDesk
+          module="economy"
+          title="RECOMPENSAS EM MASSA"
+          access={admin.admin}
+          trainerName={trainerName}
+        >
+          <BatchRewardsDesk capabilities={capabilities} />
+        </ProfessorDesk>
+      ) : null}
+    </DeskGate>
   );
 }

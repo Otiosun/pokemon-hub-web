@@ -1297,6 +1297,118 @@ a.pd-card:hover {
   box-shadow: none;
 }
 
+/* ── recompensas em massa (/admin/rewards): quem recebe, recompensa, revisão ── */
+
+/* o conjunto de cada painel: sem moldura própria (o painel já é a moldura); travado durante o envio */
+.pd-batch-set {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* a busca: o campo e o BUSCAR lado a lado enquanto couberem */
+.pd-batch-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 16px;
+}
+
+/* a lista de jogadores: caixas de marcar de 44px, quantas colunas couberem; nada de rolagem interna */
+.pd-batch-players {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-batch-player {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  cursor: pointer;
+}
+
+.pd-batch-player:hover {
+  background: var(--cream);
+}
+
+.pd-batch-player:has(input:checked) {
+  box-shadow: inset 4px 0 0 var(--teal);
+}
+
+.pd-batch-player input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--teal);
+}
+
+.pd-batch-player-text {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pd-batch-player-note {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+/* travado durante a prévia ou o envio: os controles em creme, sem cara de clicável */
+.pd-batch-set[aria-disabled="true"] .pd-input,
+.pd-batch-set[aria-disabled="true"] .pd-choice-option,
+.pd-batch-set[aria-disabled="true"] .pd-batch-player {
+  background: var(--cream);
+  cursor: default;
+}
+
+/* TIRAR marcado: a faixa vermelha (ação que tira do jogador) */
+.pd-choice-option[data-tone="REMOVE"]:has(input:checked) {
+  box-shadow: inset 0 -4px 0 var(--red-ui);
+}
+
+.pd-choice-option[data-tone="REMOVE"] input {
+  accent-color: var(--red-ui);
+}
+
+/* os campos da recompensa lado a lado enquanto couberem; o motivo ocupa a linha inteira */
+.pd-batch-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+
+.pd-batch-wide {
+  grid-column: 1 / -1;
+}
+
+/* a amostra de nomes da revisão */
+.pd-batch-sample {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-batch-actions {
+  margin-top: 16px;
+}
+
 /* ── menu recolhido no celular (<details> nativo) ─────────────────────── */
 
 .pd-nav-summary {
@@ -1425,6 +1537,22 @@ a.pd-card:hover {
   .pd-confirm-line {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
+  }
+}
+
+/* ── celular (< 900px): recompensas em massa ──────────────────────────── */
+
+@media (max-width: 899px) {
+  .pd-batch-search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pd-batch-search .pd-btn {
+    justify-self: start;
+  }
+
+  .pd-batch-actions .pd-btn {
+    width: 100%;
   }
 }
 
