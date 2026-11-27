@@ -35,7 +35,7 @@ import { hubDepth, recordHubNavigation, setHubDepth, subscribeHubDepth } from '.
 import { isEditableTarget } from './consoleInput';
 import { prefersReducedMotion } from './reducedMotion';
 import { isShortScreen, moreShouldBlink } from './shortScreen';
-import { swallowBackAfterMenuClose } from './screens/menuView';
+import { OPTIONS_TEXT, swallowBackAfterMenuClose } from './screens/menuView';
 import { TitleScreen, useTitleBoot } from './screens/TitleScreen';
 import { PlateText } from './PlateText';
 import { plateFont } from './plateFont';
@@ -161,7 +161,7 @@ const SHORTCUTS: readonly Shortcut[] = [
     icon: 'key-item/bicycle',
     view: 'options',
     lcdTitle: 'OPÇÕES',
-    lcdText: 'Skin do console, sons, atalhos de uma tecla e 2D/3D.',
+    lcdText: OPTIONS_TEXT,
   },
   {
     key: 'help',
@@ -268,7 +268,7 @@ const MENU_CHROME: Record<MenuView, { title: string; hints: ReactNode; lcd: stri
     title: 'OPÇÕES',
     // no computador só ◀▶ e B (sem redundância); no celular o ◀▶ sai e o A trocar entra no lugar
     hints: consoleHints(['◀ ▶', 'mudar'], ['B', 'voltar'], ['A', 'trocar', 'touch']),
-    lcd: 'Skin do console, sons, atalhos de uma tecla e 2D/3D.',
+    lcd: OPTIONS_TEXT,
     key: 'options',
   },
   help: {

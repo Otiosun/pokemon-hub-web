@@ -55,7 +55,7 @@ type PrefsValue = {
 };
 
 /** Botão físico de que a tela está falando (a Ajuda acende a tecla enquanto o Rotom fala dela). */
-export type ConsoleHintKey = 'dpad' | 'a' | 'b' | 'start';
+export type ConsoleHintKey = 'dpad' | 'a' | 'b' | 'start' | 'select' | 'skin';
 type HintSetter = (key: ConsoleHintKey | null) => void;
 
 /** O Rotom avisa a casca que está falando (LED amarelo piscando); true soma, false tira. */

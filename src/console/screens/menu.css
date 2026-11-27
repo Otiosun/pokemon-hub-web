@@ -334,7 +334,7 @@
   gap: 14px;
 }
 
-/* ---------- AJUDA: 4 cartões dos botões, SISTEMAS e o Rotom embaixo ---------- */
+/* ---------- AJUDA: 6 cartões dos botões, SISTEMAS e o Rotom embaixo ---------- */
 .hub-help-keys {
   display: grid;
   margin: 0;
@@ -352,8 +352,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 8px 10px;
+  gap: 6px;
+  padding: 6px 10px;
   border: 3px solid var(--ink);
   border-radius: 6px;
   font: 15px/1.2 var(--font-game);
@@ -370,10 +370,10 @@
   background: var(--ink);
 }
 
-/* os cartões crescem e ocupam o meio da Ajuda (o Rotom continua embaixo) */
+/* os cartões na altura natural (nada estica: a fala que muda de tamanho não faz os cartões pularem); o Rotom
+   continua ancorado embaixo */
 .hub-help-keys {
-  flex: 1 1 auto;
-  grid-auto-rows: minmax(48px, 1fr);
+  flex: none;
 }
 
 .hub-help-key-text {
@@ -382,15 +382,15 @@
   gap: 8px;
 }
 
-/* o desenho da tecla física, na cor de verdade da peça */
+/* o desenho da tecla física, na cor de verdade da peça (todos na mesma faixa de 28px: 6 cartões cabem com o Rotom) */
 .hub-help-glyph {
   display: block;
   flex: none;
   box-sizing: border-box;
 }
 .hub-help-glyph.is-dpad {
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
   background:
     linear-gradient(#2c2c33, #2c2c33) center / 34% 100% no-repeat,
     linear-gradient(#2c2c33, #2c2c33) center / 100% 34% no-repeat;
@@ -398,8 +398,8 @@
 }
 .hub-help-glyph.is-a,
 .hub-help-glyph.is-b {
-  width: 20px;
-  height: 36px;
+  width: 16px;
+  height: 28px;
   border: 3px solid var(--ink);
   border-radius: 99px;
   box-shadow: 0 2px 0 var(--ink);
@@ -411,13 +411,51 @@
   background: #b80d22;
 }
 .hub-help-glyph.is-start {
-  width: 40px;
-  height: 16px;
-  margin: 10px 0;
+  width: 34px;
+  height: 14px;
+  margin: 7px 0;
   border: 3px solid var(--ink);
   border-radius: 99px;
   background: var(--white);
   box-shadow: 0 2px 0 var(--ink);
+}
+/* SELECT: a telinha verde mínima (cor chapada da peça, a faixa escura do vidro em cima, sem degradê) */
+.hub-help-glyph.is-select {
+  width: 34px;
+  height: 24px;
+  margin: 2px 0;
+  border: 3px solid var(--ink);
+  border-radius: 3px;
+  background: #3fae3c;
+  box-shadow:
+    inset 0 3px 0 #0d3b0f,
+    0 2px 0 var(--ink);
+}
+/* o botão de cor: a cúpula preta com um brilho de pixel quadrado */
+.hub-help-glyph.is-skin {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  margin: 3px 0;
+  border: 3px solid #000;
+  border-radius: 50%;
+  background: #2a2a30;
+  box-shadow: 0 2px 0 #000;
+}
+.hub-help-glyph.is-skin::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  width: 4px;
+  height: 4px;
+  background: #6a6a72;
+}
+
+/* o ● do botão de cor na letra de jogo (no Press Start ele vira um pontinho): a plaquinha fica do mesmo tamanho */
+.hub-help-keys li[data-key='skin'] b {
+  padding: 1px 4px;
+  font: 15px/1 var(--font-game);
 }
 
 /* o cartão do botão de que o Rotom está falando */
@@ -565,6 +603,15 @@
   .hub-menu-screen.is-options .hub-menu-list {
     padding-bottom: 8px;
   }
+  /* a frase do pé tem 3 linhas (a música na BEYOND FM): menos papel em volta, os 4 cartões continuam inteiros */
+  .hub-menu-screen.is-options > .hub-menu-sub {
+    gap: 10px;
+  }
+  .hub-menu-screen.is-options .hub-menu-desc {
+    margin-top: 0;
+    padding-block: 6px;
+    line-height: 1.3;
+  }
 }
 
 /* ================= telas baixas: tiles mais baixos e menos respiro, a descrição continua inteira ================= */
@@ -606,9 +653,6 @@
     padding-top: 5px;
     padding-bottom: 5px;
   }
-  .hub-help-keys {
-    grid-auto-rows: minmax(44px, 1fr);
-  }
   /* tela baixa: sem o desenho da tecla (os cartões voltam a uma linha e tudo cabe sem rolar) */
   .hub-help-glyph {
     display: none;
@@ -619,6 +663,10 @@
   .hub-menu-sub {
     gap: 8px;
   }
+  /* Ajuda: 6 cartões, o SISTEMAS e o Rotom inteiros na tela baixa */
+  .hub-menu-help {
+    gap: 6px;
+  }
   .hub-help-talk {
     padding-top: 0;
   }
@@ -626,6 +674,30 @@
     padding-top: 14px;
     padding-bottom: 22px;
     font-size: 15px;
+  }
+}
+
+/* ================= celular baixo em pé: os 6 cartões em 3 colunas de 2 fileiras (a tecla em cima da palavra),
+   para o SISTEMAS e o Rotom caberem embaixo ================= */
+@media (max-height: 700px) and (max-width: 899px) and (orientation: portrait) {
+  .hub-help-keys {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hub-help-keys li {
+    flex-direction: column;
+    gap: 3px;
+    padding: 3px 2px;
+    line-height: 1.1;
+  }
+  .hub-help-key-text {
+    flex-direction: column;
+    gap: 3px;
+  }
+  .hub-help-keys {
+    gap: 4px 6px;
+  }
+  .hub-menu-screen.is-help {
+    padding-block: 8px;
   }
 }
 
@@ -669,6 +741,10 @@
   }
   .hub-menu-desc {
     white-space: normal;
+  }
+  /* Ajuda deitada: 6 cartões em 3 colunas (2 fileiras; o SISTEMAS e o Rotom cabem embaixo) */
+  .hub-help-keys {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   /* os tiles crescem até a descrição (sem vazio no meio) */
   .hub-menu-screen.is-main > .hub-menu-grid {
@@ -756,7 +832,7 @@
     font-size: 15px;
   }
   .hub-help-keys {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .hub-help-keys li {
     min-height: 58px;

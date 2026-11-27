@@ -1019,6 +1019,16 @@ html.cs-mounted body {
 .cs-dex[data-hint='b'] .cs-key-b::after {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.25));
 }
+/* SELECT é a telinha verde e o botão de cor é a cúpula preta: o mesmo contorno na cor da lente, na forma da peça */
+.cs-dex[data-hint='select'] .cs-green {
+  outline: 3px solid var(--lens);
+  outline-offset: 2px;
+  filter: brightness(1.08);
+}
+.cs-dex[data-hint='skin'] .cs-skin .cs-skin-dome {
+  outline: 3px solid var(--lens);
+  outline-offset: 2px;
+}
 .cs-dex[data-hint='dpad'] .cs-dpad > :is(button, .cs-d-mid) {
   filter: brightness(1.35);
 }

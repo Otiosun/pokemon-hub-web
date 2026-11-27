@@ -1,6 +1,9 @@
 /** Sub-telas do MENU do console. */
 export type MenuView = 'main' | 'options' | 'help' | 'fm';
 
+/** O que as OPÇÕES guardam: a mesma frase no tile do MENU, na tecla OPÇ e no LCD. */
+export const OPTIONS_TEXT = 'Skin do console, sons, atalhos de uma tecla e 2D/3D.';
+
 /** B (ou Escape): das sub-telas volta ao MENU; no MENU principal, fecha. */
 export function menuBack(view: MenuView): { view: MenuView; close: boolean } {
   return { view: 'main', close: view === 'main' };

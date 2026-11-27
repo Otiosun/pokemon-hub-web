@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import nav from '../../components/HubNavigation.tsx?raw';
+import context from '../ConsoleContext.tsx?raw';
 import shell from '../ConsoleShell.tsx?raw';
 import help from './MenuHelp.tsx?raw';
 import options from './MenuOptions.tsx?raw';
+import view from './menuView.ts?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
 const cssFiles = import.meta.glob('./menu.css', {
@@ -11,6 +13,12 @@ const cssFiles = import.meta.glob('./menu.css', {
   eager: true,
 }) as Record<string, string>;
 const menuCss = cssFiles['./menu.css'] ?? '';
+const consoleCssFiles = import.meta.glob('../console.css', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+const consoleCss = consoleCssFiles['../console.css'] ?? '';
 
 describe('MENU como tela do console', () => {
   it('mantém os contratos do menu global e desenha a grade dentro da tela', () => {
@@ -59,5 +67,39 @@ describe('MENU como tela do console', () => {
     expect(menuCss).not.toMatch(/blur\(|backdrop-filter/);
     expect(menuCss).toContain('@media (prefers-reduced-motion: reduce)');
     expect(menuCss).not.toMatch(/\.hub-menu-trigger\s*\{[^}]*position:\s*fixed/s);
+  });
+  it('Ajuda: 6 falas (✚, A, B, START, SELECT e o botão de cor) e a tecla física acende', () => {
+    for (const line of [
+      'Bzzt! Sou o Rotom, seu guia. O ✚ leva o cursor até o que você quer. ♪',
+      'A abre o que está sob o cursor e, comigo, passa para a próxima fala.',
+      'B volta uma tela. No MENU, B fecha e você volta para onde estava.',
+      'START abre o MENU de qualquer lugar. Lá estão a BEYOND FM, as OPÇÕES e os SISTEMAS.',
+      'SELECT é a telinha verde: abre esta ajuda e mostra ♪ quando a rádio toca.',
+      'O botão preto troca a cor da Pokédex. Bzzt! ✦',
+    ]) {
+      expect(help).toContain(`'${line}'`);
+    }
+    expect(help).toContain("hint: 'select'");
+    expect(help).toContain("hint: 'skin'");
+    expect(help).toContain('href="/sistemas"');
+    expect(context).toMatch(/export type ConsoleHintKey = [^;]*'select'[^;]*;/);
+    expect(context).toMatch(/export type ConsoleHintKey = [^;]*'skin'[^;]*;/);
+    expect(consoleCss).toContain("[data-hint='select'] .cs-green");
+    expect(consoleCss).toContain("[data-hint='skin'] .cs-skin");
+    expect(menuCss).toContain('.hub-help-glyph.is-select');
+    expect(menuCss).toContain('.hub-help-glyph.is-skin');
+  });
+
+  it('Opções: uma frase só no tile, na tecla e no LCD; a música aponta para a FM', () => {
+    expect(view).toContain(
+      "export const OPTIONS_TEXT = 'Skin do console, sons, atalhos de uma tecla e 2D/3D.'",
+    );
+    expect(nav).toContain('OPTIONS_TEXT');
+    expect(shell).toContain('OPTIONS_TEXT');
+    for (const source of [nav, shell]) {
+      expect(source).not.toContain('Skin do console, sons e Pokémon em 2D ou 3D.');
+      expect(source).not.toContain("'Skin do console, sons, atalhos de uma tecla e 2D/3D.'");
+    }
+    expect(options).toContain('A música fica na BEYOND FM.');
   });
 });

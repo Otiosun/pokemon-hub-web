@@ -77,7 +77,10 @@ export function MenuOptions() {
           onStep={toggleVisual}
         />
       </ul>
-      <p className="hub-menu-desc">Cada ficha também tem o seu seletor 2D/3D. B volta ao MENU.</p>
+      <p className="hub-menu-desc">
+        {/* "B volta" nunca se separa (o B não fica sozinho no fim da linha) */}
+        Cada ficha também tem o seu seletor 2D/3D. A música fica na BEYOND FM. B&nbsp;volta ao MENU.
+      </p>
     </section>
   );
 }

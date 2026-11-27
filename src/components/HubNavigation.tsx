@@ -19,6 +19,7 @@ import { MenuOptions } from '../console/screens/MenuOptions';
 import { MenuFm } from '../console/screens/fm/FmScreen';
 import {
   menuBack,
+  OPTIONS_TEXT,
   type MenuView,
   planMenuClose,
   planMenuOpen,
@@ -124,7 +125,7 @@ const VIEW_ITEMS: {
   {
     view: 'options',
     label: 'OPÇÕES',
-    description: 'Skin do console, sons e Pokémon em 2D ou 3D.',
+    description: OPTIONS_TEXT,
     asset: '/assets/console/icons/key-item-bicycle.png',
   },
   {
