@@ -89,6 +89,12 @@ const texts = {
     import: 'default',
     eager: true,
   }) as Record<string, string>),
+  // os comentários dos CSS também não citam um apagado (etapa 8, Task 2, fix 1)
+  ...(import.meta.glob('/src/**/*.css', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }) as Record<string, string>),
   ...(import.meta.glob(['/index.html', '/vite.config.ts'], {
     query: '?raw',
     import: 'default',
@@ -108,7 +114,7 @@ const DELETED_NAMES = [
   'beyond-music-player',
   'launcher',
   // Task 2: os últimos CSS antigos viraram arquivos do console
-  'journey-trainer-card-v2',
+  'journey-trainer-card-',
   'owned-pokemon-detail-menu',
   'generations-viewer.css',
   'pokemon-asset-image.css',
@@ -147,6 +153,10 @@ describe('limpeza do layout antigo (etapa 8, spec 5.6)', () => {
     expect(Object.keys(texts)).toContain('/index.html');
     expect(Object.keys(texts)).toContain('/vite.config.ts');
     expect(Object.keys(texts)).toContain('/scripts/check-menu-layout.mjs');
+    expect(Object.keys(texts)).toContain('/src/console/screens/journey/trainer-card-art.css');
+    expect(texts['/src/console/screens/journey/trainer-card-art.css']?.length ?? 0).toBeGreaterThan(
+      0,
+    );
     for (const [file, text] of Object.entries(texts)) {
       for (const name of DELETED_NAMES) {
         if (text.includes(name)) throw new Error(`${file} ainda cita ${name}`);
@@ -285,6 +295,22 @@ describe('Task 2: os últimos CSS antigos viram arquivos do console (mesmo desen
     expect(onlyFontTokens(artCss)).toEqual([]);
     for (const gone of ['IBM Plex', 'Space Grotesk', 'system-ui', 'ui-monospace'])
       expect(artCss).not.toContain(gone);
+  });
+
+  it('placa em pixel no cartão nunca em negrito: toda regra com var(--font-pixel) tem peso de no máximo 400', () => {
+    const blocks = [...artCss.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const pixel = blocks.filter((m) => (m[2] ?? '').includes('var(--font-pixel)'));
+    expect(pixel.length).toBeGreaterThan(0);
+    for (const m of pixel) {
+      const body = m[2] ?? '';
+      const weights = [
+        ...[...body.matchAll(/font:\s*(\d{3})\s/g)].map((w) => Number(w[1])),
+        ...[...body.matchAll(/font-weight:\s*(\d{3}|bold|bolder)/g)].map((w) =>
+          /^\d+$/.test(w[1] ?? '') ? Number(w[1]) : 700,
+        ),
+      ];
+      for (const weight of weights) expect(weight, (m[1] ?? '').trim()).toBeLessThanOrEqual(400);
+    }
   });
 
   it('palco 3D, selos e reservas, e o checkout da loja: sem hex, sem rgba e fontes só por token', () => {

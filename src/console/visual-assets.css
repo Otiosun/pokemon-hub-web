@@ -1,6 +1,6 @@
 /*
  * Os visuais do Pokémon que várias telas usam (etapa 8, Task 2): a reserva do sprite e o selo de tipo, antes em
- * src/visual-assets/pokemon-asset-image.css e type-assets.css. Mesmo seletor; cores e fontes só por tokens.
+ * dois CSS antigos de src/visual-assets/. Mesmo seletor; cores e fontes só por tokens.
  * Cada tela do console pinta a reserva e o selo do seu jeito (owned-parts.css, pokedex-screen.css,
  * pokedex-species.css, owned-detail.css); a arte do Trainer Card guarda a reserva dela em trainer-card-art.css.
  */

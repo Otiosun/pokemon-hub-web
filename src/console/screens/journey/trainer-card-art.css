@@ -3,10 +3,11 @@
  * mesmo seletor. A moldura (diálogo, fechar, estado e ações) está em trainer-card-frame.css.
  * Exceção de cor aprovada, como o title.css: o cartão é uma arte que sai do Hub, com a paleta dele.
  * Fontes (Decisão 3 da etapa 8): as de antes nunca carregaram (a CSP só deixa fontes locais) e caíam na fonte do
- * sistema; as de texto viraram Atkinson, var(--font-work), e a monoespaçada virou Press Start, var(--font-pixel).
+ * sistema; as de texto viraram Atkinson, var(--font-work), e a monoespaçada virou Press Start, var(--font-pixel), sempre
+ * no peso 400 (fonte pixel nunca ganha negrito sintético).
  */
 
-/* ================= a arte do cartão Kanto (antes journey-trainer-card-v2.css) ================= */
+/* ================= a arte do cartão Kanto (veio do CSS antigo da Jornada) ================= */
 .journey-card-v2 {
   --card-paper: #f6f2e9;
   --card-paper-deep: #e9e2d5;
@@ -247,7 +248,7 @@
 
 .journey-card-v2-id strong {
   color: var(--card-ink);
-  font: 700 2.32cqw / 1 var(--font-pixel);
+  font: 400 2.32cqw / 1 var(--font-pixel);
   letter-spacing: 0.035em;
 }
 
@@ -622,7 +623,7 @@
   );
 }
 
-/* ================= os ajustes da arte do Kanto (antes journey-trainer-card-v2-reference-fixes.css), depois do bloco acima ================= */
+/* ================= os ajustes da arte do Kanto (vieram do CSS antigo de ajustes do cartão), depois do bloco acima ================= */
 .journey-card-v2 {
   --card-paper: #f4f1e7;
   --card-paper-deep: #e9e4d7;
@@ -894,7 +895,7 @@
   background: rgba(239, 241, 232, 0.96);
 }
 
-/* ================= o PNG do Zhoulia na tela (antes journey-trainer-card-zhoulia.css) ================= */
+/* ================= o PNG do Zhoulia na tela (veio do CSS antigo do cartão Zhoulia) ================= */
 /* A arte do cartão Zhoulia na tela: o PNG emitido. A moldura (diálogo, fechar, estado e ações) está em
    src/console/screens/journey/trainer-card-frame.css. */
 .journey-zhoulia-card-png {
@@ -907,7 +908,7 @@
 }
 
 /* ================= a reserva do sprite dentro do cartão Kanto =================
-   O desenho que a reserva tinha no pokemon-asset-image.css antigo (o cartão guarda a paleta dele; a reserva das
+   O desenho que a reserva tinha no CSS antigo das imagens de Pokémon (o cartão guarda a paleta dele; a reserva das
    telas do console mora em src/console/visual-assets.css, só com tokens). */
 .journey-card-v2 .pokemon-asset-placeholder {
   border: 1px dashed rgba(139, 176, 179, 0.18);

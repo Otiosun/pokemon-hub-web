@@ -1,5 +1,5 @@
 /*
- * A geometria do palco 3D (etapa 8, Task 2; antes generations-viewer.css, carregado pelo main.tsx). Agora vem com o
+ * A geometria do palco 3D (etapa 8, Task 2; antes num CSS antigo do laboratório de assets, carregado pelo main.tsx). Agora vem com o
  * próprio GenerationsPokemonViewer, com o mesmo seletor: o CI (capture-mobile-cdp.mjs) procura canvas.generations-canvas.
  * O desenho do palco em volta (moldura, falas, cursor) está em pokedex-species.css.
  */

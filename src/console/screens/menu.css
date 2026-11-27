@@ -5,7 +5,7 @@
  * Fora do console (ADM, até a etapa 7) o mesmo menu aparece num painel creme sobre a página.
  */
 
-/* ================= moldura da página e gatilho antigo (HubModuleHeader, ficha do Pokémon, ADM) ================= */
+/* ================= moldura da página e gatilho antigo (cabeçalho de módulo antigo, ficha do Pokémon, ADM) ================= */
 .hub-with-navigation {
   min-height: 100svh;
   background: #0d1112;

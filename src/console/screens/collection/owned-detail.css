@@ -854,7 +854,7 @@
  * `.owned-detail-stage-actions` (contrato do check:menu-layout e do teste de integridade). No console ele é uma
  * plaquinha MENU no canto de cima à direita da coluna de dados, no plástico dos botões da tela: borda 3px ink,
  * fundo branco, sombra dura creme; 44px de toque. START também abre o MENU.
- * Antes em src/features/collection/owned-pokemon-detail-menu.css (etapa 8, Task 2: mesmas regras, mesma ordem).
+ * Veio do CSS antigo da plaquinha da ficha (etapa 8, Task 2: mesmas regras, mesma ordem).
  */
 .owned-detail-stage-actions {
   position: absolute;
@@ -896,7 +896,7 @@
   }
 }
 
-/* o tamanho aprovado da plaquinha (o pokedex-qa-fixes.css apagado na Task 1 o dava): MENU em .68rem com .07em
+/* o tamanho aprovado da plaquinha (o CSS antigo de ajustes da Pokédex, apagado na Task 1, o dava): MENU em .68rem com .07em
    e a grade de 16px com quadradinhos de 5px. No celular a plaquinha mostra só a grade. */
 .owned-detail-stage-actions .hub-menu-trigger > span:last-child {
   font-size: 0.68rem;
