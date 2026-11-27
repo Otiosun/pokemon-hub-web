@@ -314,3 +314,19 @@ const BATTLE_STATUSES: Record<PlayerPortalBattle['status'], string> = {
 export function battleStatusLabel(s: PlayerPortalBattle['status']): string {
   return BATTLE_STATUSES[s] ?? String(s).replaceAll('_', ' ');
 }
+
+/**
+ * Cursor de entrada da Jornada: sem memória, ele começa na aba (nada pedia atenção ainda). Se a ação com atenção
+ * (FALTA DECIDIR, BATALHA ATIVA) chega depois — os dados do portal respondem mais tarde — e ninguém mexeu o cursor
+ * (ele continua onde a tela o pôs), ele vai para ela. Devolve o novo alvo, ou null para deixar como está.
+ */
+export function entryCursorUpgrade<T>(input: {
+  placed: T | null;
+  active: T | null;
+  better: T | null;
+}): T | null {
+  const { placed, active, better } = input;
+  if (placed === null || active !== placed) return null;
+  if (better === null || better === placed) return null;
+  return better;
+}

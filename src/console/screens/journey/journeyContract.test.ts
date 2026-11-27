@@ -506,3 +506,13 @@ describe('Jornada — rodada 5 do portão (E8, E9: teclado e leitor de tela)', (
     expect(battle).toMatch(/<p className="cs-sr" id=\{spokenId\}>/);
   });
 });
+
+describe('cursor de entrada (corrida antiga, portão r1 da etapa 6)', () => {
+  it('a ação com atenção que chega depois leva o cursor, se ninguém o mexeu', () => {
+    expect(page).toContain('entryCursorUpgrade({');
+    expect(page).toContain('autoCursorRef');
+    expect(page).toMatch(
+      /useEffect\(\(\) => \{\s*if \(attentionKey === '\|' \|\| !autoCursorRef\.current\) return;/,
+    );
+  });
+});

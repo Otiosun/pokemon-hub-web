@@ -5,6 +5,7 @@ import {
   battleStatusLabel,
   battleTypeLabel,
   displayValue,
+  entryCursorUpgrade,
   hasPokedexRecord,
   journeyActionIcon,
   journeyActions,
@@ -341,5 +342,24 @@ describe('journeyMessages ("Perfil salvo." não esconde nada)', () => {
       plate: null,
       status: '',
     });
+  });
+});
+
+describe('cursor de entrada da Jornada (corrida: a ação com atenção chega depois)', () => {
+  const tab = { id: 'tab' };
+  const attention = { id: 'falta-decidir' };
+  it('o cursor ainda no lugar automático vai para a ação que apareceu depois', () => {
+    expect(entryCursorUpgrade({ placed: tab, active: tab, better: attention })).toBe(attention);
+  });
+  it('quem já mexeu o cursor (ou memória) fica onde está', () => {
+    expect(entryCursorUpgrade({ placed: tab, active: attention, better: attention })).toBeNull();
+    expect(
+      entryCursorUpgrade({ placed: tab, active: { id: 'outro' }, better: attention }),
+    ).toBeNull();
+    expect(entryCursorUpgrade({ placed: null, active: tab, better: attention })).toBeNull();
+  });
+  it('nada melhor (ou o mesmo item): nada muda', () => {
+    expect(entryCursorUpgrade({ placed: tab, active: tab, better: null })).toBeNull();
+    expect(entryCursorUpgrade({ placed: tab, active: tab, better: tab })).toBeNull();
   });
 });
