@@ -516,3 +516,10 @@ describe('cursor de entrada (corrida antiga, portão r1 da etapa 6)', () => {
     );
   });
 });
+
+describe('cursor de entrada: limpo quando o portal respondeu (portão r2 da etapa 6, M3)', () => {
+  it('uma batalha que chega minutos depois não faz o cursor pular', () => {
+    expect(page).toContain('entryCursorExpired({');
+    expect(page).toMatch(/if \(entryExpired\) autoCursorRef\.current = null;/);
+  });
+});

@@ -5,6 +5,7 @@ import {
   battleStatusLabel,
   battleTypeLabel,
   displayValue,
+  entryCursorExpired,
   entryCursorUpgrade,
   hasPokedexRecord,
   journeyActionIcon,
@@ -361,5 +362,27 @@ describe('cursor de entrada da Jornada (corrida: a ação com atenção chega de
   it('nada melhor (ou o mesmo item): nada muda', () => {
     expect(entryCursorUpgrade({ placed: tab, active: tab, better: null })).toBeNull();
     expect(entryCursorUpgrade({ placed: tab, active: tab, better: tab })).toBeNull();
+  });
+});
+
+describe('cursor de entrada: a espera acaba quando o portal respondeu (portão r2 da etapa 6, M3)', () => {
+  it('escolhas e batalha já responderam e nada pede atenção: a entrada não espera mais', () => {
+    expect(
+      entryCursorExpired({ moves: 'authenticated', battle: 'authenticated', attention: false }),
+    ).toBe(true);
+    expect(
+      entryCursorExpired({ moves: 'unavailable', battle: 'unauthenticated', attention: false }),
+    ).toBe(true);
+  });
+  it('ainda carregando (ou com atenção, que leva o cursor): continua esperando', () => {
+    expect(
+      entryCursorExpired({ moves: 'loading', battle: 'authenticated', attention: false }),
+    ).toBe(false);
+    expect(
+      entryCursorExpired({ moves: 'authenticated', battle: 'loading', attention: false }),
+    ).toBe(false);
+    expect(
+      entryCursorExpired({ moves: 'authenticated', battle: 'authenticated', attention: true }),
+    ).toBe(false);
   });
 });

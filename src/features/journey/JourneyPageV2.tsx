@@ -26,6 +26,7 @@ import type { JourneyCounter } from '../../console/screens/journey/journeyView';
 import {
   battleTypeLabel,
   displayValue,
+  entryCursorExpired,
   entryCursorUpgrade,
   hasPokedexRecord,
   type JourneyAction,
@@ -607,6 +608,8 @@ export function JourneyPageV2({
   const enteredRef = useRef(false);
   // O cursor que a entrada pôs na aba (nada pedia atenção ainda): se a ação com atenção chegar depois, ele vai a ela.
   const autoCursorRef = useRef<HTMLElement | null>(null);
+  // O portal já respondeu sem nada pedir atenção: a entrada não espera mais (M3; atualizado a cada desenho).
+  const entryExpiredRef = useRef(false);
 
   const actions = journeyActions({
     cardLabel: profile.publicVerificationId ? trainerCardActionLabel : null,
@@ -707,7 +710,10 @@ export function JourneyPageV2({
       // sem memória, o cursor começa à vista (G2): na linha-resumo (celular) ou na ação que pede atenção; sem
       // nada pedindo atenção, na aba aberta da licença
       const el = remembered ?? firstCursor(sectionRef.current);
-      autoCursorRef.current = !remembered && el?.classList.contains('journey-tab') ? el : null;
+      autoCursorRef.current =
+        !remembered && !entryExpiredRef.current && el?.classList.contains('journey-tab')
+          ? el
+          : null;
       if (screen && el) focusCursor(screen, el);
     };
     // Abrindo pela tela-título, a Jornada carrega embaixo dela, inerte: o cursor só entra quando ela liga (e só se
@@ -736,6 +742,16 @@ export function JourneyPageV2({
   // Corrida antiga (code-r1): os pedidos do portal (escolhas de golpe, batalha) respondem depois da entrada. Se o
   // cursor ainda está na aba onde a entrada o pôs, ele vai à ação com atenção que acabou de aparecer.
   const attentionKey = `${firstPendingMove?.pokemonInstanceId ?? ''}|${battle ? 'battle' : ''}`;
+  // Escolhas e batalha responderam e nada pede atenção: o cursor da entrada vira um cursor qualquer (M3).
+  const entryExpired = entryCursorExpired({
+    moves: moveChoices.state.status,
+    battle: battleState.status,
+    attention: attentionKey !== '|',
+  });
+  entryExpiredRef.current = entryExpired;
+  useEffect(() => {
+    if (entryExpired) autoCursorRef.current = null;
+  }, [entryExpired]);
   useEffect(() => {
     if (attentionKey === '|' || !autoCursorRef.current) return;
     const frame = requestAnimationFrame(() => {

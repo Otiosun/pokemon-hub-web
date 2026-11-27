@@ -320,6 +320,19 @@ export function battleStatusLabel(s: PlayerPortalBattle['status']): string {
  * (FALTA DECIDIR, BATALHA ATIVA) chega depois — os dados do portal respondem mais tarde — e ninguém mexeu o cursor
  * (ele continua onde a tela o pôs), ele vai para ela. Devolve o novo alvo, ou null para deixar como está.
  */
+/**
+ * A espera do cursor de entrada acabou? Quando as escolhas de golpe e a batalha já responderam (o que for: com dados,
+ * sem sessão, fora do ar) e nada pede atenção, a entrada não espera mais — uma batalha que chega minutos depois não
+ * leva o cursor de onde o jogador o deixou (portão r2 da etapa 6, M3). Com atenção, `entryCursorUpgrade` cuida.
+ */
+export function entryCursorExpired(input: {
+  moves: string;
+  battle: string;
+  attention: boolean;
+}): boolean {
+  return input.moves !== 'loading' && input.battle !== 'loading' && !input.attention;
+}
+
 export function entryCursorUpgrade<T>(input: {
   placed: T | null;
   active: T | null;
