@@ -132,6 +132,12 @@ const CONNECTION_LINES = new Set([
 ]);
 export const FM_ONLINE_FAIL_LINE = 'Bzzt! A rádio não tocou agora. Tente ▶ de novo daqui a pouco.';
 
+/**
+ * Todo texto do motor que a FM reconhece (o mapa e os de conexão): um teste confere que cada um ainda existe no motor
+ * (C29) — se o motor mudar a frase, a tradução deixaria de valer calada.
+ */
+export const FM_ENGINE_TEXTS: readonly string[] = [...Object.keys(ENGINE_LINES), ...CONNECTION_LINES];
+
 /** `online`: o navegador diz que tem rede (`navigator.onLine`); sem a informação, vale `true`. */
 export function fmEngineLine(issue: string, { online = true }: { online?: boolean } = {}): string {
   if (CONNECTION_LINES.has(issue)) return online ? FM_ONLINE_FAIL_LINE : issue;
@@ -179,6 +185,14 @@ export function fmLcd(s: FmSnapshot): { title: 'BEYOND FM'; text: string } {
     title: 'BEYOND FM',
     text: track ? `${track.title} · ${track.artist}` : 'A rádio do Beyond enquanto você explora.',
   };
+}
+
+/**
+ * O aviso de sintonia (▶ com a biblioteca carregando) vale enquanto a biblioteca está no mesmo passo em que ▶ foi
+ * apertado (`from`): carregou, ou pulou direto de `loading` para `importing`, e o aviso sai (C30).
+ */
+export function fmTuningOn(from: FmLibrary | null, library: FmLibrary): boolean {
+  return from !== null && from === library && (library === 'loading' || library === 'importing');
 }
 
 export function fmHints(hintA: string | null, adjust: boolean): ReactNode {

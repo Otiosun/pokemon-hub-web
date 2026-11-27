@@ -88,7 +88,7 @@ describe('Beyond FM na casca (tecla FM, telinha verde e recuperação)', () => {
 
   it('a casca lê a estação por pedaço e abre a FM no link de recuperação', () => {
     expect(shellSource).toContain('useFmSelect(');
-    expect(shellSource).toContain('fmRecoveryOpen(');
+    expect(shellSource).toContain('fmRecoveryStep(');
     expect(shellSource).toContain('className="cs-green-fm"');
     expect(shellSource).toContain('· Tocando ');
   });

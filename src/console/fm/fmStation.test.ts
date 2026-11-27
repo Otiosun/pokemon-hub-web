@@ -275,13 +275,15 @@ describe('desbloqueio da FM: um play() por toque (portão r2, B9 M1/M7)', () => 
     const engine = fakeEngine();
     const starting = vi.fn();
     const done = vi.fn();
+    const failed = vi.fn();
     const unlock = createFmUnlock({
       ready: () => engine.state !== 'running',
       starting,
       start: () => engine.start(),
       done,
+      failed,
     });
-    return { engine, starting, done, unlock };
+    return { engine, starting, done, failed, unlock };
   }
 
   it('pointerup + click do mesmo toque = um só play()', async () => {
@@ -320,5 +322,59 @@ describe('desbloqueio da FM: um play() por toque (portão r2, B9 M1/M7)', () => 
     await Promise.resolve();
     await Promise.resolve();
     expect(done).toHaveBeenCalledWith('closed');
+  });
+
+  it('C45: o motor recusa o primeiro toque (start rejeitado): avisa quem chama (volta a esperar) e o toque seguinte tenta de novo', async () => {
+    const failed = vi.fn();
+    const done = vi.fn();
+    let plays = 0;
+    const unlock = createFmUnlock({
+      ready: () => true,
+      starting: vi.fn(),
+      start: () => {
+        plays += 1;
+        return Promise.reject(new Error('recusado'));
+      },
+      done,
+      failed,
+    });
+    expect(unlock(touch('click'))).toBe(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(failed).toHaveBeenCalledTimes(1);
+    expect(done).not.toHaveBeenCalled();
+    expect(unlock(touch('click'))).toBe(true);
+    expect(plays).toBe(2);
+  });
+});
+
+describe('estação: um ouvinte que lança não cala os outros (C26)', () => {
+  it('publish, watch e announce avisam todos e lançam o erro depois', () => {
+    const station = createFmStation();
+    const after = vi.fn();
+    station.subscribe(() => {
+      throw new Error('ouvinte quebrado');
+    });
+    station.subscribe(after);
+    expect(() => station.publish({ ...station.get(), seconds: 5 })).toThrow('ouvinte quebrado');
+    expect(after).toHaveBeenCalledTimes(1);
+    expect(station.get().seconds).toBe(5);
+
+    const watched = vi.fn();
+    station.onWatch(() => {
+      throw new Error('relógio quebrado');
+    });
+    station.onWatch(watched);
+    expect(() => station.watch()).toThrow('relógio quebrado');
+    expect(watched).toHaveBeenCalledTimes(1);
+    expect(station.watched()).toBe(true);
+
+    const heard = vi.fn();
+    station.onAnnounce(() => {
+      throw new Error('região quebrada');
+    });
+    station.onAnnounce(heard);
+    expect(() => station.announce('Rádio ligada.')).toThrow('região quebrada');
+    expect(heard).toHaveBeenCalledWith('Rádio ligada.');
   });
 });

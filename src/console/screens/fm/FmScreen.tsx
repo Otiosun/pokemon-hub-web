@@ -13,6 +13,7 @@ import {
   fmPlate,
   fmRotomLine,
   fmRows,
+  fmTuningOn,
   fmVolumeAfter,
   fmVolumeVerb,
 } from '../../fm/fmView';
@@ -67,13 +68,11 @@ export function FmScreen({
   latchRef.current ??= createActionLatch();
   const zipRef = useRef<HTMLInputElement>(null);
   const alolaRef = useRef<HTMLInputElement>(null);
-  // tocar com a biblioteca ainda carregando: som de erro e o Rotom explica (enquanto ela carrega)
-  const [tuning, setTuning] = useState(false);
+  // tocar com a biblioteca ainda carregando: som de erro e o Rotom explica enquanto ela fica no passo em que ▶ foi
+  // apertado (guardado aqui); carregou ou pulou de passo (loading → importing), o aviso sai e não volta sozinho (C30)
+  const [tuningFrom, setTuningFrom] = useState<FmSnapshot['library'] | null>(null);
   const busy = s.library === 'loading' || s.library === 'importing';
-  // a biblioteca terminou de carregar: o aviso sai (e não volta sozinho numa importação depois)
-  useEffect(() => {
-    if (!busy) setTuning(false);
-  }, [busy]);
+  const tuning = fmTuningOn(tuningFrom, s.library);
   // a tela FM à vista: o relógio da rádio anda fino (120 ms) só enquanto ela está montada
   useEffect(() => fmStation.watch(), []);
 
@@ -86,7 +85,7 @@ export function FmScreen({
   const privateLibrary = s.library === 'ready' || s.library === 'hosted';
   const online = isOnline();
   const offAir = s.playback === 'unavailable';
-  const rotom = busy && tuning ? FM_TUNING_LINE : fmRotomLine(s, { online });
+  const rotom = tuning ? FM_TUNING_LINE : fmRotomLine(s, { online });
   // a fala de espera (sem aviso nem erro): no celular ela some, a placa e a dica já dizem
   const idle = rotom === FM_WAIT_LINE;
   // um aviso ou erro novo do Rotom vem à vista (na tela baixa o cartão ocupa o vidro inteiro); a espera não rola nada
@@ -105,7 +104,7 @@ export function FmScreen({
   const once = (run: () => void) => () => {
     if (busy) {
       sfx.play('error');
-      setTuning(true);
+      setTuningFrom(s.library);
       return;
     }
     if (s.playback === 'starting') {

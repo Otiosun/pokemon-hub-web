@@ -239,6 +239,10 @@ export function BeyondMusicPlayer(): null {
           fmStation.announce(FM_ON_ANNOUNCE);
         }
       },
+      // o motor recusou (start rejeitado): sai do LIGANDO e volta a esperar o toque, nunca preso (C45)
+      failed: () => {
+        if (mounted) setStatus('waiting');
+      },
     });
     const unlock = (event: Event) => {
       const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;

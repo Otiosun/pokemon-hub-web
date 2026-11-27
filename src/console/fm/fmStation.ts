@@ -114,7 +114,8 @@ export type FmUnlockInput = Parameters<typeof isFmUnlockGesture>[0] & { fromCont
  * O desbloqueio do primeiro gesto (Decisão 4) sem DOM: um toque dispara pointerup E click (e o teclado, keyup), mas só
  * o primeiro pede o play() — os outros chegam com o pedido a caminho e saem. `ready` diz se ainda falta tocar (ligada,
  * com faixas, sem estar tocando, sem ter desistido); `starting` marca LIGANDO antes de esperar o motor (o ▶ da FM não
- * pede um segundo start(), M1); `done` recebe o estado final (o anúncio e a desistência ficam com quem chama).
+ * pede um segundo start(), M1); `done` recebe o estado final (o anúncio e a desistência ficam com quem chama);
+ * `failed`, a recusa do motor (start rejeitado): quem chama sai do LIGANDO e volta a esperar o toque (C45).
  * Devolve se pediu o play().
  */
 export function createFmUnlock<State>(deps: {
@@ -122,6 +123,7 @@ export function createFmUnlock<State>(deps: {
   starting(): void;
   start(): Promise<State>;
   done(state: State): void;
+  failed(): void;
 }): (input: FmUnlockInput) => boolean {
   let unlocking = false;
   return (input) => {
@@ -138,10 +140,26 @@ export function createFmUnlock<State>(deps: {
       },
       () => {
         unlocking = false;
+        deps.failed();
       },
     );
     return true;
   };
+}
+
+/**
+ * Avisa todos os ouvintes; um que lança não cala os seguintes (C26): o primeiro erro sobe depois de todos ouvirem.
+ */
+function notifyAll<T extends unknown[]>(listeners: Iterable<(...args: T) => void>, ...args: T): void {
+  let failure: { error: unknown } | null = null;
+  for (const listener of [...listeners]) {
+    try {
+      listener(...args);
+    } catch (error) {
+      failure ??= { error };
+    }
+  }
+  if (failure) throw failure.error;
 }
 
 function readInitial(): FmSnapshot {
@@ -177,7 +195,7 @@ export function createFmStation() {
     publish(next: FmSnapshot): void {
       if (next === snapshot) return;
       snapshot = next;
-      for (const listener of [...listeners]) listener();
+      notifyAll(listeners);
     },
     subscribe(listener: () => void): () => void {
       listeners.add(listener);
@@ -189,14 +207,15 @@ export function createFmStation() {
     /** A tela FM montou: o relógio da rádio fica fino. Devolve quem solta (uma vez só). */
     watch(): () => void {
       watchers += 1;
-      for (const listener of [...watchListeners]) listener();
       let released = false;
-      return () => {
+      const release = () => {
         if (released) return;
         released = true;
         watchers -= 1;
-        for (const listener of [...watchListeners]) listener();
+        notifyAll(watchListeners);
       };
+      notifyAll(watchListeners);
+      return release;
     },
     watched: (): boolean => watchers > 0,
     onWatch(listener: () => void): () => void {
@@ -207,7 +226,7 @@ export function createFmStation() {
     },
     /** Um aviso curto para a região viva da casca (a rádio ligou no primeiro toque). */
     announce(text: string): void {
-      for (const listener of [...announceListeners]) listener(text);
+      notifyAll(announceListeners, text);
     },
     onAnnounce(listener: (text: string) => void): () => void {
       announceListeners.add(listener);

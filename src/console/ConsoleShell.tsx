@@ -44,7 +44,7 @@ import { knownLevelMini } from './screenMemory';
 import { isAudioActivation, sfx } from './sfx';
 import { readItemLcd } from './consoleLcd';
 import { fmStation, useFmSelect } from './fm/fmStation';
-import { fmRecoveryOpen } from './fm/fmRecovery';
+import { fmRecoveryStep } from './fm/fmRecovery';
 import { fmGreen, fmHints, fmLcd } from './fm/fmView';
 import {
   type Box,
@@ -380,7 +380,8 @@ export function ConsoleShell({
   const [blink, setBlink] = useState(0);
   // B sem volta: a telinha verde e o LCD trocam o texto por ~1,5s.
   const [noBack, setNoBack] = useState(false);
-  // Região viva (role=status): avisos curtos para leitor de tela (B sem volta, skin).
+  // Região viva (role=status): avisos curtos para leitor de tela (B sem volta, skin e a rádio ligada no primeiro
+  // toque, que a estação da FM manda por `fmStation.announce`).
   const [announce, setAnnounce] = useState('');
   const [wipe, setWipe] = useState(0);
   // A trava de cliques de cada troca de tela (cortina, página ou peça): sai pelo animationend ou, se ele não
@@ -900,13 +901,21 @@ export function ConsoleShell({
   const fmTrack = useFmSelect((s) => fmGreen(s)?.replace(/^♪ /, '') ?? null);
   const fmRecovery = useFmSelect((s) => s.recovery);
   // O link de recuperação abre o MENU na FM (onde mora o bloco de recuperação), uma vez por carga, depois da
-  // tela-título. Sem o som do START: ninguém apertou nada.
+  // tela-título e fora de uma troca de tela (C33). Com o MENU já aberto, conta como usado (C32). Sem o som do START:
+  // ninguém apertou nada.
+  const held = Boolean(lock || morph);
   useEffect(() => {
     if (!menu) return;
-    if (!fmRecoveryOpen({ recovery: fmRecovery, alreadyOpened: fmRecoveryOpened, titleOn, menuOpen })) return;
-    fmRecoveryOpened = true;
-    menu.openMenuAt('fm');
-  }, [menu, fmRecovery, titleOn, menuOpen]);
+    const step = fmRecoveryStep({
+      recovery: fmRecovery,
+      alreadyOpened: fmRecoveryOpened,
+      titleOn,
+      menuOpen,
+      held,
+    });
+    if (step === 'consume' || step === 'open') fmRecoveryOpened = true;
+    if (step === 'open') menu.openMenuAt('fm');
+  }, [menu, fmRecovery, titleOn, menuOpen, held]);
   const menuFocus = focusItem?.isConnected && screenRef.current?.contains(focusItem) ? focusItem : null;
   const menuChrome = menu?.open
     ? menu.view === 'fm'

@@ -1,6 +1,11 @@
+import { createElement, Fragment } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import playlistEngine from '../../features/music/beyondFmPlaylistEngine.ts?raw';
+import musicEngine from '../../features/music/beyondMusicEngine.ts?raw';
 import { type FmSnapshot, fmInitial } from './fmStation';
 import {
+  FM_ENGINE_TEXTS,
   FM_TRACK_FAIL_LINE,
   FM_TUNING_LINE,
   fmAnnouncement,
@@ -8,12 +13,14 @@ import {
   fmClock,
   fmEngineLine,
   fmGreen,
+  fmHints,
   fmLcd,
   fmLevel,
   fmPlate,
   fmRotomLine,
   fmRows,
   fmTracks,
+  fmTuningOn,
   fmVolumeAfter,
   fmVolumeVerb,
 } from './fmView';
@@ -209,5 +216,54 @@ describe('telinha verde, Rotom, anúncio e LCD', () => {
       title: 'BEYOND FM',
       text: 'Driftveil City · The Zame',
     });
+  });
+});
+
+describe('etapa 8, Task 5: FM (C25, C28, C29, C30)', () => {
+  const text = (node: ReturnType<typeof fmHints>) =>
+    renderToStaticMarkup(createElement(Fragment, null, node)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+  it('C25: as dicas da FM dizem o verbo do A; na linha de ajuste, ◀ ▶ mudar', () => {
+    const rest = text(fmHints(null, false));
+    expect(rest).toContain('escolher');
+    expect(rest).toContain('tocar');
+    expect(rest).toContain('voltar');
+    expect(rest).not.toContain('mudar');
+    expect(text(fmHints('pausar', false))).toContain('pausar');
+    const adjust = text(fmHints('aumentar', true));
+    expect(adjust).toContain('mudar');
+    expect(adjust).toContain('aumentar');
+    expect(adjust).not.toContain('escolher');
+    // sem verbo, o A da linha de ajuste troca (como nas Opções)
+    expect(text(fmHints(null, true))).toContain('trocar');
+  });
+
+  it('C28: LIGANDO anuncia "Carregando a rádio."; o texto do motor vem primeiro, mesmo igual a um texto de estado', () => {
+    expect(fmAnnouncement(snap({ playback: 'starting' }))).toBe('Carregando a rádio.');
+    expect(fmAnnouncement(snap({ playback: 'starting', activeId: null }))).toBe('Carregando a rádio.');
+    // um texto do motor igual ao de um estado continua sendo o do motor (e vence o estado atual)
+    expect(fmAnnouncement(snap({ playback: 'playing', playbackIssue: 'Música pausada.' }))).toBe(
+      'Música pausada.',
+    );
+    expect(
+      fmAnnouncement(snap({ playback: 'paused', playbackIssue: 'Rádio indisponível.' }), { tuning: true }),
+    ).toBe('Rádio indisponível.');
+  });
+
+  it('C29: todo texto do motor que a FM traduz existe no motor (senão a tradução nunca vale)', () => {
+    expect(FM_ENGINE_TEXTS.length).toBeGreaterThanOrEqual(7);
+    for (const engineText of FM_ENGINE_TEXTS) {
+      expect(`${playlistEngine}
+${musicEngine}`, engineText).toContain(`'${engineText}'`);
+    }
+  });
+
+  it('C30: o aviso de sintonia vale só enquanto a biblioteca está no mesmo passo em que ▶ foi apertado', () => {
+    expect(fmTuningOn('loading', 'loading')).toBe(true);
+    expect(fmTuningOn('importing', 'importing')).toBe(true);
+    // o salto direto loading → importing apaga o aviso (ele não volta sozinho numa importação)
+    expect(fmTuningOn('loading', 'importing')).toBe(false);
+    expect(fmTuningOn('loading', 'ready')).toBe(false);
+    expect(fmTuningOn(null, 'loading')).toBe(false);
   });
 });

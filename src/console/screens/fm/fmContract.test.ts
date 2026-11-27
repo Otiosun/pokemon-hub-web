@@ -303,8 +303,18 @@ describe('FM: portão r2 (B2: tecla apertada com o cursor em cima, sinal que nã
     );
     expect(screen).toContain('aria-label="Mudo"');
     expect(screen).toContain('aria-pressed={s.muted}');
-    // o ícone não muda o tamanho da tecla nem empurra o texto
-    expect(body('.fm-mute-ico')).toMatch(/position:\s*absolute/);
+    // C51/C52 (etapa 8): ícone e palavra são um par no meio da tecla, 3px entre eles (o ícone não pesa no alto nem
+    // encosta no MUDO); 8 + 3 + 10 = 21px cabem na tecla de 44px: ela não cresce
+    expect(body('.fm-mute-ico')).not.toMatch(/position:\s*absolute/);
+    expect(body('.fm-mute-ico')).toMatch(/display:\s*block/);
+    expect(body('.fm-mute')).toMatch(/align-content:\s*center/);
+    expect(body('.fm-mute')).toMatch(/row-gap:\s*3px/);
+  });
+
+  it('C52: a tecla apertada desce 2px sempre (não só com o cursor): ela não dá um pulinho quando o cursor chega', () => {
+    for (const selector of ['.fm-key[data-pressed="true"]', '.fm-key[aria-pressed="true"]']) {
+      expect(body(selector), selector).toMatch(/translate:\s*0 2px/);
+    }
   });
 
   it('no mudo a régua de VOLUME fica apagada (~.45)', () => {
