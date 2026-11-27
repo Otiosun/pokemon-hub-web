@@ -22,11 +22,11 @@ export type BenefitRow = {
   thumb: string;
 };
 
-/** Data curta pt-BR (dd mmm aaaa); a inválida vira travessão — a mesma de antes. */
+/** Data curta pt-BR (d mmm aaaa, sem zero à esquerda); a inválida vira travessão. */
 export function benefitDate(iso: string): string {
   const date = new Date(iso);
   return Number.isFinite(date.getTime())
-    ? date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
+    ? date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' })
     : '—';
 }
 

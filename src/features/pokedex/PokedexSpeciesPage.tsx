@@ -129,9 +129,13 @@ function formatTimestamp(value: string | null) {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
+  // sem zero à esquerda no dia e na hora ("1 de set. de 2026, 9:00"); os minutos ficam com 2 dígitos
   return new Intl.DateTimeFormat('pt-BR', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
   }).format(date);
 }
 

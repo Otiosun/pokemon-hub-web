@@ -60,7 +60,7 @@ describe('benefitDate e benefitValidity (as frases de hoje)', () => {
   it('data pt-BR curta; inválida vira travessão', () => {
     expect(benefitDate('2026-11-20T12:00:00.000Z')).toBe(
       new Date('2026-11-20T12:00:00.000Z').toLocaleDateString('pt-BR', {
-        day: '2-digit',
+        day: 'numeric',
         month: 'short',
         year: 'numeric',
       }),
