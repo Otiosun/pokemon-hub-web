@@ -1729,6 +1729,11 @@ body:has(.pd-gate),
   gap: 8px;
 }
 
+/* o rótulo pode quebrar em duas linhas no celular: folga em cima e embaixo (D3) */
+.pd-team-tool-buttons .pd-btn {
+  padding-block: 8px;
+}
+
 .pd-team-groups {
   display: grid;
   gap: 16px;
@@ -1774,6 +1779,27 @@ body:has(.pd-gate),
   margin: 0;
   padding: 0 12px 12px;
   border: 0;
+}
+
+/* os tipos de operação ("Executar …") num subgrupo da categoria, com uma linha de ajuda (D6) */
+.pd-team-ops {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 2px solid var(--cream-2);
+}
+
+.pd-team-ops-title {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pd-team-ops-help {
+  margin: 0 0 4px;
 }
 
 .pd-team-caps {

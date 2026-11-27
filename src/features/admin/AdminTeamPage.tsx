@@ -23,6 +23,8 @@ import { ProfessorDesk } from '../../professor/ProfessorDesk';
 import {
   diffLine,
   groupCapabilities,
+  isRegisteredOperation,
+  markedNowText,
   powersDiff,
   powersText,
   principalStatusLabel,
@@ -128,8 +130,8 @@ function wideScreen(): boolean {
 }
 
 /**
- * Um grupo de poderes num <details> nativo com a contagem no resumo ("JOGADORES 2/15"). Abre sozinho enquanto há
- * busca (o que casou fica à vista); fora disso, quem manda é quem toca no resumo.
+ * Um grupo de poderes num <details> nativo com a contagem no resumo ("JOGADORES 2/15"). Abre uma vez, quando a busca
+ * começa (o que casou fica à vista); depois quem manda é quem toca no resumo, e o estado segue sempre o DOM.
  */
 function TeamGroup({
   category,
@@ -142,14 +144,18 @@ function TeamGroup({
   searching: boolean;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(wideScreen);
+  const [open, setOpen] = useState(() => searching || wideScreen());
+  const [wasSearching, setWasSearching] = useState(searching);
+  // a busca começou agora: abre uma vez, durante a renderização (sem um quadro fechado antes)
+  if (searching !== wasSearching) {
+    setWasSearching(searching);
+    if (searching && !wasSearching) setOpen(true);
+  }
   return (
     <details
       className="pd-team-group"
-      open={searching || open}
-      onToggle={(event) => {
-        if (!searching) setOpen(event.currentTarget.open);
-      }}
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary className="pd-team-group-head">
         <span className="pd-field-label">
@@ -165,6 +171,65 @@ function TeamGroup({
   );
 }
 
+function CapabilityList({
+  capabilities,
+  draft,
+  onToggle,
+}: {
+  capabilities: readonly AdminTeamCapability[];
+  draft: ReadonlySet<string>;
+  onToggle(key: string, on: boolean): void;
+}) {
+  return (
+    <ul className="pd-team-caps">
+      {capabilities.map((capability) => (
+        <li key={capability.key}>
+          <label className="pd-batch-player">
+            <input
+              type="checkbox"
+              checked={draft.has(capability.key)}
+              onChange={(event) => onToggle(capability.key, event.target.checked)}
+            />
+            <span className="pd-batch-player-text">{capabilityLabel(capability.key)}</span>
+          </label>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Os poderes da categoria em cima; os tipos de operação ("Executar …") num subgrupo com uma linha de ajuda. */
+function CapabilityGroupBody({
+  capabilities,
+  draft,
+  helpId,
+  onToggle,
+}: {
+  capabilities: readonly AdminTeamCapability[];
+  draft: ReadonlySet<string>;
+  helpId: string;
+  onToggle(key: string, on: boolean): void;
+}) {
+  const powers = capabilities.filter((capability) => !isRegisteredOperation(capability.key));
+  const operations = capabilities.filter((capability) => isRegisteredOperation(capability.key));
+  return (
+    <>
+      {powers.length > 0 ? (
+        <CapabilityList capabilities={powers} draft={draft} onToggle={onToggle} />
+      ) : null}
+      {operations.length > 0 ? (
+        <fieldset className="pd-team-ops" aria-describedby={helpId}>
+          <legend className="pd-team-ops-title">Operações registradas</legend>
+          <p className="pd-hint pd-team-ops-help" id={helpId}>
+            Tipos de operação que a auditoria registra, um por etapa feita.
+          </p>
+          <CapabilityList capabilities={operations} draft={draft} onToggle={onToggle} />
+        </fieldset>
+      ) : null}
+    </>
+  );
+}
+
 export type TeamPowersPanelProps = {
   selected: AdminTeamPrincipal | null;
   catalog: readonly AdminTeamCapability[];
@@ -175,7 +240,8 @@ export type TeamPowersPanelProps = {
   feedback: Feedback;
   onQuery(query: string): void;
   onToggle(key: string, on: boolean): void;
-  onApplyVisible(on: boolean): void;
+  /** marcar/limpar o que a busca encontrou (só existe com busca) */
+  onApplyFound(on: boolean): void;
   onReason(reason: string): void;
   onSave(): void;
 };
@@ -190,12 +256,13 @@ export function TeamPowersPanel({
   feedback,
   onQuery,
   onToggle,
-  onApplyVisible,
+  onApplyFound,
   onReason,
   onSave,
 }: TeamPowersPanelProps) {
   const ids = useId();
   const hintId = `${ids}-hint`;
+  const searching = query.trim() !== '';
   if (!selected) {
     return (
       <DeskPanel title="PODERES">
@@ -248,14 +315,17 @@ export function TeamPowersPanel({
                 onChange={(event) => onQuery(event.target.value)}
               />
             </label>
-            <div className="pd-team-tool-buttons">
-              <button type="button" className="pd-btn" onClick={() => onApplyVisible(true)}>
-                <PlateText text="MARCAR VISÍVEIS" />
-              </button>
-              <button type="button" className="pd-btn" onClick={() => onApplyVisible(false)}>
-                <PlateText text="DESMARCAR VISÍVEIS" />
-              </button>
-            </div>
+            {/* só com busca: aí os grupos abrem e "encontrados" é o que está à vista */}
+            {searching && groups.length > 0 ? (
+              <div className="pd-team-tool-buttons">
+                <button type="button" className="pd-btn" onClick={() => onApplyFound(true)}>
+                  <PlateText text="MARCAR ENCONTRADOS" />
+                </button>
+                <button type="button" className="pd-btn" onClick={() => onApplyFound(false)}>
+                  <PlateText text="LIMPAR ENCONTRADOS" />
+                </button>
+              </div>
+            ) : null}
           </div>
 
           {groups.length === 0 ? (
@@ -267,24 +337,14 @@ export function TeamPowersPanel({
                   key={group.category}
                   category={group.category}
                   count={`${group.capabilities.filter((capability) => draft.has(capability.key)).length}/${group.capabilities.length}`}
-                  searching={query.trim() !== ''}
+                  searching={searching}
                 >
-                  <ul className="pd-team-caps">
-                    {group.capabilities.map((capability) => (
-                      <li key={capability.key}>
-                        <label className="pd-batch-player">
-                          <input
-                            type="checkbox"
-                            checked={draft.has(capability.key)}
-                            onChange={(event) => onToggle(capability.key, event.target.checked)}
-                          />
-                          <span className="pd-batch-player-text">
-                            {capabilityLabel(capability.key)}
-                          </span>
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
+                  <CapabilityGroupBody
+                    capabilities={group.capabilities}
+                    draft={draft}
+                    helpId={`${ids}-ops-${group.capabilities[0]?.key ?? 'grupo'}`}
+                    onToggle={onToggle}
+                  />
                 </TeamGroup>
               ))}
             </div>
@@ -601,16 +661,21 @@ function TeamDesk({
     setSaveFeedback(null);
   };
 
-  const applyVisible = (enabled: boolean) => {
-    const visibleKeys = groupCapabilities(catalog, query).flatMap((group) =>
+  // marcar/limpar em massa só existe com busca: vale para o que ela encontrou (os grupos abertos), e a região única
+  // diz quantos poderes ficaram marcados no total
+  const applyFound = (enabled: boolean) => {
+    if (busy !== null || !selected || selected.owner || query.trim() === '') return;
+    const foundKeys = groupCapabilities(catalog, query).flatMap((group) =>
       group.capabilities.map((capability) => capability.key),
     );
-    editDraft((next) => {
-      for (const key of visibleKeys) {
-        if (enabled) next.add(key);
-        else next.delete(key);
-      }
-    });
+    const next = new Set(draft);
+    for (const key of foundKeys) {
+      if (enabled) next.add(key);
+      else next.delete(key);
+    }
+    setDraft(next);
+    setSaveFeedback(null);
+    announce(markedNowText(catalog.filter((capability) => next.has(capability.key)).length));
   };
 
   /* poderes */
@@ -921,7 +986,7 @@ function TeamDesk({
               else next.delete(key);
             })
           }
-          onApplyVisible={applyVisible}
+          onApplyFound={applyFound}
           onReason={(text) => {
             if (busy === null) setReason(text);
           }}

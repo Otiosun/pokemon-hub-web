@@ -14,10 +14,13 @@ import type {
   AdminTeamCapability,
   AdminTeamPrincipal,
 } from '../../player-api/playerPortalAdminTeamClient';
+import { CAPABILITY_KEYS, capabilityLabel } from '../deskLabels';
 import {
   categoryFor,
   diffLine,
   groupCapabilities,
+  isRegisteredOperation,
+  markedNowText,
   powersDiff,
   powersText,
   TEAM_CONFLICT,
@@ -45,6 +48,8 @@ const LONG = 'PtolomeuAmbrosioCassiopeiaDalmacioEvaristo'.slice(0, 40);
 const CATALOG: AdminTeamCapability[] = [
   { key: 'central.view', riskTier: 0 },
   { key: 'player.read', riskTier: 0 },
+  { key: 'pokemon.archive_remove', riskTier: 2 },
+  { key: 'pokemon.archive', riskTier: 2 },
   { key: 'wallet.adjust', riskTier: 2 },
   { key: 'audit.read', riskTier: 1 },
   { key: 'batch.execute.low_risk', riskTier: 2 },
@@ -111,7 +116,7 @@ function powers(over: Partial<TeamPowersPanelProps> = {}) {
       feedback={null}
       onQuery={noop}
       onToggle={noop}
-      onApplyVisible={noop}
+      onApplyFound={noop}
       onReason={noop}
       onSave={noop}
       {...over}
@@ -170,6 +175,7 @@ describe('equipe · vista pura', () => {
     expect(groupCapabilities(CATALOG, '').map((g) => g.category)).toEqual([
       'ACESSO',
       'JOGADORES',
+      'POKÉMON',
       'ECONOMIA',
       'ADMINISTRAÇÃO',
       'OUTROS',
@@ -188,7 +194,7 @@ describe('equipe · vista pura', () => {
     expect(diff).toEqual({ added: ['wallet.adjust'], removed: ['audit.read'] });
     expect(diffLine(diff.added)).toBe('1 poder: Dar ou tirar dinheiro');
     expect(diffLine([])).toBe('Nenhum');
-    expect(diffLine(CATALOG.map((c) => c.key))).toMatch(/^6 poderes: .+ e mais 1$/);
+    expect(diffLine(CATALOG.map((c) => c.key))).toMatch(/^8 poderes: .+ e mais 3$/);
     expect(diffLine(CATALOG.map((c) => c.key))).not.toMatch(/[a-z]\.[a-z]/);
     expect(powersText(0)).toBe('0 poderes');
     // na ordem do nome (pt-BR), não da chave
@@ -273,15 +279,59 @@ describe('equipe · marcação', () => {
     expect(html).toContain('Ver jogadores');
     expect(html).toContain('Permissão nova (sem nome ainda)');
     expect(visible(html)).not.toMatch(/Future|capability|unknown/i);
-    expect(html).toContain('MARCAR VISÍVEIS');
-    expect(html).toContain('DESMARCAR VISÍVEIS');
+    // sem busca não há marcar em massa
+    expect(html).not.toContain('ENCONTRADOS');
+    expect(html).not.toContain('VISÍVEIS');
     expect(html).toContain('SALVAR PODERES');
     expect(visible(html)).toContain('1/1');
-    expect(visible(html)).toContain('2 de 6 marcados');
+    expect(visible(html)).toContain('2 de 8 marcados');
     expect(html).toContain('maxLength="2000"');
     expect(html).toContain('type="search"');
     expect(html).not.toMatch(UUID);
     expect(html).not.toMatch(/role="status"|aria-live/);
+  });
+
+  it('com busca: MARCAR/LIMPAR ENCONTRADOS (rótulos curtos, com folga se quebrarem)', () => {
+    const html = powers({ query: 'ver' });
+    expect(html).toContain('MARCAR ENCONTRADOS');
+    expect(html).toContain('LIMPAR ENCONTRADOS');
+    expect(html).not.toContain('VISÍVEIS');
+    expect(css).toMatch(/\.pd-team-tool-buttons \.pd-btn \{[^}]*padding-block: 8px;/);
+  });
+
+  it('o anúncio diz quantos poderes ficaram marcados', () => {
+    expect(markedNowText(0)).toBe('0 poderes marcados agora.');
+    expect(markedNowText(1)).toBe('1 poder marcado agora.');
+    expect(markedNowText(12)).toBe('12 poderes marcados agora.');
+  });
+
+  it('"Executar …" ficam no subgrupo "Operações registradas", com a linha de ajuda ligada', () => {
+    for (const key of CAPABILITY_KEYS) {
+      expect(isRegisteredOperation(key), key).toBe(capabilityLabel(key).startsWith('Executar '));
+    }
+    const html = powers();
+    const ops = html.match(/<fieldset class="pd-team-ops"[^>]*>[\s\S]*?<\/fieldset>/)?.[0] ?? '';
+    expect(ops).toContain('Operações registradas');
+    expect(ops).toContain('Executar o arquivamento de um Pokémon');
+    expect(ops).not.toContain('Arquivar Pokémon de um jogador');
+    const help = ops.match(/aria-describedby="([^"]+)"/)?.[1] ?? '';
+    expect(help).not.toBe('');
+    expect(ops).toContain(`id="${help}"`);
+    // o poder principal fica fora do subgrupo, na lista de cima
+    expect(html.indexOf('Arquivar Pokémon de um jogador')).toBeLessThan(
+      html.indexOf('Operações registradas'),
+    );
+  });
+
+  it('busca: os grupos abrem uma vez, no começo; depois o toque manda (estado = DOM)', () => {
+    const group = source.slice(
+      source.indexOf('function TeamGroup('),
+      source.indexOf('export type TeamPowersPanelProps'),
+    );
+    expect(group).toContain('open={open}');
+    expect(group).not.toMatch(/open=\{searching \|\|/);
+    expect(group).toMatch(/onToggle=\{\(event\) => setOpen\(event\.currentTarget\.open\)\}/);
+    expect(group).toMatch(/if \(searching && !wasSearching\) \{?\s*setOpen\(true\)/);
   });
 
   it('dono selecionado: nenhuma caixa, "Donos são protegidos."', () => {

@@ -76,6 +76,35 @@ export function groupCapabilities(
   })).filter((group) => group.capabilities.length > 0);
 }
 
+/*
+ * Tipos de operação do catálogo (o que a auditoria registra, rótulo "Executar …"): na Equipe ficam num subgrupo
+ * "Operações registradas" dentro da categoria, abaixo dos poderes que as telas conferem (portão r2, D6).
+ */
+const REGISTERED_OPERATIONS: ReadonlySet<string> = new Set([
+  'pokemon.roster.move',
+  'pokemon.progress.correct',
+  'pokemon.hp.correct',
+  'pokemon.status.correct',
+  'pokemon.archive',
+  'pokemon.effect.apply',
+  'pokemon.effect.remove',
+  'encounter.close',
+  'content.draft.create',
+  'content.draft.replace',
+  'content.draft.deactivate',
+  'content.release.validate',
+  'content.release.publish',
+]);
+
+export function isRegisteredOperation(key: string): boolean {
+  return REGISTERED_OPERATIONS.has(key);
+}
+
+/** O anúncio do marcar/limpar em massa: quantos ficaram marcados no total. */
+export function markedNowText(n: number): string {
+  return n === 1 ? '1 poder marcado agora.' : `${n} poderes marcados agora.`;
+}
+
 export function powersText(n: number): string {
   return n === 1 ? '1 poder' : `${n} poderes`;
 }
