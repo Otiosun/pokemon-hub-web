@@ -17,6 +17,7 @@ import {
   warmProductPath,
 } from '../components/HubNavigation';
 import type { HubDestinations } from '../navigation/hubNavigationSession';
+import { usePlayerPortalBrowserSession } from '../player-api/playerPortalBrowserSession';
 import { ConsoleProviders, useConsoleShellState } from './ConsoleContext';
 import { consoleHints } from './consoleHints';
 import type { ConsoleAction } from './consoleInput';
@@ -40,7 +41,13 @@ import { OPTIONS_TEXT, swallowBackAfterMenuClose } from './screens/menuView';
 import { TitleScreen, useTitleBoot } from './screens/TitleScreen';
 import { PlateText } from './PlateText';
 import { plateFont } from './plateFont';
-import { knownDexMini, knownLevelMini, learnFromMinis } from './screenMemory';
+import {
+  knownDexMini,
+  knownLevelMini,
+  learnFromMinis,
+  miniOwner,
+  syncMiniOwner,
+} from './screenMemory';
 import { isAudioActivation, sfx } from './sfx';
 import { readItemLcd } from './consoleLcd';
 import { fmStation, useFmSelect } from './fm/fmStation';
@@ -361,6 +368,8 @@ export function ConsoleShell({
   children: ReactNode;
 }) {
   const menu = useHubMenu();
+  // só para saber de quem é a memória dos minis do LCD; a sessão é a mesma promessa compartilhada do App
+  const portalSession = usePlayerPortalBrowserSession();
   const { chrome, setChrome, prefs, talking, setTalking, hint, setHint } = useConsoleShellState();
   // O LCD comenta também a tecla de atalho sob o mouse ou com foco (nome completo e o que abre).
   const [keyInfo, setKeyInfo] = useState<{ title: string; text: string } | null>(null);
@@ -978,6 +987,8 @@ export function ConsoleShell({
         ? { title: menuChrome.title, text: menuChrome.lcd }
         : (chrome?.lcd ?? { title: info.title, text: info.text });
   const minis = chrome?.minis ?? {};
+  // o Nv e a contagem lembrados são do jogador da sessão: outro jogador, ou nenhum, apaga a memória (polimento final)
+  syncMiniOwner(miniOwner(portalSession));
   // o que a tela declarou nos minis (contagem X/386, nível) fica para as telas que não declaram (portão final, arte 2)
   useEffect(() => {
     learnFromMinis(minis);

@@ -31,6 +31,7 @@ export function readScreenItem(screen: string): string | null {
  */
 const LEVEL_KEY = 'pokemon-beyond:console-mini-level';
 const DEX_KEY = 'pokemon-beyond:console-mini-dex';
+const OWNER_KEY = 'pokemon-beyond:console-mini-owner';
 
 function readSession(key: string): string | null {
   try {
@@ -62,6 +63,41 @@ let dexMini: string | null = (() => {
   return saved && DEX_MINI.test(saved) ? saved : null;
 })();
 
+/**
+ * De quem é a memória dos minis (polimento final): o jogador autenticado agora (`string`), ninguém (`null`, a sessão
+ * deixou de ser autenticada) ou ainda não se sabe (`undefined`, a sessão carrega). Sem dono confirmado, nada
+ * lembrado aparece; outro dono, ou nenhum, apaga o Nv e a contagem — outro jogador na mesma aba nunca vê os do
+ * anterior. Idempotente: a casca chama a cada renderização, antes de ler os minis.
+ */
+let savedOwner: string | null = readSession(OWNER_KEY);
+let activeOwner: string | null | undefined;
+
+function forgetMinis(): void {
+  trainerLevel = null;
+  dexMini = null;
+  writeSession(LEVEL_KEY, null);
+  writeSession(DEX_KEY, null);
+}
+
+export function syncMiniOwner(owner: string | null | undefined): void {
+  activeOwner = owner;
+  if (owner === undefined || owner === savedOwner) return;
+  forgetMinis();
+  savedOwner = owner;
+  writeSession(OWNER_KEY, owner);
+}
+
+/** O dono da memória a partir do estado da sessão do portal (só o que a casca precisa saber). */
+export function miniOwner(session: {
+  status: string;
+  profile?: { playerId: string };
+}): string | null | undefined {
+  if (session.status === 'authenticated') return session.profile?.playerId ?? null;
+  return session.status === 'loading' || session.status === 'unavailable' ? undefined : null;
+}
+
+const confirmed = () => activeOwner !== undefined && activeOwner !== null;
+
 export function rememberTrainerLevel(level: number | null): void {
   trainerLevel = level;
   writeSession(LEVEL_KEY, level === null ? null : String(level));
@@ -69,12 +105,12 @@ export function rememberTrainerLevel(level: number | null): void {
 
 /** O mini da direita fora da Jornada (G8): o nível conhecido, ou nada (nunca "Nv--"). */
 export function knownLevelMini(): string {
-  return trainerLevel === null ? '' : `Nv${trainerLevel}`;
+  return trainerLevel === null || !confirmed() ? '' : `Nv${trainerLevel}`;
 }
 
 /** O mini da esquerda das telas sem contagem: a última X/386 recebida, ou nada. */
 export function knownDexMini(): string {
-  return dexMini ?? '';
+  return confirmed() ? (dexMini ?? '') : '';
 }
 
 /** Guarda dos minis que uma tela declarou só a contagem X/386 e o nível Nv{n} (o resto é da própria tela). */

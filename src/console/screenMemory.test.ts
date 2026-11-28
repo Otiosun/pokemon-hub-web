@@ -3,6 +3,7 @@ import boxPage from '../features/collection/OwnedPokemonCollectionPageReal.tsx?r
 import detailPage from '../features/collection/OwnedPokemonDetailPageReal.tsx?raw';
 import pokedexIndex from '../features/pokedex/PokedexIndexPage.tsx?raw';
 import teamPage from '../features/team/TeamPage.tsx?raw';
+import shellSource from './ConsoleShell.tsx?raw';
 import {
   knownDexMini,
   knownLevelMini,
@@ -13,6 +14,7 @@ import {
   rememberScreenItem,
   rememberScreenScroll,
   rememberTrainerLevel,
+  syncMiniOwner,
 } from './screenMemory';
 import screenMemorySource from './screenMemory.ts?raw';
 import pokedexScroll from './screens/pokedex/pokedexScreenScroll.ts?raw';
@@ -56,6 +58,7 @@ describe('memória de tela (rolagem + item por tela, só de view)', () => {
 
 describe('nível conhecido nos minis (G8)', () => {
   it('sem nível lido: nada; com nível: Nv{n}', () => {
+    syncMiniOwner('jogador-teste');
     rememberTrainerLevel(null);
     expect(knownLevelMini()).toBe('');
     rememberTrainerLevel(73);
@@ -68,6 +71,7 @@ describe('nível conhecido nos minis (G8)', () => {
 // guarda o que já recebeu na sessão (contagem X/386 e nível Nv{n}) e mostra isso nas telas que não declaram minis.
 describe('minis lembrados pelo console (portão final, arte 2)', () => {
   it('aprende a contagem X/386 e o nível Nv{n} dos minis que uma tela declarou', () => {
+    syncMiniOwner('jogador-teste');
     rememberTrainerLevel(null);
     learnFromMinis({ left: '386/386', right: 'Nv73' });
     expect(knownDexMini()).toBe('386/386');
@@ -88,6 +92,51 @@ describe('minis lembrados pelo console (portão final, arte 2)', () => {
   it('a memória vale para a sessão do navegador (sessionStorage), com try/catch', () => {
     expect(screenMemorySource).toContain('sessionStorage');
     expect(screenMemorySource).toMatch(/try \{[\s\S]*sessionStorage[\s\S]*\} catch/);
+  });
+});
+
+// Etapa 8, polimento final (código r2): o Nv e a contagem X/386 lembrados são do jogador da sessão. Quando a
+// sessão deixa de ser autenticada ou passa a ser de outro jogador, a memória some — outro jogador na mesma aba
+// nunca vê o Nv nem a contagem do anterior. Enquanto a sessão carrega, nada lembrado aparece.
+describe('minis lembrados pertencem ao jogador da sessão (polimento final)', () => {
+  it('sessão que sai de autenticada apaga o Nv e a contagem', () => {
+    syncMiniOwner('jogador-a');
+    learnFromMinis({ left: '120/386', right: 'Nv12' });
+    expect(knownDexMini()).toBe('120/386');
+    expect(knownLevelMini()).toBe('Nv12');
+    syncMiniOwner(null);
+    expect(knownDexMini()).toBe('');
+    expect(knownLevelMini()).toBe('');
+    expect(screenMemorySource).toContain('removeItem');
+  });
+
+  it('outro jogador autenticado começa sem a memória do anterior; o mesmo jogador a mantém', () => {
+    syncMiniOwner('jogador-a');
+    learnFromMinis({ left: '120/386', right: 'Nv12' });
+    syncMiniOwner('jogador-a');
+    expect(knownLevelMini()).toBe('Nv12');
+    syncMiniOwner('jogador-b');
+    expect(knownDexMini()).toBe('');
+    expect(knownLevelMini()).toBe('');
+    learnFromMinis({ right: 'Nv3' });
+    expect(knownLevelMini()).toBe('Nv3');
+  });
+
+  it('enquanto a sessão carrega, nada lembrado aparece (e nada é apagado)', () => {
+    syncMiniOwner('jogador-b');
+    learnFromMinis({ left: '7/386', right: 'Nv3' });
+    syncMiniOwner(undefined);
+    expect(knownDexMini()).toBe('');
+    expect(knownLevelMini()).toBe('');
+    syncMiniOwner('jogador-b');
+    expect(knownDexMini()).toBe('7/386');
+    expect(knownLevelMini()).toBe('Nv3');
+    syncMiniOwner(null);
+  });
+
+  it('a casca lê a sessão do portal e sincroniza o dono antes de ler os minis', () => {
+    expect(shellSource).toContain('usePlayerPortalBrowserSession()');
+    expect(shellSource).toMatch(/syncMiniOwner\(miniOwner\(portalSession\)\)/);
   });
 });
 
