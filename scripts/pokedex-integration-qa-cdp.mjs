@@ -104,7 +104,7 @@ async function capture(client, name) {
   await writeFile(join(outputDir, name + '.png'), Buffer.from(screenshot.data, 'base64'));
 }
 
-async function runCase(name, url, expression, errorExpression = 'null', viewport = { width: 1440, height: 1000 }, before = null) {
+async function runCase(name, url, expression, errorExpression = 'null', viewport = { width: 1440, height: 1000 }, options = {}) {
   const response = await fetch(cdpEndpoint + '/json/new?about:blank', { method: 'PUT' });
   if (!response.ok) throw new Error('Could not create CDP target: ' + response.status);
   const target = await response.json();
@@ -126,10 +126,16 @@ async function runCase(name, url, expression, errorExpression = 'null', viewport
       ...viewport, deviceScaleFactor: 1, mobile: viewport.width < 500,
     });
     // Each target has its own sessionStorage. No actual trainer credentials or backend writes.
+    if (options.script) await client.send('Page.addScriptToEvaluateOnNewDocument', { source: options.script });
     await client.send('Page.navigate', { url });
-    await waitFor(client, 'location.href === ' + JSON.stringify(url) + ' && document.readyState === "complete"', name + ' document');
-    if (before) await before(client);
+    const expectedUrl = options.expectedUrl ?? url;
+    await waitFor(client, 'location.href === ' + JSON.stringify(expectedUrl) + ' && document.readyState === "complete"', name + ' document');
     await waitFor(client, expression, name, errorExpression);
+    if (options.reload) {
+      await client.send('Page.reload', { ignoreCache: true });
+      await waitFor(client, 'location.href === ' + JSON.stringify(expectedUrl) + ' && document.readyState === "complete"', name + ' reload');
+      await waitFor(client, options.reload, name + ' authenticated after reload', errorExpression);
+    }
     console.log('PASS ' + name);
     return true;
   } catch (error) {
@@ -149,6 +155,74 @@ async function runCase(name, url, expression, errorExpression = 'null', viewport
 
 const textIncludes = (marker) => 'document.body?.textContent?.includes(' + JSON.stringify(marker) + ')';
 
+
+const ownId = '66666666-6666-4666-8666-666666666666';
+const otherId = '88888888-8888-4888-8888-888888888888';
+const fakeTicket = 'A'.repeat(43);
+
+// Installed only in disposable Chrome targets on the loopback preview. No production
+// mock, credentials or actual backend mutations. Exercise the real frontend API parser.
+function portalFixture(origin) {
+  const nativeFetch = window.fetch.bind(window);
+  const key = 'pokedex-qa-auth';
+  const ownId = '66666666-6666-4666-8666-666666666666';
+  const formId = '77777777-7777-4777-8777-777777777777';
+  const teamMember = {
+    pokemonInstanceId: ownId, formId, formSlug: 'charmander', speciesSlug: 'charmander',
+    displayName: 'Charmander', nationalDex: 4, typeNames: ['Fire'],
+    level: 12, currentHp: 31, shiny: false, slotNo: 1,
+  };
+  const profile = {
+    playerId: '11111111-1111-4111-8111-111111111111', playerStatus: 'ACTIVE',
+    trainerName: 'Treinador QA', originRegionId: '22222222-2222-4222-8222-222222222222',
+    originRegionName: 'Kanto', locale: 'pt-BR', trainerLevel: 7, progressionPoints: '1234',
+    onboardingState: 'COMPLETE', contentReleaseId: '33333333-3333-4333-8333-333333333333',
+    rulesetId: '44444444-4444-4444-8444-444444444444', starterPokemonInstanceId: ownId,
+    team: [teamMember],
+  };
+  const pokemon = {
+    ...teamMember, nickname: 'Brasa QA', xp: '12', xpToNextLevel: 100,
+    maxHp: 40, natureDisplayName: null, abilityDisplayName: null,
+    ivs: { hp: 15, attack: 15, defense: 15, spAttack: 15, spDefense: 15, speed: 15 },
+    gender: 'M', placementKind: 'TEAM', boxNo: null, conditions: [], moves: [],
+  };
+  const response = (body, status = 200) => new Response(JSON.stringify(body), {
+    status, headers: { 'content-type': 'application/json' },
+  });
+  window.__qaPortalCalls = [];
+  window.fetch = async (input, init) => {
+    const requestUrl = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, location.href);
+    if (location.origin !== origin || requestUrl.origin !== origin || !requestUrl.pathname.startsWith('/api/hub/')) {
+      return nativeFetch(input, init);
+    }
+    const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+    const path = requestUrl.pathname;
+    window.__qaPortalCalls.push(method + ' ' + path);
+    if (path === '/api/hub/auth/exchange' && method === 'POST') {
+      const ticket = JSON.parse(init?.body ?? '{}').ticket;
+      if (ticket !== 'A'.repeat(43)) {
+        sessionStorage.removeItem(key);
+        return response({ error: 'UNAUTHENTICATED' }, 401);
+      }
+      sessionStorage.setItem(key, '1');
+      return response({ profile, sessionExpiresAt: new Date(Date.now() + 3600000).toISOString() });
+    }
+    if (method !== 'GET' || sessionStorage.getItem(key) !== '1') return response({ error: 'UNAUTHENTICATED' }, 401);
+    if (path === '/api/hub/player/self') return response({ profile });
+    if (path === '/api/hub/player/pokemon') return response({ pokemon: [pokemon] });
+    if (path === '/api/hub/player/move-choices') return response({ choices: [] });
+    return response({ error: 'FORBIDDEN' }, 403);
+  };
+}
+
+function localPortalScript() {
+  const origin = new URL(baseUrl);
+  if (origin.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(origin.hostname)) {
+    throw new Error('QA session fixture requires a loopback HTTP preview');
+  }
+  return '(' + portalFixture.toString() + ')(' + JSON.stringify(origin.origin) + ');';
+}
+
 async function main() {
   await mkdir(outputDir, { recursive: true });
   const results = [];
@@ -161,6 +235,21 @@ async function main() {
     results.push(await runCase('owned-showcase-' + viewport.width, showcaseUrl,
       textIncludes('Charizard') + ' && !' + textIncludes('REGISTRO INDISPONÍVEL'), 'null', viewport));
   }
+  // Real frontend session flow with isolated API fixture, not the showcase.
+  const script = localPortalScript();
+  const ownUrl = baseUrl + '/pokemon/' + ownId;
+  const unknownUrl = baseUrl + '/pokemon/' + otherId;
+  const ticketReady = 'window.__qaPortalCalls?.includes("POST /api/hub/auth/exchange")';
+  const ownedReady = textIncludes('Brasa QA') + ' && !' + textIncludes('REGISTRO INDISPONÍVEL');
+  results.push(await runCase('ticket-own-record-reload', ownUrl + '#hub_ticket=' + fakeTicket,
+    ownedReady + ' && ' + ticketReady, 'null', { width: 390, height: 844 },
+    { script, expectedUrl: ownUrl, reload: ownedReady + ' && window.__qaPortalCalls?.includes("GET /api/hub/player/self")' }));
+  results.push(await runCase('ticket-invalid', ownUrl + '#hub_ticket=' + 'B'.repeat(43),
+    textIncludes('SEM SESSÃO') + ' && !' + textIncludes('Brasa QA') + ' && ' + ticketReady,
+    'null', { width: 390, height: 844 }, { script, expectedUrl: ownUrl }));
+  results.push(await runCase('ticket-other-record', unknownUrl + '#hub_ticket=' + fakeTicket,
+    textIncludes('NADA ACHADO') + ' && !' + textIncludes('Brasa QA') + ' && ' + ticketReady,
+    'null', { width: 1440, height: 1000 }, { script, expectedUrl: unknownUrl }));
   // Real wall-clock polling rather than virtual-time DOM dumps. Keep all original UAT assertions.
   results.push(await runCase('trainer-card-native', devUrl + '/scripts/trainer-card-visual-uat.html',
     'document.documentElement.dataset.uatReady === "true" && document.documentElement.dataset.uatBadges === "8" && document.documentElement.dataset.uatFresh === "true" && document.querySelector("#card")?.naturalWidth === 1448 && document.querySelector("#card")?.naturalHeight === 1086',
