@@ -60,6 +60,15 @@ describe('casca do console', () => {
     expect(shellSource).not.toMatch(/window\.location\.pathname/);
     expect(shellSource).toContain('path={path}');
   });
+
+  it('o HubFrame decide ADM × console pelo caminho comprometido, não pela barra (Ruling 11b)', () => {
+    const frame = appSource.slice(
+      appSource.indexOf('function HubFrame('),
+      appSource.indexOf('function RouteFallback('),
+    );
+    expect(frame).toContain("path.startsWith('/admin')");
+    expect(frame).not.toContain('window.location');
+  });
 });
 
 describe('rodada 3 do portão: casca', () => {

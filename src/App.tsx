@@ -109,7 +109,7 @@ function HubFrame({
   children: ReactNode;
 }) {
   // O ADM (Central do Professor) desenha a própria mesa fora do console; o resto do Hub vive dentro dele.
-  if (window.location.pathname.startsWith('/admin')) {
+  if (path.startsWith('/admin')) {
     return (
       <HubNavigation active={active} destinations={destinations}>
         {children}
