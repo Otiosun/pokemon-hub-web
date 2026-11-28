@@ -220,7 +220,7 @@ html.cs-mounted body {
 }
 /* o Rotom falando: o LED amarelo pisca em 2 degraus enquanto as letras saem (DA §7.5) */
 .cs-dex.is-talking .cs-led-y {
-  animation: cs-led-blink 0.34s steps(2, jump-none) infinite;
+  animation: cs-led-blink 0.4s steps(2, jump-none) infinite;
 }
 @keyframes cs-led-blink {
   to {

@@ -320,7 +320,7 @@
 /* apertou START: o botão pisca rápido e a tela fica branca */
 /* pisca rápido, mas abaixo de 3 vezes por segundo */
 .cs-title[data-phase="flash"] .t-press span {
-  animation: t-fastblink 0.34s steps(2, start) infinite;
+  animation: t-fastblink 0.4s steps(2, start) infinite;
 }
 .cs-title[data-phase="flash"] .t-press {
   transform: scale(1.06);

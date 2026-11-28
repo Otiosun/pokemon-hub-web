@@ -33,7 +33,7 @@ import {
 import { adjustAxisFor } from './cursorGrid';
 import { hubDepth, recordHubNavigation, setHubDepth, subscribeHubDepth } from './hubDepth';
 import { isEditableTarget } from './consoleInput';
-import { prefersReducedMotion } from './reducedMotion';
+import { lidFitsNow, prefersReducedMotion } from './reducedMotion';
 import { DIALOG_OPEN_SELECTOR, dialogHoldsAction } from './keyGuard';
 import { moreShouldBlink, nextShortMark } from './shortScreen';
 import { OPTIONS_TEXT, swallowBackAfterMenuClose } from './screens/menuView';
@@ -400,7 +400,7 @@ export function ConsoleShell({
   const titleOn = titleBoot.active;
   // Computador: a tampa abre na dobradiça só na primeira entrada (quando a tela-título aparece).
   // Movimento reduzido: a tampa já está aberta (sem animationend, a perspective ficaria presa).
-  const [lidOpening, setLidOpening] = useState(() => titleOn && !prefersReducedMotion());
+  const [lidOpening, setLidOpening] = useState(() => titleOn && !prefersReducedMotion() && lidFitsNow());
 
   // Tela baixa (F1): a altura útil da tela do console, medida nela (nunca na janela), vira `data-short` — antes da
   // pintura e de novo a cada mudança de tamanho (girar o celular).
