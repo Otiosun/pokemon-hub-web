@@ -27,4 +27,8 @@ describe('alvos de 44px invisíveis na Pokédex', () => {
     expect(block(speciesCss, '.pds-variant::before')).toMatch(/content: '';[\s\S]*position: absolute;[\s\S]*inset: -4px 0;/);
     expect(speciesCss).toMatch(/\.pds-variant \{[^}]*position: relative;/);
   });
+
+  it('TENTAR NOVAMENTE (3D indisponível): o ::after sobe 14px por fora da borda de 2px (30 + 14 = 44)', () => {
+    expect(speciesCss).toMatch(/\.pds-chip-button::after \{\s*content: '';\s*position: absolute;\s*inset: -16px -4px 0;/);
+  });
 });

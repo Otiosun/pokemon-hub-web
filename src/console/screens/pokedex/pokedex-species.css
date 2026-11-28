@@ -1049,7 +1049,9 @@
   }
 
   /* baixo (a faixa fica em ~30% do palco, Q4) e com letra de 9px (nunca 8, Q2); o alvo de toque continua com
-     44px de altura: a área de toque sobe 14px por cima do botão (dentro do palco, que corta o que sai dele) */
+     44px de altura: a área de toque sobe 14px por cima da caixa do botão (dentro do palco, que corta o que sai dele).
+     O inset conta da borda de dentro (2px): -16px dá os 14px de fora (30 + 14 = 44, conferido por elementFromPoint no
+     portão final, a11y 3) */
   .pds-chip-button {
     position: relative;
     min-height: 30px;
@@ -1062,7 +1064,7 @@
   .pds-chip-button::after {
     content: '';
     position: absolute;
-    inset: -14px -4px 0;
+    inset: -16px -4px 0;
   }
 }
 
