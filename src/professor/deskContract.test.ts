@@ -461,19 +461,33 @@ describe('portão r3 — placa em pixel nunca parte palavra; coluna presa e meno
 });
 
 describe('etapa 8, Task 6 — menores da arte r4', () => {
+  it('portão final, arte 6: o selo fica na 1ª linha — o nome quebra antes, entre palavras', () => {
+    const name = rules(css).find((rule) => rule.selector === '.pd-card-name');
+    expect(name?.body).toContain('min-width: 0');
+    expect(name?.body).toContain('width: min-content');
+    expect(name?.body).toContain('white-space: normal');
+    expect(name?.body).toContain('overflow-wrap: normal');
+    expect(name?.body).toContain('margin-top: calc((32px - 1.6em) / 2)');
+    const head = rules(css).find((rule) => rule.selector === '.pd-card-head');
+    expect(head?.body).toContain('align-items: flex-start');
+    const seal = rules(css).find((rule) => rule.selector === '.pd-card-state');
+    // o selo de 24px (10px × 1.6 + 2 × 2px + 2 × 2px) no meio da faixa de 32px do ícone
+    expect(seal?.body).toContain('margin-top: 4px');
+  });
+
   it('D1: o selo LIBERADO que desce fica à direita do cartão', () => {
     const seal = rules(css).find((rule) => rule.selector === '.pd-card-state');
     expect(seal?.body).toContain('margin-left: auto');
   });
 
-  it('D2: a 360 ou menos, todo rodapé de cartão no mesmo padrão (contagem em cima, ABRIR à direita embaixo)', () => {
-    const at = css.indexOf('@media (max-width: 360px) {\n  .pd-card-foot');
-    expect(at).toBeGreaterThan(-1);
-    const small = css.slice(at + 1);
-    expect(small).toMatch(
-      /^[^@]*\.pd-card-foot \{[^}]*flex-direction: column;[^}]*align-items: flex-start;/,
-    );
-    expect(small).toMatch(/^[^@]*\.pd-card-cta \{[^}]*align-self: flex-end;/);
+  it('D2 → portão final, arte 7: a 360 ou menos o ABRIR que cabe fica na linha da contagem; o que não cabe desce à direita', () => {
+    expect(css).not.toMatch(/@media \(max-width: 360px\) \{\s*\.pd-card-foot/);
+    const foot = rules(css).find((rule) => rule.selector === '.pd-card-foot');
+    expect(foot?.body).toContain('flex-wrap: wrap');
+    expect(foot?.body).toContain('justify-content: space-between');
+    const cta = rules(css).find((rule) => rule.selector === '.pd-card-cta');
+    expect(cta?.body).toContain('margin-left: auto');
+    expect(cta?.body).toContain('white-space: nowrap');
   });
 
   it('D3: no computador MARCAR e LIMPAR ENCONTRADOS dividem a largura da busca (mesmas guias)', () => {

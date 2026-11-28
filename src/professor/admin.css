@@ -789,7 +789,9 @@ body:has(.pd-gate),
 .pd-card-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  /* pelo topo: o ícone (32px), a 1ª linha do nome e o selo ficam centrados na mesma faixa de 32px, mesmo quando o
+     nome tem duas linhas (portão final, arte 6) */
+  align-items: flex-start;
   gap: 8px;
   /* o respiro até o selo LIBERADO vem daqui (16px; 12px nos celulares estreitos) */
   column-gap: 16px;
@@ -806,19 +808,25 @@ body:has(.pd-gate),
   }
 }
 
-/* o nome do módulo numa linha só ("MUNDO E BATALHA"); sem espaço, o selo desce */
+/* o nome do módulo: o selo fica na 1ª linha e o nome quebra antes, só entre palavras ("MUNDO E / BATALHA", portão
+   final, arte 6). A largura de partida é a da palavra mais longa: só quando nem ela cabe ao lado do selo (a 320,
+   "SEM ACESSO") o selo desce */
 .pd-card-name {
   flex: 1 1 auto;
+  width: min-content;
   min-width: 0;
+  margin-top: calc((32px - 1.6em) / 2);
   overflow-wrap: normal;
-  white-space: nowrap;
+  white-space: normal;
   font-family: var(--font-pixel);
   font-size: 12px;
   line-height: 1.6;
 }
 
-/* quando desce para a linha de baixo (a 320), o selo continua à direita (etapa 8, D1) */
+/* quando desce para a linha de baixo (a 320), o selo continua à direita (etapa 8, D1); ao lado de um nome em duas
+   linhas, fica na altura da 1ª */
 .pd-card-state {
+  margin-top: 4px;
   margin-left: auto;
   padding: 2px 6px;
   border: 2px solid currentcolor;
@@ -862,17 +870,9 @@ body:has(.pd-gate),
   white-space: nowrap;
 }
 
-/* a 360 ou menos, um rodapé só para todos os cartões: a contagem em cima e o ABRIR à direita, embaixo (etapa 8, D2) */
-@media (max-width: 360px) {
-  .pd-card-foot {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .pd-card-cta {
-    align-self: flex-end;
-  }
-}
+/* a 360 ou menos (etapa 8, D2; portão final, arte 7): o ABRIR que cabe ao lado da contagem fica na mesma linha
+   ("Guia da equipe · ABRIR MANUAL", como na etapa 7); o que não cabe desce e fica à direita (margin-left: auto do
+   .pd-card-cta, com a quebra do rodapé) — nenhum rodapé vira coluna à força */
 
 /* ── jogadores (/admin/players): busca e lista ────────────────────────── */
 
