@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import hubNavigationSource from '../components/HubNavigation.tsx?raw';
+import consoleShellSource from '../console/ConsoleShell.tsx?raw';
 import viewerSource from '../features/asset-lab/GenerationsPokemonViewer.tsx?raw';
 import collectionPageSource from '../features/collection/OwnedPokemonCollectionPage.tsx?raw';
 import ownedDetailSource from '../features/collection/OwnedPokemonDetailPageReal.tsx?raw';
@@ -65,11 +66,12 @@ describe('player-facing product integrity', () => {
     expect(readySignal).toBeGreaterThan(firstPaint);
   });
 
-  it('mounts the global menu trigger inside the canonical module header', () => {
+  it('mounts the global menu on the console START key and keeps HubMenuTrigger for the owned-Pokémon stage', () => {
     expect(hubNavigationSource).toContain('export function HubMenuTrigger()');
     expect(hubNavigationSource).not.toContain('className="hub-menu-chrome"');
-    expect(hubNavigationSource).toContain('export function HubMenuTrigger(');
     expect(hubNavigationSource).toContain('className="hub-menu-trigger"');
+    expect(consoleShellSource).toContain('aria-label="START: abre o menu"');
+    expect(consoleShellSource).toMatch(/case 'start':\s+openMenuAt\('main'\);/);
   });
 
   it('keeps the global menu reachable in the immersive owned-Pokémon stage', () => {
