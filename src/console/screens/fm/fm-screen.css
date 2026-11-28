@@ -107,6 +107,9 @@
   overflow-wrap: anywhere;
   font: 17px / 1.3 var(--font-game);
   font-weight: normal;
+  /* o nome da faixa em duas linhas quebra equilibrado, sem palavra sozinha embaixo ("Cynthia · / Champion Battle",
+     portão final, arte 9) */
+  text-wrap: balance;
 }
 
 .fm-artist {
@@ -460,6 +463,7 @@
   overflow-wrap: anywhere;
   font: 17px / 1.25 var(--font-game);
   font-weight: normal;
+  text-wrap: balance;
 }
 
 .fm-track-name small {

@@ -9,6 +9,7 @@ const css = import.meta.glob(
     './store/store-screen.css',
     './pokedex/pokedex-species.css',
     './collection/owned-detail.css',
+    './fm/fm-screen.css',
   ],
   {
   query: '?raw',
@@ -22,6 +23,7 @@ const menuCss = flat(css['./menu.css']);
 const storeCss = flat(css['./store/store-screen.css']);
 const speciesCss = flat(css['./pokedex/pokedex-species.css']);
 const ownedCss = flat(css['./collection/owned-detail.css']);
+const fmCss = flat(css['./fm/fm-screen.css']);
 const after = (text: string, marker: string) => text.slice(text.indexOf(marker) + marker.length);
 
 /** Portão final, arte r1: só o que a crítica pediu, sem esticar, empurrar nem esconder para fugir da dobra. */
@@ -116,5 +118,12 @@ describe('F8: a faixa do pé da tabela da ficha no computador não fica vazia', 
     expect(rule).toContain('font-size: clamp(0px, (var(--odt-fold-bottom, 12px) - 13px) * 100, 15px);');
     expect(rule).toContain('line-height: var(--odt-fold-bottom, 12px);');
     expect(rule).toContain('background: var(--cream);');
+  });
+});
+
+describe('F8: o nome da faixa da FM sem palavra sozinha na 2ª linha', () => {
+  it('o título tocando e o nome na lista quebram equilibrados (text-wrap: balance)', () => {
+    expect(fmCss).toMatch(/\.fm-title \{[^}]*text-wrap: balance;/);
+    expect(fmCss).toMatch(/\.fm-track-name b \{[^}]*text-wrap: balance;/);
   });
 });
