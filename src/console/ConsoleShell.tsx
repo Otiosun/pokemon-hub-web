@@ -307,6 +307,15 @@ const MENU_SUB_CONTENT: { readonly current: HTMLElement | null } = {
   },
 };
 
+/** A grade do MENU principal (o ▼ quando ela continua embaixo do papel, portão final, arte 3). */
+const MENU_MAIN_CONTENT: { readonly current: HTMLElement | null } = {
+  get current() {
+    return typeof document === 'undefined'
+      ? null
+      : document.querySelector<HTMLElement>('#hub-global-menu .hub-menu-grid');
+  },
+};
+
 /** A consulta `(hover: hover)`, criada uma vez por efeito (null sem matchMedia). */
 const hoverQuery = () => (typeof window.matchMedia === 'function' ? window.matchMedia('(hover: hover)') : null);
 
@@ -932,17 +941,17 @@ export function ConsoleShell({
   const showMore = !titleOn && !menuChrome && chrome?.more === true;
   // O ▼ pisca 3× só na primeira vez em cada tela (rota + sub-tela, F7); depois aparece parado.
   const moreKey = `${path.split(/[?#]/)[0]}|${chrome?.subview ?? ''}`;
-  // Toda sub-tela do MENU (FM, Opções, Ajuda) mostra o ▼ quando o papel dela continua embaixo.
-  const subView = menu?.open === true && menu.view !== 'main' ? menu.view : null;
-  // o papel do MENU rola sozinho: o ▼ olha a rolagem dele e o tamanho da sub-tela (só o indicador)
+  // O MENU e toda sub-tela dele (FM, Opções, Ajuda) mostram o ▼ quando o papel continua embaixo.
+  const menuView = menu?.open === true ? menu.view : null;
+  // o papel do MENU rola sozinho: o ▼ olha a rolagem dele e o tamanho da grade ou da sub-tela (só o indicador)
   const subMore = useScreenMore(
-    MENU_SUB_CONTENT,
-    subView ? `menu|${subView}` : '',
-    // as Opções rolam a própria lista; a FM e a Ajuda, o papel do MENU
-    subView === 'options' ? 'hub-menu-options-list' : 'hub-global-menu',
+    menuView === 'main' ? MENU_MAIN_CONTENT : MENU_SUB_CONTENT,
+    menuView ? `menu|${menuView}` : '',
+    // as Opções rolam a própria lista; o MENU, a FM e a Ajuda, o papel do MENU
+    menuView === 'options' ? 'hub-menu-options-list' : 'hub-global-menu',
   );
-  const hintsMore = showMore || (!titleOn && subView !== null && subMore);
-  const hintsMoreKey = subView ? `menu|${subView}` : moreKey;
+  const hintsMore = showMore || (!titleOn && menuView !== null && subMore);
+  const hintsMoreKey = menuView ? `menu|${menuView}` : moreKey;
   const moreSeenRef = useRef(new Set<string>());
   // O aviso do B sem volta (e a tela-título) têm prioridade sobre o ♪.
   const greenFm = !titleOn && !noBack ? fmTrack : null;

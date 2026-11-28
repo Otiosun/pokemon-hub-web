@@ -107,15 +107,19 @@ describe('MENU como tela do console', () => {
 });
 
 describe('MENU: portão r1 da etapa 6 (A17)', () => {
-  it('toda sub-tela do MENU tem o ▼ ligado à área que rola (as Opções rolam a própria lista)', () => {
-    expect(shell).toContain("document.querySelector<HTMLElement>('#hub-global-menu .hub-menu-sub')");
-    expect(shell).toMatch(/menu\.view !== 'main' \? menu\.view : null/);
-    expect(shell).toContain("subView === 'options' ? 'hub-menu-options-list' : 'hub-global-menu'");
+  it('toda sub-tela do MENU (e o MENU, portão final) tem o ▼ ligado à área que rola (as Opções rolam a própria lista)', () => {
+    expect(shell).toContain(
+      "document.querySelector<HTMLElement>('#hub-global-menu .hub-menu-sub')",
+    );
+    expect(shell).toContain('const menuView = menu?.open === true ? menu.view : null;');
+    expect(shell).toContain("menuView === 'options' ? 'hub-menu-options-list' : 'hub-global-menu'");
     expect(options).toContain('id="hub-menu-options-list"');
   });
 
   it('A antes de B nas dicas das Opções; o "›" da Ajuda vira o ▶ vermelho; o nome da skin com acentos de pixel', () => {
-    expect(shell).toContain("consoleHints(['◀ ▶', 'mudar'], ['A', 'trocar', 'touch'], ['B', 'voltar'])");
+    expect(shell).toContain(
+      "consoleHints(['◀ ▶', 'mudar'], ['A', 'trocar', 'touch'], ['B', 'voltar'])",
+    );
     expect(help).not.toContain('›');
     expect(help).toContain('hub-menu-help-arrow');
     expect(menuCss).toMatch(/\.hub-menu-help-arrow\s*\{[^}]*color:\s*var\(--red\)/);

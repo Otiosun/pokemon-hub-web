@@ -577,22 +577,25 @@
   }
 }
 
-/* ================= celular alto: os tiles crescem até a descrição (sem vazio no meio) ================= */
+/* ================= celular alto: os tiles crescem até a descrição (sem vazio no meio) =================
+   os 9 cabem inteiros acima da descrição (portão final, arte 3): fileiras de 64px no mínimo, 6px entre elas */
 @media (max-width: 899px) and (min-height: 760px) {
   .hub-menu-screen.is-main > .hub-menu-grid {
     flex: 1 1 auto;
     grid-auto-rows: minmax(64px, 1fr);
+    row-gap: 6px;
   }
-  /* tiles altos: ícone maior em cima do nome centralizado (a mesma linguagem do deitado) */
+  /* tiles altos: ícone em cima do nome centralizado (a mesma linguagem do deitado) */
   .hub-menu-grid > .hub-menu-tile {
     flex-direction: column;
     justify-content: center;
-    gap: 8px;
+    gap: 4px;
+    padding-block: 5px;
     text-align: center;
   }
   .hub-menu-grid > .hub-menu-tile img {
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
   }
   /* Opções: cartões mais justos, os 4 cabem */
   .hub-menu-list {
@@ -807,11 +810,13 @@
   .hub-menu-screen {
     padding: 18px 20px;
   }
+  /* os 9 itens cabem inteiros acima da descrição (portão final, arte 3): 5 fileiras de 52px e 6px entre elas */
   .hub-menu-grid {
-    gap: 12px 18px;
+    gap: 6px 18px;
   }
   .hub-menu-tile {
-    min-height: 58px;
+    min-height: 52px;
+    padding-block: 5px;
     font-size: 12px;
   }
   .hub-menu-tile img {

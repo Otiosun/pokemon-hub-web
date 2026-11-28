@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import shell from '../ConsoleShell.tsx?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
-const css = import.meta.glob(['./pokedex/pokedex-screen.css'], {
+const css = import.meta.glob(['./pokedex/pokedex-screen.css', './menu.css'], {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -9,6 +10,8 @@ const css = import.meta.glob(['./pokedex/pokedex-screen.css'], {
 const flat = (text: string | undefined) =>
   (text ?? '').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/\s+/g, ' ');
 const indexCss = flat(css['./pokedex/pokedex-screen.css']);
+const menuCss = flat(css['./menu.css']);
+const after = (text: string, marker: string) => text.slice(text.indexOf(marker) + marker.length);
 
 /** Portão final, arte r1: só o que a crítica pediu, sem esticar, empurrar nem esconder para fugir da dobra. */
 describe('F1: nomes da Pokédex nunca cortam glifo (tamanho pela largura do cartão)', () => {
@@ -31,5 +34,38 @@ describe('F1: nomes da Pokédex nunca cortam glifo (tamanho pela largura do cart
 
   it('o tamanho não depende mais da largura da janela', () => {
     expect(indexCss).not.toContain('@media (max-width: 359px) { .pdx-card-name');
+  });
+});
+
+describe('F3: os 9 itens do MENU inteiros', () => {
+  it('computador: fileiras de 52px e gap de 6px (5 × 52 + 4 × 6 = 284 cabem acima da descrição)', () => {
+    const pc = after(menuCss, '@media (min-width: 900px) and (min-height: 520px) {');
+    expect(pc).toMatch(/^[^@]*\.hub-menu-grid \{ gap: 6px 18px; \}/);
+    expect(pc).toMatch(
+      /^[^@]*\.hub-menu-tile \{ min-height: 52px; padding-block: 5px; font-size: 12px; \}/,
+    );
+  });
+
+  it('celular alto: fileiras de 64px com gap de 6px e o ícone 30px em cima do nome, os 9 cabem', () => {
+    const tall = after(menuCss, '@media (max-width: 899px) and (min-height: 760px) {');
+    expect(tall).toMatch(
+      /^[^@]*\.hub-menu-screen\.is-main > \.hub-menu-grid \{ flex: 1 1 auto; grid-auto-rows: minmax\(64px, 1fr\); row-gap: 6px; \}/,
+    );
+    expect(tall).toMatch(
+      /^[^@]*\.hub-menu-grid > \.hub-menu-tile \{[^}]*gap: 4px; padding-block: 5px;/,
+    );
+    expect(tall).toMatch(
+      /^[^@]*\.hub-menu-grid > \.hub-menu-tile img \{ width: 30px; height: 30px; \}/,
+    );
+  });
+
+  it('a lista do MENU que continua embaixo mostra o ▼ na barra de dicas (como as sub-telas)', () => {
+    expect(shell).toContain(
+      "document.querySelector<HTMLElement>('#hub-global-menu .hub-menu-grid')",
+    );
+    expect(shell).toContain("menuView === 'main' ? MENU_MAIN_CONTENT : MENU_SUB_CONTENT");
+    expect(shell).toContain(
+      'const hintsMore = showMore || (!titleOn && menuView !== null && subMore);',
+    );
   });
 });
