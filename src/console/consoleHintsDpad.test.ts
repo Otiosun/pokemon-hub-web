@@ -51,6 +51,11 @@ describe('▼ "tem mais" na barra de dicas (E1)', () => {
     expect(css).toMatch(/\.cs-hints\.has-more\s*\{[^}]*padding-right: 38px/);
     expect(css).toMatch(/\.cs-hint-dot\s*\{\s*margin-inline: 4px;/);
   });
+
+  it('portão final F17: a 320 a linha termina 6px antes do ▼ (33px), o bastante para "A tentar de novo  B fechar"', () => {
+    const narrow = css.slice(css.search(/@media \(max-width: 359px\) \{\s*\.cs-hint \.cs-hint-more/) + 1);
+    expect(narrow).toMatch(/^[^@]*\.cs-hints\.has-more\s*\{\s*padding-right: 33px;/);
+  });
 });
 
 describe('tela baixa (F1)', () => {

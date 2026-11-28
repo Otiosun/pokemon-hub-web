@@ -330,3 +330,18 @@ describe('Trainer Card — portão final a11y 1: Zhoulia emitido na tela baixa',
     expect(inputSource).toMatch(/!readerOnly\(el\)/);
   });
 });
+
+describe('Trainer Card — portão final F17: emissão interrompida a 320', () => {
+  it('sem PNG, a caixa toma a largura da tela e a altura do que diz; o × só sai da vista', () => {
+    const low = flatCss.slice(flatCss.indexOf('emissão interrompida (portão final, F17)'));
+    expect(low).toMatch(
+      /^[^@]*\.journey-zhoulia-card-dialog:has\(\.journey-zhoulia-card-status\.is-error\) \{ --card-w: 100cqw; grid-template-columns: 100cqw; grid-template-areas: "stage"; \}/,
+    );
+    expect(low).toMatch(/^[^@]*:has\(\.journey-zhoulia-card-status\.is-error\) \.journey-zhoulia-card-close \{ display: none; \}/);
+    expect(low).toMatch(/^[^@]*:has\(\.journey-zhoulia-card-status\.is-error\) \.journey-zhoulia-card-stage \{ aspect-ratio: auto; \}/);
+  });
+
+  it('a caixa do jogo centra com segurança (nunca corta o título em cima)', () => {
+    expect(frameCss).toMatch(/\.cs-card-frame \.journey-zhoulia-card-status \{[^}]*align-content: safe center;/);
+  });
+});

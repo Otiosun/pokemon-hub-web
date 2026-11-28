@@ -482,6 +482,11 @@ html.cs-mounted body {
   .cs-hint + .cs-hint {
     margin-left: 10px;
   }
+  /* a 320 a linha termina 6px antes do ▼ (não 10px): "A tentar de novo  B fechar" do Trainer Card interrompido cabe
+     inteiro (portão final, F17); o texto não se move, só a borda do corte */
+  .cs-hints.has-more {
+    padding-right: 33px;
+  }
 }
 
 /* computador: o direcional já diz o que o A faz em Opções (dica só do celular) */

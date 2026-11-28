@@ -292,14 +292,36 @@
     padding-inline: 4px;
     font-size: 9px;
   }
+
+  /* emissão interrompida (portão final, F17): sem PNG, a caixa do jogo toma a largura da tela e a altura do que diz —
+     o título, a frase e o TENTAR NOVAMENTE inteiros, sem rolar (a 320 a caixa do tamanho do cartão cortava o título
+     e o botão). Como no pronto, o × só sai da vista: o B e o Escape continuam fechando */
+  .cs-card-frame .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-status.is-error) {
+    --card-w: 100cqw;
+    grid-template-columns: 100cqw;
+    grid-template-areas: "stage";
+  }
+
+  .cs-card-frame
+    .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-status.is-error)
+    .journey-zhoulia-card-close {
+    display: none;
+  }
+
+  .cs-card-frame
+    .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-status.is-error)
+    .journey-zhoulia-card-stage {
+    aspect-ratio: auto;
+  }
 }
 
-/* emitindo / emissão interrompida: a caixa de diálogo do jogo no lugar do cartão */
+/* emitindo / emissão interrompida: a caixa de diálogo do jogo no lugar do cartão (centro seguro: se um dia não couber,
+   o título fica no alto e nunca cortado em cima) */
 .cs-card-frame .journey-zhoulia-card-status {
   display: grid;
   box-sizing: border-box;
   min-width: 0;
-  align-content: center;
+  align-content: safe center;
   justify-items: center;
   gap: 10px;
   padding: 14px;
