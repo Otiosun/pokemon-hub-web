@@ -4,7 +4,9 @@ import detailPage from '../features/collection/OwnedPokemonDetailPageReal.tsx?ra
 import pokedexIndex from '../features/pokedex/PokedexIndexPage.tsx?raw';
 import teamPage from '../features/team/TeamPage.tsx?raw';
 import {
+  knownDexMini,
   knownLevelMini,
+  learnFromMinis,
   opensHere,
   readScreenItem,
   readScreenScroll,
@@ -12,6 +14,7 @@ import {
   rememberScreenScroll,
   rememberTrainerLevel,
 } from './screenMemory';
+import screenMemorySource from './screenMemory.ts?raw';
 import pokedexScroll from './screens/pokedex/pokedexScreenScroll.ts?raw';
 
 describe('memória de tela (rolagem + item por tela, só de view)', () => {
@@ -58,6 +61,33 @@ describe('nível conhecido nos minis (G8)', () => {
     rememberTrainerLevel(73);
     expect(knownLevelMini()).toBe('Nv73');
     rememberTrainerLevel(null);
+  });
+});
+
+// Portão final, arte 2: os minis do LCD não alternam entre "---/386" e "386/386 · Nv73" conforme a tela. O console
+// guarda o que já recebeu na sessão (contagem X/386 e nível Nv{n}) e mostra isso nas telas que não declaram minis.
+describe('minis lembrados pelo console (portão final, arte 2)', () => {
+  it('aprende a contagem X/386 e o nível Nv{n} dos minis que uma tela declarou', () => {
+    rememberTrainerLevel(null);
+    learnFromMinis({ left: '386/386', right: 'Nv73' });
+    expect(knownDexMini()).toBe('386/386');
+    expect(knownLevelMini()).toBe('Nv73');
+    rememberTrainerLevel(null);
+  });
+
+  it('não aprende o que não é contagem da Pokédex nem nível (TIME 3/6, ATIVOS 2, Nº 004)', () => {
+    learnFromMinis({ left: '386/386' });
+    learnFromMinis({ left: 'TIME 3/6', right: 'TOTAL 5' });
+    learnFromMinis({ left: 'Nº 004' });
+    expect(knownDexMini()).toBe('386/386');
+    rememberTrainerLevel(null);
+    learnFromMinis({ right: 'TOTAL 5' });
+    expect(knownLevelMini()).toBe('');
+  });
+
+  it('a memória vale para a sessão do navegador (sessionStorage), com try/catch', () => {
+    expect(screenMemorySource).toContain('sessionStorage');
+    expect(screenMemorySource).toMatch(/try \{[\s\S]*sessionStorage[\s\S]*\} catch/);
   });
 });
 

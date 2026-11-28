@@ -42,6 +42,15 @@ describe('contadores do LCD por tela', () => {
     expect(shellSource).toContain('knownLevelMini()');
   });
 
+  it('portão final, arte 2: sem minis, a casca mostra o que já recebeu; a caixa da direita nunca fica vazia', () => {
+    expect(shellSource).toContain('learnFromMinis(minis)');
+    expect(shellSource).toContain('minis.left ?? (knownDexMini() || MINIS_DEFAULT.left)');
+    expect(shellSource).toMatch(
+      /minis\.right \?\? \(knownLevelMini\(\) \|\| \(\s*<img\s+className="cs-mini-icon"/,
+    );
+    expect(shellSource).toContain('ball-poke.png');
+  });
+
   it('o contexto declara minis e compara por valor', () => {
     expect(contextSource).toContain('minis?: { left?: string; right?: string }');
     expect(contextSource).toContain('minisLeft');

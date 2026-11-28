@@ -1535,6 +1535,15 @@ html.cs-mounted body {
     color: #7cf28a;
     background: #0c0f0c;
   }
+  /* sem nível lido ainda: a Poké Ball de pixel fixa no lugar do texto, na escala das teclas azuis e sem mudar a altura
+     da caixa (portão final, arte 2) */
+  .cs-minis .cs-mini-icon {
+    display: block;
+    width: calc(2.4 * var(--u));
+    height: calc(2.4 * var(--u));
+    margin: calc(-0.65 * var(--u)) auto;
+    image-rendering: pixelated;
+  }
 
   /* os controles na base, à esquerda das teclas azuis */
   .cs-controls {

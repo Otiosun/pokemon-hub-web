@@ -40,7 +40,7 @@ import { OPTIONS_TEXT, swallowBackAfterMenuClose } from './screens/menuView';
 import { TitleScreen, useTitleBoot } from './screens/TitleScreen';
 import { PlateText } from './PlateText';
 import { plateFont } from './plateFont';
-import { knownLevelMini } from './screenMemory';
+import { knownDexMini, knownLevelMini, learnFromMinis } from './screenMemory';
 import { isAudioActivation, sfx } from './sfx';
 import { readItemLcd } from './consoleLcd';
 import { fmStation, useFmSelect } from './fm/fmStation';
@@ -969,6 +969,10 @@ export function ConsoleShell({
         ? { title: menuChrome.title, text: menuChrome.lcd }
         : (chrome?.lcd ?? { title: info.title, text: info.text });
   const minis = chrome?.minis ?? {};
+  // o que a tela declarou nos minis (contagem X/386, nível) fica para as telas que não declaram (portão final, arte 2)
+  useEffect(() => {
+    learnFromMinis(minis);
+  }, [minis]);
   const skinName = SKINS.find((s) => s.id === prefs.skin)?.name ?? '';
   const isPressed = (action: ConsoleAction) => (pressed === action ? '' : undefined);
   const currentPath = pathOnly(path);
@@ -1225,9 +1229,21 @@ export function ConsoleShell({
               <span>{lcd.text}</span>
             </div>
             <div className="cs-minis" aria-hidden="true">
-              <i>{minis.left ?? MINIS_DEFAULT.left}</i>
-              {/* o nível conhecido (a Jornada o leu da sessão) ou nada — nunca "Nv--" (G8) */}
-              <i>{minis.right ?? knownLevelMini()}</i>
+              {/* o que a tela declarou; sem isso, o que o console já recebeu na sessão (portão final, arte 2) */}
+              <i>{minis.left ?? (knownDexMini() || MINIS_DEFAULT.left)}</i>
+              {/* o nível conhecido ou, sem ele, a Poké Ball de pixel fixa — nunca "Nv--" nem caixa vazia (G8) */}
+              <i>
+                {minis.right ?? (knownLevelMini() || (
+                  <img
+                    className="cs-mini-icon"
+                    src={`${ITEM_ICONS}/ball-poke.png`}
+                    width={32}
+                    height={32}
+                    alt=""
+                    decoding="async"
+                  />
+                ))}
+              </i>
             </div>
           </div>
 

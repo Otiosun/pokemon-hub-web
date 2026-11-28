@@ -24,16 +24,67 @@ export function readScreenItem(screen: string): string | null {
   return items.get(screen) ?? null;
 }
 
-/** O nível do treinador que a Jornada já leu da sessão (os minis do LCD das outras telas mostram o conhecido). */
-let trainerLevel: number | null = null;
+/**
+ * O que o console já recebeu nesta sessão do navegador para os minis do LCD (G8; portão final, arte 2): o nível do
+ * treinador e a contagem X/386. As telas que não declaram minis mostram isso em vez de alternar com "---/386".
+ * Vive no `sessionStorage` (some ao fechar a aba); sem ele (aba privada, bloqueado), só na memória.
+ */
+const LEVEL_KEY = 'pokemon-beyond:console-mini-level';
+const DEX_KEY = 'pokemon-beyond:console-mini-dex';
+
+function readSession(key: string): string | null {
+  try {
+    return typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeSession(key: string, value: string | null): void {
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    if (value === null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, value);
+  } catch {
+    // sem armazenamento: fica só na memória
+  }
+}
+
+const DEX_MINI = /^\d+\/386$/;
+const LEVEL_MINI = /^Nv(\d+)$/;
+
+let trainerLevel: number | null = (() => {
+  const saved = Number(readSession(LEVEL_KEY));
+  return Number.isInteger(saved) && saved > 0 ? saved : null;
+})();
+let dexMini: string | null = (() => {
+  const saved = readSession(DEX_KEY);
+  return saved && DEX_MINI.test(saved) ? saved : null;
+})();
 
 export function rememberTrainerLevel(level: number | null): void {
   trainerLevel = level;
+  writeSession(LEVEL_KEY, level === null ? null : String(level));
 }
 
 /** O mini da direita fora da Jornada (G8): o nível conhecido, ou nada (nunca "Nv--"). */
 export function knownLevelMini(): string {
   return trainerLevel === null ? '' : `Nv${trainerLevel}`;
+}
+
+/** O mini da esquerda das telas sem contagem: a última X/386 recebida, ou nada. */
+export function knownDexMini(): string {
+  return dexMini ?? '';
+}
+
+/** Guarda dos minis que uma tela declarou só a contagem X/386 e o nível Nv{n} (o resto é da própria tela). */
+export function learnFromMinis(minis: { left?: string; right?: string }): void {
+  if (minis.left && DEX_MINI.test(minis.left) && minis.left !== dexMini) {
+    dexMini = minis.left;
+    writeSession(DEX_KEY, dexMini);
+  }
+  const level = minis.right ? LEVEL_MINI.exec(minis.right) : null;
+  if (level?.[1] && Number(level[1]) !== trainerLevel) rememberTrainerLevel(Number(level[1]));
 }
 
 /**
