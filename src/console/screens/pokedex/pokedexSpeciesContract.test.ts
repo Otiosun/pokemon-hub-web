@@ -268,3 +268,12 @@ describe('ficha: rótulos da tabela de registro com acento desenhado (polimento 
     expect(css).toMatch(/\.pds-row dt \{\s*color: var\(--ink-2\);\s*font: 10px\/1\.6 var\(--font-pixel\);/);
   });
 });
+
+// Polimento final (varredura do Press Start sem acento): "MEUS POKÉMON DESTA ESPÉCIE" (9px pixel) lia "ESPéCIE";
+// a PlateText desenha o É de ESPÉCIE e deixa o "POKÉ" da marca como aprovado.
+describe('ficha: o atalho para os Pokémon da espécie com o É desenhado (polimento final)', () => {
+  it('as duas formas (com e sem registros) passam pela PlateText', () => {
+    expect(page.split('<span><PlateText text="MEUS POKÉMON DESTA ESPÉCIE" /></span>').length).toBe(3);
+    expect(page).not.toContain('<span>MEUS POKÉMON DESTA ESPÉCIE</span>');
+  });
+});

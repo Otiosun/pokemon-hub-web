@@ -56,7 +56,7 @@ export function NotFoundScreen() {
           data-console-back=""
           data-lcd="Volta para a sua Jornada."
         >
-          VOLTAR À JORNADA
+          <PlateText text="VOLTAR À JORNADA" />
         </a>
       </div>
       <div className="cs-404-talk">

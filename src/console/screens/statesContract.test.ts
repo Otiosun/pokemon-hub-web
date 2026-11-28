@@ -102,3 +102,10 @@ describe('rodada 2 do portão da etapa 4: o cursor na fala do Rotom (R6)', () =>
     expect(rule).not.toContain('animation');
   });
 });
+
+// Polimento final (varredura do Press Start sem acento): o À de "VOLTAR À JORNADA" no 404 desenhado pela PlateText.
+describe('404: VOLTAR À JORNADA com o acento desenhado (polimento final)', () => {
+  it('o botão de volta passa pela PlateText', () => {
+    expect(notFound).toContain('<PlateText text="VOLTAR À JORNADA" />');
+  });
+});

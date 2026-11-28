@@ -865,14 +865,14 @@ export function PokedexSpeciesPage({ dex }: { dex: number }) {
                   data-cursor=""
                   data-lcd="Abrir os seus Pokémon desta espécie."
                 >
-                  <span>MEUS POKÉMON DESTA ESPÉCIE</span>
+                  <span><PlateText text="MEUS POKÉMON DESTA ESPÉCIE" /></span>
                   <strong>
                     {ownedCount} registro{ownedCount === 1 ? '' : 's'} →
                   </strong>
                 </a>
               ) : (
                 <div className="pds-owned-link is-empty">
-                  <span>MEUS POKÉMON DESTA ESPÉCIE</span>
+                  <span><PlateText text="MEUS POKÉMON DESTA ESPÉCIE" /></span>
                   <strong>0 registros</strong>
                 </div>
               )
