@@ -57,7 +57,7 @@ jobs:
             done
             curl -fsS "$url" >/dev/null
           done
-          node scripts/pokedex-integration-qa-cdp.mjs
+          CDP_ENDPOINT=http://127.0.0.1:9222 BASE_URL=http://127.0.0.1:4174 DEV_URL=http://127.0.0.1:4173 OUTPUT_DIR=/tmp/pokedex-qa node scripts/pokedex-integration-qa-cdp.mjs
       - name: Upload screenshots, DOM and browser diagnostics
         if: always()
         uses: actions/upload-artifact@v4
