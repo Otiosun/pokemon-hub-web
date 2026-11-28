@@ -333,6 +333,8 @@ const hoverQuery = () => (typeof window.matchMedia === 'function' ? window.match
  */
 /** Contadores padrão das telinhas quando a tela não declara `minis`. */
 const MINIS_DEFAULT = { left: '---/386' } as const;
+/** Sem minis declarados: o mesmo objeto sempre (um `{}` novo rodaria o efeito do learnFromMinis a cada render). */
+const NO_MINIS: { left?: string; right?: string } = Object.freeze({});
 
 /**
  * ▼ "tem mais embaixo" na ponta da barra de dicas (E1): pisca 3 vezes na primeira vez em cada tela e depois só
@@ -986,7 +988,7 @@ export function ConsoleShell({
       : menuChrome
         ? { title: menuChrome.title, text: menuChrome.lcd }
         : (chrome?.lcd ?? { title: info.title, text: info.text });
-  const minis = chrome?.minis ?? {};
+  const minis = chrome?.minis ?? NO_MINIS;
   // o Nv e a contagem lembrados são do jogador da sessão: outro jogador, ou nenhum, apaga a memória (polimento final)
   syncMiniOwner(miniOwner(portalSession));
   // o que a tela declarou nos minis (contagem X/386, nível) fica para as telas que não declaram (portão final, arte 2)

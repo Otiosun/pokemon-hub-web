@@ -37,3 +37,11 @@ describe('portão final: menores sem mudança de desenho', () => {
     );
   });
 });
+
+describe('polimento final: casca sem objeto novo a cada renderização', () => {
+  it('sem minis declarados, a casca usa uma constante do módulo (o efeito do learnFromMinis não roda à toa)', () => {
+    expect(shellSource).toMatch(/^const NO_MINIS: \{ left\?: string; right\?: string \} = Object\.freeze\(\{\}\);$/m);
+    expect(shellSource).toContain('const minis = chrome?.minis ?? NO_MINIS;');
+    expect(shellSource).not.toContain('chrome?.minis ?? {}');
+  });
+});
