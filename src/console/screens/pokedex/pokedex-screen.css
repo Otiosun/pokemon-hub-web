@@ -268,6 +268,7 @@
 }
 
 .pdx-card {
+  container: pdx-card / inline-size;
   position: relative;
   display: flex;
   min-width: 0;
@@ -368,8 +369,10 @@
   font-size: 12px;
 }
 
-/* nome legível no celular: DotGothic 15px, o piso da DA (A3, a11y r5); só no de 320px, onde 15px cortaria ~70 nomes
-   nas 3 colunas, fica 13px (exceção medida) */
+/* nome legível no celular: DotGothic 15px, o piso da DA (A3, a11y r5). O tamanho vem da largura do cartão, não da
+   janela (portão final, arte 1): o nome mais longo tem 10 letras de 0,5em, então 15px pede 75px e desce em degraus
+   inteiros (14, 13, 12px) quando o cartão estreita — celular de 320px e deitado ficam em 13px, como na etapa 2 —,
+   sem nunca cortar glifo (exceção medida, A3) */
 .pdx-card-name {
   overflow: hidden;
   font: 15px/1.2 var(--font-game);
@@ -378,9 +381,21 @@
   text-overflow: clip;
 }
 
-@media (max-width: 359px) {
+@container pdx-card (max-width: 76.49px) {
+  .pdx-card-name {
+    font-size: 14px;
+  }
+}
+
+@container pdx-card (max-width: 70.99px) {
   .pdx-card-name {
     font-size: 13px;
+  }
+}
+
+@container pdx-card (max-width: 65.49px) {
+  .pdx-card-name {
+    font-size: 12px;
   }
 }
 
