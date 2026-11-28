@@ -64,3 +64,17 @@ export function useVisibleClock(ms: number, onTick: () => void): void {
     };
   }, [ms]);
 }
+
+/** Só a consulta mais recente pode publicar o resultado; desmontar invalida todas as pendentes. */
+export function createLatestRequestGate() {
+  let generation = 0;
+  return {
+    begin(): () => boolean {
+      const request = ++generation;
+      return () => request === generation;
+    },
+    invalidate(): void {
+      generation += 1;
+    },
+  };
+}
