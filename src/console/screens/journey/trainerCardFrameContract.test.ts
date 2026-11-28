@@ -327,8 +327,12 @@ describe('Trainer Card — portão final a11y 1: Zhoulia emitido na tela baixa',
   });
 
   it('o cursor não para num item só-para-leitor (1×1 px)', () => {
-    expect(inputSource).toContain('const readerOnly = (el: Element)');
+    expect(inputSource).toContain('const readerOnly = (el: HTMLElement)');
     expect(inputSource).toMatch(/!readerOnly\(el\)/);
+    // polimento final (a11y r2): a medida é a do layout (offsetWidth/offsetHeight), que um scale() no meio da
+    // animação de crescer/encolher não muda — um item em scale(0) continua sendo parada do cursor
+    expect(inputSource).toContain('el.offsetWidth <= 1 && el.offsetHeight <= 1');
+    expect(inputSource).not.toMatch(/const readerOnly[^;]*getBoundingClientRect/);
   });
 });
 

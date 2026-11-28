@@ -160,11 +160,11 @@ export function cursorItems(screen: HTMLElement): HTMLElement[] {
   );
 }
 
-/** Um item que só o leitor de tela lê (a caixa de 1 × 1 px do padrão .pdx-long) não é parada do cursor. */
-const readerOnly = (el: Element) => {
-  const box = el.getBoundingClientRect();
-  return box.width <= 1 && box.height <= 1;
-};
+/**
+ * Um item que só o leitor de tela lê (a caixa de 1 × 1 px do padrão .pdx-long) não é parada do cursor. A medida é a
+ * do layout (offsetWidth/offsetHeight): um `scale()` no meio de crescer/encolher não a muda (polimento final).
+ */
+const readerOnly = (el: HTMLElement) => el.offsetWidth <= 1 && el.offsetHeight <= 1;
 
 function groupOf(el: HTMLElement, screen: HTMLElement): HTMLElement {
   const group = el.parentElement?.closest<HTMLElement>('[data-cursor-cols]');
