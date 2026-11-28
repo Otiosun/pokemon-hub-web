@@ -132,8 +132,10 @@ async function runCase(name, url, expression, errorExpression = 'null', viewport
     await waitFor(client, 'location.href === ' + JSON.stringify(expectedUrl) + ' && document.readyState === "complete"', name + ' document');
     await waitFor(client, expression, name, errorExpression);
     if (options.reload) {
+      const previousDocument = await runtimeValue(client, 'window.__qaDocumentId');
       await client.send('Page.reload', { ignoreCache: true });
-      await waitFor(client, 'location.href === ' + JSON.stringify(expectedUrl) + ' && document.readyState === "complete"', name + ' reload');
+      await waitFor(client, 'window.__qaDocumentId && window.__qaDocumentId !== ' + JSON.stringify(previousDocument)
+        + ' && location.href === ' + JSON.stringify(expectedUrl) + ' && document.readyState === "complete"', name + ' reload');
       await waitFor(client, options.reload, name + ' authenticated after reload', errorExpression);
     }
     console.log('PASS ' + name);
@@ -189,6 +191,7 @@ function portalFixture(origin) {
   const response = (body, status = 200) => new Response(JSON.stringify(body), {
     status, headers: { 'content-type': 'application/json' },
   });
+  window.__qaDocumentId = crypto.randomUUID();
   window.__qaPortalCalls = [];
   window.fetch = async (input, init) => {
     const requestUrl = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, location.href);
@@ -240,7 +243,8 @@ async function main() {
   const ownUrl = baseUrl + '/pokemon/' + ownId;
   const unknownUrl = baseUrl + '/pokemon/' + otherId;
   const ticketReady = 'window.__qaPortalCalls?.includes("POST /api/hub/auth/exchange")';
-  const ownedReady = textIncludes('Brasa QA') + ' && !' + textIncludes('REGISTRO INDISPONÍVEL');
+  const ownedReady = textIncludes('Brasa QA') + ' && !' + textIncludes('REGISTRO INDISPONÍVEL')
+    + ' && window.__qaPortalCalls?.includes("GET /api/hub/player/pokemon")';
   results.push(await runCase('ticket-own-record-reload', ownUrl + '#hub_ticket=' + fakeTicket,
     ownedReady + ' && ' + ticketReady, 'null', { width: 390, height: 844 },
     { script, expectedUrl: ownUrl, reload: ownedReady + ' && window.__qaPortalCalls?.includes("GET /api/hub/player/self")' }));
