@@ -302,6 +302,13 @@
     grid-template-areas: "stage";
   }
 
+  /* a caixa do erro ocupa a moldura quase inteira: o respiro de baixo da moldura (--frame-pad) sobrava ~10px de
+     rolagem de nada e acendia um ▼ falso. A caixa devolve esse respiro; nada fica fora da vista (polimento final,
+     movimento r2) */
+  .cs-card-frame .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-status.is-error) {
+    margin-block-end: calc(-1 * var(--frame-pad));
+  }
+
   .cs-card-frame
     .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-status.is-error)
     .journey-zhoulia-card-close {
@@ -345,6 +352,11 @@
 
 .cs-card-frame .journey-zhoulia-card-status span {
   font: 15px / 1.4 var(--font-game);
+}
+
+/* as linhas da frase do erro equilibradas: "novamente." nunca fica sozinha na última (polimento final, arte r2) */
+.cs-card-frame .journey-zhoulia-card-status.is-error > span {
+  text-wrap: balance;
 }
 
 .cs-card-frame .journey-zhoulia-card-status button,
@@ -565,10 +577,15 @@
 
 /* Zhoulia emitido na tela baixa em pé: o cartão e as ações tomam a tela inteira (o PNG tem o texto do registro);
    a plaquinha sai e a ficha em texto fica só para o leitor de tela (padrão .pdx-long; o cursor não para nela) —
-   nada fica escondido embaixo da moldura */
+   nada fica escondido embaixo da moldura. Na emissão interrompida também: a grade dela tem só a área "stage", e a
+   ficha e a plaquinha caíam numa coluna fora da vista, com a moldura rolando ~240px de nada sob um ▼ falso
+   (polimento final, movimento r2) */
 @container card-frame (max-height: 320px) and (max-aspect-ratio: 3 / 2) {
   .cs-card-frame
     .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-actions)
+    .cs-card-frame-facts,
+  .cs-card-frame
+    .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-status.is-error)
     .cs-card-frame-facts {
     position: absolute;
     inset-block-start: 0;
@@ -585,6 +602,9 @@
 
   .cs-card-frame
     .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-actions)
+    > .cs-card-frame-tag,
+  .cs-card-frame
+    .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-status.is-error)
     > .cs-card-frame-tag {
     display: none;
   }

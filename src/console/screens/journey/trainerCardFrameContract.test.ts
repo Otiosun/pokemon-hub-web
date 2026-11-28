@@ -316,9 +316,10 @@ describe('Trainer Card — portão final a11y 1: Zhoulia emitido na tela baixa',
 
   it('a ficha em texto fica só para o leitor de tela (padrão .pdx-long), não display: none', () => {
     expect(block).toMatch(
-      /\.journey-zhoulia-card-dialog:has\(\.journey-zhoulia-card-actions\) \.cs-card-frame-facts \{[^}]*position: absolute;[^}]*width: 1px;[^}]*height: 1px;[^}]*overflow: hidden;[^}]*clip-path: inset\(50%\);/,
+      /\.journey-zhoulia-card-dialog:has\(\.journey-zhoulia-card-actions\) \.cs-card-frame-facts[^{]*\{[^}]*position: absolute;[^}]*width: 1px;[^}]*height: 1px;[^}]*overflow: hidden;[^}]*clip-path: inset\(50%\);/,
     );
-    expect(block).not.toMatch(/\.cs-card-frame-facts,/);
+    // (a emissão interrompida entrou na mesma regra no polimento final; a ficha nunca vai para o display: none)
+    expect(block).not.toMatch(/\.cs-card-frame-facts[^{]*\{ display: none;/);
   });
 
   it('só a plaquinha continua em display: none', () => {
@@ -343,5 +344,39 @@ describe('Trainer Card — portão final F17: emissão interrompida a 320', () =
 
   it('a caixa do jogo centra com segurança (nunca corta o título em cima)', () => {
     expect(frameCss).toMatch(/\.cs-card-frame \.journey-zhoulia-card-status \{[^}]*align-content: safe center;/);
+  });
+});
+
+// Polimento final (movimento r2, cel320-e4-24b): a 320 a emissão interrompida mostrava um ▼ falso — a ficha em texto
+// e a plaquinha caíam numa coluna fora da vista (a área "facts" não existe na grade de uma área só) e a moldura rolava
+// ~240px de nada. Como no pronto, a ficha fica só para o leitor de tela e a plaquinha sai: nada a rolar, sem ▼.
+describe('Trainer Card — polimento final: emissão interrompida a 320 sem ▼ falso', () => {
+  const low = flatCss.slice(flatCss.indexOf('Zhoulia emitido na tela baixa em pé'));
+  const tail = low.slice(low.indexOf('@container'));
+  const block = tail.slice(0, tail.indexOf('} }') + 3);
+
+  it('a ficha em texto fica só para o leitor de tela também na emissão interrompida', () => {
+    expect(block).toMatch(
+      /\.journey-zhoulia-card-dialog:has\(\.journey-zhoulia-card-actions\) \.cs-card-frame-facts, \.cs-card-frame \.journey-zhoulia-card-dialog:has\(\.journey-zhoulia-card-status\.is-error\) \.cs-card-frame-facts \{ position: absolute;/,
+    );
+  });
+
+  it('a plaquinha LICENÇA OFICIAL sai também na emissão interrompida', () => {
+    expect(block).toMatch(
+      /:has\(\.journey-zhoulia-card-actions\) > \.cs-card-frame-tag, \.cs-card-frame \.journey-zhoulia-card-dialog:has\(\.journey-zhoulia-card-status\.is-error\) > \.cs-card-frame-tag \{ display: none; \}/,
+    );
+  });
+
+  it('sem a sobra da moldura embaixo: a caixa do erro devolve o respiro de baixo (rolagem = altura, sem ▼)', () => {
+    const f17 = flatCss.slice(flatCss.indexOf('emissão interrompida (portão final, F17)'));
+    expect(f17).toMatch(
+      /^[^@]*\.journey-zhoulia-card-dialog:has\(\.journey-zhoulia-card-status\.is-error\) \{ margin-block-end: calc\(-1 \* var\(--frame-pad\)\); \}/,
+    );
+  });
+
+  it('a frase do erro equilibra as linhas ("novamente." nunca sozinha)', () => {
+    expect(flatCss).toContain(
+      '.cs-card-frame .journey-zhoulia-card-status.is-error > span { text-wrap: balance; }',
+    );
   });
 });
