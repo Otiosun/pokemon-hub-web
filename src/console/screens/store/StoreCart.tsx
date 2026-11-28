@@ -9,6 +9,7 @@ import { formatBrl } from '../../../features/store/championStoreCatalog';
 import { createActionLatch } from '../../actionLatch';
 import { ConfirmBox } from '../../ConfirmBox';
 import { DIALOG_GUARD_MS } from '../../dialogGuard';
+import { useFrameQueue } from '../../frameQueue';
 import { PlateText } from '../../PlateText';
 import { sfx } from '../../sfx';
 import { focusCursor } from '../../useConsoleInput';
@@ -99,6 +100,7 @@ export function StoreCart({
   const mountedRef = useRef(true);
   // A, clique e Enter no mesmo tick em −, + ou REMOVER: só o primeiro vale (um toque = uma unidade)
   const latchRef = useRef(createActionLatch());
+  const frames = useFrameQueue();
   // depois que uma linha some, o toque que ainda chega (tecla segura) não age na linha que tomou o lugar dela
   const guardUntilRef = useRef(0);
   // o ESVAZIAR que abriu a pergunta, guardado no clique: o NÃO devolve o cursor a ele (C12; no commit em que a caixa
@@ -204,7 +206,7 @@ export function StoreCart({
   const act = (run: () => void) => {
     const latch = latchRef.current;
     if (performance.now() < guardUntilRef.current || !latch.enter()) return;
-    requestAnimationFrame(() => latch.leave());
+    frames.frame(() => latch.leave());
     run();
   };
 
@@ -234,7 +236,7 @@ export function StoreCart({
         setCopy({ state, n });
         // a mesma frase duas vezes seguidas também é dita: a região esvazia agora e recebe a frase no quadro seguinte
         onStatus('');
-        requestAnimationFrame(() => {
+        frames.frame(() => {
           if (mountedRef.current) onStatus(copySpoken(state));
         });
       };

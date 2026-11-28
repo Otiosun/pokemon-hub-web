@@ -18,6 +18,7 @@ import {
   fmVolumeAfter,
   fmVolumeVerb,
 } from '../../fm/fmView';
+import { useFrameQueue } from '../../frameQueue';
 import { PlateText } from '../../PlateText';
 import { RotomDialog } from '../../RotomDialog';
 import { sfx } from '../../sfx';
@@ -66,6 +67,7 @@ export function FmScreen({
   commands: FmCommands;
 }) {
   const latchRef = useRef<ActionLatch | null>(null);
+  const frames = useFrameQueue();
   latchRef.current ??= createActionLatch();
   const zipRef = useRef<HTMLInputElement>(null);
   const alolaRef = useRef<HTMLInputElement>(null);
@@ -121,7 +123,7 @@ export function FmScreen({
     try {
       run();
     } finally {
-      window.setTimeout(() => latch.leave(), 0);
+      frames.later(() => latch.leave(), 0);
     }
   };
 

@@ -20,6 +20,7 @@ import type {
   PokemonVisualVariant,
 } from '../../../visual-assets/pokemonVisualRegistry';
 import { screenTransition } from '../../consoleTransition';
+import { useFrameQueue } from '../../frameQueue';
 import { prefersReducedMotion, subscribeReducedMotion } from '../../reducedMotion';
 import { sfx } from '../../sfx';
 import { focusCursor } from '../../useConsoleInput';
@@ -218,6 +219,7 @@ export function SpeciesStage({
   const previousRef = useRef<HTMLAnchorElement>(null);
   const nextRef = useRef<HTMLAnchorElement>(null);
   const ownStageRef = useRef<HTMLButtonElement | null>(null);
+  const frames = useFrameQueue();
   const lastNavAtRef = useRef<number | null>(null);
   const [facing, setFacing] = useState<PokemonFacing>('front');
   // Movimento reduzido acompanha o sistema (I10): o sprite parado no lugar do GIF (o GIF não obedece a CSS).
@@ -381,7 +383,7 @@ export function SpeciesStage({
   const say = (text: string) => setNotice((current) => ({ text, n: (current?.n ?? 0) + 1 }));
 
   const focusStage = () => {
-    requestAnimationFrame(() => {
+    frames.frame(() => {
       const stage = ownStageRef.current;
       const screen = stage?.closest<HTMLElement>('#console-screen');
       if (stage && screen) focusCursor(screen, stage, { scroll: false });

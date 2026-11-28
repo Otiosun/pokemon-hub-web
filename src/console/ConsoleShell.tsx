@@ -425,12 +425,17 @@ export function ConsoleShell({
     mark();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(mark);
     observer?.observe(screen);
-    const afterField = () => requestAnimationFrame(mark);
+    let afterFieldFrame = 0;
+    const afterField = () => {
+      cancelAnimationFrame(afterFieldFrame);
+      afterFieldFrame = requestAnimationFrame(mark);
+    };
     screen.addEventListener('focusout', afterField);
     // o teclado do celular abre e fecha pelo visualViewport; o giro avisa pelo orientationchange (A10)
     window.visualViewport?.addEventListener('resize', afterField);
     window.addEventListener('orientationchange', afterField);
     return () => {
+      cancelAnimationFrame(afterFieldFrame);
       observer?.disconnect();
       screen.removeEventListener('focusout', afterField);
       window.visualViewport?.removeEventListener('resize', afterField);
