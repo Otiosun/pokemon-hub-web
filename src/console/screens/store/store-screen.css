@@ -912,7 +912,7 @@
   box-shadow: 3px 3px 0 var(--ink);
 }
 
-/* o título é o item de leitura da linha (o carrinho abre com o cursor nele): a moldura do cursor em volta do texto */
+/* o título é o item de leitura da linha (o carrinho abre com o cursor nele) */
 .store-line-title.store-read {
   grid-area: title;
   justify-self: start;
@@ -920,6 +920,21 @@
   padding: 2px 6px;
   font: 17px / 1.3 var(--font-game);
   overflow-wrap: anywhere;
+}
+
+/* com o cursor no título, o anel abraça o cartão da linha inteiro, não o texto (portão final, arte 4: um anel justo
+   no título parecia campo de texto) */
+#console-screen .store-line-title.store-read[data-cursor]:focus-visible,
+#console-screen .store-line-title.store-read[data-cursor][data-cursor-on]:focus {
+  outline-color: transparent;
+  animation: none;
+}
+
+#console-screen .store-line:has(> .store-line-title[data-cursor]:focus-visible),
+#console-screen .store-line:has(> .store-line-title[data-cursor][data-cursor-on]:focus) {
+  outline: 3px solid var(--neon-soft);
+  outline-offset: 2px;
+  animation: store-cursor 0.6s steps(2, jump-none) infinite;
 }
 
 .store-line-unit {
@@ -1699,7 +1714,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   #console-screen .store-screen [data-cursor]:not(.cs-rotom):focus-visible,
-  #console-screen .store-screen [data-cursor]:not(.cs-rotom)[data-cursor-on]:focus {
+  #console-screen .store-screen [data-cursor]:not(.cs-rotom)[data-cursor-on]:focus,
+  #console-screen .store-line:has(> .store-line-title[data-cursor]:focus-visible),
+  #console-screen .store-line:has(> .store-line-title[data-cursor][data-cursor-on]:focus) {
     animation: none;
   }
 

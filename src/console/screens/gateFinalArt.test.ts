@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import shell from '../ConsoleShell.tsx?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
-const css = import.meta.glob(['./pokedex/pokedex-screen.css', './menu.css'], {
+const css = import.meta.glob(['./pokedex/pokedex-screen.css', './menu.css', './store/store-screen.css'], {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -11,6 +11,7 @@ const flat = (text: string | undefined) =>
   (text ?? '').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/\s+/g, ' ');
 const indexCss = flat(css['./pokedex/pokedex-screen.css']);
 const menuCss = flat(css['./menu.css']);
+const storeCss = flat(css['./store/store-screen.css']);
 const after = (text: string, marker: string) => text.slice(text.indexOf(marker) + marker.length);
 
 /** Portão final, arte r1: só o que a crítica pediu, sem esticar, empurrar nem esconder para fugir da dobra. */
@@ -67,5 +68,21 @@ describe('F3: os 9 itens do MENU inteiros', () => {
     expect(shell).toContain(
       'const hintsMore = showMore || (!titleOn && menuView !== null && subMore);',
     );
+  });
+});
+
+describe('F4: o anel do cursor do carrinho abraça o cartão da linha', () => {
+  it('o título com o cursor não desenha o anel; o cartão da linha desenha (neon, 2 degraus)', () => {
+    expect(storeCss).toContain(
+      '#console-screen .store-line-title.store-read[data-cursor]:focus-visible, #console-screen .store-line-title.store-read[data-cursor][data-cursor-on]:focus { outline-color: transparent; animation: none; }',
+    );
+    expect(storeCss).toContain(
+      '#console-screen .store-line:has(> .store-line-title[data-cursor]:focus-visible), #console-screen .store-line:has(> .store-line-title[data-cursor][data-cursor-on]:focus) { outline: 3px solid var(--neon-soft); outline-offset: 2px; animation: store-cursor 0.6s steps(2, jump-none) infinite; }',
+    );
+  });
+
+  it('movimento reduzido: o anel do cartão fica parado', () => {
+    const reduced = storeCss.slice(storeCss.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(reduced).toContain('#console-screen .store-line:has(> .store-line-title[data-cursor][data-cursor-on]:focus) { animation: none; }');
   });
 });
