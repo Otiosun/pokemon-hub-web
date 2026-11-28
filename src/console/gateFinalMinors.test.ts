@@ -45,3 +45,21 @@ describe('polimento final: casca sem objeto novo a cada renderização', () => {
     expect(shellSource).not.toContain('chrome?.minis ?? {}');
   });
 });
+
+// Arte r2 (F2): a Poké Ball do LCD (sem nível lido) parecia quase vazia na caixa. Ela é desenhada em escala inteira
+// do PNG de 32px (a bola tem 18px): 2× (bola de 36px) quando a caixa do mini a comporta, senão 1×, nunca fracionária.
+describe('polimento final: a Poké Ball do LCD em escala inteira', () => {
+  it('o tamanho é 32px ou 64px (round em degraus de 32px), sem escala fracionária de --u', () => {
+    const rule = consoleCss.match(/\.cs-minis \.cs-mini-icon \{[^}]*\}/)?.[0] ?? '';
+    expect(rule).toContain('width: 32px;');
+    expect(rule).toContain('height: 32px;');
+    expect(rule).toContain('image-rendering: pixelated;');
+    const scaled =
+      consoleCss.match(
+        /@supports \(width: round\(down, 1px, 1px\)\) \{\s*\.cs-minis \.cs-mini-icon \{[^}]*\}/,
+      )?.[0] ?? '';
+    expect(scaled).toContain('width: clamp(32px, round(down, calc(4.95 * var(--u)), 32px), 64px);');
+    expect(scaled).toContain('height: clamp(32px, round(down, calc(4.95 * var(--u)), 32px), 64px);');
+    expect(rule).not.toContain('calc(2.4 * var(--u))');
+  });
+});

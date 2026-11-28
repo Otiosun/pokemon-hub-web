@@ -1540,14 +1540,25 @@ html.cs-mounted body {
     color: #7cf28a;
     background: #0c0f0c;
   }
-  /* sem nível lido ainda: a Poké Ball de pixel fixa no lugar do texto, na escala das teclas azuis e sem mudar a altura
-     da caixa (portão final, arte 2) */
+  /* sem nível lido ainda: a Poké Ball de pixel fixa no lugar do texto, sem mudar a altura da caixa (portão final,
+     arte 2). Escala inteira do PNG de 32px (a bola tem 18px): 2× (bola de 36px) quando a caixa a comporta (--u ≥
+     ~13px, o computador grande), senão 1× — nunca fracionária (polimento final, arte r2 F2). Sem round(), 1×. */
   .cs-minis .cs-mini-icon {
     display: block;
-    width: calc(2.4 * var(--u));
-    height: calc(2.4 * var(--u));
-    margin: calc(-0.65 * var(--u)) auto;
+    width: 32px;
+    height: 32px;
+    margin: calc((max(9px, 1.1 * var(--u)) - 32px) / 2) auto;
     image-rendering: pixelated;
+  }
+  @supports (width: round(down, 1px, 1px)) {
+    .cs-minis .cs-mini-icon {
+      width: clamp(32px, round(down, calc(4.95 * var(--u)), 32px), 64px);
+      height: clamp(32px, round(down, calc(4.95 * var(--u)), 32px), 64px);
+      margin: calc(
+          (max(9px, 1.1 * var(--u)) - clamp(32px, round(down, calc(4.95 * var(--u)), 32px), 64px)) / 2
+        )
+        auto;
+    }
   }
 
   /* os controles na base, à esquerda das teclas azuis */
