@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import page from '../../../features/journey/JourneyPageV2.tsx?raw';
 import kanto from '../../../features/journey/ShareTrainerCardV2.tsx?raw';
 import zhoulia from '../../../features/journey/ShareTrainerCardZhoulia.tsx?raw';
+import inputSource from '../../useConsoleInput.ts?raw';
 import frame from './TrainerCardFrame.tsx?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
@@ -209,10 +210,11 @@ describe('Trainer Card — rodada 3 do portão (F9, F10, F12)', () => {
     );
   });
 
-  it('F13: BAIXAR tem nome fixo "Baixar PNG" (o "▶ PNG SALVO" é só visual; o status já anuncia)', () => {
+  it('F13 → portão final a11y 2 (WCAG 2.5.3): o nome de BAIXAR segue o texto à vista', () => {
     expect(zhoulia).toMatch(
-      /className="journey-zhoulia-card-download"[^>]*aria-label="Baixar PNG"/s,
+      /className="journey-zhoulia-card-download"[^>]*aria-label=\{saved \? 'PNG salvo, baixar de novo' : 'Baixar PNG'\}/s,
     );
+    expect(zhoulia).toContain("{saved ? '▶ PNG SALVO' : 'BAIXAR PNG'}");
   });
 
   it('F12: Tab da moldura não para na ficha (o ▼ do cursor continua levando até ela)', () => {
@@ -301,5 +303,30 @@ describe('Trainer Card — code-r4', () => {
   it('M3: o ResizeObserver vê a ficha (o grupo dela é display: contents)', () => {
     expect(frame).toContain("const factsEl = dialog.querySelector('.cs-card-frame-facts');");
     expect(frame).toContain('if (factsEl) observer?.observe(factsEl, BORDER_BOX);');
+  });
+});
+
+describe('Trainer Card — portão final a11y 1: Zhoulia emitido na tela baixa', () => {
+  // há outro @container com a mesma condição antes: este é o que vem depois do comentário da ficha
+  const low = flatCss.slice(flatCss.indexOf('a ficha em texto fica só para o leitor de tela'));
+  const tail = low.slice(
+    low.indexOf('@container card-frame (max-height: 320px) and (max-aspect-ratio: 3 / 2)'),
+  );
+  const block = tail.slice(0, tail.indexOf('} }') + 3);
+
+  it('a ficha em texto fica só para o leitor de tela (padrão .pdx-long), não display: none', () => {
+    expect(block).toMatch(
+      /\.journey-zhoulia-card-dialog:has\(\.journey-zhoulia-card-actions\) \.cs-card-frame-facts \{[^}]*position: absolute;[^}]*width: 1px;[^}]*height: 1px;[^}]*overflow: hidden;[^}]*clip-path: inset\(50%\);/,
+    );
+    expect(block).not.toMatch(/\.cs-card-frame-facts,/);
+  });
+
+  it('só a plaquinha continua em display: none', () => {
+    expect(block).toMatch(/> \.cs-card-frame-tag \{ display: none; \}/);
+  });
+
+  it('o cursor não para num item só-para-leitor (1×1 px)', () => {
+    expect(inputSource).toContain('const readerOnly = (el: Element)');
+    expect(inputSource).toMatch(/!readerOnly\(el\)/);
   });
 });

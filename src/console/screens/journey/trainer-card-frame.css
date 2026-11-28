@@ -542,11 +542,25 @@
 }
 
 /* Zhoulia emitido na tela baixa em pé: o cartão e as ações tomam a tela inteira (o PNG tem o texto do registro);
-   a ficha em texto e a plaquinha saem — nada fica escondido embaixo da moldura */
+   a plaquinha sai e a ficha em texto fica só para o leitor de tela (padrão .pdx-long; o cursor não para nela) —
+   nada fica escondido embaixo da moldura */
 @container card-frame (max-height: 320px) and (max-aspect-ratio: 3 / 2) {
   .cs-card-frame
     .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-actions)
-    .cs-card-frame-facts,
+    .cs-card-frame-facts {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .cs-card-frame
     .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-actions)
     > .cs-card-frame-tag {
