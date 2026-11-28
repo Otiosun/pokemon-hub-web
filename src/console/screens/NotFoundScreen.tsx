@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useConsoleChrome } from '../ConsoleContext';
 import { consoleHints } from '../consoleHints';
+import { PlateText } from '../PlateText';
 import { RotomDialog } from '../RotomDialog';
 import { focusCursor } from '../useConsoleInput';
 import './states.css';
@@ -43,7 +44,9 @@ export function NotFoundScreen() {
       <div className="cs-404-main">
         <h1 className="cs-404-plate" id="cs-404-title">
           <span aria-hidden="true">404</span>
-          <small>ENDEREÇO INDISPONÍVEL</small>
+          <small>
+            <PlateText text="ENDEREÇO INDISPONÍVEL" />
+          </small>
         </h1>
         <a
           ref={backRef}

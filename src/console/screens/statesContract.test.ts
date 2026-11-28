@@ -20,6 +20,18 @@ const consoleCss = cssFiles['../console.css'] ?? '';
 // Sem `eager`, o glob só lista os arquivos que existem.
 const oldFallbackCss = import.meta.glob('../../hub-route-fallback-v3.css');
 
+describe('portão final, arte 9: o Í e o Ç do 404 desenhados pela PlateText', () => {
+  it('o subtítulo da placa passa pela PlateText (o Í do Press Start lia como ÷)', () => {
+    expect(notFound).toContain('<PlateText text="ENDEREÇO INDISPONÍVEL" />');
+    expect(notFound).toContain("import { PlateText } from '../PlateText';");
+  });
+
+  it('o 404 grande pega só o filho direto da placa, não os pedaços da PlateText', () => {
+    expect(statesCss).toMatch(/\.cs-404-plate > span \{\s*font: 24px\/1 var\(--font-pixel\);/);
+    expect(statesCss).not.toMatch(/\.cs-404-plate span \{/);
+  });
+});
+
 describe('estados do console: 404 e carregando', () => {
   it('404 é dito pelo Rotom, com o rótulo na barra e a volta para a Jornada', () => {
     expect(notFound).toContain('ENDEREÇO INDISPONÍVEL');

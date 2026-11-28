@@ -487,7 +487,7 @@
   box-shadow: 3px 3px 0 var(--cream-2);
 }
 
-.cs-404-plate span {
+.cs-404-plate > span {
   font: 24px/1 var(--font-pixel);
   color: var(--red);
   text-shadow: 3px 3px 0 var(--cream-2);
@@ -582,7 +582,7 @@
     gap: 12px;
     padding: 16px 22px 14px;
   }
-  .cs-404-plate span {
+  .cs-404-plate > span {
     font-size: 48px;
   }
   .cs-404-plate small {
