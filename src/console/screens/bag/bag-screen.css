@@ -403,20 +403,34 @@
     height: 240px;
   }
 
-  /* o saquinho genérico (o item sem PNG local) a 6× (pixel de 6px), em pé na sombra do chão, no palco inteiro de todo
-     item (stage4-shared.css): o cartão vai até a barra de dicas, sem os ~60px de papel pautado em cima e embaixo do
-     cartão do tamanho do conteúdo (etapa 8, B30; antes o palco de 150px, r4 D8, e o cartão centrado, r5 E6) */
+  /* o saquinho genérico (o item sem PNG local) a 12× (pixel de 12px, o dobro do de antes), em pé na sombra do chão,
+     no palco inteiro de todo item (stage4-shared.css): o cartão vai até a barra de dicas, sem os ~60px de papel
+     pautado em cima e embaixo (etapa 8, B30; antes o palco de 150px, r4 D8, e o cartão centrado, r5 E6). Maior, ele
+     ocupa o céu que sobrava (portão final, arte 8). A escala cresce do meio: o pé desenhado fica em
+     bottom − (escala − 1) × 13px = 22% + 6px, no mesmo lugar */
   #console-screen:not([data-short]) .bag-detail .dt-art > .bag-sack {
     position: absolute;
-    bottom: calc(22% + 32px);
+    bottom: calc(22% + 71px);
     left: 50%;
     translate: -50% 0;
-    scale: 3;
+    scale: 6;
   }
 
   #console-screen:not([data-short]) .bag-detail .dt-art:has(> .bag-sack)::after {
-    width: 112px;
-    height: 16px;
+    width: 208px;
+    height: 24px;
+  }
+
+  /* o texto pelo topo do palco (portão final, arte 8): categoria, nome, fatos e Rotom começam na altura do céu */
+  #console-screen:not([data-short]) .bag-screen > .bag-detail .dt {
+    grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-areas:
+      "art cat"
+      "art name"
+      "art pill"
+      "art facts"
+      "art talk"
+      "art .";
   }
 }
 

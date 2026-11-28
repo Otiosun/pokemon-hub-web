@@ -98,18 +98,28 @@ describe('ficha do item — rodada 2 do portão (R7)', () => {
     expect(page).not.toContain('openRow.category.toUpperCase()');
   });
 
-  it('r4 D8: no computador o saquinho a 6×, em pé na sombra do chão (o palco agora é o inteiro: etapa 8, B30)', () => {
+  it('portão final, arte 8: no computador o saquinho a 12× (o dobro, escala inteira), em pé na sombra do chão', () => {
+    // o pé desenhado fica onde estava: bottom − (escala − 1) × 13px (metade da altura de 26px) = 22% + 6px
     expect(css).toMatch(
-      /#console-screen:not\(\[data-short\]\) \.bag-detail \.dt-art > \.bag-sack \{[^}]*bottom: calc\(22% \+ 32px\);[^}]*scale: 3;/,
+      /#console-screen:not\(\[data-short\]\) \.bag-detail \.dt-art > \.bag-sack \{[^}]*bottom: calc\(22% \+ 71px\);[^}]*scale: 6;/,
+    );
+    expect(css).toMatch(
+      /#console-screen:not\(\[data-short\]\) \.bag-detail \.dt-art:has\(> \.bag-sack\)::after \{\s*width: 208px;\s*height: 24px;/,
     );
     expect(css).not.toContain('max-height: 150px;');
     expect(css).not.toMatch(/scale: 5;/);
   });
 
-  it('no computador os dados e o Rotom ficam juntos, centrados na altura do palco', () => {
+  it('no computador os dados e o Rotom ficam juntos, centrados na altura do palco (Benefícios)', () => {
     expect(sharedCss).toContain('grid-template-rows: 1fr auto auto auto auto auto 1fr;');
     expect(sharedCss).toMatch(
       /"art \."\s*"art cat"\s*"art name"\s*"art pill"\s*"art facts"\s*"art talk"\s*"art \."/,
+    );
+  });
+
+  it('portão final, arte 8: na Bolsa do computador o texto fica pelo topo do palco', () => {
+    expect(css).toMatch(
+      /#console-screen:not\(\[data-short\]\) \.bag-screen > \.bag-detail \.dt \{\s*grid-template-rows: auto auto auto auto auto 1fr;\s*grid-template-areas:\s*"art cat"\s*"art name"\s*"art pill"\s*"art facts"\s*"art talk"\s*"art \.";/,
     );
   });
 });
