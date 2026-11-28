@@ -257,3 +257,14 @@ describe('rodada 3 do portão: ficha', () => {
     expect(css).not.toMatch(/font:\s*[1-8]px/);
   });
 });
+
+// Polimento final (arte r2, pc-e2-11-ficha-2d): o Press Start não tem Ã nem Ú — "REGIÃO" lia "REGIAO". Os rótulos
+// da tabela de registro passam pela PlateText, que desenha o acento em pixel.
+describe('ficha: rótulos da tabela de registro com acento desenhado (polimento final)', () => {
+  it('o rótulo da linha (REGIÃO, ÚLTIMO AVISTAMENTO, ÚLTIMA CAPTURA) vai pela PlateText', () => {
+    expect(page).toMatch(/<dt>\s*<PlateText text=\{label\} \/>\s*<\/dt>/);
+    expect(page).toContain("import { PlateText } from '../../console/PlateText';");
+    expect(page).toContain('<ResearchRow label="REGIÃO"');
+    expect(css).toMatch(/\.pds-row dt \{\s*color: var\(--ink-2\);\s*font: 10px\/1\.6 var\(--font-pixel\);/);
+  });
+});

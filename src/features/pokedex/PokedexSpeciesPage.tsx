@@ -1,6 +1,7 @@
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useConsoleChrome, useConsoleRoute } from '../../console/ConsoleContext';
 import { consoleHints } from '../../console/consoleHints';
+import { PlateText } from '../../console/PlateText';
 import { screenTransition } from '../../console/consoleTransition';
 import { RotomDialog } from '../../console/RotomDialog';
 import { rememberPokedexScreenCard } from '../../console/screens/pokedex/pokedexScreenScroll';
@@ -303,7 +304,9 @@ function ResearchRow({
 }) {
   return (
     <div className={`pds-row is-${tone}`}>
-      <dt>{label}</dt>
+      <dt>
+        <PlateText text={label} />
+      </dt>
       <dd>{value}</dd>
     </div>
   );
