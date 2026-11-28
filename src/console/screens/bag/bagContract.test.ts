@@ -117,9 +117,9 @@ describe('ficha do item — rodada 2 do portão (R7)', () => {
     );
   });
 
-  it('portão final, arte 8: na Bolsa do computador o texto fica pelo topo do palco', () => {
-    expect(css).toMatch(
-      /#console-screen:not\(\[data-short\]\) \.bag-screen > \.bag-detail \.dt \{\s*grid-template-rows: auto auto auto auto auto 1fr;\s*grid-template-areas:\s*"art cat"\s*"art name"\s*"art pill"\s*"art facts"\s*"art talk"\s*"art \.";/,
+  it('portão final, arte 8: na Bolsa do computador o texto fica pelo topo do palco (no CSS comum)', () => {
+    expect(sharedCss).toMatch(
+      /#console-screen:not\(\[data-short\]\) \.cs-detail\.bag-detail \.dt \{\s*grid-template-rows: auto auto auto auto auto 1fr;\s*grid-template-areas:\s*"art cat"\s*"art name"\s*"art pill"\s*"art facts"\s*"art talk"\s*"art \.";/,
     );
   });
 });

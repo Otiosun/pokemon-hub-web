@@ -420,18 +420,6 @@
     width: 208px;
     height: 24px;
   }
-
-  /* o texto pelo topo do palco (portão final, arte 8): categoria, nome, fatos e Rotom começam na altura do céu */
-  #console-screen:not([data-short]) .bag-screen > .bag-detail .dt {
-    grid-template-rows: auto auto auto auto auto 1fr;
-    grid-template-areas:
-      "art cat"
-      "art name"
-      "art pill"
-      "art facts"
-      "art talk"
-      "art .";
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

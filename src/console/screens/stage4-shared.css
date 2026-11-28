@@ -489,6 +489,19 @@
     min-height: 0;
   }
 
+  /* a Bolsa: o texto pelo topo do palco (portão final, arte 8) — categoria, nome, fatos e Rotom começam na altura do
+     céu, ao lado do saquinho no dobro */
+  #console-screen:not([data-short]) .cs-detail.bag-detail .dt {
+    grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-areas:
+      "art cat"
+      "art name"
+      "art pill"
+      "art facts"
+      "art talk"
+      "art .";
+  }
+
   #console-screen:not([data-short]) .cs-detail .dt-category {
     font-size: 10px;
   }

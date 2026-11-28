@@ -24,7 +24,7 @@ const storeCss = flat(css['./store/store-screen.css']);
 const speciesCss = flat(css['./pokedex/pokedex-species.css']);
 const ownedCss = flat(css['./collection/owned-detail.css']);
 const fmCss = flat(css['./fm/fm-screen.css']);
-const after = (text: string, marker: string) => text.slice(text.indexOf(marker) + marker.length);
+const sliceAfter = (text: string, marker: string) => text.slice(text.indexOf(marker) + marker.length);
 
 /** Portão final, arte r1: só o que a crítica pediu, sem esticar, empurrar nem esconder para fugir da dobra. */
 describe('F1: nomes da Pokédex nunca cortam glifo (tamanho pela largura do cartão)', () => {
@@ -52,7 +52,7 @@ describe('F1: nomes da Pokédex nunca cortam glifo (tamanho pela largura do cart
 
 describe('F3: os 9 itens do MENU inteiros', () => {
   it('computador: fileiras de 52px e gap de 6px (5 × 52 + 4 × 6 = 284 cabem acima da descrição)', () => {
-    const pc = after(menuCss, '@media (min-width: 900px) and (min-height: 520px) {');
+    const pc = sliceAfter(menuCss, '@media (min-width: 900px) and (min-height: 520px) {');
     expect(pc).toMatch(/^[^@]*\.hub-menu-grid \{ gap: 6px 18px; \}/);
     expect(pc).toMatch(
       /^[^@]*\.hub-menu-tile \{ min-height: 52px; padding-block: 5px; font-size: 12px; \}/,
@@ -60,7 +60,7 @@ describe('F3: os 9 itens do MENU inteiros', () => {
   });
 
   it('celular alto: fileiras de 64px com gap de 6px e o ícone 30px em cima do nome, os 9 cabem', () => {
-    const tall = after(menuCss, '@media (max-width: 899px) and (min-height: 760px) {');
+    const tall = sliceAfter(menuCss, '@media (max-width: 899px) and (min-height: 760px) {');
     expect(tall).toMatch(
       /^[^@]*\.hub-menu-screen\.is-main > \.hub-menu-grid \{ flex: 1 1 auto; grid-auto-rows: minmax\(64px, 1fr\); row-gap: 6px; \}/,
     );
