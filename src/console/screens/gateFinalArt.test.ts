@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import shell from '../ConsoleShell.tsx?raw';
 
 // Vitest devolve vazio para `import x from './a.css?raw'`; o glob com query lê o texto de verdade.
-const css = import.meta.glob(['./pokedex/pokedex-screen.css', './menu.css', './store/store-screen.css'], {
+const css = import.meta.glob(
+  [
+    './pokedex/pokedex-screen.css',
+    './menu.css',
+    './store/store-screen.css',
+    './pokedex/pokedex-species.css',
+    './collection/owned-detail.css',
+  ],
+  {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -12,6 +20,8 @@ const flat = (text: string | undefined) =>
 const indexCss = flat(css['./pokedex/pokedex-screen.css']);
 const menuCss = flat(css['./menu.css']);
 const storeCss = flat(css['./store/store-screen.css']);
+const speciesCss = flat(css['./pokedex/pokedex-species.css']);
+const ownedCss = flat(css['./collection/owned-detail.css']);
 const after = (text: string, marker: string) => text.slice(text.indexOf(marker) + marker.length);
 
 /** Portão final, arte r1: só o que a crítica pediu, sem esticar, empurrar nem esconder para fugir da dobra. */
@@ -84,5 +94,27 @@ describe('F4: o anel do cursor do carrinho abraça o cartão da linha', () => {
   it('movimento reduzido: o anel do cartão fica parado', () => {
     const reduced = storeCss.slice(storeCss.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
     expect(reduced).toContain('#console-screen .store-line:has(> .store-line-title[data-cursor][data-cursor-on]:focus) { animation: none; }');
+  });
+});
+
+describe('F8: a faixa do pé da tabela da ficha no computador não fica vazia', () => {
+  // a faixa que cobre a linha que a borda cortaria (Q6, F9) diz que a tabela continua: o ▼ pequeno no meio, que só
+  // aparece quando a faixa tem altura para ele (14px ou mais), e o mesmo papel pautado da tela
+  it('Pokédex: a faixa da coluna leva o ▼ (escondido do leitor) só quando cabe', () => {
+    const veil = speciesCss.slice(speciesCss.indexOf('.pds-info::after {'));
+    const rule = veil.slice(0, veil.indexOf('}'));
+    expect(rule).toContain("content: '▼' / '';");
+    expect(rule).toContain('font-size: clamp(0px, (var(--pds-fold, 0px) - 13px) * 100, 15px);');
+    expect(rule).toContain('line-height: var(--pds-fold, 0px);');
+    expect(rule).toContain('text-align: center;');
+  });
+
+  it('ficha do Pokémon: a faixa do pé da coluna leva o ▼ quando cabe (creme chapado: sem degradê neste arquivo)', () => {
+    const veil = ownedCss.slice(ownedCss.indexOf('.odt-screen .odt-info::after {'));
+    const rule = veil.slice(0, veil.indexOf('}'));
+    expect(rule).toContain("content: '▼' / '';");
+    expect(rule).toContain('font-size: clamp(0px, (var(--odt-fold-bottom, 12px) - 13px) * 100, 15px);');
+    expect(rule).toContain('line-height: var(--odt-fold-bottom, 12px);');
+    expect(rule).toContain('background: var(--cream);');
   });
 });

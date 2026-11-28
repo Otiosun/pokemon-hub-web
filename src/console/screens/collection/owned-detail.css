@@ -830,10 +830,19 @@
     background: var(--cream);
   }
 
+  /* o pé da coluna diz que a tabela continua (portão final, arte 9): o ▼ pequeno no meio, só quando a faixa tem
+     14px ou mais */
   .odt-screen .odt-info::after {
+    content: '▼' / '';
     display: none;
     height: var(--odt-fold-bottom, 12px);
     margin-top: calc(-1 * var(--odt-fold-bottom, 12px));
+    overflow: hidden;
+    color: var(--ink-2);
+    font-family: var(--font-game);
+    font-size: clamp(0px, (var(--odt-fold-bottom, 12px) - 13px) * 100, 15px);
+    line-height: var(--odt-fold-bottom, 12px);
+    text-align: center;
     background: var(--cream);
   }
 
