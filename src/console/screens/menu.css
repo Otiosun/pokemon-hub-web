@@ -810,14 +810,18 @@
   .hub-menu-screen {
     padding: 18px 20px;
   }
-  /* os 9 itens cabem inteiros acima da descrição (portão final, arte 3): 5 fileiras de 52px e 6px entre elas */
+  /* os 9 itens cabem inteiros acima da descrição (portão final, arte 3): 5 fileiras de 52px e 6px entre elas (só na
+     grade do MENU; o SISTEMAS da Ajuda continua com 58px) */
   .hub-menu-grid {
     gap: 6px 18px;
   }
   .hub-menu-tile {
+    min-height: 58px;
+    font-size: 12px;
+  }
+  .hub-menu-grid > .hub-menu-tile {
     min-height: 52px;
     padding-block: 5px;
-    font-size: 12px;
   }
   .hub-menu-tile img {
     width: 36px;

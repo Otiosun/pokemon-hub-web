@@ -55,8 +55,10 @@ describe('F3: os 9 itens do MENU inteiros', () => {
     const pc = sliceAfter(menuCss, '@media (min-width: 900px) and (min-height: 520px) {');
     expect(pc).toMatch(/^[^@]*\.hub-menu-grid \{ gap: 6px 18px; \}/);
     expect(pc).toMatch(
-      /^[^@]*\.hub-menu-tile \{ min-height: 52px; padding-block: 5px; font-size: 12px; \}/,
+      /^[^@]*\.hub-menu-grid > \.hub-menu-tile \{ min-height: 52px; padding-block: 5px; \}/,
     );
+    // o SISTEMAS da Ajuda (um .hub-menu-tile fora da grade) continua com 58px
+    expect(pc).toMatch(/^[^@]*\.hub-menu-tile \{ min-height: 58px; font-size: 12px; \}/);
   });
 
   it('celular alto: fileiras de 64px com gap de 6px e o ícone 30px em cima do nome, os 9 cabem', () => {
