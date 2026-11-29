@@ -1,0 +1,436 @@
+/*
+ * BOLSA (Inventário) como tela do console (DA §5; protótipo SCREENS.bag: .list / .row / .row-main / .qty, sem bolsos —
+ * Decisão 1). Dentro da tela: bordas 3px ink, sombra dura cream-2, zero desfoque, zero degradê.
+ * Cada linha: o ícone local do item (ou o saquinho de pixel) numa caixa de papel, o nome em DotGothic 17, o código
+ * do item em DotGothic 15 e a quantidade numa plaquinha Press Start à direita (vermelha com o cursor).
+ * A largura é a da própria tela (container `bag`): uma coluna, duas a partir de 720px.
+ */
+
+.bag-screen {
+  container: bag / inline-size;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 10px 10px 16px;
+  color: var(--ink);
+  font: 15px / 1.4 var(--font-game);
+}
+
+/* ================= faixa: ITENS n · TOTAL soma ================= */
+.bag-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin: 0;
+}
+
+.bag-total {
+  display: flex;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+/* uma soma enorme (inteiros de 64 bits) desce para 9px e quebra em qualquer ponto: nunca sai da faixa */
+.bag-total .strip-count {
+  min-width: 0;
+}
+
+/* (a tela baixa põe a contagem numa linha só e o número em 12px: a soma longa continua empilhada e em 9px) */
+#console-screen .bag-total.is-long .strip-count {
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 3px;
+  white-space: normal;
+}
+
+#console-screen .bag-total.is-long .strip-count > b {
+  font-size: 9px;
+  line-height: 1.3;
+  text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ================= a lista (protótipo .list) ================= */
+.bag-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bag-list > li {
+  display: grid;
+  min-width: 0;
+}
+
+.bag-row {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  box-sizing: border-box;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 7px 10px 7px 7px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.bag-row:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+/* o ícone: caixa de papel 44px; o PNG de 32px em 2× (pixel inteiro), com a sobra transparente cortada */
+.bag-row-art {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  place-items: center;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.bag-row-art > img {
+  width: 64px;
+  max-width: none;
+  height: 64px;
+  margin: -13px;
+  image-rendering: pixelated;
+}
+
+/* as bolas da Champion Store têm 30px: 2× = 60 */
+.bag-row-art > img.is-store {
+  width: 60px;
+  height: 60px;
+  margin: -11px;
+}
+
+.bag-row-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.bag-row-name {
+  font: 17px / 1.25 var(--font-game);
+  overflow-wrap: anywhere;
+}
+
+.bag-row-code {
+  color: var(--ink-2);
+  font: 15px / 1.25 var(--font-game);
+  overflow-wrap: anywhere;
+}
+
+.bag-row-qty {
+  max-width: 40cqi;
+  padding: 6px 7px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  color: var(--ink);
+  font: 10px / 1.3 var(--font-pixel);
+  text-align: right;
+  overflow-wrap: anywhere;
+  background: var(--cream-hi);
+}
+
+/* quantidade longa (milhões para cima, até inteiros de 64 bits): a plaquinha desce para baixo do nome, com a
+   largura da coluna do texto, e quebra em qualquer ponto — o nome nunca é espremido */
+.bag-row.is-long {
+  grid-template-columns: 44px minmax(0, 1fr);
+  row-gap: 6px;
+}
+
+.bag-row.is-long > .bag-row-art {
+  grid-row: span 2;
+}
+
+.bag-row.is-long > .bag-row-qty {
+  max-width: none;
+  justify-self: start;
+  text-align: left;
+}
+
+/* o cursor: a linha clareia e a plaquinha da quantidade fica vermelha (como a aba do número no Time) */
+#console-screen .bag-row[data-cursor]:focus-visible,
+#console-screen .bag-row[data-cursor][data-cursor-on]:focus {
+  background: var(--cursor-soft);
+}
+
+#console-screen .bag-row[data-cursor]:focus-visible .bag-row-qty,
+#console-screen .bag-row[data-cursor][data-cursor-on]:focus .bag-row-qty {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+/* ================= saquinho de pixel (12 × 13, 2px por pixel): o ícone do item sem PNG local ================= */
+.bag-sack {
+  position: relative;
+  display: block;
+  width: 24px;
+  height: 26px;
+}
+
+.bag-sack::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 2px;
+  box-shadow:
+    10px 0px 0 var(--ink),
+    12px 0px 0 var(--ink),
+    8px 2px 0 var(--ink),
+    10px 2px 0 var(--red),
+    12px 2px 0 var(--red),
+    14px 2px 0 var(--ink),
+    6px 4px 0 var(--ink),
+    8px 4px 0 var(--red),
+    10px 4px 0 var(--red),
+    12px 4px 0 var(--red),
+    14px 4px 0 var(--red),
+    16px 4px 0 var(--ink),
+    8px 6px 0 var(--ink),
+    10px 6px 0 var(--ink),
+    12px 6px 0 var(--ink),
+    14px 6px 0 var(--ink),
+    8px 8px 0 var(--ink),
+    10px 8px 0 var(--sand),
+    12px 8px 0 var(--sand),
+    14px 8px 0 var(--ink),
+    6px 10px 0 var(--ink),
+    8px 10px 0 var(--sand),
+    10px 10px 0 var(--sand),
+    12px 10px 0 var(--sand),
+    14px 10px 0 var(--sand),
+    16px 10px 0 var(--ink),
+    4px 12px 0 var(--ink),
+    6px 12px 0 var(--sand),
+    8px 12px 0 var(--cream-hi),
+    10px 12px 0 var(--sand),
+    12px 12px 0 var(--sand),
+    14px 12px 0 var(--sand),
+    16px 12px 0 var(--sand),
+    18px 12px 0 var(--ink),
+    2px 14px 0 var(--ink),
+    4px 14px 0 var(--sand),
+    6px 14px 0 var(--cream-hi),
+    8px 14px 0 var(--sand),
+    10px 14px 0 var(--sand),
+    12px 14px 0 var(--sand),
+    14px 14px 0 var(--sand),
+    16px 14px 0 var(--sand),
+    18px 14px 0 var(--sand),
+    20px 14px 0 var(--ink),
+    0px 16px 0 var(--ink),
+    2px 16px 0 var(--sand),
+    4px 16px 0 var(--cream-hi),
+    6px 16px 0 var(--sand),
+    8px 16px 0 var(--sand),
+    10px 16px 0 var(--sand),
+    12px 16px 0 var(--sand),
+    14px 16px 0 var(--sand),
+    16px 16px 0 var(--sand),
+    18px 16px 0 var(--sand),
+    20px 16px 0 var(--sand),
+    22px 16px 0 var(--ink),
+    0px 18px 0 var(--ink),
+    2px 18px 0 var(--sand),
+    4px 18px 0 var(--sand),
+    6px 18px 0 var(--sand),
+    8px 18px 0 var(--sand),
+    10px 18px 0 var(--sand),
+    12px 18px 0 var(--sand),
+    14px 18px 0 var(--sand),
+    16px 18px 0 var(--sand),
+    18px 18px 0 var(--sand),
+    20px 18px 0 var(--gold),
+    22px 18px 0 var(--ink),
+    0px 20px 0 var(--ink),
+    2px 20px 0 var(--sand),
+    4px 20px 0 var(--sand),
+    6px 20px 0 var(--sand),
+    8px 20px 0 var(--sand),
+    10px 20px 0 var(--sand),
+    12px 20px 0 var(--sand),
+    14px 20px 0 var(--sand),
+    16px 20px 0 var(--sand),
+    18px 20px 0 var(--gold),
+    20px 20px 0 var(--gold),
+    22px 20px 0 var(--ink),
+    2px 22px 0 var(--ink),
+    4px 22px 0 var(--sand),
+    6px 22px 0 var(--sand),
+    8px 22px 0 var(--sand),
+    10px 22px 0 var(--sand),
+    12px 22px 0 var(--sand),
+    14px 22px 0 var(--sand),
+    16px 22px 0 var(--gold),
+    18px 22px 0 var(--gold),
+    20px 22px 0 var(--ink),
+    4px 24px 0 var(--ink),
+    6px 24px 0 var(--ink),
+    8px 24px 0 var(--ink),
+    10px 24px 0 var(--ink),
+    12px 24px 0 var(--ink),
+    14px 24px 0 var(--ink),
+    16px 24px 0 var(--ink),
+    18px 24px 0 var(--ink);
+}
+
+/* ================= o item aberto: o cartão de detalhe (DA §5: o cartão cresce até virar a tela) =================
+   largura, quebra do nome e o cartão deitado da tela larga moram em stage4-shared.css (.cs-detail) */
+
+/* no cartão, o PNG em 4× (pixel inteiro) e o saquinho também em 4× (scale 2 do pixel de 2px): a mesma escala do ovo
+   genérico dos Benefícios (r3, arte 5) */
+.bag-detail .dt-art > img {
+  width: 128px;
+  max-width: none;
+  height: 128px;
+  max-height: none;
+  margin: -19px;
+}
+
+.bag-detail .dt-art > img.is-store {
+  width: 120px;
+  height: 120px;
+  margin: -15px;
+}
+
+.bag-detail .dt-art > .bag-sack {
+  scale: 2;
+}
+
+/* cartão compacto da tela baixa (stage4-shared.css): caixa de 64px, o PNG e o saquinho em 3× */
+@container bag (width < 440px) {
+  #console-screen[data-short] .bag-detail .dt-art > img {
+    width: 96px;
+    height: 96px;
+    margin: -19px;
+  }
+
+  #console-screen[data-short] .bag-detail .dt-art > img.is-store {
+    width: 90px;
+    height: 90px;
+    margin: -18px;
+  }
+
+  #console-screen[data-short] .bag-detail .dt-art > .bag-sack {
+    scale: 1.5;
+  }
+}
+
+/* ================= estados ditos pelo Rotom (sincronizando, sem sessão, indisponível, vazia) ================= */
+.bag-screen.is-state {
+  display: flex;
+  flex-direction: column;
+}
+
+.bag-screen.is-state > .cs-screen-state {
+  width: min(100%, 560px);
+  flex: 1 0 auto;
+  margin-inline: auto;
+}
+
+/* ================= tela bem estreita (320–360px) ================= */
+@container bag (max-width: 300px) {
+  .bag-list {
+    gap: 6px;
+  }
+
+  .bag-row {
+    column-gap: 8px;
+    padding-right: 8px;
+  }
+}
+
+/* ================= tela baixa (deitado, 320×568, 360×640): linhas mais baixas ================= */
+#console-screen[data-short] .bag-row {
+  min-height: 56px;
+  padding-block: 4px;
+}
+
+/* o detalhe aberto na tela baixa: o cartão sobe junto da barra (cartão compacto em stage4-shared.css) */
+#console-screen[data-short] .bag-screen.is-item {
+  padding-top: 6px;
+}
+
+/* a faixa baixa tira o respiro da direita (para os botões-segmento da Box e do Time): sem botão, a contagem da
+   direita não encosta na borda */
+#console-screen[data-short] .bag-status {
+  padding-right: 8px;
+}
+
+/* ================= tela larga: duas colunas ================= */
+@container bag (min-width: 720px) {
+  .bag-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+  }
+
+  .bag-screen > :not(.cs-sr) {
+    margin-inline: 4px;
+  }
+
+  .bag-screen > .cs-detail {
+    margin-inline: auto;
+  }
+
+  #console-screen:not([data-short]) .bag-detail .dt-art > img {
+    width: 256px;
+    height: 256px;
+    margin: 0;
+  }
+
+  #console-screen:not([data-short]) .bag-detail .dt-art > img.is-store {
+    width: 240px;
+    height: 240px;
+  }
+
+  /* o saquinho genérico (o item sem PNG local) a 12× (pixel de 12px, o dobro do de antes), em pé na sombra do chão,
+     no palco inteiro de todo item (stage4-shared.css): o cartão vai até a barra de dicas, sem os ~60px de papel
+     pautado em cima e embaixo (etapa 8, B30; antes o palco de 150px, r4 D8, e o cartão centrado, r5 E6). Maior, ele
+     ocupa o céu que sobrava (portão final, arte 8). A escala cresce do meio: o pé desenhado fica em
+     bottom − (escala − 1) × 13px = 22% + 6px, no mesmo lugar */
+  #console-screen:not([data-short]) .bag-detail .dt-art > .bag-sack {
+    position: absolute;
+    bottom: calc(22% + 71px);
+    left: 50%;
+    translate: -50% 0;
+    scale: 6;
+  }
+
+  #console-screen:not([data-short]) .bag-detail .dt-art:has(> .bag-sack)::after {
+    width: 208px;
+    height: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bag-row:active {
+    translate: none;
+  }
+}
+
+/* o detalhe aberto: a tela em coluna, para a ficha do computador esticar até a barra de dicas (G4). Fora do
+   @container: a própria tela é o contêiner e não se consulta a si mesma */
+.bag-screen.is-item {
+  display: flex;
+  flex-direction: column;
+}

@@ -1,0 +1,189 @@
+/*
+ * Acentos de pixel sobre o Press Start 2P (G6). O glifo do Press Start ocupa 8 × 8 pixels de fonte (1 pixel =
+ * 0,125em) com o topo da maiúscula no topo da caixa da letra: cada marca é um quadrado de 0,125em repetido por
+ * box-shadow (sempre da cor do texto), 1 pixel acima da letra (ou abaixo, a cedilha). Cresce com a placa (9–16px).
+ */
+.pt-mark {
+  position: relative;
+}
+
+.pt-mark::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0.125em;
+  height: 0.125em;
+  content: "";
+  pointer-events: none;
+}
+
+/* agudo: dois pixels na diagonal, pendendo à direita */
+.pt-mark[data-mark="acute"]::before {
+  box-shadow:
+    0.5em -0.375em,
+    0.375em -0.25em;
+}
+
+/* grave: o espelho do agudo */
+.pt-mark[data-mark="grave"]::before {
+  box-shadow:
+    0.25em -0.375em,
+    0.375em -0.25em;
+}
+
+/* circunflexo: o telhado de três pixels */
+.pt-mark[data-mark="circ"]::before {
+  box-shadow:
+    0.375em -0.375em,
+    0.25em -0.25em,
+    0.5em -0.25em;
+}
+
+/* til: a onda de seis pixels */
+.pt-mark[data-mark="tilde"]::before {
+  box-shadow:
+    0.25em -0.375em,
+    0.375em -0.375em,
+    0.625em -0.375em,
+    0.125em -0.25em,
+    0.375em -0.25em,
+    0.5em -0.25em;
+}
+
+/* cedilha: o gancho embaixo da letra */
+.pt-mark[data-mark="cedilla"]::before {
+  box-shadow:
+    0.375em 0.875em,
+    0.375em 1em,
+    0.25em 1.125em;
+}
+
+/* a barra de título no celular (12px): 0,125em = 1,5px e o desenho saía quebrado (barras e pontos soltos acima do Õ,
+   portão r1 da etapa 6). Ali o pixel do acento vira um número inteiro de px (2px a 12px, o mesmo de 16px no pc) e
+   as posições são múltiplos dele: o acento fica inteiro, colado à letra como no pc */
+@supports (width: round(nearest, 1.5px, 1px)) {
+  .cs-bar-title .pt-mark {
+    --pt-u: round(nearest, 0.125em, 1px);
+  }
+
+  .cs-bar-title .pt-mark::before {
+    width: var(--pt-u);
+    height: var(--pt-u);
+  }
+
+  .cs-bar-title .pt-mark[data-mark="acute"]::before {
+    box-shadow:
+      calc(4 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  .cs-bar-title .pt-mark[data-mark="grave"]::before {
+    box-shadow:
+      calc(2 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  .cs-bar-title .pt-mark[data-mark="circ"]::before {
+    box-shadow:
+      calc(3 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(2 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(4 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  /* o til da barra é um degrau de 5 pixels, um por coluna (baixo, alto, alto, baixo, alto): a coluna dobrada do til
+     das placas, a 2px, lia como os dois pontos de um trema (portão r2 da etapa 6, B1) */
+  .cs-bar-title .pt-mark[data-mark="tilde"]::before {
+    box-shadow:
+      calc(1 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(2 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(4 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(5 * var(--pt-u)) calc(-3 * var(--pt-u));
+  }
+
+  /* a cedilha começa no pé da letra (7 pixels de fonte, arredondado para baixo: encosta, nunca solta) e desce em
+     pixels inteiros; com a posição em múltiplos do pixel maior ela ficava 3px abaixo do C, solta (B1) */
+  .cs-bar-title .pt-mark[data-mark="cedilla"]::before {
+    --pt-foot: round(down, 0.875em, 1px);
+    box-shadow:
+      calc(3 * var(--pt-u)) var(--pt-foot),
+      calc(3 * var(--pt-u)) calc(var(--pt-foot) + var(--pt-u)),
+      calc(2 * var(--pt-u)) calc(var(--pt-foot) + 2 * var(--pt-u));
+  }
+}
+
+/* o LCD da casca (15–16px): o pixel do acento também vira um número inteiro de px; antes o til e a cedilha de "OPÇÕES"
+   saíam do tamanho de pontos soltos e a cedilha era cortada embaixo (etapa 8, C49) */
+@supports (width: round(nearest, 1.5px, 1px)) {
+  .cs-info b .pt-mark {
+    --pt-u: round(nearest, 0.125em, 1px);
+  }
+
+  .cs-info b .pt-mark::before {
+    width: var(--pt-u);
+    height: var(--pt-u);
+  }
+
+  .cs-info b .pt-mark[data-mark="acute"]::before {
+    box-shadow:
+      calc(4 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  .cs-info b .pt-mark[data-mark="grave"]::before {
+    box-shadow:
+      calc(2 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  .cs-info b .pt-mark[data-mark="circ"]::before {
+    box-shadow:
+      calc(3 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(2 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(4 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  /* o til: o mesmo degrau de 5 pixels da barra */
+  .cs-info b .pt-mark[data-mark="tilde"]::before {
+    box-shadow:
+      calc(1 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(2 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(4 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(5 * var(--pt-u)) calc(-3 * var(--pt-u));
+  }
+
+  /* a cedilha começa no pé da letra, em pixels inteiros (como na barra) */
+  .cs-info b .pt-mark[data-mark="cedilla"]::before {
+    --pt-foot: round(down, 0.875em, 1px);
+    box-shadow:
+      calc(3 * var(--pt-u)) var(--pt-foot),
+      calc(3 * var(--pt-u)) calc(var(--pt-foot) + var(--pt-u)),
+      calc(2 * var(--pt-u)) calc(var(--pt-foot) + 2 * var(--pt-u));
+  }
+}
+
+/* a palavra inteira, normal, para o leitor de tela */
+.pt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* cores forçadas (alto contraste do Windows): o navegador apaga o box-shadow, e com ele os acentos. A marca sai do
+   ajuste e pega a cor de texto do sistema (CanvasText): a cor herdada seria a de antes do ajuste (o branco da barra) (X2) */
+@media (forced-colors: active) {
+  .pt-mark::before {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+
+  /* no botão a letra é ButtonText (pode não ser a do papel): o acento acompanha (r3, a11y 1) */
+  button .pt-mark::before {
+    color: ButtonText;
+  }
+}

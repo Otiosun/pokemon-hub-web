@@ -1,19 +1,15 @@
 import { useEffect, useState } from 'react';
+import { TrainerCardFrame } from '../../console/screens/journey/TrainerCardFrame';
+import { trainerCardFacts } from '../../console/screens/journey/trainerCardFacts';
 import { OwnedPokemonImage } from '../../visual-assets/PokemonPreviewImage';
 import type { JourneyBadgePreview, JourneyProfilePreview } from './journeyProfilePreview';
 import { KantoLeagueSeal, KantoTrainerPlaceholder } from './kantoLeagueVisualKit';
 import { ShareTrainerCardZhoulia } from './ShareTrainerCardZhoulia';
-import { resolveTrainerPhotoFocalPoint, type TrainerPhotoFocalPoint } from './trainerCardPhotoFocal';
-import './journey-trainer-card-v2.css';
-import './journey-trainer-card-v2-reference-fixes.css';
-
-function CloseIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="m6 6 12 12M18 6 6 18" />
-    </svg>
-  );
-}
+import {
+  resolveTrainerPhotoFocalPoint,
+  type TrainerPhotoFocalPoint,
+} from './trainerCardPhotoFocal';
+import '../../console/screens/journey/trainer-card-art.css';
 
 function LocationIcon() {
   return (
@@ -37,9 +33,10 @@ function TrainerAvatar({ avatarUrl }: { avatarUrl: string | null }) {
     let cancelled = false;
     setFocalPoint(DEFAULT_PHOTO_FOCAL);
 
-    if (!avatarUrl) return () => {
-      cancelled = true;
-    };
+    if (!avatarUrl)
+      return () => {
+        cancelled = true;
+      };
 
     resolveTrainerPhotoFocalPoint(avatarUrl)
       .then((next) => {
@@ -93,7 +90,13 @@ function BadgeStrip({ badges }: { badges: JourneyBadgePreview[] }) {
 function FlowGeometry() {
   return (
     <>
-      <svg className="journey-card-v2-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <svg
+        className="journey-card-v2-defs"
+        width="0"
+        height="0"
+        aria-hidden="true"
+        focusable="false"
+      >
         <defs>
           <clipPath id="journey-card-flow-cut" clipPathUnits="objectBoundingBox">
             <path d="M .455 .205 C .57 .115 .73 .125 1 .165 L 1 .805 C .855 .775 .74 .72 .642 .625 C .555 .54 .475 .46 .405 .398 C .355 .352 .372 .274 .455 .205 Z" />
@@ -135,14 +138,6 @@ export function ShareTrainerCardV2({
   avatarUrl: string | null;
   onClose: () => void;
 }) {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
-
   const originRegion = profile.originRegion ?? 'Não disponível';
   const currentLocation = profile.currentLocation ?? 'Não disponível';
   const trainerId = profile.trainerId ?? '—';
@@ -154,87 +149,94 @@ export function ShareTrainerCardV2({
   }
 
   return (
-    <div className="journey-card-v2-backdrop">
-      <dialog
-        open
-        className="journey-card-v2-dialog"
-        aria-modal="true"
-        aria-label={`Trainer Card de ${originRegion}`}
+    <TrainerCardFrame
+      label={`Trainer Card de ${originRegion}`}
+      dialogClassName="journey-card-v2-dialog"
+      closeClassName="journey-card-v2-close"
+      onClose={onClose}
+      facts={trainerCardFacts(profile)}
+    >
+      <article
+        className={`journey-card-v2${coverUrl ? ' has-cover' : ''}`}
+        aria-label={`Trainer Card de ${profile.trainerName}`}
       >
-        <button className="journey-card-v2-close" type="button" onClick={onClose} aria-label="Fechar Trainer Card">
-          <CloseIcon />
-        </button>
+        <FlowGeometry />
 
-        <article className={`journey-card-v2${coverUrl ? ' has-cover' : ''}`} aria-label={`Trainer Card de ${profile.trainerName}`}>
-          <FlowGeometry />
+        <div className="journey-card-v2-paper-grain" aria-hidden="true" />
 
-          <div className="journey-card-v2-paper-grain" aria-hidden="true" />
+        <div className="journey-card-v2-cover" aria-hidden="true">
+          {coverUrl ? (
+            <img src={coverUrl} alt="" />
+          ) : (
+            <span className="journey-card-v2-cover-fallback" />
+          )}
+        </div>
+        <div className="journey-card-v2-cover-shade" aria-hidden="true" />
 
-          <div className="journey-card-v2-cover" aria-hidden="true">
-            {coverUrl ? <img src={coverUrl} alt="" /> : <span className="journey-card-v2-cover-fallback" />}
+        <header className="journey-card-v2-header">
+          <div className="journey-card-v2-brand">
+            <span className="journey-card-v2-brand-mark" aria-hidden="true">
+              <KantoLeagueSeal />
+            </span>
+            <span className="journey-card-v2-brand-copy">
+              <small>LIGA POKÉMON DE</small>
+              <strong>{region}</strong>
+            </span>
           </div>
-          <div className="journey-card-v2-cover-shade" aria-hidden="true" />
 
-          <header className="journey-card-v2-header">
-            <div className="journey-card-v2-brand">
-              <span className="journey-card-v2-brand-mark" aria-hidden="true">
-                <KantoLeagueSeal />
+          <div className="journey-card-v2-id">
+            <span>TRAINER ID</span>
+            <strong>{trainerId}</strong>
+            <i aria-hidden="true" />
+          </div>
+        </header>
+
+        <section className="journey-card-v2-identity">
+          <TrainerAvatar avatarUrl={avatarUrl} />
+          <div className="journey-card-v2-identity-copy">
+            <span className="journey-card-v2-kicker">TREINADOR</span>
+            <h2>{profile.trainerName}</h2>
+            <span className="journey-card-v2-name-rule" aria-hidden="true" />
+            <p>{profile.trainerTitle}</p>
+            <div className="journey-card-v2-location">
+              <LocationIcon />
+              <span>
+                <strong>{currentLocation}</strong>
+                <small>{originRegion}</small>
               </span>
-              <span className="journey-card-v2-brand-copy">
-                <small>LIGA POKÉMON DE</small>
-                <strong>{region}</strong>
-              </span>
             </div>
+          </div>
+        </section>
 
-            <div className="journey-card-v2-id">
-              <span>TRAINER ID</span>
-              <strong>{trainerId}</strong>
-              <i aria-hidden="true" />
+        {profile.leadPokemon ? (
+          <aside
+            className="journey-card-v2-partner"
+            aria-label={`Parceiro ${profile.leadPokemon.nickname}`}
+          >
+            <div className="journey-card-v2-partner-art">
+              <OwnedPokemonImage
+                dex={profile.leadPokemon.dex}
+                shiny={profile.leadPokemon.shiny}
+                formSlug={profile.leadPokemon.formSlug}
+                speciesSlug={profile.leadPokemon.speciesSlug}
+                assetRole="home-artwork"
+                alt={profile.leadPokemon.nickname}
+                width={512}
+                height={512}
+                loading="eager"
+                decoding="async"
+                fallbackLabel="?"
+              />
             </div>
-          </header>
+          </aside>
+        ) : null}
 
-          <section className="journey-card-v2-identity">
-            <TrainerAvatar avatarUrl={avatarUrl} />
-            <div className="journey-card-v2-identity-copy">
-              <span className="journey-card-v2-kicker">TREINADOR</span>
-              <h2>{profile.trainerName}</h2>
-              <span className="journey-card-v2-name-rule" aria-hidden="true" />
-              <p>{profile.trainerTitle}</p>
-              <div className="journey-card-v2-location">
-                <LocationIcon />
-                <span>
-                  <strong>{currentLocation}</strong>
-                  <small>{originRegion}</small>
-                </span>
-              </div>
-            </div>
-          </section>
-
-          {profile.leadPokemon ? (
-            <aside className="journey-card-v2-partner" aria-label={`Parceiro ${profile.leadPokemon.nickname}`}>
-              <div className="journey-card-v2-partner-art">
-                <OwnedPokemonImage
-                  dex={profile.leadPokemon.dex}
-                  shiny={profile.leadPokemon.shiny}
-                  formSlug={profile.leadPokemon.formSlug}
-                  speciesSlug={profile.leadPokemon.speciesSlug}
-                  assetRole="home-artwork"
-                  alt={profile.leadPokemon.nickname}
-                  loading="eager"
-                  decoding="async"
-                  fallbackLabel="?"
-                />
-              </div>
-            </aside>
-          ) : null}
-
-          <section className="journey-card-v2-badges" aria-label={`Insígnias de ${originRegion}`}>
-            <span className="journey-card-v2-badge-label">INSÍGNIAS</span>
-            <span className="journey-card-v2-badge-rule" aria-hidden="true" />
-            <BadgeStrip badges={profile.badges} />
-          </section>
-        </article>
-      </dialog>
-    </div>
+        <section className="journey-card-v2-badges" aria-label={`Insígnias de ${originRegion}`}>
+          <span className="journey-card-v2-badge-label">INSÍGNIAS</span>
+          <span className="journey-card-v2-badge-rule" aria-hidden="true" />
+          <BadgeStrip badges={profile.badges} />
+        </section>
+      </article>
+    </TrainerCardFrame>
   );
 }

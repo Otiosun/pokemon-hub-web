@@ -1,64 +1,149 @@
-import { useCallback, useEffect, useState } from 'react';
-import { HubMenuTrigger } from '../../components/HubNavigation';
-import { AdminPlayerAdjustments } from './AdminPlayerAdjustments';
-import { AdminPokemonOperations } from './AdminPokemonOperations';
-import { AdminPokemonGrantAndEffects } from './AdminPokemonGrantAndEffects';
-import { AdminRepairOperations } from './AdminRepairOperations';
-import { AdminBattleCorrection } from './AdminBattleCorrection';
-import { SpeciesPokemonImage } from '../../visual-assets/PokemonPreviewImage';
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { PlateText } from '../../console/PlateText';
+import { getAdminPlayer } from '../../player-api/playerPortalAdminPlayersClient';
+import { DeskGate, useDeskAccess } from '../../professor/DeskGate';
+import { useDeskAnnounce } from '../../professor/DeskStatus';
+import { ProfessorDesk } from '../../professor/ProfessorDesk';
+import { BattleTab } from '../../professor/player360/BattleTab';
+import { InventoryTab } from '../../professor/player360/InventoryTab';
+import { PlayerBackLink, PlayerHero, SheetPhrase } from '../../professor/player360/PlayerHero';
+import { PlayerTabs } from '../../professor/player360/PlayerTabs';
+import { PokemonTab } from '../../professor/player360/PokemonTab';
+import { ProfileTab } from '../../professor/player360/ProfileTab';
 import {
-  getAdminPlayer,
-  type AdminPlayer360,
-} from '../../player-api/playerPortalAdminPlayersClient';
-import { usePlayerPortalAdmin } from '../../player-api/usePlayerPortalAdmin';
-import './admin-page.css';
-import './admin-player360.css';
+  createLoadSequence,
+  EMPTY_SHEET,
+  holdRemaining,
+  lastTryText,
+  REFRESH_FAILED,
+  type SheetResult,
+  type SheetState,
+  settleSheet,
+} from '../../professor/player360/sheetLoad';
+import { WalletTab } from '../../professor/player360/WalletTab';
+import { AdminBattleCorrection } from './AdminBattleCorrection';
+import { AdminPlayerAdjustments } from './AdminPlayerAdjustments';
+import { AdminPokemonGrantAndEffects } from './AdminPokemonGrantAndEffects';
+import { AdminPokemonOperations } from './AdminPokemonOperations';
+import { AdminRepairOperations } from './AdminRepairOperations';
+import '../../professor/admin.css';
 
-function AccessDenied() {
+const PHRASES: Record<Exclude<SheetState['load'], 'ready'>, string> = {
+  loading: 'Carregando ficha…',
+  'not-found': 'Jogador não encontrado.',
+  error: 'Não foi possível abrir a ficha.',
+};
+
+const NO_NAME =
+  'Nome aprovado não encontrado. Este registro não deveria aparecer na lista normal de jogadores.';
+
+/** Os estados da ficha sem jogador: título, a frase de hoje numa caixa e o anúncio na região única. */
+function SheetMessage({
+  text,
+  title,
+  tone,
+  announce: speak = false,
+}: {
+  text: string;
+  title: string;
+  tone: 'normal' | 'error';
+  announce?: boolean;
+}) {
+  const announce = useDeskAnnounce();
+  // só não achado, erro e sem nome vão à região (uma vez cada); "carregando" não é anunciado
+  useEffect(() => {
+    if (speak) announce(text);
+  }, [announce, speak, text]);
   return (
-    <main className="admin-page admin-page-hidden">
-      <section>
-        <span>404</span>
-        <strong>ENDEREÇO INDISPONÍVEL</strong>
-        <a href="/jornada">VOLTAR À JORNADA</a>
-      </section>
-    </main>
+    <>
+      <h1 className="pd-title">
+        <PlateText text={title} />
+      </h1>
+      <SheetPhrase text={text} tone={tone} />
+    </>
   );
 }
 
-function EmptyValue({ value }: { value: string | null | undefined }) {
-  return <>{value && value.trim() ? value : '—'}</>;
+/**
+ * A recarga falhou: a ficha anterior fica na tela, com a frase, a hora da última tentativa e o TENTAR DE NOVO. Cada
+ * falha é anunciada (uma vez cada, pela hora dela). Enquanto tenta, o botão diz ATUALIZANDO… e não pede de novo.
+ * Quando some (a nova tentativa deu certo) com o foco dentro, o foco vai para o conteúdo, nunca para o <body>.
+ */
+function RefreshFailed({
+  failedAt,
+  retrying,
+  onRetry,
+}: {
+  failedAt: number;
+  retrying: boolean;
+  onRetry(): void;
+}) {
+  const announce = useDeskAnnounce();
+  const boxRef = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a hora da falha é o gatilho (uma falha nova, outro anúncio)
+  useEffect(() => {
+    announce(REFRESH_FAILED);
+  }, [announce, failedAt]);
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    return () => {
+      if (box?.contains(document.activeElement)) document.getElementById('pd-main')?.focus();
+    };
+  }, []);
+  return (
+    <div className="pd-refresh" ref={boxRef}>
+      <p className="pd-phrase" data-tone="error">
+        {/* durante a nova tentativa a hora velha sai; a próxima falha traz a hora nova (etapa 8, D6) */}
+        {REFRESH_FAILED}{' '}
+        {retrying ? null : <span className="pd-hint">{lastTryText(failedAt)}</span>}
+      </p>
+      <button
+        type="button"
+        className="pd-btn"
+        aria-disabled={retrying ? 'true' : undefined}
+        onClick={onRetry}
+      >
+        <PlateText text={retrying ? 'ATUALIZANDO…' : 'TENTAR DE NOVO'} />
+      </button>
+    </div>
+  );
 }
 
 export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
-  const admin = usePlayerPortalAdmin();
-  const [player, setPlayer] = useState<AdminPlayer360 | null>(null);
-  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'not-found' | 'error'>('loading');
+  const { state: admin, trainerName } = useDeskAccess();
+  const [sheet, setSheet] = useState<SheetState>(EMPTY_SHEET);
+  const [retrying, setRetrying] = useState(false);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (retryTimer.current !== null) clearTimeout(retryTimer.current);
+    },
+    [],
+  );
+  // só a resposta da última carga vale (duas recargas seguidas chegam fora de ordem)
+  const sequence = useRef<ReturnType<typeof createLoadSequence> | null>(null);
   const canReadPlayers =
     admin.status === 'admin' && admin.admin.capabilities.includes('player.read');
 
   const loadPlayer = useCallback(
     async (signal?: AbortSignal) => {
-      setLoadState('loading');
+      sequence.current ??= createLoadSequence();
+      const seq = sequence.current;
+      const n = seq.next();
+      const settle = (result: SheetResult) => {
+        if (signal?.aborted || !seq.isCurrent(n)) return;
+        const at = Date.now();
+        setSheet((prev) => settleSheet(prev, result, playerId, at));
+      };
       try {
         const result = await getAdminPlayer(playerId);
-        if (signal?.aborted) return;
-        if (result.status === 'not-found') {
-          setPlayer(null);
-          setLoadState('not-found');
-          return;
-        }
-        if (result.status !== 'ok') {
-          setPlayer(null);
-          setLoadState('error');
-          return;
-        }
-        setPlayer(result.player);
-        setLoadState('ready');
+        settle(
+          result.status === 'ok'
+            ? { status: 'ok', player: result.player }
+            : { status: result.status === 'not-found' ? 'not-found' : 'error' },
+        );
       } catch {
-        if (signal?.aborted) return;
-        setPlayer(null);
-        setLoadState('error');
+        settle({ status: 'error' });
       }
     },
     [playerId],
@@ -73,264 +158,142 @@ export function AdminPlayerDetailPage({ playerId }: { playerId: string }) {
     };
   }, [canReadPlayers, loadPlayer]);
 
-  if (admin.status === 'loading') {
-    return (
-      <main className="admin-page">
-        <header className="admin-topbar">
-          <div><small>POKÉMON BEYOND</small><strong>PLAYER 360</strong></div>
-          <HubMenuTrigger />
-        </header>
-        <section className="admin-loading">VALIDANDO ACESSO…</section>
-      </main>
-    );
-  }
-  if (!canReadPlayers) return <AccessDenied />;
+  // Recarregar depois de uma ação (`onApplied`) mantém a ficha montada: a aba aberta e os rascunhos ficam.
+  // Uma recarga que falha mantém a ficha (com o aviso e o TENTAR DE NOVO), nunca a apaga.
+  const player = sheet.player;
+  const shown = player !== null && player.player.id === playerId ? player : null;
+  const retry = () => {
+    if (retrying) return;
+    setRetrying(true);
+    // só segura o estado (sem animação): a resposta rápida não faz o ATUALIZANDO… passar sem ser visto
+    const startedAt = Date.now();
+    void loadPlayer().finally(() => {
+      const wait = holdRemaining(startedAt, Date.now());
+      if (wait === 0) {
+        setRetrying(false);
+        return;
+      }
+      retryTimer.current = setTimeout(() => setRetrying(false), wait);
+    });
+  };
 
-  if (loadState !== 'ready' || player === null) {
-    return (
-      <main className="admin-page">
-        <header className="admin-topbar">
-          <div><small>CENTRAL ADM</small><strong>PLAYER 360</strong></div>
-          <HubMenuTrigger />
-        </header>
-        <section className="admin-player-detail-status">
-          <a href="/admin/players">‹ VOLTAR A JOGADORES</a>
-          <strong>
-            {loadState === 'loading'
-              ? 'CARREGANDO FICHA…'
-              : loadState === 'not-found'
-                ? 'JOGADOR NÃO ENCONTRADO'
-                : 'NÃO FOI POSSÍVEL ABRIR A FICHA'}
-          </strong>
-        </section>
-      </main>
+  let content: ReactNode;
+  if (shown === null) {
+    const state = sheet.load === 'ready' ? 'loading' : sheet.load;
+    content = (
+      <SheetMessage
+        title="FICHA DO JOGADOR"
+        text={PHRASES[state]}
+        tone={state === 'loading' ? 'normal' : 'error'}
+        announce={state !== 'loading'}
+      />
     );
-  }
-
-  const trainerName = player.profile.trainerName;
-  if (!trainerName) {
-    return (
-      <main className="admin-page">
-        <header className="admin-topbar">
-          <div><small>CENTRAL ADM · PLAYER 360</small><strong>FICHA INCONSISTENTE</strong></div>
-          <HubMenuTrigger />
-        </header>
-        <section className="admin-loading is-error">
-          <strong>NOME APROVADO NÃO ENCONTRADO</strong>
-          <small>Este registro não deveria aparecer na lista normal de jogadores.</small>
-        </section>
-      </main>
+  } else if (!shown.profile.trainerName) {
+    content = <SheetMessage title="FICHA INCONSISTENTE" text={NO_NAME} tone="error" announce />;
+  } else {
+    content = (
+      <>
+        <PlayerHero player={shown} />
+        {sheet.refreshFailed && sheet.failedAt !== null ? (
+          <RefreshFailed failedAt={sheet.failedAt} retrying={retrying} onRetry={retry} />
+        ) : null}
+        <PlayerTabs
+          player={shown}
+          panels={{
+            perfil: <ProfileTab player={shown} />,
+            carteira: (
+              <WalletTab player={shown}>
+                <AdminPlayerAdjustments
+                  playerId={shown.player.id}
+                  playerName={shown.profile.trainerName}
+                  capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
+                  kinds={['PROGRESSION', 'WALLET']}
+                  inventory={shown.inventory}
+                  wallets={shown.wallets}
+                  onApplied={() => {
+                    void loadPlayer();
+                  }}
+                />
+              </WalletTab>
+            ),
+            inventario: (
+              <InventoryTab player={shown}>
+                <AdminPlayerAdjustments
+                  playerId={shown.player.id}
+                  playerName={shown.profile.trainerName}
+                  capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
+                  kinds={['INVENTORY']}
+                  inventory={shown.inventory}
+                  wallets={shown.wallets}
+                  onApplied={() => {
+                    void loadPlayer();
+                  }}
+                />
+              </InventoryTab>
+            ),
+            pokemon: (
+              <PokemonTab player={shown}>
+                <AdminPokemonOperations
+                  playerId={shown.player.id}
+                  playerName={shown.profile.trainerName}
+                  capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
+                  pokemon={shown.pokemon}
+                  onApplied={() => {
+                    void loadPlayer();
+                  }}
+                />
+                <AdminPokemonGrantAndEffects
+                  playerId={shown.player.id}
+                  playerName={shown.profile.trainerName}
+                  capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
+                  pokemon={shown.pokemon}
+                  effects={shown.effects}
+                  onApplied={() => {
+                    void loadPlayer();
+                  }}
+                />
+              </PokemonTab>
+            ),
+            batalha: (
+              <BattleTab player={shown}>
+                <AdminBattleCorrection
+                  playerId={shown.player.id}
+                  playerName={shown.profile.trainerName}
+                  capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
+                  activeBattle={shown.activeBattle}
+                  pokemon={shown.pokemon}
+                  onApplied={() => {
+                    void loadPlayer();
+                  }}
+                />
+              </BattleTab>
+            ),
+            reparos: (
+              <AdminRepairOperations
+                playerId={shown.player.id}
+                playerName={shown.profile.trainerName}
+                capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
+                activeBattle={shown.activeBattle}
+                activeEncounter={shown.activeEncounter}
+                onApplied={() => {
+                  void loadPlayer();
+                }}
+              />
+            ),
+          }}
+        />
+      </>
     );
   }
 
   return (
-    <main className="admin-page">
-      <header className="admin-topbar">
-        <div><small>CENTRAL ADM · PLAYER 360</small><strong>{trainerName.toUpperCase()}</strong></div>
-        <HubMenuTrigger />
-      </header>
-
-      <section className="admin-shell admin-player-detail-shell">
-        <div className="admin-breadcrumb">
-          <a href="/admin">CENTRAL ADM</a><span>›</span>
-          <a href="/admin/players">JOGADORES</a><span>›</span>
-          <strong>{trainerName}</strong>
-        </div>
-
-        <header className="admin-player-hero">
-          <div>
-            <span className="admin-kicker">FICHA OPERACIONAL</span>
-            <h1>{trainerName}</h1>
-            <p>Ficha operacional do jogador</p>
-          </div>
-          <div className="admin-player-hero-status">
-            <span>STATUS</span>
-            <strong>{player.player.status}</strong>
-            <small>{player.player.status === 'SUSPENDED' ? 'acesso interrompido' : 'acesso ao jogo liberado'}</small>
-          </div>
-        </header>
-
-        <section className="admin-player-overview-grid">
-          <article>
-            <span>NÍVEL</span><strong>{player.progression.level}</strong>
-            <small>{player.progression.insigniaPoints} pontos</small>
-          </article>
-          <article>
-            <span>LOCALIZAÇÃO</span>
-            <strong>{player.location ? 'REGISTRADA' : 'SEM LOCAL'}</strong>
-            <small>{player.location ? 'posição atual vinculada' : 'sem posição atual'}</small>
-          </article>
-          <article>
-            <span>POKÉDEX</span>
-            <strong>{player.pokedex.speciesCaught} capturados</strong>
-            <small>{player.pokedex.speciesSeen} espécies vistas</small>
-          </article>
-          <article>
-            <span>ESTADO AO VIVO</span>
-            <strong>{player.activeBattle ? 'EM BATALHA' : player.activeEncounter ? 'EM ENCONTRO' : 'LIVRE'}</strong>
-            <small>{player.activeBattle?.status ?? player.activeEncounter?.status ?? 'sem fluxo ativo'}</small>
-          </article>
-        </section>
-
-        <div className="admin-player-detail-grid">
-          <section className="admin-player-panel">
-            <header><span>PERFIL E ONBOARDING</span></header>
-            <dl>
-              <div><dt>Treinador</dt><dd><EmptyValue value={player.profile.trainerName} /></dd></div>
-              <div><dt>Locale</dt><dd><EmptyValue value={player.profile.locale} /></dd></div>
-              <div><dt>Região de origem</dt><dd><EmptyValue value={player.profile.originRegionId} /></dd></div>
-              <div><dt>Onboarding</dt><dd><EmptyValue value={player.onboarding.state} /></dd></div>
-              <div><dt>Concluído</dt><dd><EmptyValue value={player.onboarding.completedAt} /></dd></div>
-            </dl>
-          </section>
-
-          <section className="admin-player-panel">
-            <header><span>ECONOMIA</span></header>
-            <div className="admin-compact-list">
-              {player.wallets.length ? player.wallets.map((wallet) => (
-                <div key={wallet.currencyId}>
-                  <span>{wallet.displayName}</span><strong>{wallet.amount}</strong>
-                </div>
-              )) : <small>Nenhuma carteira registrada.</small>}
-            </div>
-          </section>
-
-          <section className="admin-player-panel">
-            <header><span>INVENTÁRIO</span><strong>{player.inventory.length}</strong></header>
-            <div className="admin-compact-list is-scroll">
-              {player.inventory.length ? player.inventory.map((item) => (
-                <div key={item.itemId}>
-                  <span>{item.slug}</span><strong>×{item.quantity}</strong>
-                </div>
-              )) : <small>Inventário vazio.</small>}
-            </div>
-          </section>
-
-          <section className="admin-player-panel">
-            <header><span>EFEITOS ATIVOS</span><strong>{player.effects.length}</strong></header>
-            <div className="admin-tag-list">
-              {player.effects.length
-                ? player.effects.map((effect) => <span key={effect.id}>{effect.effectSlug}</span>)
-                : <small>Nenhum efeito ativo.</small>}
-            </div>
-          </section>
-        </div>
-
-        <section className="admin-player-pokemon-section">
-          <header>
-            <div><span>POKÉMON</span><strong>{player.pokemon.length}</strong></div>
-            <small>TIME, BOX E ESTADO MECÂNICO</small>
-          </header>
-          <div className="admin-player-pokemon-grid">
-            {player.pokemon.map((pokemon) => (
-              <article key={pokemon.id}>
-                <div className="admin-player-pokemon-art">
-                  <SpeciesPokemonImage
-                    dex={pokemon.nationalDex}
-                    variant={pokemon.shiny ? 'shiny' : 'regular'}
-                    assetRole="official-artwork"
-                    alt=""
-                    aria-hidden="true"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </div>
-                <div className="admin-player-pokemon-copy">
-                  <span>#{String(pokemon.nationalDex).padStart(3, '0')}</span>
-                  <strong>{pokemon.nickname ?? pokemon.speciesSlug}</strong>
-                  <small>Lv. {pokemon.level} · {pokemon.shiny ? 'SHINY · ' : ''}{pokemon.status}</small>
-                  <small>{pokemon.placement ? `${pokemon.placement.kind} · slot ${pokemon.placement.slotNo}` : 'sem posição'}</small>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <AdminPokemonOperations
-          key={player.pokemon.map((entry) => `${entry.id}:${entry.revision}`).join('|')}
-          playerId={player.player.id}
-          capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
-          pokemon={player.pokemon}
-          onApplied={() => {
-            void loadPlayer();
-          }}
-        />
-
-        <AdminPokemonGrantAndEffects
-          playerId={player.player.id}
-          capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
-          pokemon={player.pokemon}
-          effects={player.effects}
-          onApplied={() => {
-            void loadPlayer();
-          }}
-        />
-
-        <section className="admin-player-live-grid">
-          <article className="admin-player-panel">
-            <header><span>ENCONTRO ATIVO</span></header>
-            {player.activeEncounter ? (
-              <dl>
-                <div><dt>Status</dt><dd>{player.activeEncounter.status}</dd></div>
-                <div><dt>Situação</dt><dd>Encontro em andamento</dd></div>
-              </dl>
-            ) : <small>Nenhum encontro ativo.</small>}
-          </article>
-          <article className="admin-player-panel">
-            <header><span>BATALHA ATIVA</span></header>
-            {player.activeBattle ? (
-              <dl>
-                <div><dt>Status</dt><dd>{player.activeBattle.status}</dd></div>
-                <div><dt>Tipo</dt><dd>{player.activeBattle.battleType}</dd></div>
-                <div><dt>Turno</dt><dd>{player.activeBattle.turnNumber}</dd></div>
-              </dl>
-            ) : <small>Nenhuma batalha ativa.</small>}
-          </article>
-        </section>
-
-        <AdminRepairOperations
-          key={`${player.activeBattle?.id ?? 'no-battle'}:${player.activeBattle?.version ?? '0'}:${player.activeEncounter?.id ?? 'no-encounter'}:${player.activeEncounter?.revision ?? '0'}`}
-          playerId={player.player.id}
-          capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
-          activeBattle={player.activeBattle}
-          activeEncounter={player.activeEncounter}
-          onApplied={() => {
-            void loadPlayer();
-          }}
-        />
-
-        <AdminBattleCorrection
-          playerId={player.player.id}
-          capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
-          activeBattle={player.activeBattle}
-          pokemon={player.pokemon}
-          onApplied={() => {
-            void loadPlayer();
-          }}
-        />
-
-        <section className="admin-player-activity">
-          <header><span>ATIVIDADE RECENTE</span><strong>{player.recentActivity.length}</strong></header>
-          {player.recentActivity.length ? player.recentActivity.map((activity) => (
-            <div key={`${activity.kind}:${activity.sourceId}:${activity.occurredAt}`}>
-              <span>{activity.kind}</span>
-              <strong>{activity.sourceType}</strong>
-              <small>{new Date(activity.occurredAt).toLocaleString('pt-BR')}</small>
-              <p>{activity.reason ?? activity.sourceId}</p>
-            </div>
-          )) : <p className="admin-muted">Nenhuma atividade recente registrada.</p>}
-        </section>
-
-        <AdminPlayerAdjustments
-          playerId={player.player.id}
-          capabilities={admin.status === 'admin' ? admin.admin.capabilities : []}
-          inventory={player.inventory}
-          wallets={player.wallets}
-          onApplied={() => {
-            void loadPlayer();
-          }}
-        />
-      </section>
-    </main>
+    <DeskGate state={admin} allowed={canReadPlayers} loadingLabel="ABRINDO…">
+      {admin.status === 'admin' ? (
+        <ProfessorDesk module="players" access={admin.admin} trainerName={trainerName}>
+          <PlayerBackLink />
+          {content}
+        </ProfessorDesk>
+      ) : null}
+    </DeskGate>
   );
 }

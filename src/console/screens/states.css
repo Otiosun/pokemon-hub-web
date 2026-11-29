@@ -1,0 +1,798 @@
+/*
+ * Estados do console (DA §5 "Estados", §7.4–7.5): caixa do Rotom, caixa SIM/NÃO, carregando e 404.
+ * Caixa de diálogo e de escolha recriadas do protótipo (styles.css: .dialog, .dialog-who, .dialog-next, .choice).
+ * Dentro da tela: bordas ink, sombra dura, nada de desfoque nem degradê.
+ */
+
+/* ================= a tela de estado ocupa a área visível da tela do console ================= */
+.cs-route:has(> .cs-state) {
+  display: grid;
+  min-height: 100%;
+}
+
+.cs-state {
+  box-sizing: border-box;
+  min-height: 100svh;
+  color: var(--ink);
+  background:
+    linear-gradient(var(--paper-rule) 1px, transparent 1px) 0 0 / 100% 3px,
+    var(--cream);
+}
+
+#console-screen .cs-state {
+  min-height: 0;
+  background: transparent;
+}
+
+/* ================= caixa de diálogo do Rotom ================= */
+.cs-rotom {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 88px;
+  box-sizing: border-box;
+  margin: 12px 0 0;
+  padding: 18px 14px 26px;
+  border: 4px double var(--ink);
+  border-radius: 8px;
+  color: var(--ink);
+  font: 16px/1.4 var(--font-game);
+  text-align: left;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+  animation: cs-box-in 0.18s steps(3) both;
+}
+
+/* a caixa do Rotom com o cursor: o anel vermelho do cursor, parado (não pisca; a entrada da caixa não se repete no
+   foco, e o movimento reduzido continua valendo) — à vista na batalha e na fala de todas as telas (R6) */
+#console-screen .cs-rotom[data-cursor]:focus {
+  outline: 0;
+}
+#console-screen .cs-rotom[data-cursor]:focus-visible,
+#console-screen .cs-rotom[data-cursor][data-cursor-on]:focus {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+@keyframes cs-box-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+.cs-rotom-who {
+  position: absolute;
+  top: -12px;
+  left: 12px;
+  padding: 3px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  color: var(--white);
+  font: 9px/1.2 var(--font-pixel);
+  background: var(--red-ui);
+}
+
+.cs-rotom-text {
+  display: block;
+}
+
+/* o resto da frase ocupa o lugar sem aparecer (a caixa não muda de altura enquanto escreve) */
+.cs-rotom-rest {
+  visibility: hidden;
+}
+
+.cs-rotom-count {
+  position: absolute;
+  bottom: 5px;
+  left: 14px;
+  font: 9px/1 var(--font-pixel);
+  color: var(--ink-2);
+}
+
+.cs-rotom-next {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  font-size: 11px;
+  font-style: normal;
+  color: var(--red);
+  opacity: 0;
+}
+
+.cs-rotom.is-done .cs-rotom-next {
+  opacity: 1;
+  animation: cs-rotom-next 0.6s steps(2, jump-none) infinite;
+}
+
+@keyframes cs-rotom-next {
+  to {
+    transform: translateY(3px);
+  }
+}
+
+/* só para leitor de tela (a fala nova do Rotom é anunciada inteira) */
+.cs-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ================= caixa SIM / NÃO ================= */
+.cs-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.cs-confirm-question {
+  flex: 1 1 220px;
+  min-height: 64px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 14px;
+  border: 4px double var(--ink);
+  border-radius: 8px;
+  font: 17px/1.4 var(--font-game);
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  animation: cs-box-in 0.18s steps(3) both;
+}
+
+/* a caixa cabe na tela (--dialog-room vem do diálogo ao abrir); a pergunta longa rola por dentro (M2) */
+.cs-confirm {
+  /* o lugar do SIM/NÃO embaixo da pergunta: 2 botões de 44px, 12px de respiro, a moldura dupla e o vão (A17) */
+  --confirm-choices-room: 116px;
+  max-height: var(--dialog-room, none);
+  /* rolando até ela, a moldura de baixo não fica cortada (E10) */
+  scroll-margin: 8px;
+}
+
+/* a pergunta longa rola por dentro e deixa o lugar do SIM/NÃO: os botões ficam sempre à vista (A17). Antes de o
+   diálogo medir --dialog-room, a regra não vale e nada é limitado */
+.cs-confirm-question {
+  max-height: calc(var(--dialog-room) - var(--confirm-choices-room));
+  overflow-y: auto;
+}
+
+.cs-confirm-choices {
+  display: flex;
+  flex: 0 0 auto;
+  min-width: 130px;
+  flex-direction: column;
+  margin-left: auto;
+  padding: 6px;
+  border: 4px double var(--ink);
+  border-radius: 8px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  animation: cs-box-in 0.18s steps(3) both;
+}
+
+.cs-confirm-choices button {
+  position: relative;
+  min-height: 44px;
+  padding: 6px 10px 6px 26px;
+  border: 0;
+  border-radius: 4px;
+  color: var(--ink);
+  font: 10px/1.2 var(--font-pixel);
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* tela baixa (celular de 320–360px em pé): SIM e NÃO lado a lado, para a caixa inteira caber na tela (M2) */
+@media (max-height: 700px) and (max-width: 899px) {
+  .cs-confirm {
+    /* uma fileira de 44px, o respiro, a moldura e o vão (A17) */
+    --confirm-choices-room: 72px;
+  }
+
+  .cs-confirm-choices {
+    flex: 1 1 100%;
+    flex-direction: row;
+    gap: 4px;
+  }
+
+  .cs-confirm-choices button {
+    flex: 1 1 0;
+  }
+}
+
+/* a seta ▶ do jogo marca a escolha sob o cursor */
+.cs-confirm-choices button:focus-visible::before,
+.cs-confirm-choices button[data-cursor-on]:focus::before {
+  content: '▶';
+  position: absolute;
+  left: 8px;
+  color: var(--white);
+}
+
+/* ================= menu de escolha (protótipo choose(): .choice) ================= */
+/* caixa de borda dupla no canto da área que a recebe; ▶ vermelho na opção do cursor */
+.cs-choose {
+  display: flex;
+  flex-direction: column;
+  width: fit-content;
+  min-width: 130px;
+  max-width: 100%;
+  /* nunca maior que a tela (M2): a lista rola por dentro, o título fica */
+  max-height: var(--dialog-room, none);
+  box-sizing: border-box;
+  margin: 12px 0 0 auto;
+  padding: 6px;
+  border: 4px double var(--ink);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  animation: cs-box-in 0.18s steps(3) both;
+}
+
+/* de quem é o menu: a frase (ou o apelido) em DotGothic — Press Start só nas placas curtas (A5) */
+.cs-choose-title {
+  flex: none;
+  margin: 0 0 4px;
+  padding: 4px 10px 6px;
+  overflow: hidden;
+  border-bottom: 2px solid var(--ink);
+  font: 17px/1.3 var(--font-game);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-choose-options {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-2) transparent;
+}
+
+.cs-choose-option {
+  position: relative;
+  min-height: 44px;
+  padding: 6px 10px 6px 26px;
+  border: 0;
+  border-radius: 4px;
+  color: var(--ink);
+  font: 10px/1.2 var(--font-pixel);
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* desabilitada: continua no cursor (a dica vai para o LCD), só fica apagada */
+.cs-choose-option[aria-disabled='true'] {
+  color: var(--ink-2);
+  cursor: not-allowed;
+}
+
+/* há mais opções embaixo (a lista rola por dentro): o ▼ do jogo no pé da caixa */
+.cs-choose {
+  position: relative;
+  /* rolando até ele, a moldura dupla de cima não fica cortada */
+  scroll-margin: 8px;
+}
+
+.cs-choose.has-more {
+  padding-bottom: 20px;
+}
+
+/* tela baixa (320×568, 360×640, deitado; data-short medido na tela, F6): o título fica compacto — DotGothic 15px,
+   padding 3–4px, filete de 2px — e o menu de 3 opções da Box cabe inteiro na doca */
+#console-screen[data-short] .cs-choose {
+  padding: 4px;
+}
+
+#console-screen[data-short] .cs-choose.has-more {
+  padding-bottom: 20px;
+}
+
+#console-screen[data-short] .cs-choose-title {
+  margin-bottom: 2px;
+  padding: 3px 8px 4px;
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.cs-choose-more {
+  position: absolute;
+  /* no pé da caixa, no meio, num espaço só dele (has-more): não cobre opção nem sai da tela */
+  bottom: 2px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 2px 5px;
+  border-radius: 3px;
+  color: var(--white);
+  font: 9px/1.2 var(--font-pixel);
+  font-style: normal;
+  background: var(--red-ui);
+  pointer-events: none;
+  /* pisca 3 vezes e fica (WCAG 2.2.2) */
+  animation: cs-choose-more 0.6s steps(2, jump-none) 3;
+}
+
+@keyframes cs-choose-more {
+  50% {
+    visibility: hidden;
+  }
+}
+
+/* o detalhe da opção (o golpe que sai): frase em DotGothic embaixo da placa */
+.cs-choose-detail {
+  display: block;
+  margin-top: 4px;
+  font: 17px/1.25 var(--font-game);
+  white-space: normal;
+}
+
+/* o motivo da desabilitada, escrito na opção: o celular não tem LCD (no computador, sai) */
+.cs-choose-why {
+  display: block;
+  max-width: 22ch;
+  margin-top: 4px;
+  color: var(--ink-2);
+  font: 15px/1.25 var(--font-game);
+  white-space: normal;
+}
+
+.cs-choose-option:focus-visible::before,
+.cs-choose-option[data-cursor-on]:focus::before {
+  content: '▶';
+  position: absolute;
+  left: 8px;
+  color: var(--white);
+}
+
+/* um só desenho de cursor nos diálogos (M6): a opção fica vermelha com o ▶ branco, sem a moldura piscando. O
+   `:not(.cs-rotom)` iguala o seletor da moldura do cursor (console.css) e ganha dele em qualquer ordem de carga: sem
+   ele, a moldura sobrava cortada pela lista que rola, uma linha vermelha solta sob a opção (A7) */
+#console-screen .cs-choose-option[data-cursor]:not(.cs-rotom):focus-visible,
+#console-screen .cs-choose-option[data-cursor]:not(.cs-rotom)[data-cursor-on]:focus,
+#console-screen .cs-confirm-choices button[data-cursor]:not(.cs-rotom):focus-visible,
+#console-screen .cs-confirm-choices button[data-cursor]:not(.cs-rotom)[data-cursor-on]:focus {
+  outline: none;
+  color: var(--white);
+  background: var(--red-ui);
+  animation: none;
+}
+
+#console-screen .cs-choose-option[data-cursor]:focus-visible .cs-choose-why,
+#console-screen .cs-choose-option[data-cursor][data-cursor-on]:focus .cs-choose-why {
+  color: var(--white);
+}
+
+/* desabilitada com o cursor: o mesmo desenho, em ink-2 (continua dizendo "não dá") */
+#console-screen .cs-choose-option[aria-disabled='true'][data-cursor]:focus-visible,
+#console-screen .cs-choose-option[aria-disabled='true'][data-cursor][data-cursor-on]:focus {
+  background: var(--ink-2);
+}
+
+/* ================= carregando: Poké Bola girando em 8 degraus ================= */
+.cs-loading {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px 16px;
+  opacity: 0;
+  animation: cs-state-show 1ms steps(1) 160ms forwards;
+}
+
+@keyframes cs-state-show {
+  to {
+    opacity: 1;
+  }
+}
+
+.cs-loading-ball {
+  position: relative;
+  display: block;
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: linear-gradient(var(--red) 0 calc(50% - 2px), var(--ink) calc(50% - 2px) calc(50% + 2px), var(--white) calc(50% + 2px));
+  box-shadow: 3px 3px 0 var(--cream-2);
+  animation: cs-ball-spin 0.8s steps(8) infinite;
+}
+
+.cs-loading-ball i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  translate: -50% -50%;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--white);
+}
+
+@keyframes cs-ball-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.cs-loading-dots {
+  display: none;
+  margin: 0;
+  font: 16px/1 var(--font-pixel);
+}
+
+.cs-loading-label {
+  margin: 0;
+  font: 10px/1.4 var(--font-pixel);
+  text-align: center;
+}
+
+/* dentro do console a barra vermelha já diz o que está abrindo */
+#console-screen .cs-loading-label {
+  display: none;
+}
+
+/* ================= 404 ================= */
+/* a mesma largura útil da Ajuda (14px; 10px no estreito; 18px 20px no computador) e ≥ 16px entre o link
+   VOLTAR e a etiqueta ROTOM (que sobe 12px acima da caixa) */
+.cs-404 {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 28px;
+  padding: 14px;
+}
+
+@media (max-width: 380px) {
+  .cs-404 {
+    padding: 10px;
+  }
+}
+
+/* celular: placa e link lado a lado, para a fala do Rotom caber embaixo sem rolar */
+.cs-404-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.cs-404-plate {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: inherit;
+  line-height: 1;
+  letter-spacing: 0;
+  padding: 12px 18px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  font-weight: normal;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.cs-404-plate > span {
+  font: 24px/1 var(--font-pixel);
+  color: var(--red);
+  text-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.cs-404-plate small {
+  font: 9px/1.3 var(--font-pixel);
+  text-align: center;
+}
+
+/* no celular a placa e o link ficam empilhados e centrados entre a barra e o Rotom, com o subtítulo */
+@media (max-width: 899px) {
+  .cs-404-main {
+    flex-direction: column;
+  }
+}
+/* celular deitado (tela baixa): placa e link lado a lado, para a fala do Rotom caber sem rolar */
+@media (orientation: landscape) and (max-height: 519px) {
+  .cs-404 {
+    gap: 24px;
+  }
+  .cs-404-main {
+    flex-direction: row;
+  }
+  .cs-404-plate {
+    padding: 8px 14px;
+  }
+}
+
+.cs-404-back {
+  display: inline-flex;
+  min-height: 44px;
+  box-sizing: border-box;
+  align-items: center;
+  padding: 8px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 9px/1.2 var(--font-pixel);
+  text-decoration: none;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.cs-404-back::before {
+  content: '◀';
+  margin-right: 8px;
+  color: var(--red);
+}
+
+.cs-404-back:focus-visible,
+.cs-404-back[data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+.cs-404-back:focus-visible::before,
+.cs-404-back[data-cursor-on]:focus::before {
+  color: var(--white);
+}
+
+.cs-404-talk .cs-rotom {
+  margin: 0;
+}
+
+/* ================= computador: a tela é maior, as letras acompanham ================= */
+@media (min-width: 900px) and (min-height: 520px) {
+  .cs-rotom,
+  .cs-confirm-question {
+    font-size: 20px;
+  }
+  .cs-rotom-who {
+    font-size: 9px;
+  }
+  .cs-confirm-choices button,
+  .cs-choose-option,
+  .cs-404-back,
+  .cs-loading-label {
+    font-size: 12px;
+  }
+  .cs-choose-why {
+    display: none;
+  }
+  .cs-404 {
+    padding: 18px 20px;
+  }
+  .cs-404-main {
+    flex-direction: column;
+    gap: 18px;
+  }
+  .cs-404-plate {
+    gap: 12px;
+    padding: 16px 22px 14px;
+  }
+  .cs-404-plate > span {
+    font-size: 48px;
+  }
+  .cs-404-plate small {
+    font-size: 12px;
+  }
+  .cs-loading-ball {
+    width: 64px;
+    height: 64px;
+  }
+  .cs-loading-ball i {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* ================= entrada de texto (a tela de nome dos jogos de bolso) ================= */
+/* caixa de borda dupla como as outras; o rótulo é a frase em DotGothic, o campo é texto do jogador em Atkinson 16px
+   (o celular não amplia a página ao focar), o contador e OK / VOLTAR no pé */
+.cs-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  /* nunca maior que a tela (M2): o campo de várias linhas encolhe, o pé fica */
+  max-height: var(--dialog-room, none);
+  margin: 12px 0 0;
+  padding: 8px 10px 10px;
+  border: 4px double var(--ink);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  scroll-margin: 8px;
+  animation: cs-box-in 0.18s steps(3) both;
+}
+
+.cs-entry-label {
+  flex: none;
+  margin: 0;
+  padding: 2px 2px 6px;
+  border-bottom: 2px solid var(--ink);
+  font: 17px/1.3 var(--font-game);
+}
+
+.cs-entry-field {
+  flex: 0 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 9px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  color: var(--ink);
+  font: 17px/1.4 var(--font-game);
+  background: var(--paper);
+  /* o cursor de texto do jogo: a barra pisca em vermelho */
+  caret-color: var(--red-ui);
+}
+
+.cs-entry-field.is-multiline {
+  min-height: 92px;
+  resize: none;
+  overflow-y: auto;
+}
+
+.cs-entry-field::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+
+/* o campo com foco: a moldura do cursor do console (vermelha, sem brilho) */
+.cs-entry-field:focus {
+  outline: 3px solid var(--red-ui);
+  outline-offset: 1px;
+  background: var(--white);
+}
+
+.cs-entry-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.cs-entry-count {
+  color: var(--ink-2);
+  font: 15px/1.2 var(--font-game);
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-entry-choices {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* OK / VOLTAR: botões do console, como SALVAR / DESCARTAR (G3) — OK em ink, VOLTAR no papel; o cursor os pinta de
+   vermelho */
+.cs-entry-choices {
+  gap: 8px;
+}
+
+.cs-entry-choices button {
+  position: relative;
+  min-width: 96px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 8px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 10px/1.3 var(--font-pixel);
+  text-align: center;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.cs-entry-choices button.is-ok {
+  color: var(--cream);
+  background: var(--ink);
+}
+
+.cs-entry-choices button:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+#console-screen .cs-entry-choices button[data-cursor]:focus-visible,
+#console-screen .cs-entry-choices button[data-cursor][data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+/* o rótulo da entrada é a placa da linha (Press Start 10px) */
+.cs-entry-label.is-plate {
+  color: var(--red-dark);
+  font: 10px/1.8 var(--font-pixel);
+}
+
+/* o valor recusado (A10): a frase curta em vermelho, logo abaixo do rótulo */
+.cs-entry-invalid {
+  margin: 0;
+  color: var(--red-dark);
+  font: 15px/1.3 var(--font-game);
+}
+
+#console-screen[data-short] .cs-entry {
+  gap: 6px;
+  padding: 4px 8px 6px;
+}
+
+#console-screen[data-short] .cs-entry-label:not(.is-plate) {
+  padding-bottom: 4px;
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+#console-screen[data-short] .cs-entry-field.is-multiline {
+  min-height: 72px;
+}
+
+/* ================= movimento reduzido (DA §7): fala inteira, seta ▼ parada, bola parada com "…" ================= */
+@media (prefers-reduced-motion: reduce) {
+  .cs-rotom,
+  .cs-confirm-question,
+  .cs-confirm-choices,
+  .cs-choose,
+  .cs-entry,
+  .cs-choose-more,
+  .cs-rotom.is-done .cs-rotom-next,
+  .cs-loading-ball {
+    animation: none;
+  }
+  .cs-loading-dots {
+    display: block;
+  }
+}
+
+/* A na fala única que já terminou (G12): o ▼ aparece e pisca duas vezes, depois some (reduzido: aparece parado e
+   some junto) */
+.cs-rotom.is-done .cs-rotom-next.is-nudge {
+  animation: cs-rotom-nudge 0.34s steps(2, jump-none) 2 forwards;
+}
+
+@keyframes cs-rotom-nudge {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-rotom.is-done .cs-rotom-next.is-nudge {
+    animation: cs-rotom-nudge-still 0.68s steps(1, end) forwards;
+  }
+
+  @keyframes cs-rotom-nudge-still {
+    to {
+      opacity: 0;
+    }
+  }
+}
+
+/* a cor do texto do botão OK em movimento reduzido não anda (o botão não afunda) */
+@media (prefers-reduced-motion: reduce) {
+  .cs-entry-choices button:active {
+    translate: none;
+  }
+}

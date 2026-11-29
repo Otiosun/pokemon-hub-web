@@ -1,0 +1,1936 @@
+/*
+ * CHAMPION STORE como tela do console (DA §3 neon da loja, §5 "Listas grandes"; protótipo SCREENS.store: .store-grid,
+ * .pass, .view-store; ficha: SCREENS.detail kind 'pass'). A loja é a única tela escura: fundo liso da noite, cartões
+ * no roxo fundo com borda 3px neon e sombra dura deslocada 3px ink; texto branco ou neon claro (o neon nunca é cor
+ * de texto). Zero desfoque, zero degradê, nenhuma sombra com raio. O cursor é o anel neon claro (o mesmo desenho e os
+ * mesmos 2 degraus do vermelho). A caixa do Rotom continua branca.
+ * As colunas da grade são as que o cursor usa (data-cursor-cols lê a grade calculada): 2 / 3 / 4.
+ * A largura é a da própria tela (container `store`).
+ */
+
+.store-screen {
+  container: store / inline-size;
+  /* o véu do ESVAZIAR mede a loja (inset 0): nunca estica a rolagem */
+  position: relative;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 10px 10px 16px;
+  color: var(--white);
+  font: 15px / 1.4 var(--font-game);
+  background: var(--store-night);
+}
+
+/* ================= o cursor da loja: o anel neon claro, piscando em 2 degraus ================= */
+#console-screen .store-screen [data-cursor]:not(.cs-rotom):focus-visible,
+#console-screen .store-screen [data-cursor]:not(.cs-rotom)[data-cursor-on]:focus {
+  outline-color: var(--neon-soft);
+  animation-name: store-cursor;
+}
+
+@keyframes store-cursor {
+  to {
+    outline-color: var(--white);
+  }
+}
+
+/* ================= abrir/fechar um cartão na loja (S5): a peça e o véu escuros, nunca o clarão creme ============ */
+.cs-glass:has(.store-screen) .cs-morph {
+  border-color: var(--neon);
+  background: var(--store-deep);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.cs-glass:has(.store-screen) .cs-morph-veil {
+  background: var(--store-night);
+}
+
+/* ================= as minis do LCD na loja (S8): ITENS n · total, numa linha só ================= */
+/* o total com milhar ("R$ 2.180,00", 11 letras) cabe na telinha: respiro lateral menor e a letra um degrau abaixo */
+.cs-dex:has(.store-screen) .cs-minis i {
+  overflow: hidden;
+  padding-inline: calc(0.4 * var(--u));
+  font-size: max(9px, 0.9 * var(--u));
+  white-space: nowrap;
+}
+
+/* ================= o recado de outra aba na barra de dicas (S15): 2,2 s, a faixa não muda ================= */
+.cs-hints .store-hint-notice {
+  color: var(--neon-soft);
+}
+
+/* ================= faixa: GAMEPASSES n · CARRINHO n (· TOTAL) e VER CARRINHO ================= */
+.cs-strip.store-strip {
+  --strip-edge: var(--neon);
+  border-color: var(--neon);
+  background: var(--store-deep);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.store-strip .strip-status {
+  display: flex;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.store-strip .strip-count {
+  color: var(--neon-soft);
+}
+
+.store-strip .strip-count > b {
+  color: var(--white);
+}
+
+/* o TOTAL (só na tela larga) empurra o VER CARRINHO para a ponta */
+.store-strip .strip-count.is-end {
+  margin-left: auto;
+}
+
+.store-cart-link {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 3px solid var(--neon-soft);
+  border-radius: 6px;
+  color: var(--store-night);
+  font: 9px / 1.3 var(--font-pixel);
+  white-space: nowrap;
+  background: var(--neon-soft);
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+}
+
+.store-cart-link .strip-link-icon {
+  display: block;
+  flex: none;
+}
+
+.store-cart-link:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+/* celular em pé e tela baixa: o VER CARRINHO vira o ícone de 44px ao lado da contagem do carrinho (o texto continua
+   sendo o nome do botão para o leitor de tela), como o link da faixa com recado */
+@container store (max-width: 439px) {
+  .store-cart-link {
+    width: 44px;
+    padding: 0;
+  }
+
+  .store-cart-link .strip-link-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+#console-screen[data-short] .store-cart-link {
+  width: 44px;
+  padding: 0;
+}
+
+#console-screen[data-short] .store-cart-link .strip-link-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* tela baixa e estreita (320, 360): as contagens empilhadas (número sobre a plaquinha), como na tela alta — em linha
+   elas não cabem ao lado do botão */
+@container store (max-width: 439px) {
+  #console-screen[data-short] .store-strip .strip-count {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  #console-screen[data-short] .store-strip .strip-count.is-end {
+    align-items: flex-end;
+  }
+}
+
+#console-screen .store-cart-link[data-cursor]:focus-visible,
+#console-screen .store-cart-link[data-cursor][data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--store-night);
+}
+
+/* ================= a grade (protótipo .store-grid): cada fileira na altura do seu conteúdo ================= */
+.store-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* a fileira tem a altura do maior cartão dela; o estica da grade deixa os cartões da fileira iguais e o preço de
+     cada um no pé (os preços alinham) — sem vão morto entre o nome e o preço (gate r1, S4) */
+  grid-auto-rows: auto;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.store-grid > li {
+  display: grid;
+  min-width: 0;
+}
+
+/* o cartão de abertura, antes da lista das Gamepasses (fora da <ul>: ela conta só as 23) */
+.store-about-cell {
+  display: grid;
+  margin-bottom: 10px;
+}
+
+/* o cartão (protótipo .pass): etiqueta da categoria, miniatura, nome e preço */
+.pass,
+.store-about {
+  position: relative;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 3px solid var(--neon);
+  border-radius: 6px;
+  color: var(--white);
+  font: inherit;
+  text-align: left;
+  background: var(--store-deep);
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+}
+
+.pass {
+  display: grid;
+  width: 100%;
+  grid-template-rows: auto auto 1fr auto;
+  justify-items: center;
+  align-items: start;
+  gap: 6px;
+  padding: 8px 6px 10px;
+  text-align: center;
+  scroll-margin: 10px;
+}
+
+.pass:active,
+.store-about:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+#console-screen .pass[data-cursor]:focus-visible,
+#console-screen .pass[data-cursor][data-cursor-on]:focus,
+#console-screen .store-about[data-cursor]:focus-visible,
+#console-screen .store-about[data-cursor][data-cursor-on]:focus {
+  border-color: var(--neon-soft);
+}
+
+/* a etiqueta da categoria (protótipo .pass em): placa Press Start 9px, neon claro com a letra da noite */
+.pass-tag,
+.store-about-tag {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 3px 6px 2px;
+  border-radius: 3px;
+  color: var(--store-night);
+  font: 9px / 1.4 var(--font-pixel);
+  white-space: nowrap;
+  background: var(--neon-soft);
+}
+
+.pass-art {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  box-sizing: border-box;
+  place-items: center;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--store-night);
+}
+
+.pass-art > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* o sprite de 30px em 2×, inteiro e pixelado */
+.pass-art > img.is-pixel {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+/* o nome logo abaixo da miniatura; o preço no pé do cartão (as fileiras têm a mesma altura: o respiro fica entre os
+   dois, e os preços de uma fileira se alinham) */
+.pass-name {
+  display: -webkit-box;
+  overflow: hidden;
+  align-self: start;
+  max-width: 100%;
+  font: 15px / 1.3 var(--font-game);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.pass-price {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--neon-soft);
+  font: 10px / 1.3 var(--font-pixel);
+  white-space: nowrap;
+}
+
+.pass-from {
+  font: 15px / 1.2 var(--font-game);
+}
+
+/* a miniatura e a marca do carrinho */
+.pass-media {
+  position: relative;
+  display: block;
+}
+
+/* quantas unidades estão no carrinho: a plaquinha branca no canto de baixo da miniatura */
+.pass-count {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  padding: 3px 5px 2px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  color: var(--store-night);
+  font: 9px / 1.3 var(--font-pixel);
+  background: var(--white);
+}
+
+/* ================= Poké Ball de pixel (as ofertas sem arte e o carrinho vazio): a única bola da loja =========
+   12 × 12 com uma fileira de sombra de chão (viewBox 12 × 13), sempre em escala inteira e no máximo 8px por pixel
+   (gate r2, T3): 4px na grade (também no pc), 3px na grade baixa, 8px na ficha (celular e pc), 6px na ficha deitada,
+   4px no quadrinho de 64 da tela baixa, 6px no carrinho vazio (4px na tela baixa); na grade a moldura da noite é o
+   ladrilho */
+.store-ball {
+  display: block;
+  width: 48px;
+  height: 52px;
+}
+
+.store-ball-line {
+  fill: var(--ink);
+}
+
+.store-ball-top {
+  fill: var(--red);
+}
+
+.store-ball-floor {
+  fill: var(--store-deep);
+}
+
+.store-ball-bottom,
+.store-ball-shine {
+  fill: var(--white);
+}
+
+.store-ball-shade {
+  fill: var(--cream-2);
+}
+
+/* o ladrilho da noite atrás da bola (ficha sem arte, carrinho vazio): borda ink e sombra dura, como as molduras */
+.store-ball-tile {
+  display: grid;
+  box-sizing: border-box;
+  place-items: center;
+  padding: 12px 16px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--store-night);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.store-ball-tile.is-detail > .store-ball {
+  width: 96px;
+  height: 104px;
+}
+
+/* sem arte (Poké Ball Personalizada, Kit do Treinador, Master Ball): uma moldura só — o palco é a própria noite, sem
+   ladrilho dentro, na altura de uma foto 16:9 do mesmo tamanho de tela, com a bola no meio */
+.dt.is-store > .dt-art:has(> .store-stage > .store-ball-tile) {
+  background: var(--store-night);
+}
+
+.dt.is-store .store-ball-tile.is-detail {
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.store-ball-tile.is-state > .store-ball {
+  width: 72px;
+  height: 78px;
+}
+
+/* o carrinho vazio: o ladrilho com a borda neon do palco (C11), não a borda ink que lia cinza na noite */
+.store-cart .store-ball-tile.is-state {
+  border-color: var(--neon);
+}
+
+/* o chão de pontos da ficha sem arte (C9): só no pc (o palco grande); nos outros tamanhos não aparece */
+.store-stage-floor {
+  display: none;
+}
+
+.store-stage-floor pattern rect {
+  fill: var(--neon);
+}
+
+/* ================= o cartão de abertura: "Sobre as Gamepasses" ================= */
+.store-about {
+  display: grid;
+  width: 100%;
+  /* celular em pé: a arte numa faixa paisagem em cima, o texto embaixo */
+  grid-template-rows: auto auto;
+  gap: 8px;
+  padding: 8px;
+  scroll-margin: 10px;
+}
+
+/* a arte preenche a faixa (a imagem fica por cima, não dita a altura): no celular uma faixa de proporção fixa, ao lado
+   do texto na altura dele; o recorte é sempre uma faixa paisagem da arte, no alto onde está o Rayquaza */
+.store-about-art {
+  position: relative;
+  align-self: stretch;
+  min-height: 56px;
+  aspect-ratio: 5 / 2;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--store-night);
+}
+
+.store-about-art > img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 32%;
+}
+
+.store-about-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.store-about-tag {
+  white-space: normal;
+}
+
+.store-about-title {
+  font: 17px / 1.3 var(--font-game);
+  overflow-wrap: anywhere;
+}
+
+/* a linha de apoio só onde cabe numa linha (tela de 560px para cima) */
+.store-about-lead {
+  display: none;
+  color: var(--neon-soft);
+  font: 15px / 1.4 var(--font-game);
+}
+
+/* ================= sub-telas: texto de leitura, molduras e títulos ================= */
+.store-read {
+  margin: 0;
+  padding: 4px 6px;
+  border-radius: 3px;
+  color: var(--white);
+  font: 17px / 1.45 var(--font-game);
+  scroll-margin: 10px;
+}
+
+/* os títulos da página: placa Press Start neon clara (também itens de leitura do cursor) */
+.store-read.store-heading {
+  color: var(--neon-soft);
+  font: 12px / 1.6 var(--font-pixel);
+}
+
+/* a moldura de cartão das artes (DA §6): borda ink, sombra dura, sem pixelar */
+.store-frame {
+  margin: 0;
+  overflow: hidden;
+  border: 3px solid var(--neon);
+  border-radius: 6px;
+  background: var(--store-deep);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.store-frame > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.store-about-page {
+  display: grid;
+  width: min(100%, 640px);
+  gap: 12px;
+  margin: 0 auto;
+}
+
+/* computador: as artes na metade da largura, o texto ao lado delas (fluxo normal com float, como numa revista):
+   a 1ª à esquerda dos dois parágrafos, a 2ª à direita do "COMO FUNCIONAM?", da 3ª arte e do último parágrafo */
+@container store (min-width: 720px) {
+  #console-screen:not([data-short]) .store-about-page {
+    display: block;
+    width: min(100%, 1000px);
+  }
+
+  #console-screen:not([data-short]) .store-about-page > * {
+    display: flow-root;
+    margin: 0 0 12px;
+  }
+
+  #console-screen:not([data-short]) .store-about-page > .store-frame:first-of-type {
+    float: left;
+    width: 46%;
+    margin-right: 20px;
+  }
+
+  #console-screen:not([data-short]) .store-about-page > .store-frame:nth-of-type(2) {
+    float: right;
+    clear: both;
+    width: 46%;
+    margin-left: 20px;
+  }
+  /* o COMO FUNCIONAM? começa abaixo da 1ª arte, ao lado da 2ª */
+  #console-screen:not([data-short]) .store-about-page > .store-heading:nth-of-type(2) {
+    clear: left;
+  }
+}
+
+/* ================= a ficha (DetailCard no tom da loja) ================= */
+.cs-detail .dt.is-store {
+  justify-items: stretch;
+  border-color: var(--neon);
+  color: var(--white);
+  background: var(--store-night);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.dt.is-store > .dt-category {
+  justify-self: start;
+  padding: 3px 6px 2px;
+  border-radius: 3px;
+  color: var(--store-night);
+  background: var(--neon-soft);
+}
+
+.dt.is-store > .dt-name {
+  color: var(--white);
+  text-align: left;
+}
+
+.dt.is-store .dt-fact {
+  border-bottom-color: var(--store-deep);
+}
+
+.dt.is-store .dt-fact dt {
+  color: var(--neon-soft);
+}
+
+.dt.is-store .dt-fact dd {
+  color: var(--white);
+}
+
+/* o preço (o 1º fato): placa Press Start neon clara, a maior da ficha (12px; o cartão e as variantes ficam em 10) */
+#console-screen .cs-detail .dt.is-store .dt-fact:first-child dd {
+  color: var(--neon-soft);
+  font: 12px / 1.6 var(--font-pixel);
+}
+
+/* o palco da arte: o roxo fundo na altura da própria arte (a largura e a altura reais vêm na <img>), nunca um vão
+   roxo acima ou abaixo dela */
+.dt.is-store > .dt-art {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  align-self: start;
+  padding: 10px;
+  border-color: var(--neon);
+  background: var(--store-deep);
+}
+
+.store-detail-picture,
+.store-stage {
+  display: contents;
+}
+
+.dt.is-store .store-detail-art:not(.is-pixel) {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  box-sizing: border-box;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* a Terastalização tem 40% de preto embaixo (a arte acaba na linha ~400 de 545): a ficha mostra só o alto */
+.dt.is-store .store-detail-art.is-crop-top {
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: 50% 0;
+  /* o quadrinho de 64px da tela baixa também corta só o alto (onde há suporte; senão, o recorte do centro) */
+  object-view-box: inset(0 0 26% 0);
+}
+
+/* o sprite de 30px em 4×, inteiro e pixelado */
+.dt.is-store .store-detail-art.is-pixel {
+  width: 120px;
+  max-width: none;
+  height: 120px;
+  max-height: none;
+  image-rendering: pixelated;
+}
+
+.dt-body {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+
+.store-detail-text {
+  display: grid;
+  gap: 8px;
+  margin-inline: -6px;
+}
+
+.store-detail-block {
+  display: grid;
+  gap: 8px;
+}
+
+.store-plate {
+  margin: 0;
+  color: var(--neon-soft);
+  font: 10px / 1.5 var(--font-pixel);
+}
+
+.store-includes {
+  display: grid;
+  gap: 4px;
+  margin: 0 -6px;
+  padding: 4px 6px;
+  list-style: none;
+}
+
+/* cada linha é um item de leitura do cursor (C3): o mesmo desenho de quando a lista inteira era um item só */
+.store-includes > li {
+  position: relative;
+  padding: 0 0 0 18px;
+}
+
+/* o marcador: um quadradinho de pixel neon claro */
+.store-includes > li::before {
+  position: absolute;
+  top: 0.6em;
+  left: 2px;
+  width: 6px;
+  height: 6px;
+  background: var(--neon-soft);
+  content: "";
+}
+
+.store-variants {
+  display: grid;
+  gap: 8px;
+}
+
+.store-variant {
+  display: grid;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  gap: 4px;
+  padding: 8px 10px 8px 38px;
+  border: 3px solid var(--neon);
+  border-radius: 6px;
+  color: var(--white);
+  font: 15px / 1.4 var(--font-game);
+  text-align: left;
+  background: var(--store-deep);
+  box-shadow: 3px 3px 0 var(--ink);
+  position: relative;
+  cursor: pointer;
+  scroll-margin: 10px;
+}
+
+/* a marca da escolha: um quadrado vazio; a escolhida, cheio de neon claro */
+.store-variant::before {
+  position: absolute;
+  top: 12px;
+  left: 10px;
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--neon-soft);
+  content: "";
+}
+
+.store-variant[aria-checked="true"] {
+  border-color: var(--neon-soft);
+}
+
+.store-variant[aria-checked="true"]::before {
+  background: var(--neon-soft);
+}
+
+.store-variant-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+
+.store-variant-name {
+  font: 17px / 1.3 var(--font-game);
+}
+
+.store-variant-price {
+  color: var(--neon-soft);
+  font: 10px / 1.3 var(--font-pixel);
+}
+
+.store-variant-text {
+  color: var(--white);
+}
+
+.store-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.store-add,
+.store-to-cart {
+  display: inline-flex;
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  font: 10px / 1.4 var(--font-pixel);
+  text-align: center;
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+  scroll-margin: 10px;
+}
+
+.store-add {
+  color: var(--store-night);
+  background: var(--neon-soft);
+}
+
+.store-to-cart {
+  border-color: var(--neon);
+  color: var(--white);
+  background: var(--store-deep);
+}
+
+.store-add:active:not([aria-disabled="true"]),
+.store-to-cart:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+/* NO CARRINHO e INDISPONÍVEL: o botão apagado, tracejado (continua no cursor; a tela recusa o toque) */
+.store-add.is-off {
+  border-style: dashed;
+  border-color: var(--neon-soft);
+  color: var(--neon-soft);
+  background: var(--store-night);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* a contagem na própria placa: o número branco numa caixinha da noite */
+.store-add-count {
+  min-width: 26px;
+  padding: 4px 5px 3px;
+  border-radius: 3px;
+  color: var(--white);
+  font: 10px / 1.3 var(--font-pixel);
+  font-weight: 400;
+  background: var(--store-night);
+}
+
+/* a cada ADICIONAR a plaquinha nasce de novo e pisca 2 degraus (0,34 s), como o LCD da casca */
+.store-add-count.is-bump {
+  animation: store-count-bump 0.34s steps(2, jump-none) both;
+}
+
+@keyframes store-count-bump {
+  from {
+    color: var(--store-night);
+    background: var(--white);
+  }
+
+  to {
+    color: var(--white);
+    background: var(--store-night);
+  }
+}
+
+.store-add-note {
+  margin: 0;
+  color: var(--neon-soft);
+  font: 15px / 1.4 var(--font-game);
+}
+
+#console-screen .store-add[data-cursor]:focus-visible:not(.is-off),
+#console-screen .store-add[data-cursor][data-cursor-on]:focus:not(.is-off) {
+  color: var(--white);
+  background: var(--store-deep);
+}
+
+#console-screen .store-to-cart[data-cursor]:focus-visible,
+#console-screen .store-to-cart[data-cursor][data-cursor-on]:focus,
+#console-screen .store-variant[data-cursor]:focus-visible,
+#console-screen .store-variant[data-cursor][data-cursor-on]:focus {
+  background: var(--store-night);
+}
+
+.dt.is-store .dt-talk .cs-rotom {
+  margin: 0;
+}
+
+/* ================= o CARRINHO ================= */
+.store-screen.is-cart {
+  display: flex;
+  flex-direction: column;
+}
+
+.store-cart {
+  display: flex;
+  width: min(100%, 720px);
+  flex: 1 0 auto;
+  flex-direction: column;
+  margin-inline: auto;
+}
+
+/* vazio: a tela de estado sobre a noite (bola, placa, VER GAMEPASSES e a fala do Rotom) */
+.store-cart > .cs-screen-state {
+  flex: 1 0 auto;
+}
+
+/* a placa CARRINHO VAZIO é estado, não botão: só o texto branco, sem borda nem sombra (o VER GAMEPASSES é a ação) */
+.store-cart .cs-plate {
+  padding: 0;
+  border: 0;
+  color: var(--white);
+  background: none;
+  box-shadow: none;
+}
+
+.store-cart .cs-screen-state-action {
+  border-color: var(--neon-soft);
+  color: var(--store-night);
+  background: var(--neon-soft);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.store-cart .cs-screen-state-action::before {
+  color: var(--store-night);
+}
+
+#console-screen .store-cart .cs-screen-state-action[data-cursor]:focus-visible,
+#console-screen .store-cart .cs-screen-state-action[data-cursor][data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--store-deep);
+}
+
+#console-screen .store-cart .cs-screen-state-action[data-cursor]:focus-visible::before,
+#console-screen .store-cart .cs-screen-state-action[data-cursor][data-cursor-on]:focus::before {
+  color: var(--white);
+}
+
+.store-cart-body {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+/* as linhas: um cartão por item — título, preço de cada e subtotal, o aviso da linha, e os controles embaixo */
+.store-cart-lines {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.store-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title title"
+    "unit sub"
+    "was was"
+    "ctl ctl";
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 8px 12px 10px 10px;
+  border: 3px solid var(--neon);
+  border-radius: 6px;
+  background: var(--store-deep);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* o título é o item de leitura da linha (o carrinho abre com o cursor nele) */
+.store-line-title.store-read {
+  grid-area: title;
+  justify-self: start;
+  margin: -2px -6px 0;
+  padding: 2px 6px;
+  font: 17px / 1.3 var(--font-game);
+  overflow-wrap: anywhere;
+}
+
+/* com o cursor no título, o anel abraça o cartão da linha inteiro, não o texto (portão final, arte 4: um anel justo
+   no título parecia campo de texto) */
+#console-screen .store-line-title.store-read[data-cursor]:focus-visible,
+#console-screen .store-line-title.store-read[data-cursor][data-cursor-on]:focus {
+  outline-color: transparent;
+  animation: none;
+}
+
+#console-screen .store-line:has(> .store-line-title[data-cursor]:focus-visible),
+#console-screen .store-line:has(> .store-line-title[data-cursor][data-cursor-on]:focus) {
+  outline: 3px solid var(--neon-soft);
+  outline-offset: 2px;
+  animation: store-cursor 0.6s steps(2, jump-none) infinite;
+}
+
+.store-line-unit {
+  grid-area: unit;
+  color: var(--neon-soft);
+  font: 15px / 1.4 var(--font-game);
+}
+
+/* o subtotal: a regra de todo preço da loja (placa Press Start 10, neon claro) */
+.store-line-subtotal {
+  grid-area: sub;
+  color: var(--neon-soft);
+  font: 10px / 1.4 var(--font-pixel);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* PREÇO ATUALIZADO · antes {valor}: a placa curta e o valor de antes em DotGothic */
+.store-line-was {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: was;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 2px 0 0;
+  color: var(--white);
+  font: 15px / 1.3 var(--font-game);
+}
+
+.store-line-was-plate {
+  padding: 3px 6px 2px;
+  border-radius: 3px;
+  color: var(--store-night);
+  font: 9px / 1.4 var(--font-pixel);
+  white-space: nowrap;
+  background: var(--neon-soft);
+}
+
+/* − n + à esquerda, REMOVER na ponta; o cursor que chega a um controle mostra a linha inteira (a cabeça dela acima,
+   o fim do cartão abaixo) */
+.store-line-controls {
+  display: flex;
+  min-width: 0;
+  grid-area: ctl;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+/* embaixo, o fim do cartão (o respiro de 10px, a borda e a sombra de 3px) fica inteiro acima do pé */
+#console-screen .store-line-controls > button {
+  scroll-margin-top: 96px;
+  scroll-margin-bottom: 17px;
+}
+
+#console-screen .store-line:has(.store-line-was) .store-line-controls > button {
+  scroll-margin-top: 140px;
+}
+
+.store-step,
+.store-line-remove {
+  display: inline-grid;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+  place-items: center;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+}
+
+.store-step {
+  width: 44px;
+  padding: 0;
+  color: var(--store-night);
+  background: var(--neon-soft);
+}
+
+.store-step-icon {
+  display: block;
+}
+
+/* + no máximo: apagado e tracejado (continua no cursor; a tela recusa o toque com o som de erro) */
+.store-step.is-off {
+  border-style: dashed;
+  border-color: var(--neon-soft);
+  color: var(--neon-soft);
+  background: var(--store-night);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.store-line-qty,
+.store-line-single {
+  min-width: 24px;
+  color: var(--white);
+  font: 14px / 1 var(--font-pixel);
+  font-weight: 400;
+  text-align: center;
+}
+
+.store-line-single {
+  min-width: 0;
+  padding-right: 4px;
+}
+
+.store-line-remove {
+  margin-right: 3px;
+  margin-left: auto;
+  padding: 0 8px;
+  border-color: var(--neon);
+  color: var(--white);
+  font: 9px / 1.2 var(--font-pixel);
+  background: var(--store-night);
+}
+
+.store-step:active:not([aria-disabled="true"]),
+.store-line-remove:active,
+.store-cart-actions > .store-cart-action:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+#console-screen .store-step[data-cursor]:focus-visible:not(.is-off),
+#console-screen .store-step[data-cursor][data-cursor-on]:focus:not(.is-off) {
+  color: var(--store-night);
+  background: var(--white);
+}
+
+#console-screen .store-line-remove[data-cursor]:focus-visible,
+#console-screen .store-line-remove[data-cursor][data-cursor-on]:focus {
+  background: var(--store-deep);
+}
+
+/* o resumo (aviso global, TOTAL ATUAL, COPIAR RESUMO e ESVAZIAR) logo depois das linhas, em fluxo normal: no
+   celular nada fica preso embaixo (nada é fatiado por ele) e o TOTAL fica sempre à vista na faixa do alto */
+.store-cart-foot {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.store-cart-warn {
+  margin: 0;
+  padding: 5px 8px;
+  border: 3px dashed var(--neon-soft);
+  border-radius: 6px;
+  color: var(--white);
+  font: 15px / 1.3 var(--font-game);
+}
+
+.store-cart-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.store-cart-total-plate {
+  color: var(--neon-soft);
+  font: 10px / 1.4 var(--font-pixel);
+}
+
+.store-cart-total-value {
+  color: var(--white);
+  font: 14px / 1.2 var(--font-pixel);
+  font-weight: 400;
+}
+
+.store-cart-actions {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  scroll-margin-bottom: 10px;
+}
+
+.store-cart-actions > .store-cart-action {
+  position: relative;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  font: 10px / 1.4 var(--font-pixel);
+  text-align: center;
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+  scroll-margin: 10px;
+}
+
+.store-cart-copy {
+  color: var(--store-night);
+  background: var(--neon-soft);
+}
+
+.store-cart-copy.is-copied {
+  color: var(--white);
+  background: var(--store-deep);
+}
+
+.store-cart-copy.is-failed {
+  border-color: var(--red);
+  color: var(--white);
+  background: var(--store-night);
+}
+
+.store-cart-actions > .store-cart-clear {
+  padding-inline: 14px;
+  border-color: var(--neon);
+  color: var(--white);
+  background: var(--store-deep);
+}
+
+/* celular estreito (320, 360): COPIAR RESUMO / RESUMO COPIADO e ESVAZIAR numa linha cada (placa 9px, respiro menor) */
+@container store (max-width: 359px) {
+  .store-cart-actions > .store-cart-action,
+  .store-cart-actions > .store-cart-clear {
+    padding-inline: 6px;
+    font-size: 9px;
+  }
+}
+
+#console-screen .store-cart-actions > .store-cart-action[data-cursor]:focus-visible,
+#console-screen .store-cart-actions > .store-cart-action[data-cursor][data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--store-night);
+}
+
+/* a nota do atendimento, abaixo das ações (no computador, abaixo do cartão do resumo) */
+.store-cart-note {
+  margin: 10px 0 0;
+  color: var(--neon-soft);
+  font: 15px / 1.4 var(--font-game);
+}
+
+/* ESVAZIAR? — o véu pontilhado de pixel (2 × 2, metade dos pontos da noite, sem degradê nem desfoque) cobre a loja
+   inteira atrás da pergunta (inset 0: do tamanho da loja, não estica a rolagem) e deixa o carrinho à vista; a tela não
+   rola; só a caixa da pergunta fica acima do véu (o resto do carrinho, inerte, fica pontilhado) */
+#console-screen:has(.store-cart-veil) {
+  overflow: hidden;
+}
+
+.store-cart-veil {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.store-cart-veil pattern rect {
+  fill: var(--store-night);
+}
+
+/* a caixa da pergunta continua branca, com a letra ink (a loja escreve em branco) */
+.store-screen .cs-confirm-question {
+  color: var(--ink);
+}
+
+/* a caixa (gate r2, T1): um desenho só em todos os tamanhos — o cartão da loja com a pergunta numa linha no alto e
+   SIM/NÃO lado a lado embaixo, na largura toda; nada de outro elemento entre os dois. No celular ela nasce no pé do
+   resumo e tem no mínimo a altura dele (do aviso às ações: nenhum vão escuro entre a última linha e ela, C10; com o
+   resumo mais baixo que ela, cresce para cima como antes); no computador toma o lugar do cartão do resumo */
+.store-cart-foot > .cs-confirm {
+  position: absolute;
+  z-index: 7;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  box-sizing: border-box;
+  min-height: 100%;
+  align-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px;
+  border: 3px solid var(--neon);
+  border-radius: 6px;
+  background: var(--store-deep);
+  box-shadow: 3px 3px 0 var(--ink);
+  animation: cs-box-in 0.18s steps(3) both;
+}
+
+/* atrás da caixa o resumo some (o aviso, o TOTAL e as ações): nenhum pedaço dele aparece cortado em volta dela */
+.store-cart-body.is-asking > .store-cart-foot > :not(.cs-confirm) {
+  visibility: hidden;
+}
+
+.store-cart-foot > .cs-confirm > .cs-confirm-question {
+  min-height: 0;
+  padding: 10px 12px;
+  animation: none;
+}
+
+.store-cart-foot > .cs-confirm > .cs-confirm-choices {
+  flex-direction: row;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  animation: none;
+}
+
+.store-cart-foot > .cs-confirm > .cs-confirm-choices > [data-cursor] {
+  flex: 1 1 0;
+}
+
+/* ================= tela larga (celular deitado, computador): o cartão deita; 3 colunas a partir de 560 ========= */
+@container store (min-width: 560px) {
+  .store-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* o cartão deitado: a miniatura à esquerda na altura do cartão; à direita a etiqueta, o nome e o preço (nenhuma metade
+   do cartão vazia, gate r1 S4) */
+@container store (min-width: 440px) {
+  .pass {
+    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      "art tag"
+      "art name"
+      "art price";
+    justify-items: start;
+    align-items: start;
+    column-gap: 10px;
+    row-gap: 4px;
+    text-align: left;
+  }
+
+  .pass-tag {
+    grid-area: tag;
+  }
+
+  .pass-media {
+    grid-area: art;
+    align-self: center;
+  }
+
+  .pass-name {
+    grid-area: name;
+  }
+
+  .pass-price {
+    grid-area: price;
+    align-self: end;
+    align-items: flex-start;
+  }
+
+  .store-about {
+    grid-template-columns: minmax(0, 45%) minmax(0, 1fr);
+    grid-template-rows: none;
+    align-items: center;
+    gap: 16px;
+  }
+
+  /* a arte ao lado do texto, na altura dele */
+  .store-about-art {
+    min-height: 96px;
+    aspect-ratio: auto;
+  }
+
+  .pass-from {
+    display: inline;
+  }
+
+  .pass-price {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 6px;
+  }
+}
+
+@container store (min-width: 560px) {
+  .store-about-lead {
+    display: block;
+  }
+}
+
+@container store (min-width: 900px) {
+  .store-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* o computador: a miniatura de 96px (a de 176 fica nítida); a bola em 4px por pixel, do peso dos sprites */
+  #console-screen:not([data-short]) .pass {
+    grid-template-columns: 96px minmax(0, 1fr);
+    column-gap: 12px;
+    padding: 8px 10px 8px 8px;
+  }
+
+  #console-screen:not([data-short]) .pass-art {
+    width: 96px;
+    height: 96px;
+  }
+
+  #console-screen:not([data-short]) .pass-art > img.is-pixel {
+    width: 90px;
+    height: 90px;
+  }
+
+  #console-screen:not([data-short]) .pass-art > .store-ball {
+    width: 48px;
+    height: 52px;
+  }
+}
+
+/* ================= a ficha na tela larga (≥ 440px): arte à esquerda, o texto embaixo na largura toda ========== */
+@container store (min-width: 440px) {
+  .cs-detail .dt.is-store {
+    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-areas:
+      "art cat"
+      "art name"
+      "art facts"
+      "body body"
+      "talk talk";
+    grid-template-rows: auto auto 1fr auto auto;
+    row-gap: 10px;
+  }
+
+  .dt.is-store > .dt-body {
+    grid-area: body;
+  }
+
+  .dt.is-store > .dt-art {
+    min-height: 0;
+    align-self: start;
+    padding: 8px;
+  }
+}
+
+/* ================= computador (tela larga e alta): a ficha da etapa 3 — palco ~45% + dados ================= */
+@container store (min-width: 720px) {
+  #console-screen:not([data-short]) .store-screen.is-pass {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #console-screen:not([data-short]) .cs-detail .dt.is-store {
+    grid-template-columns: minmax(0, 45%) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas:
+      "art cat"
+      "art name"
+      "art facts"
+      "art body"
+      "art talk";
+    justify-items: stretch;
+  }
+
+  #console-screen:not([data-short]) .cs-detail .dt.is-store > .dt-category {
+    justify-self: start;
+  }
+
+  /* o palco (gate r1, S1): o roxo fundo na altura da própria arte, no alto da coluna (como a ficha da Bolsa) — nenhum
+     vão roxo acima ou abaixo da arte; lendo o texto longo ao lado, o palco inteiro fica preso no alto (só em cima: a
+     arte nunca desce até o pé de um palco vazio) */
+  #console-screen:not([data-short]) .cs-detail .dt.is-store > .dt-art {
+    position: sticky;
+    top: 10px;
+    display: grid;
+    place-items: start center;
+    overflow: hidden;
+    height: auto;
+    min-height: 0;
+    align-self: start;
+    padding: 16px;
+    border-radius: 10px;
+    background: var(--store-deep);
+  }
+
+  #console-screen:not([data-short]) .cs-detail .dt.is-store > .dt-art::after {
+    content: none;
+  }
+
+  /* a arte inteira cabe na tela com o palco (a quadrada da Insígnia não passa da borda de baixo) */
+  #console-screen:not([data-short]) .dt.is-store .store-detail-art:not(.is-pixel) {
+    width: auto;
+    max-width: 100%;
+    max-height: 300px;
+  }
+
+  #console-screen:not([data-short]) .dt.is-store .store-detail-art.is-pixel {
+    width: 180px;
+    height: 180px;
+  }
+
+  #console-screen:not([data-short]) .dt.is-store > .dt-category {
+    font-size: 10px;
+  }
+
+  /* as duas ações lado a lado: uma fileira só no fim do texto */
+  #console-screen:not([data-short]) .dt.is-store .store-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  #console-screen:not([data-short]) .dt.is-store .store-add-note {
+    grid-column: 1 / -1;
+  }
+
+  /* a fala do Rotom é a nota do fim, separada das ações por um respiro maior */
+  #console-screen:not([data-short]) .dt.is-store > .dt-talk {
+    align-self: end;
+    margin-top: 30px;
+  }
+}
+
+/* ================= tela baixa e estreita (320×568, 360×640): o cartão compacto da etapa 4 ================= */
+@container store (width < 440px) {
+  #console-screen[data-short] .cs-detail .dt.is-store {
+    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-areas:
+      "art cat"
+      "art name"
+      "facts facts"
+      "body body"
+      "talk talk";
+    grid-template-rows: auto 1fr auto auto auto;
+  }
+
+  #console-screen[data-short] .dt.is-store > .dt-body {
+    grid-area: body;
+    margin-top: 8px;
+  }
+
+  #console-screen[data-short] .dt.is-store > .dt-art {
+    min-height: 0;
+    padding: 0;
+  }
+
+  #console-screen[data-short] .dt.is-store .store-detail-art:not(.is-pixel) {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    object-fit: cover;
+    box-shadow: none;
+  }
+
+  #console-screen[data-short] .dt.is-store .store-detail-art.is-pixel {
+    width: 60px;
+    height: 60px;
+  }
+
+  /* a bola no ladrilho da noite do tamanho do quadrinho de 64px, em 4px por pixel */
+  #console-screen[data-short] .dt.is-store .store-ball-tile.is-detail {
+    width: 100%;
+    height: 100%;
+    /* o quadrinho é quadrado: o 16:9 da ficha larga não vale aqui (senão a coluna da grade alarga e a bola sai do meio) */
+    aspect-ratio: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  #console-screen[data-short] .dt.is-store .store-ball-tile.is-detail > .store-ball {
+    width: 48px;
+    height: 52px;
+  }
+
+  /* o cartão baixo: a miniatura de 48px */
+  #console-screen[data-short] .pass {
+    gap: 4px;
+    padding: 6px 4px 8px;
+  }
+
+  #console-screen[data-short] .pass-art {
+    width: 48px;
+    height: 48px;
+  }
+
+  #console-screen[data-short] .pass-art > img.is-pixel {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+/* deitado (tela larga e baixa): a miniatura de 48px ao lado do nome; a bola da ficha em 6px por pixel */
+@container store (min-width: 440px) {
+  #console-screen[data-short] .dt.is-store .store-ball-tile.is-detail > .store-ball {
+    width: 72px;
+    height: 78px;
+  }
+
+  #console-screen[data-short] .pass {
+    grid-template-columns: 48px minmax(0, 1fr);
+    padding-block: 6px;
+  }
+
+  #console-screen[data-short] .pass-art {
+    width: 48px;
+    height: 48px;
+  }
+
+  #console-screen[data-short] .pass-art > img.is-pixel {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+/* ================= tela baixa (deitado, 320×568, 360×640) ================= */
+/* o cartão de abertura compacto: a arte num quadro de 96px ao lado da etiqueta e do título (a primeira tela mostra o
+   alto da 1ª fileira de Gamepasses, não só a arte) */
+#console-screen[data-short] .store-about {
+  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-rows: none;
+  align-items: center;
+  gap: 10px;
+}
+
+#console-screen[data-short] .store-about-art {
+  min-height: 64px;
+  aspect-ratio: auto;
+}
+
+#console-screen[data-short] .store-about-title {
+  font-size: 15px;
+}
+
+#console-screen[data-short] .pass-art > .store-ball {
+  width: 36px;
+  height: 39px;
+}
+
+/* o carrinho vazio na tela baixa: a bola em 4px por pixel (a caixa do Rotom cabe inteira na primeira tela) */
+#console-screen[data-short] .store-ball-tile.is-state > .store-ball {
+  width: 48px;
+  height: 52px;
+}
+
+/* o carrinho vazio na tela baixa (C8): 10px entre o VER GAMEPASSES e a etiqueta ROTOM (ela passa 8px acima da caixa
+   dele); o ladrilho da bola encolhe os mesmos 8px, então o Rotom não desce */
+#console-screen[data-short] .store-cart > .cs-screen-state {
+  gap: 18px;
+}
+
+#console-screen[data-short] .store-cart .store-ball-tile.is-state {
+  padding: 8px 16px 6px;
+}
+
+#console-screen[data-short] .store-screen.is-pass {
+  padding-top: 6px;
+}
+
+#console-screen[data-short] .store-strip .strip-status {
+  padding-right: 8px;
+}
+
+#console-screen[data-short] .store-line-controls > button {
+  scroll-margin-bottom: 8px;
+}
+
+/* ================= o CARRINHO no computador: as linhas à esquerda, o resumo preso no alto à direita ============ */
+@container store (min-width: 720px) {
+  .store-cart {
+    width: min(100%, 1040px);
+  }
+
+  .store-cart-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 0.62fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      "strip strip"
+      "lines foot"
+      "lines note"
+      "lines .";
+    align-items: start;
+    column-gap: 16px;
+  }
+
+  .store-cart-body > .cs-strip {
+    grid-area: strip;
+  }
+
+  .store-cart-lines {
+    grid-area: lines;
+  }
+
+  /* o resumo é um cartão da loja, preso no alto da coluna (nada passa por trás dele) */
+  .store-cart-foot {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    grid-area: foot;
+    margin: 0;
+    padding: 12px;
+    border: 3px solid var(--neon);
+    border-radius: 6px;
+    background: var(--store-deep);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  .store-cart-note {
+    grid-area: note;
+    margin-top: 12px;
+  }
+
+  /* ESVAZIAR? no computador: a caixa toma o lugar do cartão do resumo (a mesma borda; cresce para baixo, sobre a
+     nota, quando o cartão é mais baixo que ela); o cartão sobe acima do véu só para levá-la */
+  .store-cart-body.is-asking > .store-cart-foot {
+    z-index: 8;
+  }
+
+  .store-cart-foot > .cs-confirm {
+    top: -3px;
+    right: -3px;
+    bottom: auto;
+    left: -3px;
+    min-height: calc(100% + 6px);
+  }
+}
+
+/* ================= a ficha no computador (gate r2, T5): o palco centra na primeira tela da coluna ================
+   A coluna da arte é uma caixa transparente da altura da tela visível (a tela do console no computador mede
+   37,3 × --u − 91px: medido em 7 tamanhos, de 960×600 a 1920×1080), presa ao rolar; o palco (o cartão roxo na altura
+   da arte) fica no meio dela. Texto curto: o palco no meio do texto (sem noite vazia embaixo); texto longo: o palco no
+   meio da primeira tela e preso ao ler. Nunca menor que o palco (min-height: min-content). Só CSS, nada medido. */
+@media (min-width: 900px) and (min-height: 520px) {
+  @container store (min-width: 720px) {
+    #console-screen:not([data-short]) .cs-detail .dt.is-store > .dt-art {
+      position: sticky;
+      top: 10px;
+      display: grid;
+      place-items: center;
+      overflow: visible;
+      min-height: min-content;
+      max-height: calc(37.3 * var(--u) - 137px);
+      align-self: stretch;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    #console-screen:not([data-short]) .dt.is-store .store-stage {
+      display: grid;
+      box-sizing: border-box;
+      width: 100%;
+      place-items: center;
+      padding: 16px;
+      border: 3px solid var(--neon);
+      border-radius: 10px;
+      background: var(--store-deep);
+    }
+
+    #console-screen:not([data-short]) .dt.is-store .store-stage:has(> .store-ball-tile) {
+      background: var(--store-night);
+    }
+
+    /* sem arte (C9): a bola de pé num chão de pontos 2 × 2 neon (144 × 10, 1,5 × a bola); bola e chão juntos no meio */
+    #console-screen:not([data-short]) .dt.is-store .store-ball-tile.is-detail {
+      align-content: center;
+      row-gap: 6px;
+    }
+
+    #console-screen:not([data-short]) .dt.is-store .store-ball-tile.is-detail > .store-stage-floor {
+      display: block;
+      width: 144px;
+      height: 10px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #console-screen .store-screen [data-cursor]:not(.cs-rotom):focus-visible,
+  #console-screen .store-screen [data-cursor]:not(.cs-rotom)[data-cursor-on]:focus,
+  #console-screen .store-line:has(> .store-line-title[data-cursor]:focus-visible),
+  #console-screen .store-line:has(> .store-line-title[data-cursor][data-cursor-on]:focus) {
+    animation: none;
+  }
+
+  /* a plaquinha do número de ADICIONAR fica parada */
+  .store-add-count.is-bump {
+    animation: none;
+  }
+
+  /* a caixa do ESVAZIAR aparece já no lugar */
+  .store-cart-foot > .cs-confirm {
+    animation: none;
+  }
+
+  .pass:active,
+  .store-about:active,
+  .store-cart-link:active,
+  .store-step:active:not([aria-disabled="true"]),
+  .store-line-remove:active,
+  .store-cart-actions > .store-cart-action:active,
+  .store-add:active:not([aria-disabled="true"]),
+  .store-to-cart:active {
+    translate: none;
+  }
+}
+
+/* ================= portão Premium do checkout de testes (PremiumStagingSessionGate, access="player") =================
+ * O mesmo portão da Central, com os textos de lá, no visual da loja: cartão no roxo fundo, borda 3px neon, sombra
+ * dura 3px ink, placas em Press Start e o resto em DotGothic. Só vale dentro da loja (o checkout mora no carrinho).
+ */
+.store-screen .premium-stage-gate,
+.store-screen .premium-stage-gate-identity {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 14px 0;
+  padding: 14px;
+  border: 3px solid var(--neon);
+  border-radius: 6px;
+  color: var(--white);
+  font: 15px / 1.4 var(--font-game);
+  background: var(--store-deep);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.store-screen .premium-stage-gate-title {
+  margin: 0;
+  font: 10px / 1.6 var(--font-pixel);
+}
+
+.store-screen .premium-stage-gate-text,
+.store-screen .premium-stage-gate-error {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.store-screen .premium-stage-gate-error {
+  padding: 8px 10px;
+  border: 3px solid var(--white);
+  border-radius: 6px;
+}
+
+.store-screen .premium-stage-gate-form {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.store-screen .premium-stage-gate-label {
+  font: 10px / 1.6 var(--font-pixel);
+}
+
+.store-screen .premium-stage-gate-input {
+  min-width: 0;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 3px solid var(--neon-soft);
+  border-radius: 6px;
+  color: var(--white);
+  font: 15px / 1.4 var(--font-game);
+  background: var(--store-night);
+}
+
+.store-screen .premium-stage-gate-go,
+.store-screen .premium-stage-gate-leave {
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--store-night);
+  font: 10px / 1.4 var(--font-pixel);
+  background: var(--neon-soft);
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+}
+
+.store-screen .premium-stage-gate-go[aria-disabled="true"],
+.store-screen .premium-stage-gate-leave[aria-disabled="true"] {
+  color: var(--white);
+  background: var(--store-night);
+  box-shadow: none;
+  cursor: default;
+}
+
+.store-screen .premium-stage-gate-back {
+  color: var(--neon-soft);
+  font: 15px / 1.4 var(--font-game);
+}
+
+.store-screen .premium-stage-gate-input:focus-visible,
+.store-screen .premium-stage-gate-go:focus-visible,
+.store-screen .premium-stage-gate-leave:focus-visible,
+.store-screen .premium-stage-gate-back:focus-visible {
+  outline: 3px solid var(--white);
+  outline-offset: 2px;
+}
+
+.store-screen .premium-stage-gate-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.store-screen .premium-stage-gate-input::placeholder {
+  color: var(--neon-soft);
+}
+
+/* ================= o pedido de testes do XP 2× (etapa 8, Task 2) =================
+   Antes num CSS próprio com cores e fontes soltas. O componente do pedido de testes não é montado na loja de hoje
+   (só aparece no ambiente de testes, com as flags ligadas); quando for, fala com a mesma noite roxa da loja:
+   cartão no roxo fundo com filete neon, placas em Press Start, texto em DotGothic de 15px e alvo de 44px. */
+.store-cart-stage-checkout {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 16px;
+  border: 3px solid var(--neon);
+  border-radius: 6px;
+  color: var(--white);
+  background: var(--store-deep);
+}
+
+.store-cart-stage-result {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 3px solid var(--neon-soft);
+  background: var(--store-night);
+}
+
+.store-cart-stage-result strong {
+  color: var(--white);
+  font: 12px / 1.4 var(--font-pixel);
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.store-cart-stage-result span,
+.store-cart-stage-result small {
+  color: var(--neon-soft);
+  font: 15px / 1.4 var(--font-game);
+  overflow-wrap: anywhere;
+}
+
+/* biome-ignore lint/style/noDescendingSpecificity: outro botão (o do pedido de testes), não o das linhas do carrinho */
+.store-cart-stage-checkout > button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 3px solid var(--neon-soft);
+  border-radius: 6px;
+  color: var(--store-deep);
+  background: var(--neon-soft);
+  font: 12px / 1.4 var(--font-pixel);
+  cursor: pointer;
+}
+
+.store-cart-stage-checkout > button:focus-visible {
+  outline: 3px solid var(--white);
+  outline-offset: 3px;
+}
+
+.store-cart-stage-checkout > button:disabled {
+  color: var(--neon-soft);
+  background: var(--store-night);
+  cursor: wait;
+}
+
+.store-cart-stage-checkout > small,
+.store-cart-stage-checkout > p {
+  margin: 0;
+  color: var(--white);
+  font: 15px / 1.4 var(--font-game);
+  overflow-wrap: anywhere;
+}
+
+.store-cart-stage-checkout header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.store-cart-stage-checkout header strong {
+  color: var(--white);
+  font: 12px / 1.4 var(--font-pixel);
+}
+
+.store-cart-stage-checkout header span {
+  color: var(--neon-soft);
+  font: 10px / 1.4 var(--font-pixel);
+}

@@ -1,0 +1,333 @@
+/*
+ * BENEFÍCIOS como tela do console (DA §5; protótipo SCREENS.benefits + detail: .list / .row / .row-main / .pill).
+ * Dentro da tela: bordas 3px ink, sombra dura cream-2, zero desfoque, zero degradê.
+ * Cada linha: a arte do benefício (recorte da Champion Store ou o Lucky Egg de pixel) numa caixa de papel, o nome em
+ * DotGothic 17, o modelo (permanente/temporária) em DotGothic 15 e a pílula de estado à direita: ATIVO teal,
+ * EXPIRADO cinza, REVOGADO vermelho. O que não está ativo fica com a arte em cinza (sem perder contraste do texto).
+ * A largura é a da própria tela (container `benefits`): uma coluna, duas a partir de 720px.
+ */
+
+.benefits-screen {
+  container: benefits / inline-size;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 10px 10px 16px;
+  color: var(--ink);
+  font: 15px / 1.4 var(--font-game);
+}
+
+/* ================= faixa: ATIVOS n · REGISTRADOS n ================= */
+.benefits-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin: 0;
+}
+
+/* ================= a lista (protótipo .list) ================= */
+.benefits-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.benefits-list > li {
+  display: grid;
+  min-width: 0;
+}
+
+.benefit-row {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  box-sizing: border-box;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 7px 10px 7px 7px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.benefit-row:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+/* fora de uso: papel mais quente e a arte em cinza (o texto continua ink: contraste igual) */
+.benefit-row.is-expired,
+.benefit-row.is-revoked {
+  background: var(--paper);
+}
+
+.benefit-row.is-expired .benefit-row-art > img,
+.benefit-row.is-revoked .benefit-row-art > img {
+  filter: grayscale(1);
+}
+
+/* a arte: caixa de papel 44px; o recorte da Champion Store cobre a caixa, o PNG de pixel vai em 2× */
+.benefit-row-art {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  place-items: center;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.benefit-row-art > .benefit-art.is-banner {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.benefit-row-art > .benefit-art:not(.is-banner) {
+  width: 64px;
+  max-width: none;
+  height: 64px;
+  margin: -13px;
+  image-rendering: pixelated;
+}
+
+.benefit-row-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.benefit-row-name {
+  font: 17px / 1.25 var(--font-game);
+  overflow-wrap: anywhere;
+}
+
+.benefit-row-model {
+  color: var(--ink-2);
+  font: 15px / 1.25 var(--font-game);
+  overflow-wrap: anywhere;
+}
+
+/* a pílula de estado (protótipo .pill): placa Press Start 9px (G6), como as outras placas */
+.benefit-pill {
+  padding: 5px 8px 4px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  color: var(--white);
+  font: 9px / 1.4 var(--font-pixel);
+  white-space: nowrap;
+  background: var(--teal);
+}
+
+.benefit-pill.is-off {
+  color: var(--ink);
+  background: var(--cream-2);
+}
+
+.benefit-pill.is-error {
+  background: var(--red-ui);
+}
+
+/* o cursor: a linha clareia (como a Bolsa) */
+#console-screen .benefit-row[data-cursor]:focus-visible,
+#console-screen .benefit-row[data-cursor][data-cursor-on]:focus {
+  background: var(--cursor-soft);
+}
+
+/* ================= a nota do fim: uma fala do Rotom (G8) ================= */
+.benefits-note {
+  margin: 4px 0 0;
+  font: 15px / 1.4 var(--font-game);
+}
+
+.benefits-note .cs-rotom {
+  min-height: 0;
+}
+
+/* ================= o benefício aberto: o cartão de detalhe (largura e cartão deitado: .cs-detail) ================= */
+
+/* a arte da Champion Store sai inteira na largura do cartão (faixa 600 × 254), sem ser pixelada */
+.benefit-detail .dt-art:has(> .is-banner) {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  aspect-ratio: 600 / 254;
+}
+
+.benefit-detail .dt-art > .benefit-art.is-banner {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+}
+
+/* o Lucky Egg de pixel em 4× (pixel inteiro), como os itens da Bolsa */
+.benefit-detail .dt-art > .benefit-art:not(.is-banner) {
+  width: 128px;
+  max-width: none;
+  height: 128px;
+  max-height: none;
+  margin: -19px;
+}
+
+.benefit-detail .dt:has(> .dt-pill.is-off) .dt-art > img,
+.benefit-detail .dt:has(> .dt-pill.is-error) .dt-art > img {
+  filter: grayscale(1);
+}
+
+/* tela larga: a coluna da arte cabe a faixa da Champion Store (e os fatos ainda cabem numa linha cada) */
+@container benefits (min-width: 440px) {
+  .benefit-detail .dt {
+    grid-template-columns: 160px minmax(0, 1fr);
+  }
+
+  .benefit-detail .dt-art:has(> .is-banner) {
+    max-width: 100%;
+  }
+}
+
+/* ================= estados ditos pelo Rotom (consultando, sem sessão, sem conexão, nada ainda) ================= */
+.benefits-screen.is-state {
+  display: flex;
+  flex-direction: column;
+}
+
+.benefits-screen.is-state > .cs-screen-state {
+  width: min(100%, 560px);
+  flex: 1 0 auto;
+  margin-inline: auto;
+}
+
+/* ================= tela bem estreita (320–360px) ================= */
+@container benefits (max-width: 300px) {
+  .benefits-list {
+    gap: 6px;
+  }
+
+  .benefit-row {
+    column-gap: 8px;
+    padding-right: 8px;
+  }
+
+  .benefit-pill {
+    padding-inline: 6px;
+  }
+}
+
+/* celular estreito (320–360px): a pílula desce para baixo do nome — o nome fica com a largura e não quebra em 4 linhas
+   (G8) */
+@container benefits (max-width: 330px) {
+  .benefit-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-areas:
+      "art main"
+      "art pill";
+    row-gap: 4px;
+  }
+
+  .benefit-row-art {
+    grid-area: art;
+    align-self: center;
+  }
+
+  .benefit-row-main {
+    grid-area: main;
+  }
+
+  .benefit-pill {
+    grid-area: pill;
+    justify-self: start;
+  }
+}
+
+/* ================= tela baixa (deitado, 320×568, 360×640): linhas e cartão mais baixos ================= */
+#console-screen[data-short] .benefit-row {
+  min-height: 56px;
+  padding-block: 4px;
+}
+
+/* no cartão compacto (stage4-shared.css) a arte é a caixa de 64px: o recorte da linha, o Lucky Egg em 3× */
+@container benefits (width < 440px) {
+  #console-screen[data-short] .benefit-detail .dt-art:has(> .is-banner) {
+    width: 64px;
+    max-width: none;
+    height: 64px;
+    aspect-ratio: auto;
+  }
+
+  #console-screen[data-short] .benefit-detail .dt-art > .benefit-art:not(.is-banner) {
+    width: 96px;
+    height: 96px;
+    margin: -19px;
+  }
+}
+
+/* o detalhe aberto na tela baixa: o cartão sobe junto da barra (cartão compacto em stage4-shared.css) */
+#console-screen[data-short] .benefits-screen.is-benefit {
+  padding-top: 6px;
+}
+
+/* a faixa baixa tira o respiro da direita (para os botões-segmento da Box e do Time): sem botão, a contagem da
+   direita não encosta na borda */
+#console-screen[data-short] .benefits-status {
+  padding-right: 8px;
+}
+
+/* ================= tela larga: duas colunas ================= */
+@container benefits (min-width: 720px) {
+  .benefits-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+  }
+
+  .benefits-screen > :not(.cs-sr) {
+    margin-inline: 4px;
+  }
+
+  .benefits-screen > .cs-detail {
+    margin-inline: auto;
+  }
+
+  /* o ovo genérico em 4× também no pc (a escala do saquinho da Bolsa, r3 arte 5), em pé na sombra do chão */
+  #console-screen:not([data-short]) .benefit-detail .dt-art > img:not(.is-banner) {
+    position: absolute;
+    bottom: calc(22% - 14px);
+    left: 50%;
+    width: 128px;
+    height: 128px;
+    margin: 0;
+    translate: -50% 0;
+  }
+
+  #console-screen:not([data-short]) .benefit-detail .dt-art:has(> img:not(.is-banner))::after {
+    width: 80px;
+    height: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .benefit-row:active {
+    translate: none;
+  }
+}
+
+/* o detalhe aberto: a tela em coluna, para a ficha do computador esticar até a barra de dicas (G4). Fora do
+   @container: a própria tela é o contêiner e não se consulta a si mesma */
+.benefits-screen.is-benefit {
+  display: flex;
+  flex-direction: column;
+}

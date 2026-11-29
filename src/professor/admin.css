@@ -1,0 +1,3100 @@
+/*
+ * Central do Professor (DA §3 "ADM", §5 "ADM = Central do Professor", §7 "o ADM inteiro não se mexe").
+ * Mesa creme, painéis brancos de borda 2px ink, sombra dura 3px cream-2, zero desfoque, zero degradê, nenhum movimento.
+ * Press Start 2P só nas placas (12px; menu e abas 10px, 9px no celular); todo o resto em Atkinson 14/16px.
+ * Cores só pelos tokens de src/styles/tokens.css.
+ */
+
+/* ── mesa ─────────────────────────────────────────────────────────────── */
+
+/* a mesa cobre a janela inteira: o fundo escuro da moldura antiga do Hub não aparece embaixo */
+body:has(.pd),
+body:has(.pd-gate),
+.hub-with-navigation:has(.pd),
+.hub-with-navigation:has(.pd-gate) {
+  background: var(--cream);
+}
+
+.pd {
+  position: relative;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-work);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.pd *,
+.pd-confirm-layer * {
+  box-sizing: border-box;
+}
+
+.pd-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+
+/* texto só para o leitor de tela (a região viva e os selos repetidos) */
+.pd-live,
+.pd-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* pular o menu: aparece só com o foco do teclado */
+.pd-skip {
+  position: absolute;
+  top: 8px;
+  left: 16px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--font-work);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pd-skip:not(:focus-visible) {
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.pd a:focus-visible,
+.pd button:focus-visible,
+.pd input:focus-visible,
+.pd select:focus-visible,
+.pd textarea:focus-visible,
+.pd [tabindex]:focus-visible,
+.pd-confirm button:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+
+/* o alvo do "pular": recebe o foco por script, sem contorno (não é um controle) */
+.pd-main:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ── cabeçalho ────────────────────────────────────────────────────────── */
+
+.pd-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 12px 24px;
+  border-bottom: 2px solid var(--ink);
+  background: var(--white);
+}
+
+/* a placa é o caminho de volta ao início da Central (/admin) */
+.pd-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* a lente do console, pequena: um círculo azul com o brilho duro de cima */
+.pd-lens {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--accent-blue);
+  box-shadow: inset 4px 4px 0 -1px var(--cream-hi);
+}
+
+.pd-plate {
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  line-height: 1.6;
+  letter-spacing: 0;
+  overflow-wrap: normal;
+}
+
+@media (hover: hover) {
+  .pd-brand:hover .pd-plate {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+}
+
+.pd-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.pd-who-name {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pd-seal {
+  padding: 3px 6px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+  font-family: var(--font-pixel);
+  overflow-wrap: normal;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.pd-who-grants {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pd-head-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.pd-fm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 320px;
+}
+
+/* o nome inteiro à vista também no computador: quebra nas palavras, nunca cortado com reticências (etapa 8, D5) */
+.pd-fm-track {
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: break-word;
+}
+
+.pd-fm-toggle,
+.pd-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--teal);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--teal);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.pd-fm-toggle {
+  min-width: 44px;
+  padding: 0 10px;
+  font-family: var(--font-work);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pd-back {
+  gap: 8px;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .pd-fm-toggle:hover,
+  .pd-back:hover {
+    background: var(--teal);
+    color: var(--white);
+  }
+}
+
+/* ── corpo: menu lateral + conteúdo ───────────────────────────────────── */
+
+.pd-body {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 24px 24px 64px;
+}
+
+.pd-nav {
+  position: sticky;
+  top: 0;
+  padding-top: 8px;
+}
+
+.pd-nav-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  list-style: none;
+}
+
+.pd-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  a.pd-nav-item:hover {
+    background: var(--cream);
+  }
+
+  a.pd-nav-item.is-active:hover {
+    background: var(--red-ui);
+  }
+}
+
+.pd-nav-item.is-active {
+  background: var(--red-ui);
+  color: var(--white);
+}
+
+/* o INÍCIO: a lente da placa numa caixa do tamanho dos ícones (32×32) */
+.pd-nav-home {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+
+.pd-nav-item.is-closed {
+  color: var(--ink-2);
+}
+
+.pd-nav-item.is-closed .pd-icon {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.pd-nav-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pd-nav-name {
+  font-family: var(--font-pixel);
+  overflow-wrap: normal;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.pd-nav-note {
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.pd-nav-item.is-active .pd-nav-note {
+  color: var(--white);
+}
+
+.pd-main {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  min-width: 0;
+}
+
+.pd-title {
+  margin: 8px 0 0;
+  font-family: var(--font-pixel);
+  overflow-wrap: normal;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+  /* o espaçamento que a regra h1 do styles.css antigo dava aos títulos da etapa 7 (etapa 8, Task 2) */
+  letter-spacing: -0.065em;
+}
+
+/* ── painel ───────────────────────────────────────────────────────────── */
+
+.pd-panel {
+  min-width: 0;
+  padding: 20px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.pd-panel[data-tone="attention"] {
+  border-left: 8px solid var(--gold);
+}
+
+.pd-panel[data-tone="danger"] {
+  border-left: 8px solid var(--red);
+}
+
+.pd-panel-title {
+  margin: 0 0 12px;
+  font-family: var(--font-pixel);
+  overflow-wrap: normal;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.pd-panel-note {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pd-panel[data-tone="attention"] .pd-panel-note {
+  color: var(--gold-ui);
+  font-weight: 700;
+}
+
+.pd-panel-body {
+  font-size: 16px;
+}
+
+.pd-panel-body > :first-child {
+  margin-top: 0;
+}
+
+.pd-panel-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* ── botões da mesa ───────────────────────────────────────────────────── */
+
+.pd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  min-height: 44px;
+  /* folga em cima e embaixo: o acento de pixel (til, agudo) nunca encosta na borda, nem quando o rótulo quebra */
+  padding: 4px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+  font-family: var(--font-pixel);
+  overflow-wrap: normal;
+  font-size: 12px;
+  line-height: 1.6;
+  box-shadow: 2px 2px 0 var(--ink);
+  /* placa em pixel nunca parte palavra: se faltar largura, quebra entre palavras (r3, E1) */
+  word-break: normal;
+}
+
+.pd-btn-go {
+  background: var(--teal);
+  color: var(--white);
+}
+
+.pd-btn-danger {
+  background: var(--red-ui);
+  color: var(--white);
+}
+
+/* parado, sem movimento: o hover escurece o fundo (tokens) e o clique afunda o botão (a sombra vai para dentro) */
+@media (hover: hover) {
+  .pd-btn:hover {
+    background: var(--cream);
+  }
+
+  .pd-btn-go:hover {
+    background: color-mix(in srgb, var(--teal) 78%, var(--ink));
+  }
+
+  .pd-btn-danger:hover {
+    background: var(--red-dark);
+  }
+}
+
+.pd-btn:active {
+  box-shadow: inset 2px 2px 0 var(--ink);
+}
+
+/* acentos de pixel na mesa (portão r2, D1): a 12px o pixel da fonte vale 1,5px e o til de "NÃO" saía picotado. O
+   pixel do acento vira um número inteiro de px (2px a 12px, 1px nos selos de 10px e no menu de 9px) e as posições
+   são múltiplos dele: o mesmo desenho aprovado na barra de título do console (etapa 6) */
+@supports (width: round(nearest, 1.5px, 1px)) {
+  .pd .pt-mark,
+  .pd-confirm-layer .pt-mark {
+    --pt-u: round(nearest, 0.125em, 1px);
+  }
+
+  .pd .pt-mark::before,
+  .pd-confirm-layer .pt-mark::before {
+    width: var(--pt-u);
+    height: var(--pt-u);
+  }
+
+  .pd .pt-mark[data-mark="acute"]::before,
+  .pd-confirm-layer .pt-mark[data-mark="acute"]::before {
+    box-shadow:
+      calc(4 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  .pd .pt-mark[data-mark="grave"]::before,
+  .pd-confirm-layer .pt-mark[data-mark="grave"]::before {
+    box-shadow:
+      calc(2 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  .pd .pt-mark[data-mark="circ"]::before,
+  .pd-confirm-layer .pt-mark[data-mark="circ"]::before {
+    box-shadow:
+      calc(3 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(2 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(4 * var(--pt-u)) calc(-2 * var(--pt-u));
+  }
+
+  /* o til em degrau de 5 pixels, um por coluna (baixo, alto, alto, baixo, alto) */
+  .pd .pt-mark[data-mark="tilde"]::before,
+  .pd-confirm-layer .pt-mark[data-mark="tilde"]::before {
+    box-shadow:
+      calc(1 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(2 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(3 * var(--pt-u)) calc(-3 * var(--pt-u)),
+      calc(4 * var(--pt-u)) calc(-2 * var(--pt-u)),
+      calc(5 * var(--pt-u)) calc(-3 * var(--pt-u));
+  }
+
+  /* a cedilha começa no pé da letra (arredondado para baixo: encosta, nunca solta) */
+  .pd .pt-mark[data-mark="cedilla"]::before,
+  .pd-confirm-layer .pt-mark[data-mark="cedilla"]::before {
+    --pt-foot: round(down, 0.875em, 1px);
+    box-shadow:
+      calc(3 * var(--pt-u)) var(--pt-foot),
+      calc(3 * var(--pt-u)) calc(var(--pt-foot) + var(--pt-u)),
+      calc(2 * var(--pt-u)) calc(var(--pt-foot) + 2 * var(--pt-u));
+  }
+}
+
+/* ── confirmação ──────────────────────────────────────────────────────── */
+
+.pd-confirm-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  align-items: start;
+  justify-items: center;
+  padding: 16px;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+
+.pd-confirm {
+  display: grid;
+  gap: 16px;
+  width: min(560px, 100%);
+  margin-block: auto;
+  padding: 20px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--font-work);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.pd-confirm[data-danger] {
+  border-top: 8px solid var(--red);
+}
+
+/* o título: o verbo em placa (maiúsculas) e, embaixo, os nomes em Atkinson */
+.pd-confirm-title {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-weight: 400;
+}
+
+.pd-confirm-plate {
+  font-family: var(--font-pixel);
+  overflow-wrap: normal;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.pd-confirm-subject {
+  font-family: var(--font-work);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* termo e valor lado a lado quando o diálogo tem largura (decidido pela largura do próprio diálogo) */
+.pd-confirm-lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  container-type: inline-size;
+}
+
+.pd-confirm-line {
+  display: grid;
+  grid-template-columns: minmax(0, 9em) minmax(0, 1fr);
+  gap: 4px 12px;
+}
+
+@container (max-width: 380px) {
+  .pd-confirm-line {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
+.pd-confirm-line dt {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pd-confirm-line dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* o motivo é o texto de quem pede: no resumo ele vem em peso normal (D13) */
+.pd-confirm-line-reason dd {
+  font-weight: 400;
+}
+
+.pd-confirm-reason {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+}
+
+.pd-confirm-reason-label {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pd-confirm-reason p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.pd-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* ── abas (Player 360) ────────────────────────────────────────────────── */
+
+.pd-tabs {
+  display: grid;
+  min-width: 0;
+}
+
+.pd-tablist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 4px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.pd-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: -2px;
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px 4px 0 0;
+  background: var(--cream-2);
+  color: var(--ink);
+  cursor: pointer;
+  font-family: var(--font-pixel);
+  overflow-wrap: normal;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* a aberta: branca, ligada ao painel, com a faixa vermelha de 4px no topo (parada; a mesma em todos os tamanhos) */
+.pd-tab[aria-selected="true"] {
+  border-bottom-color: var(--white);
+  background: var(--white);
+  box-shadow: inset 0 4px 0 var(--red-ui);
+}
+
+@media (hover: hover) {
+  .pd-tab:hover {
+    background: var(--cream);
+  }
+
+  .pd-tab[aria-selected="true"]:hover {
+    background: var(--white);
+  }
+}
+
+.pd-tab-badge {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--teal);
+  color: var(--white);
+  font-family: var(--font-work);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pd-tabpanel {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  padding-top: 20px;
+}
+
+.pd-tabpanel[hidden] {
+  display: none;
+}
+
+/* ── portão (carregando) ──────────────────────────────────────────────── */
+
+.pd-gate {
+  display: grid;
+  place-items: center;
+  padding: 120px 16px;
+  background: var(--cream);
+  color: var(--ink-2);
+}
+
+.pd-gate-text {
+  margin: 0;
+  font-family: var(--font-pixel);
+  overflow-wrap: normal;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ── início (/admin): boas-vindas e cartões dos módulos ───────────────── */
+
+.pd-welcome-hello {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pd-welcome-text {
+  margin: 0;
+  font-size: 16px;
+}
+
+.pd-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-cards > li {
+  display: flex;
+  min-width: 0;
+}
+
+/* coluna: cabeça, texto e o rodapé sempre preso ao pé (cartões da mesma fileira alinhados) */
+.pd-card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 16px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+@media (hover: hover) {
+  a.pd-card:hover {
+    border-color: var(--teal);
+    box-shadow: 3px 3px 0 var(--teal);
+  }
+}
+
+.pd-card.is-closed {
+  background: var(--paper);
+  color: var(--ink-2);
+}
+
+.pd-card.is-closed .pd-icon {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.pd-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  /* pelo topo: o ícone (32px), a 1ª linha do nome e o selo ficam centrados na mesma faixa de 32px, mesmo quando o
+     nome tem duas linhas (portão final, arte 6) */
+  align-items: flex-start;
+  gap: 8px;
+  /* o respiro até o selo LIBERADO vem daqui (16px; 12px nos celulares estreitos) */
+  column-gap: 16px;
+}
+
+@media (max-width: 399px) {
+  .pd-card-head {
+    column-gap: 12px;
+  }
+
+  /* a 390 o nome de 15 letras, o ícone e o selo cabem numa linha só com 10px de cada lado */
+  .pd-card {
+    padding-inline: 10px;
+  }
+}
+
+/* o nome do módulo: o selo fica na 1ª linha e o nome quebra antes, só entre palavras ("MUNDO E / BATALHA", portão
+   final, arte 6). A largura de partida é a da palavra mais longa: só quando nem ela cabe ao lado do selo (a 320,
+   "SEM ACESSO") o selo desce */
+.pd-card-name {
+  flex: 1 1 auto;
+  width: min-content;
+  min-width: 0;
+  margin-top: calc((32px - 1.6em) / 2);
+  overflow-wrap: normal;
+  white-space: normal;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* quando desce para a linha de baixo (a 320), o selo continua à direita (etapa 8, D1); ao lado de um nome em duas
+   linhas, fica na altura da 1ª */
+.pd-card-state {
+  margin-top: 4px;
+  margin-left: auto;
+  padding: 2px 6px;
+  border: 2px solid currentcolor;
+  border-radius: 4px;
+  font-family: var(--font-pixel);
+  overflow-wrap: normal;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.pd-card-state.is-open {
+  color: var(--teal);
+}
+
+.pd-card-detail {
+  margin: 0;
+  font-size: 16px;
+}
+
+.pd-card-foot {
+  display: flex;
+  margin-top: auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.pd-card-grants {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pd-card-cta {
+  margin-left: auto;
+  color: var(--teal);
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+/* a 360 ou menos (etapa 8, D2; portão final, arte 7): o ABRIR que cabe ao lado da contagem fica na mesma linha
+   ("Guia da equipe · ABRIR MANUAL", como na etapa 7); o que não cabe desce e fica à direita (margin-left: auto do
+   .pd-card-cta, com a quebra do rodapé) — nenhum rodapé vira coluna à força */
+
+/* ── jogadores (/admin/players): busca e lista ────────────────────────── */
+
+.pd-search {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 16px;
+}
+
+.pd-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pd-field-label {
+  font-family: var(--font-pixel);
+  overflow-wrap: normal;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.pd-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--font-work);
+  font-size: 16px;
+}
+
+.pd-input::placeholder {
+  color: var(--ink-2);
+}
+
+.pd-btn:disabled {
+  cursor: default;
+  background: var(--cream-2);
+  color: var(--ink-2);
+  box-shadow: none;
+}
+
+.pd-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* as colunas da lista: Nome · Situação · Nível · Pontos · Agora (+ a seta) */
+.pd-rows-head,
+.pd-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 1fr) minmax(
+      0,
+      1.1fr
+    ) 16px;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.pd-rows-head {
+  padding: 0 14px 6px;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pd-rows {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-row {
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* hover: a borda teal mais grossa; o fundo segue branco (a seta teal sobre creme daria 4,0:1) */
+@media (hover: hover) {
+  .pd-row:hover {
+    border-color: var(--teal);
+    box-shadow: inset 0 0 0 2px var(--teal);
+  }
+}
+
+.pd-row-name {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pd-row-cell {
+  min-width: 0;
+  font-size: 16px;
+}
+
+.pd-row-cell[data-status="attention"] {
+  color: var(--gold-ui);
+  font-weight: 700;
+}
+
+/* o nome da coluna só para o leitor de tela no computador (no celular ele aparece no cartão) */
+.pd-row-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pd-row-arrow {
+  color: var(--teal);
+  font-weight: 700;
+  text-align: right;
+}
+
+.pd-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+/* caixa de frase: carregando, vazio, não achado, erro */
+.pd-phrase {
+  margin: 0;
+  padding: 14px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.pd-phrase[data-tone="error"] {
+  border-left: 8px solid var(--red);
+}
+
+.pd-panel-body .pd-phrase {
+  border-color: var(--cream-2);
+}
+
+.pd-panel-body .pd-phrase[data-tone="error"] {
+  border-left-color: var(--red);
+}
+
+/* ── ficha do jogador (Player 360): volta, herói, abas e Perfil ───────── */
+
+.pd-backlink {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--teal);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--teal);
+  font-family: var(--font-pixel);
+  overflow-wrap: normal;
+  font-size: 12px;
+  line-height: 1.6;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .pd-backlink:hover {
+    background: var(--teal);
+    color: var(--white);
+  }
+}
+
+.pd-hero {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+/* a recarga falhou: a frase e o TENTAR DE NOVO logo abaixo do topo da ficha (a ficha anterior continua) */
+.pd-refresh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.pd-refresh .pd-phrase {
+  flex: 1 1 16em;
+}
+
+.pd-hero-id {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pd-hero-name {
+  margin: 0;
+  font-family: var(--font-work);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.pd-hero-status {
+  margin: 0;
+  font-size: 16px;
+}
+
+.pd-hero-status-label {
+  color: var(--ink-2);
+}
+
+.pd-hero-status[data-tone="attention"] strong {
+  color: var(--gold-ui);
+}
+
+.pd-hero-status[data-tone="muted"] strong {
+  color: var(--ink-2);
+}
+
+.pd-hero-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.pd-stat {
+  display: grid;
+  /* os valores ficam no topo de todos os cartões, mesmo quando o vizinho quebra a linha (D2) */
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+}
+
+.pd-stat dt {
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pd-stat dd {
+  display: grid;
+  margin: 0;
+}
+
+.pd-stat-value {
+  font-size: 16px;
+}
+
+.pd-stat-note {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pd-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.pd-fact {
+  display: grid;
+  grid-template-columns: minmax(8em, 13em) minmax(0, 1fr);
+  gap: 4px 16px;
+}
+
+.pd-fact dt {
+  color: var(--ink-2);
+}
+
+.pd-fact dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 700;
+}
+
+.pd-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-list-item {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--cream-2);
+  border-radius: 4px;
+}
+
+.pd-list-pair {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.pd-list-note {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pd-empty {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 16px;
+}
+
+/* base dos controles dentro das abas (alvo de 44px, Atkinson 16px, nada mais largo que a aba).
+   :where() deixa a especificidade em zero (as classes da mesa, como .pd-btn, continuam valendo). */
+:where(.pd-tabpanel) :where(input, select, textarea, button) {
+  max-width: 100%;
+  min-height: 44px;
+  font-family: var(--font-work);
+  font-size: 16px;
+}
+
+:where(.pd-tabpanel) :where(textarea, select) {
+  width: 100%;
+}
+
+/* nada de largura mínima automática: um <select> de nome comprido não empurra a aba para fora da tela */
+:where(.pd-tabpanel) :where(div, label, header, section, form, fieldset, nav, article) {
+  min-width: 0;
+}
+
+/* ── carteira e inventário (Player 360): leitura e ajustes auditados ── */
+
+.pd-wrap {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pd-points {
+  margin: 8px 0 0;
+  border-color: var(--ink);
+}
+
+.pd-item {
+  align-items: center;
+}
+
+.pd-item-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pd-item-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+.pd-adjust {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.pd-choice {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pd-choice > legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.pd-choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.pd-choice-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .pd-choice-option:hover {
+    background: var(--cream);
+  }
+}
+
+.pd-choice-option:has(input:checked) {
+  box-shadow: inset 0 -4px 0 var(--teal);
+}
+
+.pd-choice-option input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--teal);
+}
+
+.pd-choice-plate {
+  font-family: var(--font-pixel);
+  overflow-wrap: normal;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.pd-adjust-kind .pd-choice-plate {
+  padding: 6px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: inset 0 -4px 0 var(--teal);
+}
+
+.pd-adjust-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0;
+}
+
+.pd-textarea {
+  min-height: 112px;
+  padding: 10px 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.pd-hint {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pd-adjust-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* durante o envio os campos ficam só para ler (sem `disabled`: o foco não se perde) */
+.pd-input[readonly],
+.pd-input[aria-disabled="true"],
+.pd-choice-option:has(input[aria-disabled="true"]) {
+  background: var(--cream);
+  cursor: default;
+}
+
+.pd-btn[aria-disabled="true"],
+.pd-btn[aria-disabled="true"]:active {
+  cursor: default;
+  background: var(--cream-2);
+  color: var(--ink-2);
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .pd-btn[aria-disabled="true"]:hover {
+    background: var(--cream-2);
+    color: var(--ink-2);
+  }
+}
+
+.pd-feedback {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-left-width: 8px;
+  border-radius: 4px;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.pd-feedback[data-tone="success"] {
+  border-left-color: var(--teal);
+}
+
+.pd-feedback[data-tone="error"] {
+  border-left-color: var(--red);
+}
+
+/* ── aba Pokémon (Player 360): cartões, manutenção, entrega e efeitos ── */
+
+/* a grade de cartões: quantos couberem (no celular, cartões menores: 2 colunas de 320 a 390; seção do celular) */
+.pd-mons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-mon {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  overflow-wrap: anywhere;
+}
+
+/* a caixa fixa do sprite: o OwnedSprite assenta a arte nela (escala inteira, pés no fundo, nada vaza) */
+.pd-mon-art {
+  display: block;
+  height: 96px;
+  margin-bottom: 6px;
+  border-radius: 4px;
+  background: var(--cream);
+}
+
+.pd-mon-name {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pd-mon-note {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pd-mon-shiny {
+  justify-self: start;
+  margin-top: 4px;
+  border-color: var(--gold-ui);
+  color: var(--gold-ui);
+}
+
+/* arquivado: apagado sem baixar o contraste do texto (fundo creme, borda tracejada, arte em cinza) */
+.pd-mon[data-archived] {
+  border-style: dashed;
+  border-color: var(--ink-2);
+  background: var(--cream);
+}
+
+.pd-mon[data-archived] .pd-mon-art {
+  background: var(--cream-2);
+  filter: grayscale(1);
+}
+
+.pd-mon[data-archived] .pd-mon-name {
+  color: var(--ink-2);
+}
+
+/* os campos de cada ação lado a lado enquanto couberem; o Pokémon e as frases ocupam a linha inteira */
+.pd-mon-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: 12px 16px;
+  min-width: 0;
+}
+
+.pd-mon-wide {
+  grid-column: 1 / -1;
+}
+
+/* efeitos: APLICAR e REMOVER dividem a linha ao meio (o nome do efeito cabe inteiro no select) */
+.pd-effect-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+}
+
+.pd-mon-warning {
+  margin: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-left: 8px solid var(--red);
+  border-radius: 4px;
+  font-size: 16px;
+}
+
+.pd-mon-actions {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* aprovação pendente: faixa dourada (o texto continua --ink) */
+.pd-feedback[data-tone="approval"] {
+  border-left-color: var(--gold);
+}
+
+/* ── abas Batalha e Reparos (Player 360): agora, correção e reparos ───── */
+
+/* sem batalha mas com encontro: a frase e, embaixo, os fatos do encontro */
+.pd-panel-body > .pd-empty + .pd-facts {
+  margin-top: 12px;
+}
+
+/* atenção (PVP, encontro em batalha): texto --gold-ui em negrito, com a faixa dourada sem texto ao lado */
+.pd-warn {
+  margin: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-left: 8px solid var(--gold);
+  border-radius: 4px;
+  color: var(--gold-ui);
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* o reparo bloqueado: o botão desabilitado de verdade (nunca recebe o foco de volta), apagado sem a sombra */
+.pd-btn:disabled,
+.pd-btn:disabled:active {
+  cursor: not-allowed;
+  background: var(--cream-2);
+  color: var(--ink-2);
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .pd-btn:disabled:hover {
+    background: var(--cream-2);
+    color: var(--ink-2);
+  }
+}
+
+/* o reparo bloqueado se lê: rótulo em --ink sobre o creme (10,4:1, era 5,1:1) e a borda tracejada diz "fora de uso"
+   (etapa 8, D14) */
+.pd-btn.pd-btn-danger:disabled {
+  color: var(--ink);
+  border-style: dashed;
+}
+
+@media (hover: hover) {
+  .pd-btn.pd-btn-danger:disabled:hover {
+    color: var(--ink);
+  }
+}
+
+/* ── recompensas em massa (/admin/rewards): quem recebe, recompensa, revisão ── */
+
+/* o conjunto de cada painel: sem moldura própria (o painel já é a moldura); travado durante o envio */
+.pd-batch-set {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* a lista mostra 12 de cada vez; o MOSTRAR MAIS 12 logo abaixo dela (etapa 8, D15) */
+.pd-batch-more {
+  display: flex;
+}
+
+/* a busca: o campo e o BUSCAR lado a lado enquanto couberem */
+.pd-batch-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 16px;
+}
+
+/* a lista de jogadores: caixas de marcar de 44px, quantas colunas couberem; nada de rolagem interna */
+.pd-batch-players {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-batch-player {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .pd-batch-player:hover {
+    background: var(--cream);
+  }
+}
+
+.pd-batch-player:has(input:checked) {
+  box-shadow: inset 4px 0 0 var(--teal);
+}
+
+.pd-batch-player input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--teal);
+}
+
+.pd-batch-player-text {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pd-batch-player-note {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+/* travado durante a prévia ou o envio: os controles em creme, sem cara de clicável */
+.pd-batch-set[aria-disabled="true"] .pd-input,
+.pd-batch-set[aria-disabled="true"] .pd-choice-option,
+.pd-batch-set[aria-disabled="true"] .pd-batch-player {
+  background: var(--cream);
+  cursor: default;
+}
+
+/* TIRAR marcado: a faixa vermelha (ação que tira do jogador) */
+.pd-choice-option[data-tone="REMOVE"]:has(input:checked) {
+  box-shadow: inset 0 -4px 0 var(--red-ui);
+}
+
+.pd-choice-option[data-tone="REMOVE"] input {
+  accent-color: var(--red-ui);
+}
+
+/* os campos da recompensa lado a lado enquanto couberem; o motivo ocupa a linha inteira */
+.pd-batch-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+
+.pd-batch-wide {
+  grid-column: 1 / -1;
+}
+
+/* a amostra de nomes da revisão */
+.pd-batch-sample {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-batch-actions {
+  margin-top: 16px;
+}
+
+/* ── equipe (/admin/team, só donos): pessoas, poderes, Recepção, adicionar ── */
+
+/* computador: as pessoas e o adicionar numa coluna estreita; os poderes e a Recepção na larga */
+.pd-team {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  min-width: 0;
+}
+
+.pd-team-side,
+.pd-team-main {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* computador: as pessoas ficam à vista enquanto a coluna dos poderes rola (no celular nada fica preso). Nunca mais
+   alta que a tela: o que sobra rola dentro dela e nenhum controle fica fora de alcance (D8); a folga à direita e
+   embaixo guarda a sombra dos painéis */
+@media (min-width: 900px) {
+  .pd-team-side {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+    /* 4px nos quatro lados: o anel de foco e a sombra dos painéis não são cortados; a margem negativa devolve o espaço (r3, E3) */
+    padding: 4px;
+    margin: -4px;
+  }
+}
+
+.pd-team-people {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* o cartão da pessoa: o nome em cima, os poderes e os selos embaixo; o escolhido ganha a faixa teal */
+.pd-team-person {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+  font-family: var(--font-work);
+  font-size: 16px;
+  text-align: left;
+}
+
+@media (hover: hover) {
+  .pd-team-person:hover {
+    background: var(--cream);
+  }
+}
+
+.pd-team-person[aria-pressed="true"] {
+  box-shadow: inset 6px 0 0 var(--teal);
+  padding-left: 18px;
+}
+
+.pd-team-person[aria-disabled="true"] {
+  cursor: default;
+}
+
+.pd-team-person-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pd-team-person-line .pd-seal {
+  /* +1px em cima e embaixo: o til de RECEPÇÃO não encosta na borda do selo */
+  padding-block: 4px;
+  color: var(--ink);
+}
+
+.pd-team-off {
+  color: var(--gold-ui);
+  font-weight: 700;
+}
+
+/* quem está escolhido, no topo dos poderes e da Recepção */
+.pd-team-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 0 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pd-team-protected {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+.pd-team .pd-phrase > p:last-child {
+  margin-bottom: 0;
+}
+
+/* a busca de poderes ocupa a largura toda; os dois botões de marcar ficam numa linha própria, abaixo dela (r3, E1) */
+.pd-team-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.pd-team-tool-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* o rótulo pode quebrar em duas linhas no celular: folga em cima e embaixo (D3) */
+.pd-team-tool-buttons .pd-btn {
+  flex: 1 1 0;
+  padding-block: 8px;
+}
+
+.pd-team-groups {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* cada grupo: um <details> nativo com a contagem no resumo (fechado no celular, aberto no computador) */
+.pd-team-group {
+  min-width: 0;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+}
+
+.pd-team-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.pd-team-group-head::-webkit-details-marker {
+  display: none;
+}
+
+/* a seta é só desenho: o leitor de tela já ouve "recolhido/expandido" do próprio <details> */
+.pd-team-group-head::after {
+  content: "▼" / "";
+  margin-left: auto;
+  color: var(--teal);
+  font-size: 14px;
+}
+
+.pd-team-group[open] > .pd-team-group-head::after {
+  content: "▲" / "";
+}
+
+.pd-team-group-set {
+  min-width: 0;
+  margin: 0;
+  padding: 0 12px 12px;
+  border: 0;
+}
+
+/* os tipos de operação ("Executar …") num subgrupo da categoria, com uma linha de ajuda (D6) */
+.pd-team-ops {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 2px solid var(--cream-2);
+}
+
+.pd-team-ops-title {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pd-team-ops-help {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.pd-team-caps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* adicionar: a lista de quem pode entrar e o "também atende a Recepção" */
+.pd-team-add {
+  margin-top: 16px;
+}
+
+.pd-team-add .pd-batch-players {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pd-team-check {
+  align-self: start;
+}
+
+.pd-team-side .pd-batch-search {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pd-team-side .pd-batch-search .pd-btn {
+  justify-self: start;
+}
+
+/* ── conteúdo (/admin/content): versões, validar/publicar e modo avançado ── */
+
+/* a frase de abertura das páginas de leitura (conteúdo, auditoria) */
+.pd-lead {
+  max-width: 70ch;
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+}
+
+/* computador: a lista de versões numa coluna estreita; a escolhida e o modo avançado na larga */
+.pd-content {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  min-width: 0;
+}
+
+.pd-content-side,
+.pd-content-main {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.pd-content-run {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.pd-content-none {
+  margin-top: 16px;
+}
+
+/* aguardando aprovação: a faixa dourada (o texto continua --ink) */
+.pd-feedback[data-tone="attention"] {
+  border-left-color: var(--gold);
+}
+
+/* o modo avançado: um <details> nativo fechado com cara de painel */
+.pd-advanced {
+  min-width: 0;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.pd-advanced-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 44px;
+  padding: 14px 20px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.pd-advanced-summary::-webkit-details-marker {
+  display: none;
+}
+
+/* a seta é só desenho: o leitor de tela já ouve "recolhido/expandido" do próprio <details> */
+.pd-advanced-summary::after {
+  content: "▼" / "";
+  margin-left: auto;
+  color: var(--teal);
+  font-size: 14px;
+}
+
+.pd-advanced[open] > .pd-advanced-summary::after {
+  content: "▲" / "";
+}
+
+.pd-advanced-plate {
+  font-family: var(--font-pixel);
+  overflow-wrap: normal;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.pd-advanced-body {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 0 20px 20px;
+}
+
+.pd-advanced-body > .pd-feedback,
+.pd-advanced-body > .pd-batch-actions {
+  margin-top: 0;
+}
+
+/* o editor de campos (exceção de máquina, DA §4): Atkinson 14 com números tabulares, quebra normal */
+.pd-json {
+  min-height: 280px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  tab-size: 2;
+}
+
+.pd-content-id {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── auditoria (/admin/audit): filtros e registros ───────────────────── */
+
+.pd-audit-desk {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.pd-audit-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 12px 16px;
+}
+
+.pd-audit {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* cada registro: a situação e a hora em cima, os quatro fatos numa fileira, o motivo embaixo */
+.pd-audit-entry {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 2px solid var(--cream-2);
+  border-radius: 4px;
+}
+
+.pd-audit-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.pd-audit-status[data-tone="attention"],
+.pd-guide-seals .pd-seal[data-tone="attention"] {
+  color: var(--gold-ui);
+}
+
+.pd-audit-when {
+  color: var(--ink-2);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pd-audit-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.pd-audit-fact {
+  min-width: 0;
+}
+
+.pd-audit-fact dt {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pd-audit-fact dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 700;
+}
+
+.pd-audit-reason {
+  margin: 0;
+}
+
+.pd-audit-reason-label {
+  display: block;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+/* ── manual (/admin/guia): começo, módulos, comandos do bot ──────────── */
+
+.pd-guide-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 0 12px;
+}
+
+.pd-guide-text {
+  margin: 0;
+}
+
+.pd-guide-start {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-guide-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--cream-2);
+  border-radius: 4px;
+}
+
+/* o número do passo: um quadrado de placa (1 a 4, sem zero à esquerda) */
+.pd-guide-step-n {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+  font-family: var(--font-pixel);
+  overflow-wrap: normal;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.pd-guide-step-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pd-guide-modules,
+.pd-guide-commands {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-guide-commands {
+  margin-top: 16px;
+}
+
+.pd-guide-module,
+.pd-guide-command {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px;
+  border: 2px solid var(--cream-2);
+  border-radius: 4px;
+}
+
+/* o cartão do módulo em coluna: o ABRIR MÓDULO fica preso ao pé (cartões da mesma fileira alinhados) */
+.pd-guide-module {
+  display: flex;
+  flex-direction: column;
+}
+
+.pd-guide-module-title {
+  margin: 0;
+  font-family: var(--font-pixel);
+  overflow-wrap: normal;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.pd-guide-steps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 1.4em;
+}
+
+.pd-guide-open {
+  align-self: flex-start;
+  margin-top: auto;
+  text-decoration: none;
+}
+
+/* busca e seção lado a lado; o SÓ OS MEUS ao fim da fileira */
+.pd-guide-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 16px;
+}
+
+/* SÓ OS MEUS: a caixa de marcar assenta na linha de baixo dos campos (nunca esticada até a altura deles) */
+.pd-guide-mine {
+  align-self: end;
+}
+
+.pd-guide-none {
+  margin-top: 16px;
+}
+
+.pd-guide-seals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pd-guide-command-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pd-guide-command .pd-hint {
+  margin: 0;
+}
+
+/* o comando e o COPIAR: o comando inteiro selecionável de um toque (a saída quando a cópia falha) */
+.pd-guide-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.pd-guide-code {
+  display: flex;
+  flex: 1 1 12em;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+  font-family: var(--font-work);
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.pd-guide-copied {
+  margin: 0;
+  padding-left: 8px;
+  border-left: 4px solid var(--teal);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pd-guide-copied[data-tone="error"] {
+  border-left-color: var(--red);
+}
+
+/* ── premium (/admin/premium, só com as flags de testes): destinatário, abas, entregas ── */
+
+.pd-premium {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* a faixa do modo: atenção dourada nos testes, vermelha ao vivo (texto sempre --ink, em negrito) */
+.pd-premium-banner {
+  color: var(--ink);
+}
+
+.pd-premium-banner[data-mode="live"] {
+  border-left-color: var(--red);
+}
+
+/* passo 1: a busca, quem recebe e o ID manual empilhados */
+.pd-premium-recipient {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.pd-premium-search {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pd-premium-search .pd-hint {
+  margin: 0;
+}
+
+.pd-premium-search .pd-hint[data-tone="error"] {
+  color: var(--red-ui);
+  font-weight: 700;
+}
+
+.pd-premium-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-premium-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+  font-family: var(--font-work);
+  font-size: 16px;
+  text-align: left;
+}
+
+/* hover: a borda teal; o fundo segue branco (o ESCOLHER teal sobre creme daria 4,0:1) */
+@media (hover: hover) {
+  .pd-premium-result:hover {
+    border-color: var(--teal);
+    box-shadow: inset 0 0 0 2px var(--teal);
+  }
+}
+
+.pd-premium-result-name {
+  display: grid;
+  min-width: 0;
+}
+
+.pd-premium-result-name > span {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pd-premium-result-choose {
+  color: var(--teal);
+  font-weight: 700;
+}
+
+/* quem recebe: a faixa teal, o nome grande, nível e situação embaixo (o ID não aparece) */
+.pd-premium-who {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 2px solid var(--ink);
+  border-left: 8px solid var(--teal);
+  border-radius: 4px;
+  background: var(--white);
+}
+
+.pd-premium-who-name {
+  max-width: 100%;
+  font-size: 18px;
+}
+
+.pd-premium-who-detail {
+  color: var(--ink-2);
+  font-size: 16px;
+}
+
+.pd-premium-change {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--teal);
+  cursor: pointer;
+  font-family: var(--font-work);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.pd-premium-manual .pd-advanced-summary {
+  font-size: 16px;
+}
+
+.pd-premium-manual-label {
+  font-weight: 700;
+}
+
+.pd-premium-manual-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.pd-premium-manual-input {
+  flex: 1 1 18rem;
+  width: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.pd-premium-manual .pd-hint {
+  margin: 0;
+}
+
+/* os painéis das abas: a frase de abertura, o formulário e o histórico */
+.pd-premium-intro {
+  max-width: 70ch;
+  margin: 0 0 16px;
+}
+
+.pd-premium-form {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* o conjunto do formulário: travado (inert) durante o envio; os campos lado a lado enquanto couberem */
+.pd-premium-set {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  align-items: start;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pd-premium-set[aria-disabled="true"] .pd-input {
+  background: var(--cream);
+}
+
+.pd-premium-wide {
+  grid-column: 1 / -1;
+}
+
+.pd-premium-preview {
+  margin: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--cream-2);
+  border-radius: 4px;
+}
+
+/* a caixa de marcar do atestado: alvo de 44px, a frase ao lado quebrando */
+.pd-premium-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.pd-premium-check > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pd-premium-check input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--teal);
+}
+
+.pd-premium-check:has(input:checked) {
+  box-shadow: inset 0 -4px 0 var(--teal);
+}
+
+.pd-premium-form > .pd-hint,
+.pd-premium-form > .pd-feedback {
+  margin: 0;
+}
+
+.pd-premium-subtitle {
+  margin: 0;
+  font-family: var(--font-pixel);
+  overflow-wrap: normal;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.pd-premium-minor {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.pd-premium-history {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin-top: 20px;
+}
+
+.pd-premium-cases .pd-premium-history,
+.pd-premium-ledger .pd-premium-history {
+  margin-top: 0;
+}
+
+/* casos: abrir, a lista e o escolhido, um embaixo do outro, separados por uma linha creme */
+.pd-premium-cases,
+.pd-premium-ledger {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.pd-premium-cases > * + *,
+.pd-premium-ledger > * + * {
+  padding-top: 20px;
+  border-top: 2px solid var(--cream-2);
+}
+
+.pd-premium-case-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-premium-case {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+  font-family: var(--font-work);
+  font-size: 16px;
+  text-align: left;
+}
+
+.pd-premium-case[aria-pressed="true"] {
+  border-left: 8px solid var(--teal);
+}
+
+@media (hover: hover) {
+  .pd-premium-case:hover {
+    background: var(--cream);
+  }
+}
+
+.pd-premium-timeline {
+  min-width: 0;
+}
+
+.pd-premium-order-lines {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* a cobertura do catálogo: o nome e o estado numa linha */
+.pd-premium-readiness .pd-list-item {
+  align-items: center;
+}
+
+.pd-premium-ready-state {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.pd-premium-ready-state[data-status="AUTOMATED"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.pd-premium-readiness + .pd-hint {
+  margin: 12px 0 0;
+}
+
+/* o portão na mesa: painel branco, a frase e o ticket */
+.pd-premium-gate {
+  display: grid;
+  gap: 12px;
+  max-width: 40rem;
+}
+
+.pd-premium-gate .pd-panel-title,
+.pd-premium-gate-text {
+  margin: 0;
+}
+
+.pd-premium-gate-form {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pd-premium-gate-form .pd-btn {
+  justify-self: start;
+}
+
+.pd-premium-gate .pd-feedback {
+  margin: 0;
+}
+
+/* sessão pronta: quem está na sessão de testes e o SAIR, numa faixa acima do conteúdo */
+.pd-premium-ready {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.pd-premium-session {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: 16px;
+}
+
+.pd-premium-ready > .pd-feedback {
+  margin: 0;
+}
+
+.pd-premium-foot {
+  margin: 0;
+}
+
+/* testes isolados sem a sessão do ADM: só o portão, numa coluna simples sobre a mesa creme */
+.pd-solo-main {
+  display: grid;
+  gap: 20px;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+.pd-solo-main:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ── menu recolhido no celular (<details> nativo) ─────────────────────── */
+
+.pd-nav-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.pd-nav-summary::-webkit-details-marker {
+  display: none;
+}
+
+/* a seta é só desenho: o leitor de tela já ouve "recolhido/expandido" do próprio <details> */
+.pd-nav-summary::after {
+  content: "▼" / "";
+  margin-left: auto;
+  color: var(--teal);
+  font-size: 14px;
+}
+
+.pd-nav-fold[open] > .pd-nav-summary::after {
+  content: "▲" / "";
+}
+
+.pd-nav-fold[open] > .pd-nav-summary {
+  margin-bottom: 8px;
+}
+
+.pd-nav-summary-plate {
+  font-family: var(--font-pixel);
+  overflow-wrap: normal;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.pd-nav-summary-now {
+  color: var(--ink-2);
+  font-size: 16px;
+}
+
+.pd summary:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+
+/* no computador o menu fica sempre à mostra, ao lado: o <details> abre à força e o resumo some (sem ::details-content,
+   o navegador antigo só mostra o resumo, que abre o menu com um toque) */
+@media (min-width: 900px) {
+  @supports selector(::details-content) {
+    .pd-nav-fold::details-content {
+      content-visibility: visible;
+    }
+
+    .pd-nav-summary {
+      display: none;
+    }
+  }
+}
+
+/* ── celular (< 900px): o menu vira lista no topo, o cabeçalho quebra ─── */
+
+@media (max-width: 899px) {
+  /* o cabeçalho quebra sozinho: a placa numa linha, quem está logado e a volta ao Hub na(s) seguinte(s) */
+  .pd-head {
+    gap: 10px 16px;
+    padding: 12px 16px;
+  }
+
+  /* com a rádio no ar, o nome da faixa ganha uma linha só dele (inteiro, quebrando nas palavras: cortado com
+     reticências ele não aparecia em lugar nenhum, D9); o ▶/❚❚ e o VOLTAR dividem a linha de baixo */
+  .pd-head-end {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .pd-fm {
+    display: contents;
+  }
+
+  .pd-fm-track {
+    flex: 1 1 100%;
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .pd-back {
+    margin-left: auto;
+  }
+
+  .pd-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 16px 16px 48px;
+  }
+
+  .pd-nav {
+    position: static;
+    padding-top: 0;
+  }
+
+  .pd-nav[data-menu-phone="off"] {
+    display: none;
+  }
+
+  .pd-nav-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .pd-nav-item {
+    gap: 8px;
+    padding: 6px;
+  }
+
+  .pd-nav-name {
+    font-family: var(--font-pixel);
+    overflow-wrap: normal;
+    font-size: 9px;
+  }
+
+  .pd-panel {
+    padding: 16px;
+  }
+
+  .pd-confirm {
+    padding: 16px;
+  }
+}
+
+/* celular deitado (600–899px de largura, tela baixa): o cabeçalho fica numa linha só (D4): a contagem de permissões
+   vira só texto para o leitor de tela nessa faixa e a volta ao Hub divide a linha com a placa e o nome */
+@media (min-width: 600px) and (max-width: 899px) and (max-height: 500px) {
+  .pd-who-grants {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .pd-head-end {
+    flex: 1 1 240px;
+    width: auto;
+  }
+}
+
+/* tela baixa (celular deitado): diálogo mais justo, NÃO/SIM cabem na primeira vista */
+@media (max-height: 500px) {
+  .pd-confirm-layer {
+    padding: 8px 16px;
+  }
+
+  .pd-confirm {
+    gap: 10px;
+    padding: 12px 16px;
+  }
+
+  .pd-confirm-lines {
+    gap: 2px;
+  }
+}
+
+/* ── celular (< 900px): recompensas em massa ──────────────────────────── */
+
+@media (max-width: 899px) {
+  .pd-batch-search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pd-batch-search .pd-btn {
+    justify-self: start;
+  }
+
+  .pd-batch-actions .pd-btn,
+  .pd-batch-more .pd-btn {
+    width: 100%;
+  }
+}
+
+/* ── celular (< 900px): equipe ───────────────────────────────────────── */
+
+@media (max-width: 899px) {
+  .pd-team {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .pd-team-side,
+  .pd-team-main {
+    gap: 16px;
+  }
+
+  .pd-team-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pd-team-tool-buttons .pd-btn {
+    flex: 1 1 100%;
+  }
+
+  .pd-team .pd-adjust-actions .pd-btn {
+    width: 100%;
+  }
+}
+
+/* ── celular (< 900px): conteúdo, auditoria e manual ─────────────────── */
+
+@media (max-width: 899px) {
+  .pd-content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .pd-content-side,
+  .pd-content-main,
+  .pd-audit-desk {
+    gap: 16px;
+  }
+
+  .pd-advanced-summary {
+    padding: 12px 16px;
+  }
+
+  .pd-advanced-body {
+    padding: 0 16px 16px;
+  }
+
+  .pd-content .pd-adjust-actions .pd-btn {
+    width: 100%;
+  }
+
+  .pd-audit-filters,
+  .pd-guide-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* celular (< 900px): auditoria em cartões; os fatos em duas colunas quando cabem (a 320/360, uma só: nenhuma
+     palavra como "Administrador" se parte no meio) */
+  .pd-audit-facts {
+    grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+    gap: 8px 12px;
+  }
+
+  .pd-audit-entry {
+    padding: 12px;
+  }
+
+  .pd-guide-module,
+  .pd-guide-command {
+    padding: 12px;
+  }
+
+  .pd-guide-copy .pd-btn {
+    flex: 1 1 8em;
+  }
+}
+
+/* ── celular (< 900px): premium ──────────────────────────────────────── */
+
+@media (max-width: 899px) {
+  .pd-premium {
+    gap: 16px;
+  }
+
+  .pd-premium-manual-row .pd-btn,
+  .pd-premium-form .pd-adjust-actions .pd-btn,
+  .pd-premium-gate-form .pd-btn {
+    width: 100%;
+  }
+
+  .pd-premium-session .pd-btn {
+    flex: 1 1 12em;
+  }
+}
+
+/* ── celular (< 900px): jogadores e ficha ─────────────────────────────── */
+
+@media (max-width: 899px) {
+  .pd-search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pd-search .pd-btn {
+    justify-self: start;
+  }
+
+  /* a lista vira cartão empilhado: o nome em cima, os quatro dados em duas colunas com o nome de cada um */
+  .pd-rows-head {
+    display: none;
+  }
+
+  .pd-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 12px;
+  }
+
+  .pd-row-name {
+    grid-column: 1 / -1;
+  }
+
+  .pd-row-cell {
+    display: grid;
+  }
+
+  .pd-row-label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    color: var(--ink-2);
+    font-size: 14px;
+    white-space: normal;
+  }
+
+  /* a seta "›" no canto do cartão: o toque leva à ficha */
+  .pd-row {
+    position: relative;
+    padding-right: 32px;
+  }
+
+  .pd-row-arrow {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+  }
+
+  /* as 6 abas da ficha em grade (sem a fileira quebrada pela metade) */
+  .pd-tablist {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .pd-tab {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 6px;
+    margin-bottom: 0;
+    padding: 4px 8px;
+    border-radius: 4px;
+  }
+
+  /* a palavra da aba nunca se parte; sem espaço, o selo desce para a linha de baixo */
+  .pd-tab-label,
+  .pd-tab-badge {
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+
+  /* em grade, a aberta fecha a borda de baixo; a faixa vermelha do topo é a mesma do computador */
+  .pd-tablist .pd-tab[aria-selected="true"] {
+    border-bottom-color: var(--ink);
+  }
+
+  .pd-tabpanel {
+    padding-top: 16px;
+  }
+
+  /* com largura (celular deitado, 600–899px): as 6 abas em 3 colunas, duas fileiras */
+  @media (min-width: 600px) {
+    .pd-tablist {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .pd-hero {
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .pd-hero-name {
+    font-size: 20px;
+  }
+
+  /* os 4 quadros em 2 colunas, baixos e sem a nota: as abas sobem para a primeira tela */
+  .pd-hero-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .pd-stat {
+    padding: 8px 10px;
+  }
+
+  .pd-stat dt,
+  .pd-stat-value {
+    overflow-wrap: normal;
+  }
+
+  .pd-stat-note {
+    display: none;
+  }
+
+  .pd-fact {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .pd-adjust-actions .pd-btn {
+    width: 100%;
+  }
+
+  /* 2 colunas de 320 a 390; deitado, quantas couberem */
+  .pd-mons {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 8px;
+  }
+
+  .pd-mon {
+    padding: 8px;
+  }
+}

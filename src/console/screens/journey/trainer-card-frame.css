@@ -1,0 +1,790 @@
+/*
+ * A moldura do Trainer Card (Kanto e Zhoulia): a tela do console vira o papel pautado onde o cartão é posto.
+ * Só a moldura — a arte do cartão está em trainer-card-art.css (Decisão 12; etapa 8, Task 2).
+ * Dentro de #console-screen cobre a tela (absoluta, no ponto da rolagem); fora dela (UAT do CI) cobre a janela.
+ * O cartão encaixa pela medida da própria moldura (container queries), nunca da janela.
+ * Cores só por tokens; bordas de 3px ink, sombra dura deslocada, zero desfoque.
+ */
+
+.cs-card-frame {
+  --frame-pad: 12px;
+  /* o × e as ações a 12px do cartão (G5) */
+  --frame-gap: 12px;
+  --frame-close: 44px;
+  --frame-action: 48px;
+  --frame-side: 138px;
+  /* a coluna da direita no computador: legenda + ×, a ficha em texto (e as ações do Zhoulia) */
+  --frame-side-wide: 236px;
+  /* entre o cartão e o que fica ao lado dele: 12px além da sombra dura de 6px (R5) */
+  --frame-gap-card: calc(var(--frame-gap) + 6px);
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  container: card-frame / size;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: var(--frame-pad);
+  /* o celular em pé leva a ficha em texto embaixo do cartão: o que não couber rola na própria moldura */
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* a moldura segura a própria vista (TrainerCardFrame, holdFrameView): sem o ajuste do Chrome por cima (r5 E1) */
+  overflow-anchor: none;
+  align-items: safe center;
+  color: var(--ink);
+  background:
+    linear-gradient(var(--paper-rule) 1px, transparent 1px) 0 0 / 100% 3px,
+    var(--paper);
+}
+
+/* na tela do console: cobre só o vidro, onde a tela está rolada agora; a tela não rola por baixo */
+#console-screen > .cs-card-frame {
+  position: absolute;
+  inset: auto;
+  top: var(--card-frame-top, 0px);
+  left: 0;
+  z-index: 30;
+  width: 100%;
+  height: 100%;
+}
+
+#console-screen:has(> .cs-card-frame) {
+  overflow: hidden;
+}
+
+/* tela baixa (celular deitado, celular pequeno): menos respiro, o cartão ganha a altura */
+@container card-frame (max-height: 260px) {
+  .cs-card-frame > dialog {
+    --frame-gap: 6px;
+  }
+}
+
+@container card-frame (max-height: 320px) {
+  .cs-card-frame-plate {
+    font-size: 9px;
+  }
+}
+
+/* ================= o diálogo: sem moldura própria, só a grade de cartão + fechar (+ ações) ================= */
+.cs-card-frame > dialog {
+  position: relative;
+  display: grid;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  gap: var(--frame-gap);
+}
+
+/* ================= a placa do alto: com o fechar, o cabeçalho do cartão (some na moldura larga) ================= */
+.cs-card-frame-plate {
+  grid-area: plate;
+  align-self: center;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font: 10px / 1.3 var(--font-pixel);
+  white-space: nowrap;
+}
+
+/* a legenda é só o nome do objeto (sem o ▶ vermelho, que parecia um cursor, R5) */
+
+/* os grupos do cursor (o fechar; a ficha) não desenham caixa: os itens ficam na grade do diálogo. Cada um é uma
+   lista de uma coluna para o cursor (▼ do × vai às ações ou à ficha, não fica preso na grade de 2–3 colunas, R5) */
+.cs-card-frame-group {
+  display: contents;
+}
+
+/* ================= fechar: botão de pixel do console (alvo do B) ================= */
+.cs-card-frame .journey-card-v2-close,
+.cs-card-frame .journey-zhoulia-card-close {
+  display: grid;
+  width: var(--frame-close);
+  height: var(--frame-close);
+  box-sizing: border-box;
+  place-items: center;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.cs-card-frame .journey-card-v2-close svg,
+.cs-card-frame .journey-zhoulia-card-close svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+/* ================= Kanto: o cartão desenhado (1,68 : 1) ================= */
+.cs-card-frame .journey-card-v2-dialog {
+  --card-w: min(100cqw, calc((100cqh - var(--frame-close) - var(--frame-gap)) * 1.68));
+  grid-template-columns: calc(var(--card-w) - var(--frame-close) - var(--frame-gap)) var(
+      --frame-close
+    );
+  grid-template-areas:
+    "plate close"
+    "card card";
+}
+
+.cs-card-frame .journey-card-v2-dialog .journey-card-v2-close {
+  grid-area: close;
+  justify-self: end;
+}
+
+/* o cartão no papel: contorno ink de 3px e sombra dura, como os cartões da tela */
+.cs-card-frame .journey-card-v2-dialog > .journey-card-v2 {
+  grid-area: card;
+  box-shadow:
+    0 0 0 3px var(--ink),
+    6px 6px 0 0 var(--cream-2);
+}
+
+/* moldura larga e baixa (celular deitado): o fechar ao lado do cartão (a 12px dele e da sombra) e a legenda logo
+   abaixo do fechar, numa linha só (R5). Os dois descem para o pé da coluna, na linha de baixo do cartão: no alto
+   eles deixavam ~330px de papel vazio embaixo (etapa 8, B27; arte r6 1) */
+@container card-frame (min-aspect-ratio: 8 / 5) {
+  .cs-card-frame .journey-card-v2-dialog {
+    --card-w: min(calc(100cqw - var(--frame-legend) - var(--frame-gap-card)), calc(100cqh * 1.68));
+    /* a legenda numa linha: 12 letras de 9px + folga (r5 E6) */
+    --frame-legend: 116px;
+    grid-template-columns: var(--card-w) var(--frame-legend);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "card ."
+      "card close"
+      "card plate";
+    column-gap: var(--frame-gap-card);
+  }
+
+  .cs-card-frame .journey-card-v2-dialog .journey-card-v2-close {
+    align-self: start;
+    justify-self: start;
+  }
+}
+
+/* ================= Zhoulia: o PNG emitido (1448 × 1086) e as ações do console ================= */
+.cs-card-frame .journey-zhoulia-card-dialog {
+  --card-w: min(
+    100cqw,
+    calc((100cqh - var(--frame-close) - var(--frame-action) - 2 * var(--frame-gap)) * 1448 / 1086)
+  );
+  grid-template-columns: calc(var(--card-w) - var(--frame-close) - var(--frame-gap)) var(
+      --frame-close
+    );
+  grid-template-areas:
+    "plate close"
+    "stage stage"
+    "actions actions";
+}
+
+.cs-card-frame .journey-zhoulia-card-close {
+  grid-area: close;
+  justify-self: end;
+}
+
+.cs-card-frame .journey-zhoulia-card-stage {
+  display: grid;
+  grid-area: stage;
+  width: 100%;
+  aspect-ratio: 1448 / 1086;
+  min-height: 0;
+  place-items: stretch;
+}
+
+.cs-card-frame .journey-zhoulia-card-png {
+  width: 100%;
+  height: 100%;
+  box-shadow:
+    0 0 0 3px var(--ink),
+    6px 6px 0 0 var(--cream-2);
+}
+
+.cs-card-frame .journey-zhoulia-card-actions {
+  display: grid;
+  grid-area: actions;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--frame-gap);
+}
+
+/* moldura larga e baixa (celular deitado): PNG à esquerda; à direita, o fechar no alto, a legenda logo abaixo dele
+   (a mesma posição do Kanto) e as ações embaixo */
+@container card-frame (min-aspect-ratio: 3 / 2) {
+  .cs-card-frame .journey-zhoulia-card-dialog {
+    --card-w: min(
+      calc(100cqw - var(--frame-side) - var(--frame-gap-card)),
+      calc(100cqh * 1448 / 1086)
+    );
+    grid-template-columns: var(--card-w) var(--frame-side);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "stage close"
+      "stage plate"
+      "stage actions";
+    column-gap: var(--frame-gap-card);
+  }
+
+  /* o fechar e as ações encostam no cartão (a coluna é da largura das ações) */
+  .cs-card-frame .journey-zhoulia-card-close {
+    align-self: start;
+    justify-self: start;
+  }
+
+  .cs-card-frame .journey-zhoulia-card-actions {
+    align-self: end;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* a legenda ao lado do cartão, nos dois: logo abaixo do fechar, numa linha só (r5 E6) */
+@container card-frame (min-aspect-ratio: 3 / 2) {
+  .cs-card-frame dialog > .cs-card-frame-plate {
+    align-self: start;
+    justify-self: start;
+    font-size: 9px;
+    white-space: nowrap;
+  }
+}
+
+/* emitindo / emissão interrompida (ainda sem ações): a caixa ganha a altura das ações */
+@container card-frame (max-aspect-ratio: 3 / 2) and (
+  (max-width: 559.98px) or (max-height: 339.98px)
+) {
+  .cs-card-frame .journey-zhoulia-card-dialog:not(:has(.journey-zhoulia-card-actions)) {
+    --card-w: min(100cqw, calc((100cqh - var(--frame-close) - var(--frame-gap)) * 1448 / 1086));
+  }
+}
+
+/* tela baixa em pé (celular de 320–360px): pronto, o FECHAR das ações basta para o toque (B e Escape continuam no
+   fechar, que só sai da vista); o cartão ganha a altura do cabeçalho e as ações a largura da tela */
+@container card-frame (max-height: 320px) and (max-aspect-ratio: 3 / 2) {
+  .cs-card-frame .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-actions) {
+    --card-w: min(100cqw, calc((100cqh - var(--frame-action) - var(--frame-gap)) * 1448 / 1086));
+    grid-template-columns: 100cqw;
+    grid-template-areas:
+      "stage"
+      "actions";
+  }
+
+  /* a placa não cabe ao lado do fechar na caixa estreita de "emitindo" */
+  .cs-card-frame .journey-zhoulia-card-dialog > .cs-card-frame-plate,
+  .cs-card-frame
+    .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-actions)
+    .journey-zhoulia-card-close {
+    display: none;
+  }
+
+  .cs-card-frame
+    .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-actions)
+    .journey-zhoulia-card-stage {
+    width: var(--card-w);
+    justify-self: center;
+  }
+
+  .cs-card-frame .journey-zhoulia-card-download,
+  .cs-card-frame .journey-zhoulia-card-dismiss {
+    padding-inline: 4px;
+    font-size: 9px;
+  }
+
+  /* emissão interrompida (portão final, F17): sem PNG, a caixa do jogo toma a largura da tela e a altura do que diz —
+     o título, a frase e o TENTAR NOVAMENTE inteiros, sem rolar (a 320 a caixa do tamanho do cartão cortava o título
+     e o botão). Como no pronto, o × só sai da vista: o B e o Escape continuam fechando */
+  .cs-card-frame .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-status.is-error) {
+    --card-w: 100cqw;
+    grid-template-columns: 100cqw;
+    grid-template-areas: "stage";
+  }
+
+  /* a caixa do erro ocupa a moldura quase inteira: o respiro de baixo da moldura (--frame-pad) sobrava ~10px de
+     rolagem de nada e acendia um ▼ falso. A caixa devolve esse respiro; nada fica fora da vista (polimento final,
+     movimento r2) */
+  .cs-card-frame .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-status.is-error) {
+    margin-block-end: calc(-1 * var(--frame-pad));
+  }
+
+  .cs-card-frame
+    .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-status.is-error)
+    .journey-zhoulia-card-close {
+    display: none;
+  }
+
+  .cs-card-frame
+    .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-status.is-error)
+    .journey-zhoulia-card-stage {
+    aspect-ratio: auto;
+  }
+}
+
+/* emitindo / emissão interrompida: a caixa de diálogo do jogo no lugar do cartão (centro seguro: se um dia não couber,
+   o título fica no alto e nunca cortado em cima) */
+.cs-card-frame .journey-zhoulia-card-status {
+  display: grid;
+  box-sizing: border-box;
+  min-width: 0;
+  align-content: safe center;
+  justify-items: center;
+  gap: 10px;
+  padding: 14px;
+  overflow-y: auto;
+  border: 4px double var(--ink);
+  border-radius: 8px;
+  color: var(--ink);
+  text-align: center;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.cs-card-frame .journey-zhoulia-card-status strong {
+  font: 15px / 1.4 var(--font-game);
+  color: var(--teal);
+}
+
+.cs-card-frame .journey-zhoulia-card-status.is-error strong {
+  color: var(--red-dark);
+}
+
+.cs-card-frame .journey-zhoulia-card-status span {
+  font: 15px / 1.4 var(--font-game);
+}
+
+/* as linhas da frase do erro equilibradas: "novamente." nunca fica sozinha na última (polimento final, arte r2) */
+.cs-card-frame .journey-zhoulia-card-status.is-error > span {
+  text-wrap: balance;
+}
+
+.cs-card-frame .journey-zhoulia-card-status button,
+.cs-card-frame .journey-zhoulia-card-download,
+.cs-card-frame .journey-zhoulia-card-dismiss {
+  position: relative;
+  min-width: 0;
+  min-height: var(--frame-action);
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 10px / 1.3 var(--font-pixel);
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.cs-card-frame .journey-zhoulia-card-download {
+  color: var(--cream);
+  background: var(--ink);
+}
+
+.cs-card-frame button:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+/* o cursor: o item sob ele fica vermelho, como os botões da tela (a moldura vermelha piscando vem da casca) */
+.cs-card-frame button[data-cursor]:focus-visible,
+.cs-card-frame button[data-cursor][data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+/* fora do console (UAT) não há cursor da casca: o foco ganha a mesma moldura */
+.cs-card-frame:not(.is-console) button:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-card-frame button:active {
+    translate: none;
+  }
+}
+
+/* ================= a plaquinha LICENÇA OFICIAL: a etiqueta da ficha em texto (G5) =================
+   Ela só existe junto da ficha (celular em pé, computador): no deitado, sem ficha, presa no canto do cartão ela
+   cobria o cabeçalho do Zhoulia e a borda do Kanto (r3, arte 1). As regras de posição ficam com as da ficha. */
+.cs-card-frame-tag {
+  display: none;
+  z-index: 2;
+  align-self: start;
+  justify-self: start;
+  margin: -11px 0 0 16px;
+  padding: 4px 8px 3px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  color: var(--white);
+  font: 9px / 1.6 var(--font-pixel);
+  white-space: nowrap;
+  background: var(--red-ui);
+  pointer-events: none;
+}
+
+/* ================= a ficha em texto: embaixo do cartão no celular em pé, à direita dele no computador (G5, R5) =====
+   A plaquinha LICENÇA OFICIAL é a etiqueta dela (a 12px das ações e do fechar acima, contando a sombra). No celular
+   em pé ela vem logo depois do cartão e das ações, e a moldura rola normalmente: o ▼ das dicas avisa que há mais e
+   ▼ leva o cursor até ela (r5 E1: sem empurrão para a tela seguinte, que deixava papel vazio). */
+.cs-card-frame-facts {
+  display: none;
+  grid-area: facts;
+  margin: 24px 0 0;
+  padding: 6px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.cs-card-frame-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding: 2px 0;
+  border-bottom: 2px solid var(--cream-2);
+}
+
+.cs-card-frame-facts > div:last-child {
+  border-bottom: 0;
+}
+
+.cs-card-frame-facts dt {
+  color: var(--ink-2);
+  font: 15px / 1.35 var(--font-game);
+}
+
+.cs-card-frame-facts dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  font: 17px / 1.35 var(--font-game);
+  overflow-wrap: anywhere;
+}
+
+/* celular em pé e telas estreitas (320, 360): a ficha em texto embaixo do cartão; o que não couber rola na moldura */
+@container card-frame (max-width: 559.98px) and ((max-aspect-ratio: 1 / 1) or (max-width: 440px)) {
+  .cs-card-frame-facts {
+    display: block;
+    padding-top: 16px;
+  }
+
+  /* aqui a plaquinha LICENÇA OFICIAL é a etiqueta da ficha em texto (como a do ROTOM na caixa dele): no cartão
+     pequeno ela cobriria o nome da Liga ou as insígnias */
+  /* a etiqueta: 21px acima da borda da ficha (que desce 24px), 12px abaixo da sombra do que vem antes */
+  .cs-card-frame .journey-card-v2-dialog > .cs-card-frame-tag,
+  .cs-card-frame .journey-zhoulia-card-dialog > .cs-card-frame-tag {
+    display: block;
+    grid-area: facts;
+    margin: 3px 0 0 14px;
+  }
+
+  .cs-card-frame .journey-card-v2-dialog {
+    grid-template-areas:
+      "plate close"
+      "card card"
+      "facts facts";
+  }
+
+  .cs-card-frame .journey-zhoulia-card-dialog {
+    grid-template-areas:
+      "plate close"
+      "stage stage"
+      "actions actions"
+      "facts facts";
+  }
+
+  .cs-card-frame .journey-zhoulia-card-dialog:not(:has(.journey-zhoulia-card-actions)) {
+    grid-template-areas:
+      "plate close"
+      "stage stage"
+      "facts facts";
+  }
+}
+
+/* celular baixo em pé (320×568: moldura de ~200px): a etiqueta LICENÇA OFICIAL caía na dobra com só ~3px à vista,
+   uma lasca que parecia sujeira — ela e a ficha descem 6px e a etiqueta começa inteira abaixo da dobra (etapa 8,
+   B28; arte r6 2) */
+@container card-frame (max-width: 559.98px) and (max-height: 239.98px) {
+  .cs-card-frame .journey-card-v2-dialog > .cs-card-frame-tag {
+    margin-top: 9px;
+  }
+
+  .cs-card-frame .journey-card-v2-dialog .cs-card-frame-facts {
+    margin-top: 30px;
+  }
+}
+
+/* ================= as insígnias do cartão de Kanto no dourado da licença (G5) ================= */
+.cs-card-frame .journey-card-v2-badge.is-earned i {
+  background: var(--gold);
+}
+
+/* ================= emitindo: a Poké Bola gira (parada no movimento reduzido) ================= */
+.journey-zhoulia-card-ball {
+  position: relative;
+  display: block;
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: linear-gradient(
+    var(--red) 0 calc(50% - 2px),
+    var(--ink) calc(50% - 2px) calc(50% + 2px),
+    var(--white) calc(50% + 2px)
+  );
+  animation: cs-card-ball-spin 0.8s steps(8) infinite;
+}
+
+.journey-zhoulia-card-ball > i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  translate: -50% -50%;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--white);
+}
+
+@keyframes cs-card-ball-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* só para o leitor de tela (a moldura também vive fora do console, na página de UAT) */
+.cs-card-frame .cs-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-zhoulia-card-ball {
+    animation: none;
+  }
+}
+
+/* Zhoulia emitido na tela baixa em pé: o cartão e as ações tomam a tela inteira (o PNG tem o texto do registro);
+   a plaquinha sai e a ficha em texto fica só para o leitor de tela (padrão .pdx-long; o cursor não para nela) —
+   nada fica escondido embaixo da moldura. Na emissão interrompida também: a grade dela tem só a área "stage", e a
+   ficha e a plaquinha caíam numa coluna fora da vista, com a moldura rolando ~240px de nada sob um ▼ falso
+   (polimento final, movimento r2) */
+@container card-frame (max-height: 320px) and (max-aspect-ratio: 3 / 2) {
+  .cs-card-frame
+    .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-actions)
+    .cs-card-frame-facts,
+  .cs-card-frame
+    .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-status.is-error)
+    .cs-card-frame-facts {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .cs-card-frame
+    .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-actions)
+    > .cs-card-frame-tag,
+  .cs-card-frame
+    .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-status.is-error)
+    > .cs-card-frame-tag {
+    display: none;
+  }
+}
+
+/* ================= computador (moldura larga e alta): a coluna da direita é o cabeçalho do celular — a legenda e o
+   fechar numa linha —, a ficha em texto (os textos pequenos do cartão ditos inteiros, R5) e, no Zhoulia, as ações
+   embaixo. A plaquinha LICENÇA OFICIAL é a etiqueta da ficha, como no celular. ================= */
+@container card-frame (
+  (min-aspect-ratio: 8 / 5) or ((min-width: 560px) and (min-aspect-ratio: 1 / 1))
+) and (min-height: 340px) {
+  .cs-card-frame .journey-card-v2-dialog {
+    --card-w: min(
+      calc(100cqw - var(--frame-side-wide) - var(--frame-gap-card)),
+      calc(100cqh * 1.68)
+    );
+    grid-template-columns:
+      var(--card-w) calc(var(--frame-side-wide) - var(--frame-close) - var(--frame-gap-card))
+      var(--frame-close);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "card plate close"
+      "card facts facts"
+      "card . .";
+    column-gap: var(--frame-gap-card);
+  }
+}
+
+@container card-frame (
+  (min-aspect-ratio: 3 / 2) or ((min-width: 560px) and (min-aspect-ratio: 1 / 1))
+) and (min-height: 340px) {
+  .cs-card-frame .journey-zhoulia-card-dialog {
+    --card-w: min(
+      calc(100cqw - var(--frame-side-wide) - var(--frame-gap-card)),
+      calc(100cqh * 1448 / 1086)
+    );
+    grid-template-columns:
+      var(--card-w) calc(var(--frame-side-wide) - var(--frame-close) - var(--frame-gap-card))
+      var(--frame-close);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "stage plate close"
+      "stage facts facts"
+      "stage . ."
+      "stage actions actions";
+    column-gap: var(--frame-gap-card);
+  }
+
+  /* na coluna da direita as ações ficam uma embaixo da outra, no pé */
+  .cs-card-frame .journey-zhoulia-card-actions {
+    align-self: end;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cs-card-frame .journey-zhoulia-card-dialog:not(:has(.journey-zhoulia-card-actions)) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "stage plate close"
+      "stage facts facts"
+      "stage . .";
+  }
+}
+
+@container card-frame (
+  (min-aspect-ratio: 3 / 2) or ((min-width: 560px) and (min-aspect-ratio: 1 / 1))
+) and (min-height: 340px) {
+  .cs-card-frame dialog > .cs-card-frame-plate {
+    align-self: center;
+    width: auto;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .cs-card-frame dialog .journey-card-v2-close,
+  .cs-card-frame dialog .journey-zhoulia-card-close {
+    justify-self: end;
+  }
+
+  .cs-card-frame-facts {
+    display: block;
+    align-self: start;
+    padding-top: 16px;
+  }
+
+  /* a etiqueta: 21px acima da borda da ficha (que desce 24px), 12px abaixo da sombra do que vem antes */
+  .cs-card-frame .journey-card-v2-dialog > .cs-card-frame-tag,
+  .cs-card-frame .journey-zhoulia-card-dialog > .cs-card-frame-tag {
+    display: block;
+    grid-area: facts;
+    margin: 3px 0 0 14px;
+  }
+}
+
+/* ================= moldura em pé de 560px ou mais (tablet, janela estreita e alta): o cartão na largura toda e,
+   embaixo dele, as ações e a ficha em duas colunas (r5 E1). O arranjo do pc, com o cartão menor ao lado, deixava
+   ~170px de papel vazio em cima e embaixo. A condição é o avesso exato da do pc: nenhuma proporção entre 0,999 e 1
+   fica sem arranjo (code-r6 1). ================= */
+@container card-frame (min-width: 560px) and (not (min-aspect-ratio: 1 / 1)) {
+  .cs-card-frame-facts {
+    display: block;
+    padding-top: 16px;
+  }
+
+  .cs-card-frame .journey-card-v2-dialog > .cs-card-frame-tag,
+  .cs-card-frame .journey-zhoulia-card-dialog > .cs-card-frame-tag {
+    display: block;
+    grid-area: facts;
+    margin: 3px 0 0 14px;
+  }
+
+  .cs-card-frame .journey-card-v2-dialog {
+    grid-template-areas:
+      "plate close"
+      "card card"
+      "facts facts";
+  }
+
+  /* pronto: o cartão deixa as duas ações inteiras na primeira tela (a ficha ao lado delas segue rolando) */
+  .cs-card-frame .journey-zhoulia-card-dialog {
+    --card-w: min(
+      100cqw,
+      calc(
+        (100cqh - var(--frame-close) - 2 * var(--frame-action) - 3 * var(--frame-gap) - 30px) *
+        1448 / 1086
+      )
+    );
+    grid-template-columns: repeat(2, calc((var(--card-w) - var(--frame-gap-card)) / 2));
+    grid-template-areas:
+      "plate close"
+      "stage stage"
+      "actions facts";
+    column-gap: var(--frame-gap-card);
+  }
+
+  .cs-card-frame .journey-zhoulia-card-dialog:not(:has(.journey-zhoulia-card-actions)) {
+    grid-template-areas:
+      "plate close"
+      "stage stage"
+      "facts facts";
+  }
+
+  .cs-card-frame .journey-zhoulia-card-close {
+    justify-self: end;
+  }
+
+  /* as ações uma embaixo da outra, no alto da coluna, alinhadas à borda da ficha (que desce 24px pela etiqueta) */
+  .cs-card-frame .journey-zhoulia-card-actions {
+    align-self: start;
+    margin-top: 24px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* o cursor na moldura que rola (R5): ▲ volta ao alto inteiro (a folga da moldura junto) e ▼ mostra a ficha com a
+   etiqueta LICENÇA OFICIAL */
+#console-screen .cs-card-frame dialog [data-cursor] {
+  scroll-margin-top: var(--frame-pad);
+  scroll-margin-bottom: var(--frame-pad);
+}
+
+#console-screen .cs-card-frame dialog .cs-card-frame-facts {
+  scroll-margin-top: 24px;
+}
+
+/* pc baixo (vidro de ~400px): no Zhoulia a coluna da direita (legenda, ficha e as duas ações) passava 10px do fim
+   da moldura — a ficha compacta (−4px de entrelinha) a faz caber (r4 D5) */
+@container card-frame (
+  (min-aspect-ratio: 3 / 2) or ((min-width: 560px) and (min-aspect-ratio: 1 / 1))
+) and (min-height: 340px) and (max-height: 440px) {
+  .cs-card-frame
+    .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-actions)
+    .cs-card-frame-facts
+    dt {
+    line-height: calc(15px * 1.35 - 4px);
+  }
+
+  .cs-card-frame
+    .journey-zhoulia-card-dialog:has(.journey-zhoulia-card-actions)
+    .cs-card-frame-facts
+    dd {
+    line-height: calc(17px * 1.35 - 4px);
+  }
+}

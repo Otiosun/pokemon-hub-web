@@ -1,11 +1,10 @@
 import { readFileSync } from 'node:fs';
 
-const navigationCss = readFileSync(new URL('../src/components/hub-navigation.css', import.meta.url), 'utf8');
-const moduleHeaderCss = readFileSync(new URL('../src/components/hub-module-header.css', import.meta.url), 'utf8');
+// O menu virou tela do console: o CSS dele mora em src/console/screens/menu.css.
+const navigationCss = readFileSync(new URL('../src/console/screens/menu.css', import.meta.url), 'utf8');
 const navigationSource = readFileSync(new URL('../src/components/HubNavigation.tsx', import.meta.url), 'utf8');
-const moduleHeaderSource = readFileSync(new URL('../src/components/HubModuleHeader.tsx', import.meta.url), 'utf8');
-const ownedDetailSource = readFileSync(new URL('../src/features/collection/OwnedPokemonDetailPage.tsx', import.meta.url), 'utf8');
-const ownedDetailMenuCss = readFileSync(new URL('../src/features/collection/owned-pokemon-detail-menu.css', import.meta.url), 'utf8');
+const ownedDetailSource = readFileSync(new URL('../src/features/collection/OwnedPokemonDetailPageReal.tsx', import.meta.url), 'utf8');
+const ownedDetailMenuCss = readFileSync(new URL('../src/console/screens/collection/owned-detail.css', import.meta.url), 'utf8');
 
 function assert(condition, message) {
   if (condition) return;
@@ -22,12 +21,8 @@ assert(
   'the retired standalone menu chrome row must not render',
 );
 assert(
-  moduleHeaderSource.includes('<HubMenuTrigger />'),
-  'the global menu trigger must render inside HubModuleHeader',
-);
-assert(
-  /\.hub-module-actions\s*\{[^}]*display:\s*flex/s.test(moduleHeaderCss),
-  'the module header must reserve structural space for meta and menu actions',
+  navigationSource.includes('export function HubMenuTrigger('),
+  'the global menu trigger must stay exported for the console MENU and the record stage',
 );
 assert(
   ownedDetailSource.includes('className="owned-detail-stage-actions"') && ownedDetailSource.includes('<HubMenuTrigger />'),

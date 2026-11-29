@@ -8,12 +8,13 @@ import {
 } from 'react';
 import {
   getPokemonImageSources,
+  type PokemonFacing,
   type PokemonImageRole,
   type PokemonVisualVariant,
 } from './pokemonVisualRegistry';
-import './pokemon-asset-image.css';
+import '../console/visual-assets.css';
 
-export type { PokemonImageRole } from './pokemonVisualRegistry';
+export type { PokemonFacing, PokemonImageRole } from './pokemonVisualRegistry';
 
 type PokemonAssetImageProps = Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'onError' | 'role'> & {
   dex: number;
@@ -22,6 +23,7 @@ type PokemonAssetImageProps = Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 
   variant?: PokemonVisualVariant;
   formSlug?: string;
   speciesSlug?: string;
+  facing?: PokemonFacing;
   onResolved?: (sourceRole: PokemonImageRole | 'placeholder') => void;
 };
 
@@ -59,6 +61,10 @@ const alphaBoundsCache = new Map<string, Promise<PokemonAlphaBounds | null>>();
 
 function shouldNormalizeAlpha(assetRole: PokemonImageRole) {
   return assetRole === 'official-artwork' || assetRole === 'home-artwork';
+}
+
+function isPixelRole(assetRole: PokemonImageRole) {
+  return assetRole === 'pixel' || assetRole === 'pixel-animated';
 }
 
 function readTransformScale(transform: string) {
@@ -208,6 +214,7 @@ export function PokemonAssetImage({
   variant = 'regular',
   formSlug,
   speciesSlug,
+  facing = 'front',
   className = '',
   onResolved,
   alt,
@@ -215,10 +222,10 @@ export function PokemonAssetImage({
   ...imageProps
 }: PokemonAssetImageProps) {
   const sources = useMemo(
-    () => getPokemonImageSources(dex, assetRole, variant, formSlug, speciesSlug),
-    [assetRole, dex, formSlug, speciesSlug, variant],
+    () => getPokemonImageSources(dex, assetRole, variant, formSlug, speciesSlug, facing),
+    [assetRole, dex, facing, formSlug, speciesSlug, variant],
   );
-  const sourceKey = `${dex}:${assetRole}:${variant}:${speciesSlug ?? 'species-unknown'}:${formSlug ?? 'form-unknown'}`;
+  const sourceKey = `${dex}:${assetRole}:${variant}:${facing}:${speciesSlug ?? 'species-unknown'}:${formSlug ?? 'form-unknown'}`;
   const [selection, setSelection] = useState<SourceSelection>({ key: sourceKey, index: 0 });
   const sourceIndex = selection.key === sourceKey ? selection.index : 0;
   const source = sources[sourceIndex];
@@ -283,7 +290,7 @@ export function PokemonAssetImage({
     <img
       {...imageProps}
       ref={imageRef}
-      className={className}
+      className={isPixelRole(source.role) ? `${className} pokemon-asset-pixel`.trim() : className}
       src={source.src}
       alt={alt}
       style={normalizedStyle}

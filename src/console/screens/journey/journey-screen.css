@@ -1,0 +1,2365 @@
+/*
+ * JORNADA como tela inicial do console (DA §5; protótipo SCREENS.journey: .card / .card-top / .card-body / .badges /
+ * .card-dex / .row-links). Dentro da tela: bordas 3px ink, sombra dura cream-2, zero desfoque, zero degradê.
+ * A licença leva a cor do perfil (`data-profile-accent` → `--license-accent`) na tarja do PKM, na capa pautada e no
+ * filete da aba aberta; o resto é a paleta do console. Press Start só em placa curta sem acento; o resto DotGothic
+ * (≥ 15px). A largura é a da própria tela (container `journey`): licença em cima e ações embaixo; a partir de 720px,
+ * licença à esquerda e ações à direita.
+ */
+
+.journey-screen {
+  container: journey / inline-size;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 10px 10px 16px;
+  color: var(--ink);
+  font: 15px / 1.4 var(--font-game);
+}
+
+/* ================= faixa (G1): uma linha fina de contadores na largura toda; o recado cresce com o texto =========
+   NV · INSÍGNIAS x/8 · ESPÉCIES numa linha (Press Start 9px + 12px), o mesmo quadro (filete teal, borda ink e
+   sombra dura) das outras faixas, igual em todos os tamanhos. Com recado, a faixa ganha a altura do texto (sem
+   prolongamento por cima das abas) e continua presa no topo; useStickyHeads mede de novo quando ela cresce. */
+.cs-strip.journey-strip.is-grow {
+  height: auto;
+  min-height: 38px;
+  margin: 0;
+  padding: 5px 10px;
+}
+
+#console-screen[data-short] .cs-strip.journey-strip.is-grow {
+  min-height: 34px;
+  padding: 4px 10px;
+}
+
+/* r5 E6: o recado preso (Perfil salvo.) leva embaixo uma tira de papel pautado — a sombra dura dele desenhada nela e
+   7px de papel: o que rola por baixo some numa borda limpa, nunca uma lasca da primeira linha. Parada, a tira mora no
+   vão de 10–12px até o conteúdo (não cobre nada) */
+.cs-strip.journey-strip.has-message::after {
+  position: absolute;
+  top: calc(100% + 3px);
+  right: -6px;
+  left: -8px;
+  height: 7px;
+  background:
+    linear-gradient(var(--cream-2), var(--cream-2)) 3px 0 / calc(100% - 3px) 3px no-repeat,
+    linear-gradient(var(--paper-rule) 1px, transparent 1px) 0 0 / 100% 3px,
+    var(--cream);
+  pointer-events: none;
+  content: "";
+}
+
+.journey-strip .journey-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 0;
+  margin: 0;
+}
+
+.journey-strip .strip-count,
+#console-screen[data-short] .journey-strip .strip-count {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.journey-strip .strip-count > b,
+#console-screen[data-short] .journey-strip .strip-count > b {
+  font-size: 12px;
+}
+
+/* o filete entre os contadores */
+.journey-strip .strip-count + .strip-count::before {
+  width: 2px;
+  height: 14px;
+  align-self: center;
+  margin: 0 10px 0 6px;
+  background: var(--cream-2);
+  content: "";
+}
+
+/* o ícone de pixel de cada contador (insígnia dourada, Poké Bola) */
+.journey-strip .strip-count > small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.journey-count-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  align-self: center;
+}
+
+.journey-count-icon .icon-line {
+  fill: var(--ink);
+}
+
+.journey-count-icon .icon-fill {
+  fill: var(--gold);
+}
+
+.journey-count-icon .icon-shine,
+.journey-count-icon .icon-bottom {
+  fill: var(--white);
+}
+
+.journey-count-icon .icon-top {
+  fill: var(--red);
+}
+
+/* celular em pé: o nome do contador (menos NV) sai da vista e fica para o leitor de tela; o ícone diz o que é —
+   a linha continua uma só a 320px */
+@container journey (max-width: 439px) {
+  .journey-count-label:not(.is-short) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .journey-strip .journey-status {
+    justify-content: space-between;
+  }
+
+  .journey-strip .strip-count + .strip-count::before {
+    content: none;
+  }
+}
+
+/* com recado: o texto no fluxo, a faixa da altura dele */
+.journey-strip.is-grow .strip-msg {
+  position: static;
+  min-height: 0;
+  padding: 4px 0;
+  background: none;
+  box-shadow: none;
+}
+
+.journey-strip.is-grow .strip-msg > .strip-aside {
+  height: auto;
+  margin: 0 0 0 10px;
+}
+
+/* no celular "Perfil salvo." (uma linha, o ✔ antes) tem a altura da faixa de contadores: quando o recado sai e a faixa
+   deixa de ficar presa, nada abaixo dela pula (etapa 8, B33; interação r6 3) */
+@container journey (max-width: 439px) {
+  .cs-strip.journey-strip.is-grow.has-message:has(.journey-check) .strip-msg {
+    padding-block: 0;
+  }
+}
+
+/* ================= a linha-resumo do celular (G2): o que pede atenção, logo abaixo da faixa ================= */
+.journey-summary {
+  display: grid;
+  min-height: 48px;
+  box-sizing: border-box;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  background: var(--cursor-soft);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.journey-summary.is-moves {
+  border-left: 8px solid var(--gold);
+}
+
+.journey-summary.is-battle {
+  border-left: 8px solid var(--red);
+}
+
+.journey-summary-plate {
+  color: var(--red-dark);
+  font: 10px / 1.6 var(--font-pixel);
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+.journey-summary-text {
+  min-width: 0;
+  font: 15px / 1.3 var(--font-game);
+  white-space: nowrap;
+}
+
+/* celular estreito: a placa em 9px, o resumo inteiro na mesma linha */
+@container journey (max-width: 300px) {
+  .journey-summary {
+    gap: 8px;
+    padding-inline: 8px 10px;
+  }
+
+  .journey-summary-plate {
+    font-size: 9px;
+  }
+}
+
+.journey-summary-go {
+  color: var(--red);
+  font: 10px / 1 var(--font-pixel);
+}
+
+.journey-summary:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+#console-screen .journey-summary[data-cursor]:focus-visible,
+#console-screen .journey-summary[data-cursor][data-cursor-on]:focus {
+  background: var(--white);
+}
+
+#console-screen[data-short] .journey-summary {
+  min-height: 44px;
+  padding-block: 4px;
+}
+
+/* ================= a composição: licença + ações ================= */
+.journey-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.journey-layout > .cs-strip {
+  margin: 0;
+}
+
+/* ================= a cor do perfil ================= */
+.journey-license,
+.journey-edit-preview {
+  --license-accent: var(--teal);
+  /* a tarja do PKM (texto branco 9px): sempre ≥ 4,5:1 com branco (G9) — nas cores claras, o tom escuro */
+  --license-band: var(--teal);
+  min-width: 0;
+}
+
+.journey-license[data-profile-accent="gold"],
+.journey-edit-preview[data-profile-accent="gold"] {
+  --license-accent: var(--gold);
+  --license-band: var(--gold-ui);
+}
+
+.journey-license[data-profile-accent="violet"],
+.journey-edit-preview[data-profile-accent="violet"] {
+  --license-accent: var(--violet);
+  --license-band: var(--violet);
+}
+
+.journey-license[data-profile-accent="crimson"],
+.journey-edit-preview[data-profile-accent="crimson"] {
+  --license-accent: var(--red-dark);
+  --license-band: var(--red-dark);
+}
+
+.journey-license[data-profile-accent="blue"],
+.journey-edit-preview[data-profile-accent="blue"] {
+  --license-accent: var(--accent-blue);
+  --license-band: var(--accent-blue-ui);
+}
+
+/* ================= as abas CARD · SOBRE · REGISTRO (◀ ▶ como as abas da Box) ================= */
+.journey-tabs {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+
+.journey-tab-arrow {
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--red-ui);
+  font: 10px / 1 var(--font-pixel);
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+/* as abas dividem a fila por igual, mas nunca menores que o rótulo: REGISTRO cabe inteiro até na tela de 320 */
+.journey-tab-strip {
+  display: flex;
+  min-width: 0;
+  gap: 6px;
+}
+
+.journey-tab {
+  flex: 1 1 0;
+  min-width: max-content;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 9px / 1 var(--font-pixel);
+  white-space: nowrap;
+  background: var(--white);
+  cursor: pointer;
+}
+
+/* a aba aberta: ink com o filete da cor do perfil embaixo */
+.journey-tab.is-active {
+  color: var(--cream);
+  background: var(--ink);
+  box-shadow: inset 0 -5px 0 var(--license-accent);
+}
+
+#console-screen .journey-tab[data-cursor]:focus-visible,
+#console-screen .journey-tab[data-cursor][data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+.journey-tab-arrow:active,
+.journey-tab:active {
+  translate: 2px 2px;
+}
+
+/* ================= a licença (protótipo .card) ================= */
+.journey-card {
+  container: license / inline-size;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 4px 4px 0 var(--cream-2);
+}
+
+/* topo: a tarja da cor do perfil com PKM em pé, POKéMON LEAGUE e TRAINER REGISTRATION LICENSE */
+.journey-card-top {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px 8px 38px;
+  border-bottom: 3px solid var(--ink);
+  background: var(--paper);
+}
+
+.journey-card-top::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 25px;
+  border-right: 3px solid var(--ink);
+  background: var(--license-band);
+  content: "";
+}
+
+.journey-card-pkm {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 25px;
+  translate: 0 -50%;
+  color: var(--white);
+  font: 9px / 1 var(--font-pixel);
+  text-align: center;
+  writing-mode: vertical-rl;
+}
+
+.journey-card-top b {
+  color: var(--red-dark);
+  font: 10px / 1.3 var(--font-pixel);
+  font-weight: normal;
+}
+
+.journey-card-top small {
+  color: var(--ink-2);
+  font: 9px / 1.4 var(--font-pixel);
+}
+
+/* tela baixa estreita (320×568, 360×640): o cabeçalho é uma linha só, POKéMON LEAGUE — o TRAINER REGISTRATION LICENSE
+   (enfeite, 2 linhas aqui) fica só para o leitor de tela; assim ele não abre cortado pela barra (r4 D6) */
+@container license (max-width: 499px) {
+  #console-screen[data-short] .journey-card-top small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* o painel fechado some sempre: nenhuma regra larga (deste ou de outro CSS, por classe ou id) o traz de volta
+   (R1; code-r3 M2) */
+.journey-panel[hidden] {
+  display: none !important;
+}
+
+/* ---------- CARD ---------- */
+.journey-panel.is-card {
+  padding-bottom: 0;
+}
+
+/* a capa: a foto do jogador ou a pauta na cor do perfil */
+.journey-cover {
+  position: relative;
+  height: 58px;
+  overflow: hidden;
+  border-bottom: 3px solid var(--ink);
+  /* a trama de segurança da licença: uma grade de pixel clara sobre a cor do perfil */
+  background-color: var(--license-accent);
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--white) 20%, transparent) 0 2px,
+      transparent 2px 12px
+    ),
+    repeating-linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--white) 20%, transparent) 0 2px,
+      transparent 2px 12px
+    );
+}
+
+.journey-cover > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* a foto (ou a Poké Bola de pixel) sobe sobre a capa; nome, título e profissão ao lado, já no papel */
+.journey-identity {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  margin-top: -36px;
+  padding: 0 12px;
+}
+
+.journey-photo {
+  position: relative;
+  display: grid;
+  width: 88px;
+  height: 88px;
+  box-sizing: border-box;
+  place-items: center;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.journey-photo > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.journey-ball {
+  width: 48px;
+  height: 48px;
+}
+
+.journey-ball .ball-line {
+  fill: var(--ink);
+}
+
+.journey-ball .ball-top {
+  fill: var(--red);
+}
+
+.journey-ball .ball-bottom,
+.journey-ball .ball-button {
+  fill: var(--white);
+}
+
+.journey-identity-copy {
+  min-width: 0;
+  padding-top: 42px;
+}
+
+.journey-name {
+  margin: 0;
+  color: var(--ink);
+  font: 20px / 1.2 var(--font-game);
+  overflow-wrap: anywhere;
+}
+
+.journey-title {
+  margin: 2px 0 0;
+  color: var(--red-dark);
+  font: 15px / 1.3 var(--font-game);
+  overflow-wrap: anywhere;
+}
+
+.journey-profession {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font: 15px / 1.3 var(--font-game);
+}
+
+.journey-profession > span,
+.journey-id > span {
+  color: var(--ink-2);
+}
+
+.journey-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  margin: 4px 0 0;
+  font: 15px / 1.3 var(--font-game);
+}
+
+.journey-id > b {
+  color: var(--ink);
+  font: 10px / 1.4 var(--font-pixel);
+  font-weight: normal;
+}
+
+/* os fatos (protótipo .card-info dl): REGIÃO e PONTOS lado a lado, LOCAL na linha inteira; largo, os três juntos */
+.journey-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 12px 0;
+}
+
+.journey-facts > div {
+  min-width: 0;
+  padding: 4px 8px 5px;
+  border: 2px solid var(--cream-2);
+  border-radius: 6px;
+  background: var(--white);
+}
+
+.journey-facts > div:nth-child(2) {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.journey-facts dt {
+  color: var(--ink-2);
+  font: 15px / 1.3 var(--font-game);
+}
+
+.journey-facts dd {
+  margin: 0;
+  color: var(--teal);
+  font: 15px / 1.3 var(--font-game);
+  overflow-wrap: anywhere;
+}
+
+/* parceiro e insígnias: um embaixo do outro; na licença larga, lado a lado */
+.journey-card-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* o parceiro: o sprite de pixel numa caixa creme, o apelido e o nível; A abre a ficha */
+.journey-partner {
+  display: grid;
+  min-height: 64px;
+  box-sizing: border-box;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 12px 0;
+  padding: 5px 12px 5px 5px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.journey-partner:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+.journey-partner-art {
+  display: block;
+  width: 76px;
+  height: 64px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--cream);
+}
+
+.journey-partner-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.journey-partner-copy > small {
+  color: var(--ink-2);
+  font: 15px / 1.25 var(--font-game);
+}
+
+.journey-partner-copy > b {
+  font: 17px / 1.25 var(--font-game);
+  font-weight: normal;
+  overflow-wrap: anywhere;
+}
+
+.journey-partner-lv {
+  color: var(--gold-ui);
+  font: 10px / 1 var(--font-pixel);
+  white-space: nowrap;
+}
+
+#console-screen .journey-partner[data-cursor]:focus-visible,
+#console-screen .journey-partner[data-cursor][data-cursor-on]:focus {
+  background: var(--cursor-soft);
+}
+
+/* as insígnias (protótipo .badges): 8 formas de antes, em ink com o miolo ouro; não conquistada, apagada */
+.journey-badges {
+  margin: 12px 12px 0;
+  padding-top: 8px;
+  border-top: 2px dashed var(--cream-2);
+}
+
+.journey-badges-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--ink-2);
+  font: 15px / 1.3 var(--font-game);
+  font-weight: normal;
+}
+
+.journey-badges-title > b {
+  color: var(--gold-ui);
+  font: 10px / 1 var(--font-pixel);
+  font-weight: normal;
+}
+
+.journey-badge-row {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journey-badge {
+  display: grid;
+  width: 100%;
+  max-width: 34px;
+  justify-self: center;
+  place-items: center;
+}
+
+/* a marca da insígnia (role="img" dentro do item da lista) */
+.journey-badge-mark {
+  display: block;
+  width: 100%;
+}
+
+.journey-badge-mark > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.journey-badge-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.journey-badge-art .ink-o {
+  fill: var(--ink);
+}
+
+.journey-badge-art .ink-h {
+  fill: var(--white);
+}
+
+.journey-badge-art .ink-f,
+.journey-badge-art .ink-d {
+  fill: var(--badge-color, var(--badge-marsh));
+}
+
+/* a sombra: a mesma cor, um tom chapado mais escuro (sem degradê) */
+.journey-badge-art .ink-d {
+  filter: brightness(0.72);
+}
+
+.journey-badge-art.badge-boulder {
+  --badge-color: var(--badge-boulder);
+}
+.journey-badge-art.badge-cascade {
+  --badge-color: var(--badge-cascade);
+}
+.journey-badge-art.badge-thunder {
+  --badge-color: var(--badge-thunder);
+}
+.journey-badge-art.badge-rainbow {
+  --badge-color: var(--badge-rainbow);
+}
+.journey-badge-art.badge-soul {
+  --badge-color: var(--badge-soul);
+}
+.journey-badge-art.badge-marsh {
+  --badge-color: var(--badge-marsh);
+}
+.journey-badge-art.badge-volcano {
+  --badge-color: var(--badge-volcano);
+}
+.journey-badge-art.badge-earth {
+  --badge-color: var(--badge-earth);
+}
+
+/* a que falta: só o contorno tracejado (desenhado em pixel), em ink-2 */
+.journey-badge:not(.is-earned) .journey-badge-art .ink-o {
+  fill: var(--ink-2);
+}
+
+/* a insígnia conquistada e a que falta: a que falta também fica mais clara */
+.journey-badge:not(.is-earned) {
+  opacity: 0.75;
+}
+
+/* o rodapé (protótipo .card-dex): os números do registro e a linha do registro da Liga */
+.journey-card-foot {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 7px 12px 8px;
+  border-top: 3px solid var(--ink);
+  background: var(--cream-2);
+}
+
+.journey-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin: 0;
+}
+
+.journey-counts > div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.journey-counts dt {
+  color: var(--ink-2);
+  font: 15px / 1.3 var(--font-game);
+}
+
+.journey-counts dd {
+  margin: 0;
+  color: var(--ink);
+  font: 10px / 1 var(--font-pixel);
+}
+
+.journey-registry {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+  margin: 0;
+  color: var(--ink-2);
+  font: 9px / 1.6 var(--font-pixel);
+}
+
+.journey-registry > b {
+  color: var(--ink);
+  font-weight: normal;
+}
+
+/* SEM SESSÃO tem acento: DotGothic (plateFont) */
+.journey-registry > b.is-game {
+  font: 15px / 1.2 var(--font-game);
+}
+
+/* ---------- SOBRE e REGISTRO: a ficha do verso ---------- */
+.journey-panel.is-sheet {
+  padding: 10px 12px 14px;
+}
+
+.journey-sheet-title {
+  margin: 0 0 6px;
+  color: var(--ink-2);
+  font: 15px / 1.3 var(--font-game);
+  font-weight: normal;
+}
+
+.journey-sheet {
+  display: grid;
+  gap: 0 14px;
+  margin: 0;
+}
+
+.journey-sheet > div {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 7px 0;
+  border-bottom: 2px solid var(--cream-2);
+}
+
+.journey-sheet dt {
+  color: var(--ink-2);
+  font: 15px / 1.3 var(--font-game);
+}
+
+.journey-sheet dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  font: 17px / 1.3 var(--font-game);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.journey-sheet.is-about {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.journey-sheet.is-about > .is-wide {
+  display: block;
+  grid-column: 1 / -1;
+}
+
+.journey-sheet.is-about > .is-wide dd {
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.journey-routes-title {
+  margin: 14px 0 6px;
+  color: var(--ink-2);
+  font: 15px / 1.3 var(--font-game);
+  font-weight: normal;
+}
+
+.journey-routes > ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journey-routes li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+}
+
+.journey-route-arrow {
+  color: var(--red);
+  font: 9px / 1 var(--font-pixel);
+}
+
+.journey-routes li > b {
+  font: 17px / 1.25 var(--font-game);
+  font-weight: normal;
+  overflow-wrap: anywhere;
+}
+
+.journey-route-pill {
+  padding: 5px 8px 4px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+  font: 9px / 1.4 var(--font-pixel);
+  white-space: nowrap;
+  background: var(--cream-2);
+}
+
+.journey-route-pill.is-on {
+  color: var(--white);
+  background: var(--teal);
+}
+
+/* ================= a coluna de ações (protótipo .row-links, como as linhas da Bolsa) ================= */
+.journey-actions > ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journey-actions li {
+  display: grid;
+  min-width: 0;
+}
+
+.journey-action {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  box-sizing: border-box;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 7px 12px 7px 7px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.journey-action:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+.journey-action-art {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  place-items: center;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.journey-action-art > img {
+  width: 64px;
+  max-width: none;
+  height: 64px;
+  margin: -13px;
+  image-rendering: pixelated;
+}
+
+.journey-action-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* a placa dentro da linha: o texto da placa (Press Start 10, ou DotGothic 17 com acento), sem a caixa */
+.journey-action-plate.cs-plate {
+  display: block;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  font: 10px / 1.35 var(--font-pixel);
+  text-align: left;
+  background: none;
+  box-shadow: none;
+}
+
+.journey-action-plate.cs-plate.is-game {
+  font: 17px / 1.2 var(--font-game);
+}
+
+.journey-action-detail {
+  color: var(--ink-2);
+  font: 15px / 1.3 var(--font-game);
+  overflow-wrap: anywhere;
+}
+
+.journey-action-go {
+  color: var(--red);
+  font: 9px / 1 var(--font-pixel);
+}
+
+/* golpe esperando decisão: a linha pede atenção (âmbar do MOVER, placa vermelha) */
+.journey-action.is-attention {
+  background: var(--moving);
+}
+
+.journey-action.is-attention .journey-action-plate.cs-plate {
+  color: var(--red-dark);
+}
+
+.journey-action.is-attention .journey-action-art {
+  background: var(--white);
+}
+
+#console-screen .journey-action[data-cursor]:focus-visible,
+#console-screen .journey-action[data-cursor][data-cursor-on]:focus {
+  background: var(--cursor-soft);
+}
+
+/* ================= a batalha (sub-tela) ================= */
+.journey-screen.is-battle {
+  display: flex;
+  flex-direction: column;
+}
+
+.journey-battle {
+  display: grid;
+  width: min(100%, 640px);
+  gap: 10px;
+  margin: 2px auto 0;
+}
+
+.journey-battle-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.journey-battle-head > b {
+  font: 10px / 1.4 var(--font-pixel);
+  font-weight: normal;
+}
+
+.journey-battle-status {
+  padding: 5px 9px 4px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  color: var(--white);
+  font: 9px / 1.4 var(--font-pixel);
+  white-space: nowrap;
+  background: var(--teal);
+}
+
+/* o campo: papel pautado; o oponente em cima à direita, o seu embaixo à esquerda, o VS entre os dois */
+.journey-field {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  gap: 34px;
+  padding: 12px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(180deg, transparent 0 22px, var(--cream-2) 22px 24px);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.journey-vs {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  place-items: center;
+  translate: -50% -50%;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  color: var(--red-ui);
+  font: 10px / 1 var(--font-pixel);
+  font-style: normal;
+  background: var(--white);
+}
+
+.journey-side {
+  display: grid;
+  width: min(100%, 300px);
+  gap: 2px;
+}
+
+.journey-side.is-foe {
+  justify-self: end;
+}
+
+.journey-side.is-mine {
+  justify-self: start;
+}
+
+.journey-side-who {
+  margin: 0;
+  color: var(--ink-2);
+  font: 15px / 1.2 var(--font-game);
+}
+
+.journey-side.is-foe .journey-side-who {
+  text-align: right;
+}
+
+/* a placa do combatente: o HUD dos jogos de bolso, com o canto de baixo cortado para o lado do campo */
+.journey-side-plate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name lv"
+    "hp hp"
+    "num state";
+  align-items: center;
+  gap: 5px 10px;
+  padding: 8px 12px 9px;
+  border: 3px solid var(--ink);
+  border-radius: 6px 6px 6px 18px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.journey-side.is-mine .journey-side-plate {
+  border-radius: 6px 6px 18px 6px;
+}
+
+.journey-side-name {
+  grid-area: name;
+  min-width: 0;
+  font: 17px / 1.2 var(--font-game);
+  font-weight: normal;
+  overflow-wrap: anywhere;
+}
+
+.journey-side-lv {
+  grid-area: lv;
+  color: var(--gold-ui);
+  font: 9px / 1 var(--font-pixel);
+}
+
+.journey-hp {
+  display: flex;
+  min-width: 0;
+  grid-area: hp;
+  align-items: center;
+  gap: 4px;
+}
+
+.journey-hp em {
+  flex: none;
+  padding: 1px 3px;
+  border-radius: 2px;
+  color: var(--hp-tag);
+  font: 9px / 1 var(--font-pixel);
+  font-style: normal;
+  background: var(--ink);
+}
+
+.journey-hp-bar {
+  flex: 1 1 auto;
+  height: 8px;
+  border: 2px solid var(--ink);
+  background: var(--white);
+}
+
+.journey-hp-bar i {
+  display: block;
+  width: calc(var(--k, 1) * 100%);
+  height: 100%;
+  background: var(--hp-ok);
+}
+
+.journey-hp.is-warn .journey-hp-bar i {
+  background: var(--hp-warn);
+}
+
+.journey-hp.is-low .journey-hp-bar i {
+  background: var(--hp-low);
+}
+
+.journey-hp.is-none .journey-hp-bar i {
+  width: 0;
+}
+
+.journey-side-hp {
+  grid-area: num;
+  font: 9px / 1 var(--font-pixel);
+}
+
+.journey-side-state {
+  grid-area: state;
+  color: var(--ink-2);
+  font: 15px / 1.2 var(--font-game);
+  text-align: right;
+}
+
+.journey-side-none {
+  grid-column: 1 / -1;
+  color: var(--ink-2);
+  font: 15px / 1.3 var(--font-game);
+}
+
+/* os golpes 2 × 2 com PP */
+.journey-moves > ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* placas de leitura (G11): filete fino de papel, sem contorno de botão nem sombra dura — não são tocáveis */
+.journey-moves li {
+  display: flex;
+  min-width: 0;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+  padding: 6px 10px 7px;
+  border: 0;
+  border-left: 4px solid var(--cream-2);
+  border-radius: 0;
+  background: var(--paper);
+}
+
+.journey-moves li > b {
+  min-width: 0;
+  font: 15px / 1.25 var(--font-game);
+  font-weight: normal;
+  overflow-wrap: anywhere;
+}
+
+.journey-moves li > small {
+  white-space: nowrap;
+}
+
+.journey-moves li > small {
+  color: var(--ink-2);
+  font: 9px / 1 var(--font-pixel);
+}
+
+.journey-battle-talk .cs-rotom {
+  margin: 0;
+}
+
+/* celular baixo em pé (360×640, 320×568): o balão do Rotom compacto, como o do cartão de detalhe — ~30px de papel
+   morto a menos e o VS do campo entra inteiro na primeira tela a 360 (etapa 8, B29; arte r6 3) */
+@container journey (max-width: 439px) {
+  #console-screen[data-short] .journey-battle-talk .cs-rotom {
+    min-height: 0;
+    padding: 12px 10px 8px;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+}
+
+/* r5 E4: na abertura, o item fatiado pela borda de baixo (os golpes; a linha sob a máscara do pé do PERFIL) desce
+   para baixo dela — os vãos acima dele crescem por igual (restFit.ts mede e marca; a rolagem livre segue normal) */
+.journey-battle > [data-rest-fit],
+.journey-edit-rows > [data-rest-fit] {
+  margin-top: var(--rest-gap, 0px);
+}
+
+/* ================= editar perfil (sub-tela PERFIL) ================= */
+/* faixa, prévia da licença com o rascunho, Rotom, linhas com cursor e o pé SALVAR / DESCARTAR; os diálogos ficam em
+   docas presas (a entrada de texto no alto, onde o teclado do celular não chega; menu e perguntas no pé) */
+.journey-screen.is-edit {
+  display: flex;
+  flex-direction: column;
+}
+
+.journey-edit {
+  position: relative;
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr auto;
+  grid-template-areas:
+    "strip"
+    "side"
+    "main"
+    "."
+    "foot";
+  row-gap: 12px;
+}
+
+.journey-edit > .cs-strip {
+  grid-area: strip;
+  margin: 0;
+}
+
+.journey-edit-side {
+  display: grid;
+  grid-area: side;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.journey-edit-main {
+  display: grid;
+  grid-area: main;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* a prévia: a mesma capa, foto e título da licença, menores, na cor do rascunho — só na tela larga (no celular ela
+   empurraria as linhas para baixo da dobra; as linhas já mostram a cor, o banner e a foto) */
+.journey-edit-preview {
+  display: none;
+  min-width: 0;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 4px 4px 0 var(--cream-2);
+}
+
+.journey-edit-preview .journey-cover {
+  height: 28px;
+}
+
+.journey-edit-id {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  margin-top: -18px;
+  padding: 0 12px 7px;
+}
+
+.journey-edit-preview .journey-photo {
+  width: 48px;
+  height: 48px;
+}
+
+.journey-edit-preview .journey-ball {
+  width: 28px;
+  height: 28px;
+}
+
+.journey-edit-id-copy {
+  min-width: 0;
+  padding-top: 20px;
+}
+
+.journey-edit-id-copy > .journey-name {
+  font-size: 18px;
+}
+
+/* a fala do Rotom aqui é curta: a caixa não guarda a altura da fala longa */
+.journey-edit-talk .cs-rotom {
+  min-height: 0;
+  margin: 0;
+  padding: 14px 12px 16px;
+}
+
+/* as linhas: rótulo em cima (placa curta Press Start, ou DotGothic se tem acento), valor embaixo, ▶ à direita */
+.journey-edit-rows {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journey-edit-row {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: 58px;
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label go"
+    "value go";
+  align-items: center;
+  gap: 4px 10px;
+  padding: 7px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.journey-edit-row:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+#console-screen .journey-edit-row[data-cursor]:focus-visible,
+#console-screen .journey-edit-row[data-cursor][data-cursor-on]:focus {
+  background: var(--cursor-soft);
+}
+
+.journey-edit-label {
+  grid-area: label;
+  color: var(--red-dark);
+  font: 10px / 1.3 var(--font-pixel);
+  font-weight: normal;
+}
+
+.journey-edit-label.is-game {
+  font: 15px / 1.2 var(--font-game);
+}
+
+.journey-edit-value {
+  display: -webkit-box;
+  grid-area: value;
+  min-width: 0;
+  overflow: hidden;
+  font: 17px / 1.3 var(--font-game);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.journey-edit-value.is-empty {
+  color: var(--ink-2);
+}
+
+.journey-edit-value.is-accent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* a amostra da cor: um quadrado de pixel na cor que a licença vai ter */
+.journey-edit-swatch {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  background: var(--teal);
+}
+
+.journey-edit-swatch[data-accent="gold"] {
+  background: var(--gold);
+}
+
+.journey-edit-swatch[data-accent="violet"] {
+  background: var(--violet);
+}
+
+.journey-edit-swatch[data-accent="crimson"] {
+  background: var(--red-dark);
+}
+
+.journey-edit-swatch[data-accent="blue"] {
+  background: var(--accent-blue);
+}
+
+/* banner e foto: a miniatura do que está na licença (ou —) */
+.journey-edit-thumb {
+  display: grid;
+  grid-area: value;
+  width: 76px;
+  height: 30px;
+  box-sizing: border-box;
+  place-items: center start;
+  overflow: hidden;
+  color: var(--ink-2);
+  font: 17px / 1 var(--font-game);
+}
+
+.journey-edit-thumb.has-image {
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+}
+
+.journey-edit-thumb.is-avatar {
+  width: 34px;
+  height: 34px;
+}
+
+.journey-edit-thumb.is-avatar.has-image {
+  border-radius: 50%;
+}
+
+.journey-edit-thumb > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.journey-edit-go {
+  grid-area: go;
+  color: var(--red-ui);
+  font: 10px / 1 var(--font-pixel);
+}
+
+/* o pé: SALVAR PERFIL (a ação, em ink) e DESCARTAR (papel), preso no fim da tela (sempre à mão; as linhas passam
+   por baixo dele no papel da tela, a 10px do vidro — nunca na moldura) */
+.journey-edit-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  grid-area: foot;
+  align-self: start;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 8px;
+  /* a máscara de papel (R3): 16px de papel pautado acima dos botões — a linha que passa por baixo some numa borda
+     limpa, nunca uma lasca de texto ou de acento logo acima de SALVAR/DESCARTAR. Chapada, sem degradê. */
+  padding: 16px 0 10px;
+  background:
+    linear-gradient(var(--paper-rule) 1px, transparent 1px) 0 0 / 100% 3px,
+    var(--cream);
+}
+
+/* o pé preso vai de borda a borda da tela (sobre a folga de 10px da tela): o papel pautado dele não deixa bordas de
+   cartão à vista nos lados nem entre os botões e a barra de dicas (r3, arte 3) */
+#console-screen:not([data-short]) .journey-edit-foot {
+  --foot-bleed: 10px;
+  margin-inline: calc(-1 * var(--foot-bleed));
+  padding-inline: var(--foot-bleed);
+}
+
+/* o cursor (e a rolagem do navegador) que desce até uma linha não a deixa embaixo do pé preso: a folga é a altura
+   do pé com a máscara (vence a folga de 8px do cursor da casca) */
+#console-screen:not([data-short]):has(.journey-edit-foot) {
+  scroll-padding-bottom: 86px;
+}
+
+#console-screen .journey-edit-row {
+  scroll-margin-bottom: 86px;
+}
+
+#console-screen[data-short] .journey-edit-row {
+  scroll-margin-bottom: 8px;
+}
+
+.journey-edit-foot > button {
+  position: relative;
+  min-height: 50px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 10px / 1.3 var(--font-pixel);
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.journey-edit-foot > .journey-edit-save {
+  color: var(--cream);
+  background: var(--ink);
+}
+
+.journey-edit-foot > button[aria-disabled="true"] {
+  color: var(--white);
+  background: var(--ink-2);
+  cursor: progress;
+}
+
+.journey-edit-foot > button:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+#console-screen .journey-edit-foot > button[data-cursor]:focus-visible,
+#console-screen .journey-edit-foot > button[data-cursor][data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+/* a idade recusada (A10): borda vermelha e a frase curta dentro do próprio cartão IDADE; pisca a cada recusa */
+.journey-edit-row.is-invalid {
+  grid-template-areas:
+    "label go"
+    "value go"
+    "error go";
+  border-color: var(--red-ui);
+  box-shadow:
+    3px 3px 0 var(--cream-2),
+    inset 0 0 0 2px var(--red-ui);
+}
+
+.journey-edit-error {
+  grid-area: error;
+  color: var(--red-dark);
+  font: 15px / 1.25 var(--font-game);
+}
+
+.journey-edit-row.is-invalid.is-blink {
+  animation: cs-lcd-blink 0.34s steps(2, jump-none) 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-edit-row.is-invalid.is-blink {
+    animation: none;
+  }
+}
+
+/* ================= os diálogos do PERFIL (G3) =================
+   o véu creme com pauta cobre a parte visível da tela atrás do diálogo (sem transição; medido pela sub-tela) e a tela
+   não rola enquanto ele existe. A pergunta nasce do pé (logo acima de SALVAR/DESCARTAR, na largura toda); o menu de
+   cor nasce embaixo da linha COR; a entrada de texto fica no alto do véu (no largo, o véu cobre só a coluna das
+   linhas e a prévia ao lado acompanha o título). O que abriu o diálogo fica acima do véu. */
+.journey-edit-veil {
+  position: absolute;
+  z-index: 4;
+  box-sizing: border-box;
+  padding: 8px;
+  background:
+    linear-gradient(var(--paper-rule) 1px, transparent 1px) 0 0 / 100% 3px,
+    var(--cream);
+}
+
+#console-screen:has(.journey-edit-veil) {
+  overflow: hidden;
+}
+
+.journey-edit-dock {
+  z-index: 7;
+}
+
+.journey-edit-dock.is-text > .cs-entry {
+  margin: 0;
+}
+
+/* a pergunta: logo acima do pé, na largura toda */
+.journey-edit-foot > .journey-edit-dock.is-confirm {
+  position: absolute;
+  right: var(--foot-bleed, 0px);
+  bottom: calc(100% + 6px);
+  left: var(--foot-bleed, 0px);
+}
+
+.journey-edit-dock.is-confirm > .cs-confirm {
+  margin: 0;
+}
+
+.journey-edit.is-save > .journey-edit-foot,
+.journey-edit.is-discard > .journey-edit-foot {
+  z-index: 6;
+}
+
+/* com o menu de cor aberto, a faixa fica presa no alto, acima do véu: ela não some quando a linha COR sobe (R8) */
+.journey-edit.is-accent > .cs-strip {
+  position: sticky;
+  top: 8px;
+  z-index: 7;
+  /* os cantos arredondados não deixam ver o que rola por trás (2px de papel em volta, sob a borda) */
+  box-shadow:
+    3px 3px 0 var(--cream-2),
+    0 0 0 2px var(--cream);
+}
+
+/* presa 8px abaixo da barra de título, nunca encostada nela (parecia fatiada, r4 D2): o papel pautado tapa o que
+   rola por cima da faixa, da borda esquerda à direita da tela (a folga de 10px + as bordas de 8px e 3px) */
+.journey-edit.is-accent > .cs-strip::before {
+  content: "";
+  position: absolute;
+  right: -13px;
+  bottom: calc(100% + 3px);
+  left: -18px;
+  height: 8px;
+  background:
+    linear-gradient(var(--paper-rule) 1px, transparent 1px) 0 0 / 100% 3px,
+    var(--cream);
+}
+
+/* com o menu de cor aberto, a sub-tela ganha um respiro embaixo (escondido pelo véu): a linha COR sobe para logo
+   abaixo da faixa quando o menu não cabe onde ela está */
+.journey-edit.is-accent {
+  padding-bottom: 100vh;
+}
+
+/* o menu de cor: embaixo da linha COR, à direita dela, do tamanho que sobra até o fim da tela */
+.journey-edit-rows > li.is-anchor {
+  position: relative;
+  z-index: 6;
+}
+
+.journey-edit-dock.is-accent {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+}
+
+/* sem lugar embaixo (a linha COR perto do pé da tela), o menu nasce em cima dela */
+.journey-edit-dock.is-accent.is-up {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+.journey-edit-dock.is-accent > .cs-choose {
+  min-width: 220px;
+  max-height: min(var(--dialog-room, 100vh), var(--anchor-room, 100vh));
+  margin: 0;
+}
+
+/* a amostra da cor em cada opção do menu (A9) */
+.cs-choose-option > .journey-edit-swatch {
+  margin-right: 8px;
+  vertical-align: -3px;
+}
+
+#console-screen[data-short] .journey-edit {
+  row-gap: 8px;
+}
+
+/* tela baixa (deitado, 320×568, 360×640): as linhas primeiro — a prévia sai (as linhas já mostram cor, banner e
+   foto) e o pé deixa de ficar preso (ele tomaria um terço da tela); o ▼ da barra avisa que há mais */
+#console-screen[data-short] .journey-edit-preview {
+  display: none;
+}
+
+#console-screen[data-short] .journey-edit-foot {
+  position: relative;
+  margin-top: 0;
+  padding: 0;
+}
+
+#console-screen[data-short] .journey-edit-talk .cs-rotom {
+  padding: 12px 10px 14px;
+  font-size: 15px;
+}
+
+#console-screen[data-short] .journey-edit-row {
+  min-height: 50px;
+  padding-block: 4px;
+}
+
+#console-screen[data-short] .journey-edit-value {
+  -webkit-line-clamp: 1;
+}
+
+/* ================= tela estreita (320–360px): as abas sem as setas (o cursor e o toque trocam) ================= */
+@container journey (max-width: 330px) {
+  .journey-tabs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .journey-tab-arrow {
+    display: none;
+  }
+
+  .journey-identity {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 10px;
+    padding: 0 10px;
+  }
+
+  .journey-photo {
+    width: 76px;
+    height: 76px;
+  }
+
+  .journey-identity-copy {
+    padding-top: 40px;
+  }
+
+  .journey-facts,
+  .journey-partner,
+  .journey-badges {
+    margin-inline: 10px;
+  }
+
+  .journey-badge-row {
+    gap: 4px;
+  }
+
+  .journey-action {
+    column-gap: 8px;
+    padding-right: 8px;
+  }
+
+  /* SALVAR PERFIL quebra em duas linhas e DESCARTAR cabe inteiro, sem encostar na borda do botão */
+  .journey-edit-foot {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .journey-edit-foot > button {
+    padding-inline: 4px;
+    font-size: 9px;
+  }
+}
+
+/* ================= licença larga: os três fatos numa linha ================= */
+@container journey (min-width: 440px) {
+  .journey-facts {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+
+  .journey-facts > div:nth-child(2) {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+/* ================= licença larga (computador, deitado): parceiro e insígnias lado a lado, rodapé numa linha ===== */
+@container license (min-width: 500px) {
+  .journey-card-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 14px;
+    padding-block: 9px;
+  }
+
+  .journey-cover {
+    height: 42px;
+  }
+
+  .journey-identity {
+    margin-top: -30px;
+  }
+
+  .journey-identity-copy {
+    padding-top: 34px;
+  }
+
+  .journey-facts {
+    margin-top: 8px;
+  }
+
+  .journey-facts > div {
+    padding-block: 2px 3px;
+  }
+
+  .journey-card-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+    gap: 14px;
+    margin: 12px 12px 0;
+  }
+
+  .journey-card-row > .journey-partner,
+  .journey-card-row > .journey-badges {
+    margin: 0;
+  }
+
+  .journey-card-row > .journey-badges {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .journey-card-foot {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 16px;
+  }
+
+  .journey-registry {
+    justify-content: flex-end;
+    gap: 2px 8px;
+  }
+}
+
+/* ================= computador (licença larga, tela alta): a licença inteira cabe acima da barra de dicas (G4) ======
+   capa fina; nome e parceiro na mesma linha; fatos e insígnias na mesma linha; rodapé numa linha. A licença termina
+   num limite limpo — nada cortado pelo rodapé da tela */
+@container license (min-width: 560px) {
+  /* só o painel visível: a regra larga nunca vence o [hidden] das abas (R1) */
+  #console-screen:not([data-short]) .journey-panel.is-card:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-areas:
+      "cover cover"
+      "ident partner"
+      "facts badges"
+      "foot foot";
+    align-items: end;
+    column-gap: 14px;
+  }
+
+  #console-screen:not([data-short]) .journey-panel.is-card > .journey-cover {
+    grid-area: cover;
+    height: 34px;
+  }
+
+  #console-screen:not([data-short]) .journey-panel.is-card > .journey-identity {
+    grid-area: ident;
+    grid-template-columns: 72px minmax(0, 1fr);
+    margin-top: -24px;
+    padding-right: 0;
+  }
+
+  #console-screen:not([data-short]) .journey-identity .journey-photo {
+    width: 72px;
+    height: 72px;
+  }
+
+  #console-screen:not([data-short]) .journey-identity .journey-ball {
+    width: 40px;
+    height: 40px;
+  }
+
+  #console-screen:not([data-short]) .journey-identity-copy {
+    padding-top: 26px;
+  }
+
+  #console-screen:not([data-short]) .journey-identity .journey-name {
+    font-size: 18px;
+  }
+
+  #console-screen:not([data-short]) .journey-identity .journey-title,
+  #console-screen:not([data-short]) .journey-identity .journey-profession,
+  #console-screen:not([data-short]) .journey-identity .journey-id {
+    margin-top: 0;
+  }
+
+  /* parceiro e insígnias deixam a linha deles e entram na grade da licença */
+  #console-screen:not([data-short]) .journey-panel.is-card > .journey-card-row {
+    display: contents;
+  }
+
+  #console-screen:not([data-short]) .journey-card-row > .journey-partner {
+    grid-area: partner;
+    margin: 0 12px 0 0;
+  }
+
+  #console-screen:not([data-short]) .journey-panel.is-card > .journey-facts {
+    grid-area: facts;
+    margin: 10px 0 0 12px;
+  }
+
+  #console-screen:not([data-short]) .journey-card-row > .journey-badges {
+    grid-area: badges;
+    margin: 10px 12px 0 0;
+    padding: 0;
+    border: 0;
+  }
+
+  #console-screen:not([data-short]) .journey-panel.is-card > .journey-card-foot {
+    grid-area: foot;
+    margin-top: 10px;
+    padding-block: 6px;
+  }
+
+  /* REGISTRO no computador: as seis linhas em duas colunas (como Idade · Altura do SOBRE), para o registro e as
+     rotas caberem acima da barra de dicas — nenhuma linha cortada pelo pé da tela (r3, arte 2) */
+  #console-screen:not([data-short]) .journey-sheet.is-register {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #console-screen:not([data-short]) .journey-panel.is-sheet:has(.is-register) {
+    padding-bottom: 10px;
+  }
+
+  #console-screen:not([data-short])
+    .journey-sheet.is-register
+    + .journey-routes
+    > .journey-routes-title {
+    margin-top: 8px;
+  }
+}
+
+/* ================= tela baixa (deitado, 320×568, 360×640): capa e linhas mais baixas ================= */
+#console-screen[data-short] .journey-cover {
+  height: 44px;
+}
+
+#console-screen[data-short] .journey-identity {
+  margin-top: -30px;
+}
+
+#console-screen[data-short] .journey-identity-copy {
+  padding-top: 34px;
+}
+
+#console-screen[data-short] .journey-action {
+  min-height: 56px;
+  padding-block: 4px;
+}
+
+#console-screen[data-short] .journey-screen.is-battle {
+  padding-top: 6px;
+}
+
+#console-screen[data-short] .journey-field {
+  gap: 10px;
+  padding: 8px;
+}
+
+/* deitado (tela baixa e larga, r5 E4): os dois lados do campo lado a lado, o VS no meio entre eles — o campo inteiro
+   cabe na primeira tela (empilhado, ele passava da borda com o VS cortado ao meio) */
+@container journey (min-width: 440px) and (max-width: 719.98px) {
+  #console-screen[data-short] .journey-battle .journey-field {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: center;
+    column-gap: 60px;
+    padding-block: 6px;
+  }
+
+  #console-screen[data-short] .journey-battle {
+    row-gap: 6px;
+  }
+
+  #console-screen[data-short] .journey-battle .journey-side {
+    width: 100%;
+    align-self: end;
+  }
+}
+
+/* ================= tela larga: licença à esquerda, ações à direita ================= */
+@container journey (min-width: 720px) {
+  .journey-layout {
+    grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "strip strip"
+      "license actions";
+    gap: 10px 16px;
+  }
+
+  /* na tela larga as ações já estão à vista: a linha-resumo sai */
+  .journey-layout > .journey-summary {
+    display: none;
+  }
+
+  .journey-layout > .cs-strip {
+    grid-area: strip;
+    margin: 0;
+  }
+
+  .journey-layout > .journey-license {
+    grid-area: license;
+  }
+
+  .journey-layout > .journey-actions {
+    grid-area: actions;
+  }
+
+  /* a edição deitada: a prévia e o Rotom à esquerda; a faixa, as linhas e o pé à direita */
+  /* a coluna da esquerda (prévia + Rotom, e o pé embaixo) e a da direita (faixa + linhas) crescem cada uma por si:
+     os dois itens que atravessam linhas passam pela faixa flexível do meio, então nenhum estica a faixa ou o pé */
+  .journey-edit {
+    grid-template-columns: minmax(260px, 0.75fr) minmax(0, 1.25fr);
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas:
+      "strip strip"
+      "side main"
+      ". main"
+      "foot foot";
+    /* faixa, quatro fileiras e o pé cabem na tela do computador sem rolar (R3) */
+    row-gap: 8px;
+    column-gap: 16px;
+  }
+
+  /* a prévia só existe na tela larga: no celular as linhas vêm primeiro */
+  .journey-edit-preview {
+    display: block;
+  }
+
+  /* o pé preso no fim da tela, na largura toda (a pergunta nasce dele, G3); as quatro fileiras cabem acima dele,
+     então a máscara fica fina */
+  .journey-edit-foot {
+    align-self: end;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding: 4px 0 6px;
+  }
+
+  /* o menu de cor no computador (R8): para cima da linha COR e na largura inteira da coluna das linhas (a COR é a
+     primeira da fileira, então o menu começa onde a coluna começa), 3 cores por fileira — as 5 inteiras sem rolar
+     a tela, nada de papel liso ao lado (r3, arte 6), e a prévia da licença à esquerda fica fora do véu */
+  #console-screen:not([data-short]) .journey-edit-rows {
+    container: perfil-rows / inline-size;
+  }
+
+  #console-screen:not([data-short]) .journey-edit-dock.is-accent {
+    right: auto;
+    left: 0;
+    width: 100cqw;
+  }
+
+  #console-screen:not([data-short]) .journey-edit-dock.is-accent > .cs-choose {
+    width: 100%;
+  }
+
+  #console-screen:not([data-short]) .journey-edit-dock.is-accent .cs-choose-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px 6px;
+    padding: 0 6px 6px;
+  }
+
+  #console-screen:not([data-short]) .journey-edit-dock.is-accent .cs-choose-option {
+    white-space: nowrap;
+  }
+
+  /* miniaturas do banner e da foto na altura de uma linha de texto: a fileira de cor/banner/foto tem a altura das
+     outras (R3) */
+  .journey-edit-thumb {
+    height: 22px;
+  }
+
+  .journey-edit-thumb.is-avatar {
+    width: 22px;
+    height: 22px;
+  }
+
+  #console-screen .journey-edit-row {
+    scroll-margin-bottom: 8px;
+  }
+
+  /* a prévia e o Rotom acompanham a rolagem das linhas */
+  .journey-edit-side {
+    position: sticky;
+    top: 0;
+    align-self: start;
+  }
+
+  .journey-edit-preview .journey-cover {
+    height: 50px;
+  }
+
+  .journey-edit-id {
+    grid-template-columns: 72px minmax(0, 1fr);
+    margin-top: -30px;
+  }
+
+  .journey-edit-preview .journey-photo {
+    width: 72px;
+    height: 72px;
+  }
+
+  .journey-edit-preview .journey-ball {
+    width: 40px;
+    height: 40px;
+  }
+
+  .journey-edit-id-copy {
+    padding-top: 34px;
+  }
+
+  /* as linhas numa grade de 12, em quatro fileiras (R3: a coluna inteira cabe acima do pé, nada passa por trás
+     dele no computador): título, idade e altura numa; aparência; descrição; cor, banner e foto */
+  .journey-edit-rows {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .journey-edit-rows > li {
+    grid-column: span 4;
+  }
+
+  /* frações fixas (r4 D7): a IDADE já tem a largura da frase de erro numa linha (196px); o erro não mexe na fileira */
+  .journey-edit-rows > li:has(> .is-title) {
+    grid-column: span 4;
+  }
+
+  .journey-edit-rows > li:has(> .is-age) {
+    grid-column: span 5;
+  }
+
+  .journey-edit-rows > li:has(> .is-height) {
+    grid-column: span 3;
+  }
+
+  /* r5 E3: a frase curta do erro numa linha só — ela passa por baixo do ▶ e a fileira cresce uma linha, não duas */
+  .journey-edit-row.is-age.is-invalid {
+    grid-template-areas:
+      "label go"
+      "value go"
+      "error error";
+  }
+
+  .journey-edit-row.is-age.is-invalid .journey-edit-error {
+    white-space: nowrap;
+  }
+
+  .journey-edit-rows > li:has(> .is-appearance),
+  .journey-edit-rows > li:has(> .is-bio) {
+    grid-column: 1 / -1;
+  }
+
+  /* idade recusada no computador: os vãos encolhem o que a linha a mais pede — as quatro fileiras continuam acima
+     do pé (R3) */
+  #console-screen:not([data-short]) .journey-edit-rows:has(.is-age.is-invalid) {
+    gap: 4px 6px;
+  }
+
+  #console-screen:not([data-short]) .journey-edit:has(.is-age.is-invalid) {
+    row-gap: 4px;
+  }
+
+  .journey-edit-value {
+    -webkit-line-clamp: 1;
+  }
+
+  .journey-edit.is-images .journey-edit-rows > li {
+    grid-column: span 6;
+  }
+
+  /* a batalha deitada: o campo à esquerda, os golpes e o Rotom à direita */
+  /* a arena na altura toda (G4): o campo estica até a barra de dicas; golpes no alto, o Rotom no pé da direita */
+  .journey-screen > .journey-battle {
+    flex: 1 0 auto;
+    width: min(100%, 980px);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      "head head"
+      "field moves"
+      "field talk"
+      "field .";
+    align-items: start;
+    column-gap: 16px;
+    margin-inline: auto;
+  }
+
+  .journey-battle-head {
+    grid-area: head;
+  }
+
+  .journey-field {
+    grid-area: field;
+    align-self: stretch;
+  }
+
+  .journey-moves {
+    grid-area: moves;
+  }
+
+  /* os golpes numa lista de uma coluna, como o menu de luta do jogo: placas maiores que tomam a altura da arena, e
+     o Rotom logo abaixo delas — nada de vão entre os golpes e a fala (R6) */
+  .journey-moves > ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .journey-moves li {
+    min-height: 46px;
+    box-sizing: border-box;
+    align-items: center;
+    align-content: center;
+  }
+
+  .journey-battle-talk {
+    grid-area: talk;
+  }
+
+  .journey-screen > :not(.cs-sr) {
+    margin-inline: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-action:active,
+  .journey-partner:active,
+  .journey-tab:active,
+  .journey-tab-arrow:active {
+    translate: none;
+  }
+}
+
+/* a placa do recado sem sessão (R2): Press Start com o acento desenhado, a frase curta segue em DotGothic e desce
+   inteira para a segunda linha quando não cabe ao lado (o texto dela não quebra) */
+.journey-strip-plate {
+  margin-right: 4px;
+  color: var(--ink);
+  font: 10px / 1 var(--font-pixel);
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+/* o ✔ de pixel do "Perfil salvo." (G12) */
+.journey-check {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  fill: var(--teal);
+}
+
+/* tela baixa (320×568, 360×640, deitado): o menu nasce por cima da própria linha COR (a linha cresce e vira o
+   menu, com o título no lugar do rótulo), logo abaixo da faixa presa — só assim as 5 cores cabem; o cabeçalho
+   repete a amostra da cor de agora, já que a linha fica embaixo do menu (R8) */
+#console-screen[data-short] .journey-edit-dock.is-accent {
+  top: 0;
+  right: 0;
+  bottom: auto;
+  left: 0;
+}
+
+#console-screen[data-short] .journey-edit-dock.is-accent > .cs-choose {
+  width: 100%;
+  /* nasce no alto da linha, logo abaixo da faixa: cabe no resto da tela */
+  max-height: var(--dialog-room, 100vh);
+}
+
+#console-screen[data-short] .journey-edit-dock.is-accent .cs-choose-title::before {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border: 2px solid var(--ink);
+  background: var(--dock-accent, var(--teal));
+  content: "";
+}
+
+/* celular baixo em pé: duas colunas estreitas — nome e amostra numa linha só (9px, a seta ▶ mais perto) */
+@container journey (max-width: 439px) {
+  /* a 320 o rótulo mais largo (CARMESIM) cabe com folga: a seta e a amostra mais juntas, nada passa da opção, e o
+     rótulo termina a ≥ 6px da borda do menu (r3, arte 6) */
+  #console-screen[data-short] .journey-edit-dock.is-accent .cs-choose-option {
+    padding: 6px 2px 6px 14px;
+    font-size: 9px;
+    white-space: nowrap;
+  }
+
+  #console-screen[data-short] .journey-edit-dock.is-accent .cs-choose-option::before {
+    left: 3px;
+  }
+
+  #console-screen[data-short] .journey-edit-dock.is-accent .journey-edit-swatch {
+    margin-right: 4px;
+  }
+}
+
+.journey-edit-dock[data-accent="teal"] {
+  --dock-accent: var(--teal);
+}
+
+.journey-edit-dock[data-accent="gold"] {
+  --dock-accent: var(--gold);
+}
+
+.journey-edit-dock[data-accent="violet"] {
+  --dock-accent: var(--violet);
+}
+
+.journey-edit-dock[data-accent="crimson"] {
+  --dock-accent: var(--red-dark);
+}
+
+.journey-edit-dock[data-accent="blue"] {
+  --dock-accent: var(--accent-blue);
+}
+
+/* tela baixa: as 5 cores em duas colunas, todas inteiras à vista (sem rolar dentro do menu); o destaque do cursor
+   a 6px da borda do menu (R8) */
+#console-screen[data-short] .journey-edit-dock.is-accent .cs-choose-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 2px 6px 6px;
+}

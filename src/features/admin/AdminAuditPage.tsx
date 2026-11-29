@@ -1,103 +1,175 @@
 import { useEffect, useMemo, useState } from 'react';
-import { HubMenuTrigger } from '../../components/HubNavigation';
+import { PlateText } from '../../console/PlateText';
 import {
-  getAdminAudit,
   type AdminAuditEntry,
   type AdminAuditStatus,
+  getAdminAudit,
 } from '../../player-api/playerPortalAdminAuditClient';
-import { usePlayerPortalAdmin } from '../../player-api/usePlayerPortalAdmin';
-import './admin-page.css';
-import './admin-audit.css';
+import {
+  ATTENTION_STATUSES,
+  auditCountText,
+  filterAudit,
+  operationLabel,
+  riskLabel,
+  STATUS_LABELS,
+  statusLabel,
+  targetLabel,
+} from '../../professor/audit/auditView';
+import { DeskGate, useDeskAccess } from '../../professor/DeskGate';
+import { DeskPanel } from '../../professor/DeskPanel';
+import { useDeskAnnounce } from '../../professor/DeskStatus';
+import { deskDate } from '../../professor/deskLabels';
+import { ProfessorDesk } from '../../professor/ProfessorDesk';
+import '../../professor/admin.css';
 
-const OPERATION_LABELS: Record<string, string> = {
-  'inventory.adjust': 'Ajuste de item',
-  'wallet.adjust': 'Ajuste de dinheiro',
-  'progression.adjust': 'Ajuste de progressão',
-  'pokedex.seen.grant': 'Registro de Pokémon visto',
-  'pokedex.correct': 'Correção de Pokédex',
-  'pokemon.create': 'Criação de Pokémon',
-  'pokemon.edit.basic': 'Edição básica de Pokémon',
-  'pokemon.edit.mechanics': 'Edição mecânica de Pokémon',
-  'pokemon.moves.edit': 'Edição de golpes',
-  'pokemon.training.edit': 'Edição de treino',
-  'pokemon.ability.edit': 'Edição de habilidade',
-  'pokemon.archive_remove': 'Arquivamento de Pokémon',
-  'battle.correct_state': 'Correção de batalha',
-  'battle.force_cancel': 'Cancelamento de batalha',
-  'encounter.force_close': 'Encerramento de encontro',
-  'content.draft.create': 'Criação de conteúdo no draft',
-  'content.draft.replace': 'Edição de conteúdo no draft',
-  'content.draft.deactivate': 'Desativação de conteúdo no draft',
-  'content.release.validate': 'Validação de release',
-  'content.release.publish': 'Publicação de release',
-  'admin.role.assign': 'Alteração de função administrativa',
+type AuditLoad = 'loading' | 'ready' | 'error' | 'forbidden';
+type StatusFilter = AdminAuditStatus | 'ALL';
+
+const LOADING_GATE = { status: 'loading', admin: null } as const;
+
+/* ── FILTROS ─────────────────────────────────────────────────────────────── */
+
+export type AuditFiltersProps = {
+  query: string;
+  status: StatusFilter;
+  onQuery(query: string): void;
+  onStatus(status: StatusFilter): void;
 };
 
-const STATUS_LABELS: Record<AdminAuditStatus, string> = {
-  DRAFT: 'RASCUNHO',
-  VALIDATED: 'VALIDADO',
-  SIMULATED: 'SIMULADO',
-  PENDING_CONFIRMATION: 'AGUARDANDO CONFIRMAÇÃO',
-  PENDING_APPROVAL: 'AGUARDANDO APROVAÇÃO',
-  READY: 'PRONTO',
-  APPLIED: 'APLICADO',
-  REJECTED: 'REJEITADO',
-  FAILED: 'FALHOU',
-  COMPENSATED: 'REVERTIDO',
-};
-
-const TARGET_LABELS: Record<string, string> = {
-  PLAYER: 'Jogador',
-  POKEMON: 'Pokémon',
-  BATTLE: 'Batalha',
-  ENCOUNTER: 'Encontro',
-  CONTENT_RELEASE: 'Release',
-  CONTENT_RESOURCE: 'Conteúdo',
-  ADMIN_PRINCIPAL: 'Administrador',
-};
-
-const RISK_LABELS = ['Consulta', 'Leve', 'Moderada', 'Sensível', 'Crítica'] as const;
-
-function HiddenAdminRoute() {
+export function AuditFilters({ query, status, onQuery, onStatus }: AuditFiltersProps) {
   return (
-    <main className="admin-page admin-page-hidden">
-      <section>
-        <span>404</span>
-        <strong>ENDEREÇO INDISPONÍVEL</strong>
-        <a href="/jornada">VOLTAR À JORNADA</a>
-      </section>
-    </main>
+    <DeskPanel title="FILTROS">
+      <div className="pd-audit-filters">
+        <label className="pd-field">
+          <span className="pd-field-label">
+            <PlateText text="BUSCAR" />
+          </span>
+          <input
+            className="pd-input"
+            type="search"
+            value={query}
+            maxLength={80}
+            placeholder="Ação, administrador ou motivo"
+            onChange={(event) => onQuery(event.target.value)}
+          />
+        </label>
+        <label className="pd-field">
+          <span className="pd-field-label">
+            <PlateText text="SITUAÇÃO" />
+          </span>
+          <select
+            className="pd-input"
+            value={status}
+            onChange={(event) => onStatus(event.target.value as StatusFilter)}
+          >
+            <option value="ALL">Todas as situações</option>
+            {Object.entries(STATUS_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+    </DeskPanel>
   );
 }
 
-function operationLabel(operationType: string) {
-  const known = OPERATION_LABELS[operationType];
-  if (known) return known;
-  return operationType
-    .split(/[._:-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toLocaleUpperCase('pt-BR') + part.slice(1))
-    .join(' · ');
+/* ── REGISTROS ───────────────────────────────────────────────────────────── */
+
+export type AuditListProps = {
+  entries: readonly AdminAuditEntry[];
+  total: number;
+  /** algum filtro está aplicado (muda a frase do vazio) */
+  filtered: boolean;
+};
+
+export function auditEmptyText(filtered: boolean): string {
+  return filtered ? 'Nenhum registro com esse filtro.' : 'Nenhum registro ainda.';
 }
 
-function targetLabel(targetType: string) {
-  return TARGET_LABELS[targetType] ?? targetType.replaceAll('_', ' ').toLocaleLowerCase('pt-BR');
+export function AuditList({ entries, total, filtered }: AuditListProps) {
+  return (
+    <DeskPanel title="REGISTROS" note={auditCountText(entries.length, total)}>
+      {entries.length === 0 ? (
+        <p className="pd-empty">{auditEmptyText(filtered)}</p>
+      ) : (
+        <ol className="pd-audit">
+          {entries.map((entry) => (
+            <li className="pd-audit-entry" key={entry.operationId}>
+              <div className="pd-audit-top">
+                <span
+                  className="pd-seal pd-audit-status"
+                  data-tone={ATTENTION_STATUSES.has(entry.status) ? 'attention' : undefined}
+                >
+                  <PlateText text={statusLabel(entry.status)} />
+                </span>
+                <time className="pd-audit-when" dateTime={entry.createdAt}>
+                  {deskDate(entry.createdAt)}
+                </time>
+              </div>
+              <dl className="pd-audit-facts">
+                <div className="pd-audit-fact">
+                  <dt>O quê</dt>
+                  <dd>{operationLabel(entry.operationType)}</dd>
+                </div>
+                <div className="pd-audit-fact">
+                  <dt>Quem</dt>
+                  <dd className="pd-wrap">{entry.actorDisplayName}</dd>
+                </div>
+                <div className="pd-audit-fact">
+                  <dt>Alvo</dt>
+                  <dd>{targetLabel(entry.targetType)}</dd>
+                </div>
+                <div className="pd-audit-fact">
+                  <dt>Risco</dt>
+                  <dd>{riskLabel(entry.riskTier)}</dd>
+                </div>
+              </dl>
+              <p className="pd-audit-reason pd-wrap">
+                <span className="pd-audit-reason-label">Motivo</span>
+                {entry.reason?.trim() || 'Sem motivo registrado.'}
+              </p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </DeskPanel>
+  );
 }
 
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat('pt-BR', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }).format(new Date(value));
+/* ── a página ────────────────────────────────────────────────────────────── */
+
+/** Mora dentro da mesa para anunciar a contagem na região única dela. */
+function AuditDesk({ entries }: { entries: readonly AdminAuditEntry[] }) {
+  const announce = useDeskAnnounce();
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState<StatusFilter>('ALL');
+  const filtered = useMemo(() => filterAudit(entries, query, status), [entries, query, status]);
+  const filtering = query.trim() !== '' || status !== 'ALL';
+
+  // a contagem é anunciada quando muda (digitar sem mudar o resultado não repete a frase)
+  useEffect(() => {
+    announce(
+      filtered.length === 0
+        ? auditEmptyText(filtering)
+        : auditCountText(filtered.length, entries.length),
+    );
+  }, [filtered.length, entries.length, filtering, announce]);
+
+  return (
+    <div className="pd-audit-desk">
+      <AuditFilters query={query} status={status} onQuery={setQuery} onStatus={setStatus} />
+      <AuditList entries={filtered} total={entries.length} filtered={filtering} />
+    </div>
+  );
 }
 
 export function AdminAuditPage() {
-  const admin = usePlayerPortalAdmin();
+  const { state: admin, trainerName } = useDeskAccess();
   const canRead = admin.status === 'admin' && admin.admin.capabilities.includes('audit.read');
   const [entries, setEntries] = useState<AdminAuditEntry[]>([]);
-  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error' | 'forbidden'>('loading');
-  const [query, setQuery] = useState('');
-  const [status, setStatus] = useState<AdminAuditStatus | 'ALL'>('ALL');
+  const [loadState, setLoadState] = useState<AuditLoad>('loading');
 
   useEffect(() => {
     if (admin.status === 'loading') return;
@@ -125,118 +197,34 @@ export function AdminAuditPage() {
     };
   }, [admin.status, canRead]);
 
-  const filtered = useMemo(() => {
-    const normalized = query.trim().toLocaleLowerCase('pt-BR');
-    return entries.filter((entry) => {
-      if (status !== 'ALL' && entry.status !== status) return false;
-      if (!normalized) return true;
-      return [
-        operationLabel(entry.operationType),
-        entry.actorDisplayName,
-        entry.reason ?? '',
-        targetLabel(entry.targetType),
-        STATUS_LABELS[entry.status],
-      ].some((value) => value.toLocaleLowerCase('pt-BR').includes(normalized));
-    });
-  }, [entries, query, status]);
-
-  if (admin.status === 'loading' || loadState === 'loading') {
-    return (
-      <main className="admin-page">
-        <header className="admin-topbar">
-          <div><small>CENTRAL ADM</small><strong>AUDITORIA</strong></div>
-          <HubMenuTrigger />
-        </header>
-        <section className="admin-loading">CARREGANDO HISTÓRICO ADMINISTRATIVO…</section>
-      </main>
-    );
-  }
-
-  if (loadState === 'forbidden' || !canRead) return <HiddenAdminRoute />;
+  // enquanto a auditoria carrega, a mesma tela neutra do portão (um 403 vira o 404 sem a mesa piscar antes)
+  const gateState = canRead && loadState === 'loading' ? LOADING_GATE : admin;
 
   return (
-    <main className="admin-page">
-      <header className="admin-topbar">
-        <div><small>CENTRAL ADM</small><strong>AUDITORIA</strong></div>
-        <HubMenuTrigger />
-      </header>
-
-      <section className="admin-shell admin-audit-shell">
-        <div className="admin-breadcrumb">
-          <a href="/admin">CENTRAL ADM</a><span>›</span><strong>AUDITORIA</strong>
-        </div>
-
-        <header className="admin-audit-heading">
-          <div>
-            <span className="admin-kicker">TRILHA ADMINISTRATIVA</span>
-            <h1>Histórico de ações</h1>
-            <p>Quem fez, o que fez, quando fez e qual justificativa foi registrada.</p>
-          </div>
-          <div className="admin-audit-count">
-            <span>EXIBINDO</span>
-            <strong>{filtered.length}</strong>
-            <small>de {entries.length} ações recentes</small>
-          </div>
-        </header>
-
-        <section className="admin-audit-filters" aria-label="Filtros da auditoria">
-          <input
-            value={query}
-            placeholder="Buscar por ação, administrador ou motivo"
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <select
-            value={status}
-            onChange={(event) => setStatus(event.target.value as AdminAuditStatus | 'ALL')}
-          >
-            <option value="ALL">Todos os estados</option>
-            {Object.entries(STATUS_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
-            ))}
-          </select>
-        </section>
-
-        {loadState === 'error' ? (
-          <div className="admin-audit-empty is-error">
-            <strong>NÃO FOI POSSÍVEL CARREGAR A AUDITORIA</strong>
-            <small>Tente abrir a tela novamente.</small>
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="admin-audit-empty">
-            <strong>NENHUMA AÇÃO ENCONTRADA</strong>
-            <small>Ajuste os filtros acima.</small>
-          </div>
-        ) : (
-          <section className="admin-audit-list" aria-label="Ações administrativas recentes">
-            {filtered.map((entry) => (
-              <article className="admin-audit-card" key={entry.operationId}>
-                <header>
-                  <span className={`is-status-${entry.status.toLocaleLowerCase('pt-BR')}`}>
-                    {STATUS_LABELS[entry.status]}
-                  </span>
-                  <time dateTime={entry.createdAt}>{formatDate(entry.createdAt)}</time>
-                </header>
-                <div className="admin-audit-main">
-                  <div>
-                    <strong>{operationLabel(entry.operationType)}</strong>
-                    <small>
-                      {targetLabel(entry.targetType)} · impacto {RISK_LABELS[entry.riskTier].toLocaleLowerCase('pt-BR')}
-                    </small>
-                  </div>
-                  <div className="admin-audit-actor">
-                    <span>RESPONSÁVEL</span>
-                    <strong>{entry.actorDisplayName}</strong>
-                  </div>
-                </div>
-                <footer>
-                  <span>MOTIVO REGISTRADO</span>
-                  <p>{entry.reason?.trim() || 'Sem justificativa obrigatória para esta ação.'}</p>
-                </footer>
-              </article>
-            ))}
-          </section>
-        )}
-      </section>
-    </main>
+    <DeskGate
+      state={gateState}
+      allowed={canRead && loadState !== 'forbidden'}
+      loadingLabel="ABRINDO…"
+    >
+      {admin.status === 'admin' ? (
+        <ProfessorDesk
+          module="audit"
+          title="AUDITORIA"
+          access={admin.admin}
+          trainerName={trainerName}
+        >
+          <p className="pd-lead">
+            Quem fez, o que fez, quando fez e qual motivo foi registrado nas últimas 100 ações.
+          </p>
+          {loadState === 'error' ? (
+            <p className="pd-phrase" data-tone="error">
+              Não foi possível carregar a auditoria. Atualize a página para tentar de novo.
+            </p>
+          ) : (
+            <AuditDesk entries={entries} />
+          )}
+        </ProfessorDesk>
+      ) : null}
+    </DeskGate>
   );
 }

@@ -1,0 +1,715 @@
+/*
+ * SISTEMAS como telas do console (DA §5 e §10.5): papel creme, cartões brancos com borda 3px ink e sombra dura
+ * cream-2; zero desfoque, zero degradê. O índice (SOBRE O BEYOND e os 3 guias), a lista de páginas de cada guia
+ * (2 / 3 / 4 colunas, como a loja) e a página aberta, que rola na altura natural (nada esticado até a dobra, nada
+ * preso). A largura é a da própria tela (container `systems`).
+ */
+
+.sys-screen {
+  container: systems / inline-size;
+  box-sizing: border-box;
+  padding: 10px 10px 16px;
+  color: var(--ink);
+  font: 15px / 1.4 var(--font-game);
+}
+
+/* ================= os cartões (índice e páginas) ================= */
+.sys-guides,
+.sys-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sys-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sys-guides > li,
+.sys-cards > li {
+  display: grid;
+  min-width: 0;
+}
+
+.sys-card {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 6px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+  scroll-margin: 10px;
+}
+
+.sys-card:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+#console-screen .sys-card[data-cursor]:focus-visible,
+#console-screen .sys-card[data-cursor][data-cursor-on]:focus {
+  background: var(--cursor-soft);
+}
+
+/* a página do guia no celular em pé: a miniatura em cima, a placa e o título embaixo */
+.sys-cards .sys-card {
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  align-items: start;
+}
+
+.sys-card-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* o guia do índice: a miniatura à esquerda, o texto à direita */
+.sys-guide {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  padding: 10px;
+  text-align: left;
+}
+
+.sys-guide .sys-card-text {
+  align-items: flex-start;
+}
+
+/* a miniatura (88 × 88 em webp): caixa de papel com borda ink; sem arte, a marca de pixel */
+.sys-thumb {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.sys-thumb.is-88 {
+  width: 88px;
+  height: 88px;
+}
+
+.sys-thumb > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* a placa: Press Start 9px, letra ink sobre o creme */
+.sys-tag,
+.sys-plate {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 3px 5px 2px;
+  border-radius: 3px;
+  color: var(--ink);
+  font: 9px / 1.5 var(--font-pixel);
+  background: var(--cream-2);
+}
+
+.sys-card-title {
+  max-width: 100%;
+  font: 17px / 1.25 var(--font-game);
+  overflow-wrap: break-word;
+}
+
+.sys-guide-title {
+  font: 20px / 1.25 var(--font-game);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+/* o dado do guia no índice: quantas páginas ele tem */
+.sys-guide-meta {
+  color: var(--teal);
+  font: 15px / 1.3 var(--font-game);
+}
+
+/* ================= a lista de um guia: seções com o cabeçalho largo e a grade ================= */
+.sys-sections,
+.sys-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.sys-sections {
+  gap: 18px;
+}
+
+.sys-lead-row {
+  display: grid;
+  min-width: 0;
+}
+
+/* a abertura da seção: um cabeçalho no papel (sem caixa de cartão), a miniatura à esquerda, o título grande e um
+   fio embaixo — é o assunto da seção, não mais um item da grade; continua abrindo a página dela */
+.sys-lead {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  padding: 4px 4px 12px;
+  border: 0;
+  border-bottom: 3px solid var(--ink);
+  border-radius: 0;
+  text-align: left;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sys-lead:active {
+  translate: none;
+  box-shadow: none;
+}
+
+.sys-lead .sys-card-text {
+  align-items: flex-start;
+}
+
+.sys-lead-title {
+  max-width: 100%;
+  font: 22px / 1.2 var(--font-game);
+  font-weight: 400;
+  /* quebra nas palavras; só uma palavra que sozinha não cabe se parte */
+  overflow-wrap: break-word;
+}
+
+.sys-guide-summary {
+  color: var(--ink-2);
+  font: 15px / 1.35 var(--font-game);
+}
+
+/* a marca de pixel: a folha branca de contorno ink, o canto dobrado creme e as linhas teal */
+.sys-mark {
+  width: 32px;
+  height: 32px;
+}
+
+.sys-mark-line {
+  fill: var(--ink);
+}
+
+.sys-mark-page {
+  fill: var(--white);
+}
+
+.sys-mark-fold {
+  fill: var(--cream-2);
+}
+
+.sys-mark-ink,
+.sys-mark-teal {
+  fill: var(--teal);
+}
+
+.sys-mark-red {
+  fill: var(--red);
+}
+
+.sys-mark-gold {
+  fill: var(--gold);
+}
+
+.sys-mark-yellow {
+  fill: var(--badge-thunder);
+}
+
+/* o selo da página sem arte: o ícone da página numa caixa de papel ao lado do título (nada de moldura vazia) */
+.sys-badge {
+  display: grid;
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  box-sizing: border-box;
+  place-items: center;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.sys-badge > .sys-mark {
+  width: 40px;
+  height: 40px;
+}
+
+/* ================= a página aberta ================= */
+.sys-page {
+  width: min(100%, 980px);
+  margin: 0 auto;
+}
+
+.sys-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+
+.sys-block {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+
+.sys-read {
+  margin: 0;
+  padding: 4px 6px;
+  border-radius: 3px;
+  font: 17px / 1.45 var(--font-game);
+  scroll-margin: 10px;
+}
+
+#console-screen .sys-read[data-cursor]:focus-visible,
+#console-screen .sys-read[data-cursor][data-cursor-on]:focus {
+  background: var(--cursor-soft);
+}
+
+/* no celular o título vem antes da arte (no pc a arte flutua à esquerda e o título fica ao lado dela) */
+.sys-head {
+  display: flex;
+  order: -1;
+  align-items: center;
+  gap: 12px;
+}
+
+.sys-head-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.sys-title {
+  margin: 0;
+  color: var(--ink);
+  font: 24px / 1.2 var(--font-game);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+/* a arte na moldura de cartão (DA §6): borda ink, sombra dura, sem pixelar */
+/* no celular em pé a arte ocupa a largura, mas a quadrada ou em pé nunca passa de 300px de altura (centrada) */
+.sys-frame {
+  position: relative;
+  width: min(100%, calc(300px * var(--sys-ar, 1.333)));
+  box-sizing: border-box;
+  justify-self: center;
+  margin: 0;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+/* a arte segue o canto da moldura (sem recortar a moldura: a moldura do cursor da tecla ❚❚ fica inteira) */
+.sys-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 3px;
+}
+
+/* a tela baixa (celular pequeno): a arte em até 200px de altura, para o título e o texto aparecerem juntos */
+#console-screen[data-short] .sys-frame {
+  width: min(100%, calc(200px * var(--sys-ar, 1.333)));
+}
+
+/* a arte falhou: o ícone numa faixa baixa de papel (64px em todos os tamanhos, nunca uma caixa vazia grande) */
+.sys-frame.is-mark,
+.sys-block > .sys-frame.is-mark {
+  display: grid;
+  width: 100%;
+  height: 64px;
+  float: none;
+  margin: 0 0 10px;
+  place-items: center;
+}
+
+/* ❚❚ / ▶ da arte animada (WCAG 2.2.2): a tecla no canto da moldura troca a animação pelo quadro parado */
+.sys-anim-key {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  place-items: center;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--white);
+  box-shadow: 2px 2px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.sys-anim-key:active {
+  translate: 2px 2px;
+  box-shadow: 0 0 0 var(--cream-2);
+}
+
+#console-screen .sys-anim-key[data-cursor]:focus-visible,
+#console-screen .sys-anim-key[data-cursor][data-cursor-on]:focus {
+  background: var(--cursor-soft);
+}
+
+/* ❚❚: duas barras de pixel; ▶: o triângulo em degraus */
+.sys-anim-ico {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.sys-anim-ico.is-pause {
+  box-shadow:
+    inset 4px 0 0 var(--ink),
+    inset -4px 0 0 var(--ink);
+}
+
+.sys-anim-ico.is-play {
+  width: 12px;
+  margin-left: 2px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+/* em movimento reduzido a arte já é o quadro parado: a tecla não tem o que pausar */
+@media (prefers-reduced-motion: reduce) {
+  .sys-anim-key {
+    display: none;
+  }
+}
+
+.sys-frame.is-mark > .sys-mark {
+  width: 40px;
+  height: 40px;
+}
+
+.sys-facts {
+  display: grid;
+  gap: 4px;
+}
+
+.sys-fact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--cream-2);
+}
+
+.sys-fact dt {
+  color: var(--ink-2);
+  font: 15px / 1.3 var(--font-game);
+}
+
+.sys-fact dd {
+  margin: 0;
+  color: var(--ink);
+  font: 15px / 1.3 var(--font-game);
+  overflow-wrap: anywhere;
+}
+
+.sys-text b {
+  font-weight: 700;
+}
+
+.sys-bullets {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* o marcador: um quadradinho teal de pixel */
+.sys-bullets > li {
+  position: relative;
+  padding-left: 24px;
+}
+
+.sys-bullets > li::before {
+  position: absolute;
+  top: 0.62em;
+  left: 8px;
+  width: 6px;
+  height: 6px;
+  background: var(--teal);
+  content: "";
+}
+
+/* o recado em caixa (o limite dos treinos): DotGothic numa caixa de borda teal */
+.sys-callout {
+  padding: 10px 12px;
+  border: 3px solid var(--teal);
+  border-radius: 6px;
+  background: var(--white);
+}
+
+/* a tabela de XP: uma linha por nível, numa caixa branca */
+.sys-xp {
+  display: grid;
+  width: min(100%, 520px);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.sys-xp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  border-bottom: 2px solid var(--cream-2);
+}
+
+.sys-xp-row:last-child {
+  border-bottom: 0;
+}
+
+.sys-xp-row dt {
+  font: 17px / 1.4 var(--font-game);
+}
+
+.sys-xp-row dd {
+  margin: 0;
+  color: var(--teal);
+  font: 10px / 1.6 var(--font-pixel);
+}
+
+/* ================= ◀ ANTERIOR · 1/12 · PRÓXIMA ▶, no fim do fluxo (nada preso) ================= */
+/* 1fr · contador · 1fr: o contador sempre no meio, um vão no lugar do botão que não existe (nunca rola de lado) */
+.sys-turn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 16px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 2px solid var(--cream-2);
+  clear: both;
+}
+
+.sys-turn > .is-prev {
+  justify-self: end;
+}
+
+.sys-turn > .is-next {
+  justify-self: start;
+}
+
+.sys-turn-btn {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 10px / 1.3 var(--font-pixel);
+  white-space: nowrap;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+  scroll-margin: 10px;
+}
+
+.sys-turn-arrow {
+  font-size: 12px;
+}
+
+.sys-turn-btn:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+#console-screen .sys-turn-btn[data-cursor]:focus-visible,
+#console-screen .sys-turn-btn[data-cursor][data-cursor-on]:focus {
+  background: var(--cursor-soft);
+}
+
+.sys-turn-count {
+  color: var(--ink-2);
+  font: 12px / 1 var(--font-pixel);
+}
+
+/* tela estreita (todo celular em pé): só ◀ / ▶ em 44 × 44 — a palavra sai (o nome acessível diz "Página anterior") */
+@container systems (max-width: 379px) {
+  /* o ritmo um pouco mais justo: a página curta termina com a barra inteira na primeira tela (360 × 640) */
+  .sys-turn {
+    margin-top: 8px;
+  }
+
+  .sys-title {
+    font-size: 22px;
+  }
+
+  /* "Desenvolvimento" cabe inteiro ao lado da miniatura a 320 */
+  .sys-lead-title {
+    font-size: 20px;
+  }
+
+  .sys-turn-btn {
+    width: 44px;
+    padding: 0;
+  }
+
+  .sys-turn-word {
+    display: none;
+  }
+}
+
+/* ================= tela estreita (320): a grade de cartões vira uma coluna ================= */
+@container systems (max-width: 340px) {
+  .sys-guide {
+    column-gap: 10px;
+  }
+
+  .sys-thumb.is-88 {
+    width: 64px;
+    height: 64px;
+  }
+
+  /* duas colunas não cabem a placa mais longa (ESPECIALIZAÇÃO): uma coluna, o cartão deitado */
+  .sys-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sys-cards .sys-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: none;
+    justify-items: start;
+    align-items: center;
+    column-gap: 10px;
+    padding: 8px;
+    text-align: left;
+  }
+
+  .sys-cards .sys-card-text {
+    align-items: flex-start;
+  }
+}
+
+/* ================= tela larga: o cartão da página deita (miniatura à esquerda) ================= */
+@container systems (min-width: 440px) {
+  .sys-cards .sys-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: none;
+    justify-items: start;
+    align-items: center;
+    column-gap: 10px;
+    padding: 8px;
+    text-align: left;
+  }
+
+  .sys-cards .sys-card-text {
+    align-items: flex-start;
+  }
+}
+
+@container systems (min-width: 560px) {
+  .sys-guides {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sys-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* a partir de 440 (o celular deitado e o pc) */
+@container systems (min-width: 440px) {
+  /* a página: a arte flutua num lado (~45%) e o texto corre ao lado e por baixo dela, como numa revista (nada de
+     vão morto ao lado de uma arte alta nem de um texto curto) */
+  .sys-block {
+    display: flow-root;
+  }
+
+  .sys-block > * {
+    margin-bottom: 10px;
+  }
+
+  /* ~45% da largura, mas nunca mais alta que 330px (a arte quadrada ou em pé fica mais estreita) */
+  .sys-block > .sys-frame {
+    width: min(45%, calc(330px * var(--sys-ar, 1.333)));
+    margin-bottom: 14px;
+  }
+
+  /* a tabela de XP: 3 colunas de níveis, numa tela só */
+  .sys-xp {
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px 10px;
+  }
+
+  .sys-xp-row,
+  .sys-xp-row:last-child {
+    border-bottom: 2px solid var(--cream-2);
+  }
+
+  .sys-block > .sys-frame.is-left {
+    float: left;
+    margin-right: 20px;
+  }
+
+  .sys-block > .sys-frame.is-right {
+    float: right;
+    margin-left: 20px;
+  }
+
+  .sys-bullets > li + li {
+    margin-top: 4px;
+  }
+
+  .sys-turn {
+    column-gap: 22px;
+  }
+
+  /* o celular deitado (tela baixa): a arte menor, para o texto aparecer ao lado já na primeira tela */
+  #console-screen[data-short] .sys-block > .sys-frame {
+    width: min(38%, calc(190px * var(--sys-ar, 1.333)));
+  }
+}
+
+@container systems (min-width: 900px) {
+  .sys-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .sys-guide-title {
+    font-size: 24px;
+  }
+}

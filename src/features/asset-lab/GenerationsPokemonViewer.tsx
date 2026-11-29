@@ -14,6 +14,7 @@ import type { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { useEffect, useRef, useState } from 'react';
 import { getPokemonAssetUrl } from '../../visual-assets/assetBaseUrl';
+import '../../console/screens/pokedex/viewer-3d.css';
 
 type MotionSeries = { times: number[]; values: number[] };
 type BoneMotion = {

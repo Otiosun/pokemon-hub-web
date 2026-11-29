@@ -1,0 +1,1731 @@
+/*
+ * Casca da Pokédex portátil (direção de arte §5–§8).
+ * Geometria, relevo, LEDs, lente e skins recriados do protótipo aprovado
+ * (styles.css: .dex, .dex-l, .bezel, .glass, .controls, .keypad, [data-skin]) com classes cs-*.
+ *
+ * Regras de montagem:
+ * - Nenhum ancestral de #console-screen usa transform, filter, clip-path, contain ou container-type:
+ *   assim os position: fixed das páginas antigas continuam presos à janela, não ao console.
+ *   Os recortes do corpo e da moldura ficam em peças decorativas irmãs (.cs-body, .cs-bezel-plate).
+ * - --u é a unidade do corpo (o "cqw" do protótipo): 1% da largura do console.
+ * - Três arranjos: celular em pé (base), celular deitado (altura < 520px) e computador (≥ 900 × 520).
+ */
+
+html.cs-mounted,
+html.cs-mounted body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* ================= o fundo: rota clara, céu pálido, grama de pixel ================= */
+.cs-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background:
+    url('/assets/console/flores.svg') 0 0 / 96px 96px,
+    url('/assets/console/grama.svg') 0 0 / 32px 32px,
+    #92d36e;
+  -webkit-tap-highlight-color: transparent;
+}
+.cs-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 34vh;
+  pointer-events: none;
+  background: linear-gradient(180deg, #bfe9ff 0%, #d9f3ff 65%, rgba(217, 243, 255, 0) 100%);
+}
+
+/* ================= o corpo e as skins ================= */
+.cs-dex,
+.cs-dex[data-skin='kanto'] {
+  --body: #dc0a2d;
+  --body-hi: #ff3f57;
+  --body-lo: #a3061f;
+  --edge: #4a0010;
+  --lens: #33a6e8;
+  --lens-hi: #bfe9ff;
+  --lens-lo: #0f5fa8;
+  --bezel-c: #dedede;
+  --pad: #1f1f24;
+  --key: #2b9be0;
+  --key-lo: #156aa8;
+}
+.cs-dex[data-skin='pikachu'] {
+  --body: #f5c518;
+  --body-hi: #ffe066;
+  --body-lo: #c79a00;
+  --edge: #5a4300;
+}
+.cs-dex[data-skin='sombra'] {
+  --body: #2c2c35;
+  --body-hi: #4a4a58;
+  --body-lo: #19191f;
+  --edge: #050507;
+  --pad: #0b0b0e;
+}
+.cs-dex[data-skin='mare'] {
+  --body: #187c8d;
+  --body-hi: #2fa6b8;
+  --body-lo: #0f5865;
+  --edge: #032a32;
+}
+.cs-dex[data-skin='champion'] {
+  --body: #51107a;
+  --body-hi: #7c2cb2;
+  --body-lo: #340852;
+  --edge: #14021f;
+  --lens: #b026ff;
+  --lens-hi: #f0d2ff;
+  --lens-lo: #5a0b8f;
+  --key: #b026ff;
+  --key-lo: #6d10a8;
+}
+.cs-dex[data-skin='perola'] {
+  --body: #ece6da;
+  --body-hi: #fffdf8;
+  --body-lo: #cbc1ad;
+  --edge: #6e6555;
+  --bezel-c: #ffffff;
+}
+
+/* ---------- celular em pé (base): o console ocupa a tela inteira ---------- */
+.cs-dex {
+  --u: min(1vw, 0.6dvh);
+  --dpad: clamp(112px, 30vw, 142px);
+  --abkey-w: clamp(44px, 12vw, 54px);
+  --abkey-h: clamp(84px, 25vw, 112px);
+  position: relative;
+  display: flex;
+  width: 100vw;
+  height: 100dvh;
+  flex-direction: column;
+  padding: 0 max(calc(4.5 * var(--u)), env(safe-area-inset-right)) 0
+    max(calc(4.5 * var(--u)), env(safe-area-inset-left));
+  font-family: var(--font-game);
+}
+/* o plástico: brilho em cima, sombra embaixo; o topo desce um degrau depois da lente */
+.cs-body {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cs-body::before,
+.cs-body::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.cs-body::before {
+  clip-path: polygon(0 0, 48% 0, 56% calc(28px + env(safe-area-inset-top)), 100% calc(28px + env(safe-area-inset-top)), 100% 100%, 0 100%);
+  background:
+    linear-gradient(105deg, rgba(255, 255, 255, 0.28), transparent 30%),
+    linear-gradient(180deg, var(--body-hi), var(--body) 25%, var(--body-lo));
+}
+/* a linha escura que acompanha o degrau */
+.cs-body::after {
+  height: calc(34px + env(safe-area-inset-top));
+  inset: 0 0 auto;
+  background: var(--edge);
+  clip-path: polygon(0 calc(100% - 26px), 46% calc(100% - 26px), 54% calc(100% - 6px), 100% calc(100% - 6px), 100% calc(100% - 3px), 54% calc(100% - 3px), 46% calc(100% - 23px), 0 calc(100% - 23px));
+}
+
+.cs-lid {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+
+/* ---------- lente azul e LEDs ---------- */
+.cs-top {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  height: calc(19 * var(--u) + env(safe-area-inset-top));
+  align-items: center;
+  gap: calc(4 * var(--u));
+  padding-top: env(safe-area-inset-top);
+  padding-left: 1%;
+}
+.cs-lens {
+  position: relative;
+  display: block;
+  width: calc(16 * var(--u));
+  aspect-ratio: 1;
+  flex: 0 0 auto;
+  border: calc(0.8 * var(--u)) solid var(--edge);
+  border-radius: 50%;
+  background: conic-gradient(from 200deg, #f4f4f4, #9aa0a8, #ffffff, #b9bec6, #f4f4f4);
+  box-shadow:
+    0 calc(0.6 * var(--u)) 0 var(--body-lo),
+    inset 0 calc(-0.6 * var(--u)) 0 #cfcfcf;
+}
+.cs-lens i {
+  position: absolute;
+  inset: 13%;
+  border: calc(0.6 * var(--u)) solid var(--edge);
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, var(--lens-hi) 0 12%, var(--lens) 30%, var(--lens-lo) 85%);
+  box-shadow: inset 0 calc(-0.8 * var(--u)) 0 rgba(0, 0, 40, 0.35);
+}
+.cs-lens i::before,
+.cs-lens i::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+}
+.cs-lens i::before {
+  top: 16%;
+  left: 20%;
+  width: 26%;
+  height: 18%;
+  rotate: -30deg;
+}
+.cs-lens i::after {
+  right: 22%;
+  bottom: 18%;
+  width: 10%;
+  height: 10%;
+  background: rgba(255, 255, 255, 0.5);
+}
+.cs-leds {
+  display: flex;
+  align-self: flex-start;
+  gap: calc(2.2 * var(--u));
+  margin-top: calc(2.6 * var(--u) + env(safe-area-inset-top));
+}
+.cs-leds i {
+  display: block;
+  width: calc(4.2 * var(--u));
+  aspect-ratio: 1;
+  border: calc(0.5 * var(--u)) solid var(--edge);
+  border-radius: 50%;
+}
+.cs-led-r {
+  background: radial-gradient(circle at 35% 30%, #ffb3b3, #e8132b 60%);
+}
+.cs-led-y {
+  background: radial-gradient(circle at 35% 30%, #fff7c2, #f2c40f 60%);
+}
+.cs-led-g {
+  background: radial-gradient(circle at 35% 30%, #c9ffc2, #2dbb3c 60%);
+}
+/* o Rotom falando: o LED amarelo pisca em 2 degraus enquanto as letras saem (DA §7.5) */
+.cs-dex.is-talking .cs-led-y {
+  animation: cs-led-blink 0.4s steps(2, jump-none) infinite;
+}
+@keyframes cs-led-blink {
+  to {
+    filter: brightness(0.5);
+  }
+}
+
+/* ---------- a moldura cinza: canto de baixo cortado, dois pontos, luz e alto-falante ---------- */
+.cs-bezel {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  margin-top: calc(2 * var(--u));
+  --bezel-pb: calc(10 * var(--u));
+  padding: calc(3.5 * var(--u)) calc(4 * var(--u)) var(--bezel-pb);
+}
+.cs-bezel-plate {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cs-bezel-plate::before,
+.cs-bezel-plate::after {
+  content: '';
+  position: absolute;
+  /* a diagonal cabe na folga de baixo (--bezel-pb): nunca entra no vidro, mesmo na moldura alta do celular */
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    min(16%, calc(1.6 * var(--bezel-pb))) 100%,
+    0 max(88%, calc(100% - 0.8 * var(--bezel-pb)))
+  );
+}
+.cs-bezel-plate::before {
+  inset: 0;
+  background: var(--edge);
+}
+.cs-bezel-plate::after {
+  inset: calc(0.8 * var(--u));
+  background: linear-gradient(160deg, #f6f6f6, var(--bezel-c) 40%, #c4c4c4);
+}
+.cs-bezel-dots {
+  position: absolute;
+  top: calc(1 * var(--u));
+  left: 50%;
+  display: flex;
+  gap: calc(4 * var(--u));
+  translate: -50% 0;
+}
+.cs-bezel-dots i {
+  display: block;
+  width: calc(2.2 * var(--u));
+  aspect-ratio: 1;
+  border: calc(0.4 * var(--u)) solid var(--edge);
+  border-radius: 50%;
+  background: #e8132b;
+}
+.cs-bezel-led {
+  position: absolute;
+  bottom: calc(2 * var(--u));
+  left: 20%;
+  width: calc(6 * var(--u));
+  aspect-ratio: 1;
+  border: calc(0.6 * var(--u)) solid var(--edge);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffb3b3, #e8132b 60%);
+}
+.cs-bezel-speaker {
+  position: absolute;
+  right: 8%;
+  bottom: calc(2.4 * var(--u));
+  display: flex;
+  width: calc(16 * var(--u));
+  flex-direction: column;
+  gap: calc(0.9 * var(--u));
+}
+.cs-bezel-speaker i {
+  display: block;
+  height: calc(0.8 * var(--u));
+  border-radius: calc(1 * var(--u));
+  background: var(--edge);
+}
+
+/* ---------- o vidro e a tela de jogo (a skin nunca muda a tela) ---------- */
+.cs-glass {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  border: calc(1 * var(--u)) solid #2a2a2a;
+  border-radius: calc(1.4 * var(--u));
+  background: #111;
+}
+.cs-screen {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px) 0 0 / 100% 3px,
+    var(--cream);
+}
+.cs-bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-bottom: 3px solid var(--red-dark);
+  font: 12px/1 var(--font-pixel);
+  color: #fff;
+  background: var(--red-ui);
+}
+/* títulos curtos de propósito: nada de reticências na barra */
+.cs-bar-title {
+  min-width: 0;
+  /* o acento desenhado sobre a maiúscula (PlateText, G6) cabe no recorte: a caixa sobe sem mover o texto */
+  margin-top: -0.4em;
+  padding-top: 0.4em;
+  /* corta só na horizontal (o título não passa do relógio); na vertical o acento de cima e a cedilha de baixo ficam
+     inteiros em qualquer posição de subpixel — a 320px o recorte comia a 1ª linha do til e toda a cedilha (B1) */
+  overflow-x: clip;
+  overflow-y: visible;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+.cs-bar-right {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+.cs-bat {
+  display: block;
+  width: 20px;
+  height: 10px;
+  border: 2px solid #fff;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #fff 70%, transparent 70%) 2px 2px / calc(100% - 4px) calc(100% - 4px) no-repeat;
+}
+.cs-view {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-2) transparent;
+  outline: none;
+}
+.cs-hints {
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: 6px 10px;
+  border-top: 3px solid #1b1b1b;
+  font: 15px/1.4 var(--font-game);
+  white-space: nowrap;
+  text-overflow: clip;
+  color: #e8e2d4;
+  background: var(--ink);
+}
+.cs-hints b {
+  display: inline-block;
+  margin: 0 4px 0 10px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font: 9px/1.2 var(--font-pixel);
+  vertical-align: 1px;
+  color: var(--ink);
+  background: var(--cream);
+}
+.cs-hints b:first-child {
+  margin-left: 0;
+}
+/* a linha das dicas corta na própria borda (o overflow da barra cortaria só no padding, por baixo do ▼) */
+.cs-hints-row {
+  display: block;
+  overflow: hidden;
+  text-overflow: clip;
+}
+/* ▼ "tem mais embaixo" (E1): pixel vermelho na ponta direita da barra, pisca 3 vezes na primeira vez em cada tela
+   e fica (F7); a linha das dicas termina 10px antes dele (nunca encosta em "voltar") */
+.cs-hints.has-more {
+  position: relative;
+  padding-right: 38px;
+}
+.cs-hints-more {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  color: var(--white);
+  font: 9px/1.2 var(--font-pixel);
+  font-style: normal;
+  background: var(--red-ui);
+  translate: 0 -50%;
+  animation: cs-hints-more 0.6s steps(2, jump-none) 3;
+}
+@keyframes cs-hints-more {
+  50% {
+    visibility: hidden;
+  }
+}
+.cs-hints-more.is-still {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-hints-more {
+    animation: none;
+  }
+}
+/* cada dica é um par [tecla] ação, com um respiro entre os pares */
+.cs-hint + .cs-hint {
+  margin-left: 14px;
+}
+/* celular: no máximo duas dicas; A e B ficam, o direcional (✚, ◀ ▶) é o que sai quando não cabe; as dicas
+   só do computador (is-desk) também saem e não contam */
+@media (max-width: 899px), (max-height: 519px) {
+  .cs-hint.is-dpad,
+  .cs-hint.is-desk {
+    display: none;
+  }
+  .cs-hint:nth-child(n + 3 of .cs-hint:not(.is-dpad, .is-desk)) {
+    display: none;
+  }
+  /* o direcional (ou a dica só do computador) escondido vinha antes: a primeira dica à vista começa na borda — o
+     recuo da barra é o mesmo com e sem dica do direcional (r3, arte 7) */
+  .cs-hint:nth-child(1 of .cs-hint:not(.is-dpad, .is-desk)) {
+    margin-left: 0;
+  }
+}
+
+/* o ponto entre as partes da dica longa do ✚, com respiro dos dois lados (F9) */
+.cs-hint-dot {
+  margin-inline: 4px;
+}
+/* celular: a dica longa do ✚ perde as partes do fim antes de cortar — "Pokémon · 2D/3D" no de 360–399px, só
+   "Pokémon" no de 320px — e o B cabe inteiro, longe do ▼ (M5, F7) */
+@media (max-width: 399px) {
+  .cs-hint-more + .cs-hint-more {
+    display: none;
+  }
+  .cs-hint + .cs-hint {
+    margin-left: 12px;
+  }
+}
+@media (max-width: 359px) {
+  .cs-hint .cs-hint-more {
+    display: none;
+  }
+  .cs-hint + .cs-hint {
+    margin-left: 10px;
+  }
+  /* a 320 a linha termina 6px antes do ▼ (não 10px): "A tentar de novo  B fechar" do Trainer Card interrompido cabe
+     inteiro (portão final, F17); o texto não se move, só a borda do corte */
+  .cs-hints.has-more {
+    padding-right: 33px;
+  }
+}
+
+/* computador: o direcional já diz o que o A faz em Opções (dica só do celular) */
+@media (min-width: 900px) and (min-height: 520px) {
+  .cs-hint.is-touch {
+    display: none;
+  }
+  .cs-hint:nth-child(1 of .cs-hint:not(.is-touch)) {
+    margin-left: 0;
+  }
+}
+
+/* tela-título: a arte vai de ponta a ponta dentro do vidro (sem barra e sem dicas), como no protótipo */
+.cs-screen.is-title > .cs-bar,
+.cs-screen.is-title > .cs-hints {
+  display: none;
+}
+
+/* ---------- cortina de troca de tela (DA §7.2): persianas de pixel em 6 degraus, 0,38s ---------- */
+.cs-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 12px, transparent 12px 24px);
+  animation: cs-wipe 0.38s steps(6) both;
+}
+.cs-wipe::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 12px, var(--ink) 12px 24px);
+  animation: cs-wipe 0.32s steps(6) 0.06s both;
+}
+@keyframes cs-wipe {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+/* abrir/fechar um item (DA §7.3): o cartão cresce até a tela em 6 degraus (0,35s) e encolhe de volta no B.
+   Peça própria por cima da tela (abaixo da cortina e da trava); parada = cobrindo a tela até o destino responder */
+.cs-morph {
+  position: absolute;
+  top: var(--fy);
+  left: var(--fx);
+  z-index: 29;
+  width: var(--fw);
+  height: var(--fh);
+  box-sizing: border-box;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  pointer-events: none;
+}
+.cs-morph.is-moving {
+  animation: cs-morph 0.35s steps(6, end) forwards;
+}
+@keyframes cs-morph {
+  to {
+    top: var(--ty);
+    left: var(--tx);
+    width: var(--tw);
+    height: var(--th);
+  }
+}
+
+/* a trava de cliques de cada troca de tela: pega os cliques enquanto a cortina passa (um clique duplo não
+   atravessa para a tela nova) e some sozinha; não desenha nada. A duração vem da casca (--lock: 0,38s com a
+   cortina, 0,15s ao virar a página, 0,25s no movimento reduzido); com a peça, fica enquanto ela existir */
+.cs-wipe-guard {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  animation: cs-guard var(--lock, 0.38s) steps(1, end) forwards;
+}
+.cs-wipe-guard.is-held {
+  animation: none;
+}
+
+/* crescer: véu creme do tamanho da tela por baixo da peça (a ficha só aparece quando a peça termina, M1) */
+.cs-morph-veil {
+  position: absolute;
+  z-index: 28;
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px) 0 0 / 100% 3px,
+    var(--cream);
+  pointer-events: none;
+}
+@keyframes cs-guard {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* avisos só para leitor de tela (role=status) */
+.cs-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* B sem ter para onde voltar: o LCD e a telinha verde piscam (2 vezes, abaixo de 3 por segundo) */
+.cs-info.is-blink,
+.cs-green-text.is-blink {
+  animation: cs-lcd-blink 0.34s steps(2, jump-none) 2;
+}
+@keyframes cs-lcd-blink {
+  to {
+    opacity: 0.15;
+  }
+}
+
+/* ---------- o cursor: o foco é o cursor, moldura vermelha piscando em 2 degraus (DA §7.4) ---------- */
+/* ao rolar até o item, sobra lugar para a moldura (3px + 2px de folga) não ficar cortada na borda (M6) */
+#console-screen [data-cursor] {
+  scroll-margin: 8px;
+}
+#console-screen [data-cursor]:not(.cs-rotom):focus-visible,
+#console-screen [data-cursor]:not(.cs-rotom)[data-cursor-on]:focus {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+  animation: cs-cursor 0.6s steps(2, jump-none) infinite;
+}
+@keyframes cs-cursor {
+  to {
+    outline-color: var(--ink);
+  }
+}
+
+/* ---------- os controles: d-pad, START + skin, telinha verde, B e A ---------- */
+.cs-controls {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  grid-template:
+    'dpad pills ab' 44px
+    'dpad green ab' 1fr
+    / var(--dpad) minmax(0, 1fr) auto;
+  gap: 8px;
+  height: calc(var(--dpad) + 26px + max(24px, calc(env(safe-area-inset-bottom) + 12px)));
+  padding: 14px 0 max(24px, calc(env(safe-area-inset-bottom) + 12px));
+}
+.cs-controls button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+/* o d-pad: uma cruz em relevo num poço redondo */
+.cs-dpad {
+  position: relative;
+  z-index: 0;
+  display: grid;
+  grid-area: dpad;
+  width: var(--dpad);
+  aspect-ratio: 1;
+  align-self: center;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+}
+/* o poço escuro atrás da cruz (bem visível, como no protótipo) */
+.cs-dpad::before {
+  content: '';
+  position: absolute;
+  inset: -11%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.36), rgba(0, 0, 0, 0.22) 66%, rgba(0, 0, 0, 0.1) 70%, transparent 71%);
+}
+/* skin Sombra: a cruz ganha um aro claro para não sumir no corpo escuro */
+.cs-dex[data-skin='sombra'] .cs-dpad::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: var(--body-hi);
+  clip-path: polygon(33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%);
+}
+.cs-dex[data-skin='sombra'] .cs-dpad::before {
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.42) 66%, transparent 71%);
+}
+/* e os braços ficam um tom mais claros (~#4a4a52) que o corpo */
+.cs-dex[data-skin='sombra'] .cs-d-up {
+  background: linear-gradient(180deg, #6a6a74, #44444c);
+}
+.cs-dex[data-skin='sombra'] .cs-d-left {
+  background: linear-gradient(90deg, #64646e, #44444c);
+}
+.cs-dex[data-skin='sombra'] .cs-d-right {
+  background: linear-gradient(270deg, #3c3c44, #4a4a52);
+}
+.cs-dex[data-skin='sombra'] .cs-d-down {
+  background: linear-gradient(0deg, #3a3a42, #4a4a52);
+}
+.cs-dex[data-skin='sombra'] .cs-d-mid {
+  background: linear-gradient(180deg, #5e5e68 0, #4a4a52 45%, #34343b 100%);
+}
+
+/* alvos de toque de 44px mesmo quando o desenho do botão é menor (DA §8): uma área invisível em volta */
+.cs-dpad button::before,
+.cs-start::before,
+.cs-skin::before,
+.cs-key-a::before,
+.cs-key-b::before {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - 44px) / 2));
+}
+.cs-dpad button,
+.cs-d-mid {
+  position: relative;
+  display: grid;
+  padding: 0;
+  border: 0;
+  box-shadow: 0 calc(0.7 * var(--u)) 0 #000;
+}
+.cs-d-up {
+  grid-area: 1 / 2;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(180deg, #55555f, #26262c);
+}
+.cs-d-left {
+  grid-area: 2 / 1;
+  border-radius: 5px 0 0 5px;
+  background: linear-gradient(90deg, #4d4d57, #26262c);
+}
+.cs-d-right {
+  grid-area: 2 / 3;
+  border-radius: 0 5px 5px 0;
+  background: linear-gradient(270deg, #1d1d22, #2c2c33);
+}
+.cs-d-down {
+  grid-area: 3 / 2;
+  border-radius: 0 0 5px 5px;
+  background: linear-gradient(0deg, #1a1a1f, #2c2c33);
+}
+.cs-d-mid {
+  position: relative;
+  grid-area: 2 / 2;
+  background: linear-gradient(180deg, #4a4a54 0, #2a2a31 45%, #18181d 100%);
+}
+.cs-d-mid::after {
+  content: '';
+  position: absolute;
+  inset: 38%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #0e0e12, #33333b);
+}
+.cs-dpad button::after {
+  content: '';
+  display: block;
+  width: 38%;
+  aspect-ratio: 1;
+  margin: auto;
+  background: #6d6d78;
+  clip-path: polygon(50% 15%, 90% 85%, 10% 85%);
+}
+.cs-d-down::after {
+  rotate: 180deg;
+}
+.cs-d-left::after {
+  rotate: -90deg;
+}
+.cs-d-right::after {
+  rotate: 90deg;
+}
+.cs-dpad button:active,
+.cs-dpad button[data-pressed] {
+  filter: brightness(1.4);
+  translate: 0 calc(0.4 * var(--u));
+  box-shadow: 0 calc(0.3 * var(--u)) 0 #000;
+}
+
+/* START (pílula branca) e o botão preto da skin */
+.cs-pills {
+  display: flex;
+  grid-area: pills;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+.cs-start {
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  max-width: 96px;
+  min-width: 64px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.cs-start span {
+  display: grid;
+  width: 100%;
+  height: 24px;
+  place-items: center;
+  padding: 0 6px;
+  border: 3px solid var(--edge);
+  border-radius: 99px;
+  font: 9px/1 var(--font-pixel);
+  white-space: nowrap;
+  color: var(--edge);
+  background: linear-gradient(180deg, #ffffff, #d6d6d6);
+  box-shadow: 0 3px 0 var(--edge);
+}
+.cs-start:active span,
+.cs-start[data-pressed] span {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 var(--edge);
+}
+.cs-skin {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.cs-skin-dome {
+  position: relative;
+  display: block;
+  width: 22px;
+  aspect-ratio: 1;
+  border: 3px solid #000;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #6a6a72 0, #2a2a30 38%, #0d0d10 70%);
+  box-shadow: 0 3px 0 #000;
+}
+.cs-skin-dome::after {
+  content: '';
+  position: absolute;
+  top: 14%;
+  left: 22%;
+  width: 34%;
+  height: 22%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+  rotate: -25deg;
+}
+/* SKIN: plaquinha creme com letra ink (12:1), legível em qualquer skin e fora da cúpula */
+.cs-skin-label {
+  padding: 1px 3px;
+  border-radius: 2px;
+  font: 9px/1 var(--font-pixel);
+  color: var(--ink);
+  background: var(--cream);
+}
+.cs-skin:active .cs-skin-dome,
+.cs-skin[data-pressed] .cs-skin-dome {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 #000;
+}
+
+/* a telinha verde: onde estou (é também o SELECT) */
+.cs-green {
+  position: relative;
+  display: grid;
+  grid-area: green;
+  min-width: 0;
+  min-height: 44px;
+  place-items: center;
+  padding: 16px 6px 6px;
+  border: 3px solid var(--edge);
+  border-radius: 4px;
+  background:
+    linear-gradient(90deg, rgba(0, 40, 0, 0.07) 1px, transparent 1px) 0 0 / 3px 100%,
+    linear-gradient(rgba(0, 40, 0, 0.07) 1px, transparent 1px) 0 0 / 100% 3px,
+    radial-gradient(circle at 50% 40%, #8be07f, #3fae3c 80%);
+  box-shadow:
+    inset 0 3px 0 rgba(0, 0, 0, 0.2),
+    0 2px 0 var(--body-hi);
+}
+.cs-green-os {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  font: 9px/1 var(--font-pixel);
+  color: #0d3b0f;
+}
+/* B sem volta no celular (sem LCD): 2ª linha "START = MENU"; no computador o LCD já explica */
+.cs-green-hint {
+  display: block;
+}
+@media (max-width: 380px) and (orientation: portrait) {
+  .cs-green {
+    padding-inline: 2px;
+  }
+}
+@media (min-width: 900px) and (min-height: 520px) {
+  .cs-green-hint {
+    display: none;
+  }
+}
+/* duas linhas no máximo, sem reticências (PRESS START quebra em duas na telinha do computador) */
+.cs-green-text {
+  max-width: 100%;
+  overflow: hidden;
+  font: 9px/1.3 var(--font-pixel);
+  text-align: center;
+  overflow-wrap: normal;
+  color: #0d3b0f;
+}
+/* tocando: ♪ e a faixa embaixo do lugar, numa linha só (o nome longo termina em reticências); nada pisca */
+.cs-green-fm {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  font: 15px/1.1 var(--font-game);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  color: #0d3b0f;
+}
+/* o lugar e o ♪ ficam juntos no meio da telinha (sem uma linha em cada metade) */
+.cs-green:has(.cs-green-fm) {
+  align-content: center;
+  row-gap: 2px;
+}
+/* a telinha do celular é pequena: só o ♪ (o nome da faixa vai no nome acessível e na FM) */
+@media (max-width: 899px), (max-height: 519px) {
+  .cs-green-fm-title {
+    display: none;
+  }
+}
+.cs-green:active,
+.cs-green[data-pressed] {
+  filter: brightness(1.08);
+}
+
+/* A e B: duas teclas altas, B mais baixa à esquerda, A mais alta à direita */
+.cs-ab {
+  display: flex;
+  grid-area: ab;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.cs-key-a,
+.cs-key-b {
+  position: relative;
+  display: grid;
+  width: var(--abkey-w);
+  height: var(--abkey-h);
+  place-items: center;
+  padding: 0;
+  border: 3px solid var(--edge);
+  border-radius: 99px;
+  box-shadow:
+    0 4px 0 var(--edge),
+    inset 0 3px 0 rgba(255, 255, 255, 0.45);
+}
+.cs-key-a::after,
+.cs-key-b::after {
+  content: '';
+  position: absolute;
+  top: 7%;
+  left: 18%;
+  width: 34%;
+  height: 32%;
+  border-radius: 99px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0));
+}
+.cs-key-a span,
+.cs-key-b span {
+  position: relative;
+  z-index: 1;
+  font: 14px/1 var(--font-pixel);
+  color: #fff;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.35);
+}
+.cs-key-b {
+  translate: 0 10%;
+  /* o meio do degradê (onde fica a letra) com ≥ 4,5:1 para o branco */
+  background: linear-gradient(180deg, #e04050, #b80d22);
+}
+.cs-key-a {
+  translate: 0 -10%;
+  background: linear-gradient(180deg, #5bb8f0, #136aa6 45%, #0e5488);
+}
+/* apertar afunda a tecla com translate (o layout em volta não se mexe) */
+.cs-key-b:active,
+.cs-key-b[data-pressed] {
+  translate: 0 calc(10% + 3px);
+}
+.cs-key-a:active,
+.cs-key-a[data-pressed] {
+  translate: 0 calc(-10% + 3px);
+}
+.cs-key-a:active,
+.cs-key-a[data-pressed],
+.cs-key-b:active,
+.cs-key-b[data-pressed] {
+  box-shadow:
+    0 1px 0 var(--edge),
+    inset 0 3px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* anel de foco dos controles do corpo: branco entre dois traços ink, visível em qualquer skin
+   (branco ≥ 3:1 sobre os corpos escuros; ink ≥ 3:1 sobre Pérola e Pikachu) */
+.cs-controls button:focus-visible,
+.cs-key:focus-visible {
+  position: relative;
+  z-index: 2;
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--ink);
+}
+
+/* Ajuda: a tecla física de que o Rotom está falando acende na cor da lente, com brilho, seguindo a forma
+   da peça (pílula para A, B e START; só a cruz no d-pad). É diferente do anel de foco (branco + ink). */
+.cs-dex[data-hint='a'] .cs-key-a,
+.cs-dex[data-hint='b'] .cs-key-b,
+.cs-dex[data-hint='start'] .cs-start span {
+  outline: 3px solid var(--lens);
+  outline-offset: 2px;
+}
+/* o brilho fica só no reflexo da pílula: a letra continua com ≥ 4,5:1 */
+.cs-dex[data-hint='a'] .cs-key-a::after,
+.cs-dex[data-hint='b'] .cs-key-b::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.25));
+}
+/* SELECT é a telinha verde e o botão de cor é a cúpula preta: o mesmo contorno na cor da lente, na forma da peça */
+.cs-dex[data-hint='select'] .cs-green {
+  outline: 3px solid var(--lens);
+  outline-offset: 2px;
+  filter: brightness(1.08);
+}
+.cs-dex[data-hint='skin'] .cs-skin .cs-skin-dome {
+  outline: 3px solid var(--lens);
+  outline-offset: 2px;
+}
+.cs-dex[data-hint='dpad'] .cs-dpad > :is(button, .cs-d-mid) {
+  filter: brightness(1.35);
+}
+/* o contorno acompanha só a cruz (4px em volta dos braços), atrás dela */
+.cs-dex[data-hint='dpad'] .cs-dpad::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  z-index: -1;
+  background: var(--lens);
+  clip-path: polygon(calc(33.333% - 2.667px) 0, calc(66.667% + 2.667px) 0, calc(66.667% + 2.667px) calc(33.333% - 2.667px), 100% calc(33.333% - 2.667px), 100% calc(66.667% + 2.667px), calc(66.667% + 2.667px) calc(66.667% + 2.667px), calc(66.667% + 2.667px) 100%, calc(33.333% - 2.667px) 100%, calc(33.333% - 2.667px) calc(66.667% + 2.667px), 0 calc(66.667% + 2.667px), 0 calc(33.333% - 2.667px), calc(33.333% - 2.667px) calc(33.333% - 2.667px));
+}
+
+/* teclado de atalhos inerte durante a tela-título: apagado */
+.cs-keypad[inert] {
+  opacity: 0.55;
+}
+
+/* a base com atalhos e LCD preto só existe no computador */
+.cs-base {
+  display: none;
+}
+
+/* o nome da skin aparece um instante sobre o corpo */
+.cs-skin-name {
+  position: absolute;
+  bottom: calc(var(--dpad) + 40px);
+  left: 50%;
+  z-index: 4;
+  margin: 0;
+  translate: -50% 0;
+  padding: 6px 12px;
+  border: 2px solid var(--edge);
+  border-radius: 99px;
+  font: 9px/1.2 var(--font-pixel);
+  white-space: nowrap;
+  color: #fff;
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  animation: cs-toast 1.6s steps(8) forwards;
+}
+@keyframes cs-toast {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes cs-toast-cut {
+  0%,
+  99% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ================= celular deitado: d-pad à esquerda, tela no meio, B/A à direita ================= */
+@media (orientation: landscape) and (max-height: 519px) {
+  .cs-dex {
+    --dpad: clamp(132px, 34dvh, 140px);
+    --abkey-w: 44px;
+    --abkey-h: clamp(76px, 24dvh, 96px);
+    display: grid;
+    /* A e B no mesmo eixo do centro do d-pad; a telinha verde logo abaixo deles */
+    grid-template:
+      'top lid .' auto
+      'pills lid .' auto
+      'dpad lid ab' minmax(0, 1fr)
+      / calc(var(--dpad) + 8px) minmax(0, 1fr) calc(var(--abkey-w) * 2 + 24px);
+    column-gap: 12px;
+    row-gap: 6px;
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+      calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  .cs-body::before {
+    clip-path: none;
+  }
+  .cs-body::after {
+    display: none;
+  }
+  /* a tampa se desfaz na grade: lente e LEDs no topo da coluna do d-pad, a tela no meio */
+  .cs-lid {
+    display: contents;
+  }
+  .cs-top {
+    grid-area: top;
+    height: auto;
+    justify-content: center;
+    gap: 10px;
+    padding: 0;
+  }
+  .cs-lens {
+    width: 44px;
+    border-width: 3px;
+  }
+  .cs-lens i {
+    border-width: 2px;
+  }
+  .cs-leds {
+    align-self: center;
+    gap: 6px;
+    margin-top: 0;
+  }
+  .cs-leds i {
+    width: 12px;
+    border-width: 2px;
+  }
+  .cs-bezel {
+    grid-area: lid;
+    margin-top: 0;
+    --bezel-pb: 26px;
+    padding: 12px 16px var(--bezel-pb);
+  }
+  .cs-bezel-plate::after {
+    inset: 3px;
+  }
+  .cs-bezel-dots {
+    top: 3px;
+  }
+  .cs-bezel-led {
+    bottom: 6px;
+    width: 14px;
+    border-width: 2px;
+  }
+  .cs-bezel-speaker {
+    bottom: 8px;
+    width: 52px;
+    gap: 3px;
+  }
+  .cs-bezel-speaker i {
+    height: 3px;
+  }
+  .cs-glass {
+    border-width: 3px;
+  }
+  .cs-controls {
+    display: contents;
+  }
+  .cs-dpad {
+    justify-self: center;
+  }
+  .cs-pills {
+    flex-direction: row;
+    gap: 8px;
+  }
+  .cs-start {
+    flex: 0 0 auto;
+    width: 64px;
+    min-width: 64px;
+  }
+  .cs-ab {
+    align-self: center;
+  }
+  /* mesma célula do A/B, descida até 12px abaixo da tecla mais baixa (B desce 10% da altura) */
+  .cs-green {
+    grid-area: ab;
+    align-self: center;
+    height: 52px;
+    min-height: 44px;
+    padding: 6px;
+    translate: 0 calc(var(--abkey-h) * 0.6 + 4px + 12px + 26px);
+  }
+  /* a etiqueta BEYOND OS sai abaixo de 520px de altura: PRESS START cabe com respiro */
+  .cs-green-os {
+    display: none;
+  }
+  .cs-skin-name {
+    bottom: auto;
+    top: 12px;
+  }
+}
+
+/* ================= telas minúsculas (zoom de 300–400%, 320×256): só START, telinha verde e a tela =================
+   O teclado e a própria tela fazem tudo o que o d-pad e o A/B fazem; a tela fica com o resto do espaço. */
+@media (orientation: landscape) and (max-width: 560px) and (max-height: 519px) {
+  .cs-dex {
+    grid-template:
+      'pills lid' auto
+      'green lid' auto
+      '. lid' minmax(0, 1fr)
+      / 72px minmax(0, 1fr);
+    column-gap: 8px;
+  }
+  /* a skin continua no C e em Opções; a etiqueta BEYOND OS é enfeite e não cabe */
+  .cs-top,
+  .cs-dpad,
+  .cs-ab,
+  .cs-skin,
+  .cs-green-os {
+    display: none;
+  }
+  .cs-green {
+    grid-area: green;
+    height: auto;
+    padding: 6px 4px;
+    translate: none;
+  }
+  .cs-bezel {
+    --bezel-pb: 18px;
+    padding: 8px 10px var(--bezel-pb);
+  }
+  .cs-bar {
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+  .cs-bat {
+    display: none;
+  }
+}
+
+/* em pé e estreito (< 340px): START e SKIN quebram em duas linhas em vez de vazar */
+@media (orientation: portrait) and (max-width: 339px) {
+  .cs-dex {
+    --dpad: 96px;
+  }
+  .cs-controls {
+    grid-template-rows: auto minmax(44px, 1fr);
+    height: auto;
+  }
+  .cs-pills {
+    flex-wrap: wrap;
+  }
+  .cs-green {
+    padding: 4px 2px;
+  }
+  .cs-green-os {
+    display: none;
+  }
+}
+
+/* ================= computador: o console deitado, tampa com a tela e base com os controles ================= */
+@media (min-width: 900px) and (min-height: 520px) {
+  .cs-dex {
+    --W: min(1320px, calc(100vw - 48px), calc((100dvh - 28px) * 1.5));
+    --u: calc(var(--W) / 100);
+    display: block;
+    width: var(--W);
+    height: auto;
+    aspect-ratio: 1.5;
+    padding: 0;
+  }
+  .cs-body {
+    display: none;
+  }
+
+  /* a tampa: tela, lente e luzes */
+  .cs-lid {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 71%;
+    padding: 2% 2.4% 1.8%;
+    border: 4px solid var(--edge);
+    border-radius: calc(2.4 * var(--u)) calc(2.4 * var(--u)) calc(0.8 * var(--u)) calc(0.8 * var(--u));
+    background:
+      linear-gradient(105deg, rgba(255, 255, 255, 0.28), transparent 30%),
+      linear-gradient(180deg, var(--body-hi), var(--body) 25%, var(--body-lo));
+    box-shadow:
+      inset 0 0 0 calc(0.4 * var(--u)) var(--body-hi),
+      0 calc(0.6 * var(--u)) 0 rgba(0, 0, 0, 0.25);
+  }
+  .cs-top {
+    position: absolute;
+    top: 2.5%;
+    left: 2.2%;
+    z-index: 2;
+    height: auto;
+    flex-direction: column;
+    gap: calc(1.2 * var(--u));
+    padding: 0;
+  }
+  .cs-lens {
+    width: calc(6.4 * var(--u));
+    border-width: calc(0.45 * var(--u));
+  }
+  .cs-lens i {
+    border-width: calc(0.35 * var(--u));
+  }
+  .cs-leds {
+    align-self: center;
+    gap: calc(0.9 * var(--u));
+    margin-top: calc(0.6 * var(--u));
+  }
+  .cs-leds i {
+    width: calc(1.8 * var(--u));
+    border-width: calc(0.3 * var(--u));
+  }
+  .cs-bezel {
+    margin: 0 0 0 8%;
+    --bezel-pb: calc(3.6 * var(--u));
+    padding: calc(1.8 * var(--u)) calc(3 * var(--u)) var(--bezel-pb);
+  }
+  .cs-bezel-plate::after {
+    inset: calc(0.5 * var(--u));
+  }
+  .cs-bezel-dots {
+    top: calc(0.5 * var(--u));
+    gap: calc(2 * var(--u));
+  }
+  .cs-bezel-dots i {
+    width: calc(1 * var(--u));
+    border-width: calc(0.25 * var(--u));
+  }
+  .cs-bezel-led {
+    bottom: calc(1 * var(--u));
+    left: 9%;
+    width: calc(2.4 * var(--u));
+    border-width: calc(0.3 * var(--u));
+  }
+  .cs-bezel-speaker {
+    bottom: calc(1.1 * var(--u));
+    width: calc(7 * var(--u));
+    gap: calc(0.4 * var(--u));
+  }
+  .cs-bezel-speaker i {
+    height: calc(0.4 * var(--u));
+  }
+  .cs-glass {
+    border-width: calc(0.5 * var(--u));
+  }
+  .cs-bar {
+    padding: 10px 14px;
+    font-size: 16px;
+  }
+  .cs-bat {
+    width: 26px;
+    height: 13px;
+  }
+  .cs-hints {
+    padding: 6px 14px;
+    font-size: 20px;
+  }
+  .cs-hints b {
+    font-size: 12px;
+  }
+
+  /* a base: controles à esquerda, teclas azuis de atalho, LCD preto à direita */
+  .cs-base {
+    position: absolute;
+    top: 71%;
+    left: 0;
+    display: grid;
+    width: 100%;
+    height: 29%;
+    grid-template: 1fr auto / 1.45fr 1fr;
+    gap: 7% 2.4%;
+    padding: 2.4% 2.4% 2.8% 33%;
+    border: 4px solid var(--edge);
+    border-radius: 0 0 calc(2 * var(--u)) calc(2 * var(--u));
+    clip-path: polygon(0 0, 100% 0, 100% 88%, 98% 100%, 2% 100%, 0 88%);
+    background:
+      linear-gradient(180deg, rgba(0, 0, 0, 0.18), transparent 12%),
+      linear-gradient(180deg, var(--body), var(--body-lo));
+  }
+  .cs-base::before,
+  .cs-base::after {
+    content: '';
+    position: absolute;
+    top: 30%;
+    width: 0.9%;
+    height: 40%;
+    background: repeating-linear-gradient(180deg, var(--edge) 0 calc(0.35 * var(--u)), transparent calc(0.35 * var(--u)) calc(0.8 * var(--u)));
+    opacity: 0.6;
+  }
+  .cs-base::before {
+    left: 1%;
+  }
+  .cs-base::after {
+    right: 1%;
+  }
+  .cs-keypad {
+    display: grid;
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: stretch;
+    grid-template: 1fr 1fr / repeat(5, 1fr);
+    gap: calc(0.5 * var(--u));
+    padding: calc(0.5 * var(--u));
+    border: calc(0.4 * var(--u)) solid var(--edge);
+    background: #fff;
+  }
+  .cs-key {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(0.2 * var(--u));
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    font: max(10px, 0.9 * var(--u)) / 1 var(--font-pixel);
+    color: #fff;
+    text-decoration: none;
+    text-shadow: 1px 1px 0 var(--key-lo);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--key) 75%, #fff), var(--key));
+    box-shadow: inset 0 calc(-0.6 * var(--u)) 0 var(--key-lo);
+    cursor: pointer;
+  }
+  .cs-key::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 42%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0));
+    pointer-events: none;
+  }
+  .cs-key img {
+    position: relative;
+    width: calc(2.4 * var(--u));
+    height: calc(2.4 * var(--u));
+    image-rendering: pixelated;
+    filter: drop-shadow(0 calc(0.25 * var(--u)) 0 rgba(0, 0, 0, 0.35));
+  }
+  /* rótulo sobre uma faixa --key-lo: branco com ≥ 4,5:1 em todas as skins */
+  .cs-key span {
+    position: relative;
+    padding: 2px 4px;
+    border-radius: 2px;
+    background: var(--key-lo);
+    text-shadow: none;
+  }
+  .cs-key:hover {
+    filter: brightness(1.15);
+  }
+  .cs-key:active {
+    box-shadow: inset 0 calc(0.4 * var(--u)) 0 var(--key-lo);
+  }
+  /* a tecla da tela visível: um anel branco desenhado por dentro (não muda tamanho nem alinhamento) */
+  .cs-key[aria-current] {
+    outline: calc(0.3 * var(--u)) solid #fff;
+    outline-offset: calc(-0.6 * var(--u));
+  }
+  .cs-info {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    grid-area: 1 / 2;
+    flex-direction: column;
+    /* título do LCD sempre no mesmo lugar, qualquer que seja o tamanho do texto */
+    justify-content: flex-start;
+    gap: calc(0.5 * var(--u));
+    overflow: hidden;
+    padding: calc(1 * var(--u)) calc(1.4 * var(--u));
+    border: calc(0.4 * var(--u)) solid var(--edge);
+    border-radius: calc(1 * var(--u));
+    background:
+      linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 0 / 100% 3px,
+      #0c0f0c;
+  }
+  .cs-info b {
+    overflow: hidden;
+    /* o acento desenhado sobre a maiúscula (PlateText, G6) cabe no recorte */
+    margin-top: -0.3em;
+    padding-top: 0.3em;
+    /* e a cedilha, que desce abaixo da letra (a mesma folga, embaixo) */
+    margin-bottom: -0.3em;
+    padding-bottom: 0.3em;
+    font: max(9px, 1.15 * var(--u)) / 1.3 var(--font-pixel);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: #c9ffd0;
+  }
+  /* título com minúscula (o nome de um item, de um benefício): DotGothic, nunca o Press Start em minúscula (G7);
+     a reticência no fim da linha continua */
+  .cs-info b.is-game {
+    margin-top: 0;
+    padding-top: 0;
+    font: max(15px, 1.6 * var(--u)) / 1.25 var(--font-game);
+  }
+  /* só o texto do LCD (o título leva os spans da placa, PlateText) */
+  .cs-info > span {
+    display: -webkit-box;
+    overflow: hidden;
+    font: max(12px, 1.4 * var(--u)) / 1.35 var(--font-game);
+    color: #9ff7a8;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+  .cs-minis {
+    display: flex;
+    grid-area: 2 / 2;
+    gap: 4%;
+  }
+  .cs-minis i {
+    flex: 1;
+    padding: calc(0.8 * var(--u));
+    border: calc(0.4 * var(--u)) solid var(--edge);
+    border-radius: calc(0.8 * var(--u));
+    font: max(9px, 1.1 * var(--u)) / 1 var(--font-pixel);
+    font-style: normal;
+    text-align: center;
+    color: #7cf28a;
+    background: #0c0f0c;
+  }
+  /* sem nível lido ainda: a Poké Ball de pixel fixa no lugar do texto, sem mudar a altura da caixa (portão final,
+     arte 2). Escala inteira do PNG de 32px (a bola tem 18px): 2× (bola de 36px) quando a caixa a comporta (--u ≥
+     ~13px, o computador grande), senão 1× — nunca fracionária (polimento final, arte r2 F2). Sem round(), 1×. */
+  .cs-minis .cs-mini-icon {
+    display: block;
+    width: 32px;
+    height: 32px;
+    margin: calc((max(9px, 1.1 * var(--u)) - 32px) / 2) auto;
+    image-rendering: pixelated;
+  }
+  @supports (width: round(down, 1px, 1px)) {
+    .cs-minis .cs-mini-icon {
+      width: clamp(32px, round(down, calc(4.95 * var(--u)), 32px), 64px);
+      height: clamp(32px, round(down, calc(4.95 * var(--u)), 32px), 64px);
+      margin: calc(
+          (max(9px, 1.1 * var(--u)) - clamp(32px, round(down, calc(4.95 * var(--u)), 32px), 64px)) / 2
+        )
+        auto;
+    }
+  }
+
+  /* os controles na base, à esquerda das teclas azuis */
+  .cs-controls {
+    position: absolute;
+    top: 73%;
+    bottom: 3%;
+    left: 2.6%;
+    z-index: 3;
+    width: 28%;
+    height: auto;
+    grid-template:
+      'dpad pills ab' auto
+      'dpad green ab' 1fr
+      / 30% minmax(0, 1fr) 27%;
+    gap: 0 4%;
+    padding: 0;
+  }
+  .cs-dpad {
+    width: 100%;
+  }
+  .cs-dpad button,
+  .cs-d-mid {
+    box-shadow: 0 calc(0.35 * var(--u)) 0 #000;
+  }
+  .cs-d-up {
+    border-radius: calc(0.6 * var(--u)) calc(0.6 * var(--u)) 0 0;
+  }
+  .cs-d-left {
+    border-radius: calc(0.6 * var(--u)) 0 0 calc(0.6 * var(--u));
+  }
+  .cs-d-right {
+    border-radius: 0 calc(0.6 * var(--u)) calc(0.6 * var(--u)) 0;
+  }
+  .cs-d-down {
+    border-radius: 0 0 calc(0.6 * var(--u)) calc(0.6 * var(--u));
+  }
+  .cs-pills {
+    gap: 6%;
+  }
+  .cs-start {
+    width: 60%;
+    min-width: 0;
+    max-width: none;
+    height: calc(3.4 * var(--u));
+  }
+  .cs-start span {
+    height: calc(2 * var(--u));
+    border-width: calc(0.3 * var(--u));
+    font-size: max(9px, 0.75 * var(--u));
+    box-shadow: 0 calc(0.3 * var(--u)) 0 var(--edge);
+  }
+  .cs-skin {
+    width: calc(3.4 * var(--u));
+    height: calc(3.4 * var(--u));
+    grid-template-columns: auto;
+  }
+  .cs-skin-dome {
+    width: calc(2.6 * var(--u));
+    border-width: calc(0.3 * var(--u));
+    box-shadow: 0 calc(0.3 * var(--u)) 0 #000;
+  }
+  .cs-skin-label {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 2px);
+    translate: 0 -50%;
+    font-size: max(9px, 0.6 * var(--u));
+  }
+  .cs-green {
+    min-height: 0;
+    margin: 6% 0 4%;
+    border-width: calc(0.4 * var(--u));
+    border-radius: calc(0.6 * var(--u));
+    padding: calc(1.2 * var(--u)) calc(0.4 * var(--u)) calc(0.4 * var(--u));
+  }
+  .cs-green-os {
+    top: calc(0.4 * var(--u));
+    left: calc(0.6 * var(--u));
+    font-size: max(9px, 0.55 * var(--u));
+  }
+  .cs-green-text {
+    font-size: max(9px, 1 * var(--u));
+  }
+  .cs-ab {
+    height: 100%;
+    gap: 12%;
+  }
+  .cs-key-a,
+  .cs-key-b {
+    width: 44%;
+    height: 78%;
+    border-width: calc(0.35 * var(--u));
+    border-radius: calc(2.4 * var(--u));
+    box-shadow:
+      0 calc(0.4 * var(--u)) 0 var(--edge),
+      inset 0 calc(0.3 * var(--u)) 0 rgba(255, 255, 255, 0.45);
+  }
+  .cs-key-a span,
+  .cs-key-b span {
+    font-size: calc(1.5 * var(--u));
+  }
+  .cs-key-b:active,
+  .cs-key-b[data-pressed] {
+    translate: 0 calc(10% + 0.3 * var(--u));
+  }
+  .cs-key-a:active,
+  .cs-key-a[data-pressed] {
+    translate: 0 calc(-10% + 0.3 * var(--u));
+  }
+  .cs-key-a:active,
+  .cs-key-a[data-pressed],
+  .cs-key-b:active,
+  .cs-key-b[data-pressed] {
+    box-shadow: 0 calc(0.1 * var(--u)) 0 var(--edge);
+  }
+  .cs-skin-name {
+    top: auto;
+    bottom: 31%;
+    font-size: max(9px, 0.9 * var(--u));
+  }
+}
+
+/* ================= movimento reduzido (DA §7): cursor parado, aviso de skin sem fade ================= */
+@media (prefers-reduced-motion: reduce) {
+  #console-screen [data-cursor]:not(.cs-rotom):focus-visible,
+  #console-screen [data-cursor]:not(.cs-rotom)[data-cursor-on]:focus {
+    animation: none;
+  }
+  .cs-skin-name {
+    animation-name: cs-toast-cut;
+    animation-timing-function: linear;
+  }
+  /* troca de tela instantânea; o B sem volta só toca o erro */
+  .cs-wipe,
+  .cs-wipe::after {
+    display: none;
+  }
+  .cs-info.is-blink,
+  .cs-green-text.is-blink {
+    animation: none;
+  }
+  /* falando sem piscar: o LED amarelo só fica mais aceso */
+  .cs-dex.is-talking .cs-led-y {
+    animation: none;
+    background: radial-gradient(circle at 35% 30%, #ffffff, #ffe14d 60%);
+  }
+}
+
+/* Navegador sem dvh (variáveis não têm fallback por repetição): as mesmas contas com vh. */
+@supports not (height: 1dvh) {
+  .cs-dex {
+    --u: min(1vw, 0.6vh);
+    height: 100vh;
+  }
+
+  @media (orientation: landscape) and (max-height: 519px) {
+    .cs-dex {
+      --dpad: clamp(132px, 34vh, 140px);
+      --abkey-h: clamp(76px, 24vh, 96px);
+    }
+  }
+
+  @media (min-width: 900px) and (min-height: 520px) {
+    .cs-dex {
+      --W: min(1320px, calc(100vw - 48px), calc((100vh - 28px) * 1.5));
+      height: auto;
+    }
+  }
+}

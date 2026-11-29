@@ -1,0 +1,531 @@
+/*
+ * Peças compartilhadas da etapa 4 (Jornada, Bolsa, Benefícios): a placa, a tela de estado e o cartão de detalhe.
+ * Cores só por tokens; DotGothic nunca abaixo de 15px; nada de degradê, desfoque ou sombra suave.
+ */
+
+/* ================= placa: Press Start 2P (o acento desenhado em pixel, PlateText — G6) ================= */
+.cs-plate {
+  display: inline-block;
+  margin: 0;
+  padding: 10px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 12px / 1.3 var(--font-pixel);
+  text-align: center;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.cs-plate {
+  line-height: 1.6;
+}
+
+/* texto com minúscula (não é placa): DotGothic */
+.cs-plate.is-game {
+  font: 18px / 1.3 var(--font-game);
+}
+
+/* ================= tela de estado ================= */
+.cs-screen-state {
+  display: grid;
+  min-height: 100%;
+  box-sizing: border-box;
+  grid-template-rows: 1fr auto;
+  gap: 24px;
+  padding: 14px;
+}
+
+.cs-screen-state-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.cs-mark-ball {
+  width: 32px;
+  height: 32px;
+}
+
+.cs-mark-ball .ball-line {
+  fill: var(--ink);
+}
+
+.cs-mark-ball .ball-top {
+  fill: var(--red);
+}
+
+.cs-mark-ball .ball-bottom,
+.cs-mark-ball .ball-button {
+  fill: var(--white);
+}
+
+.cs-mark-question {
+  color: var(--teal);
+  font: 32px / 1 var(--font-pixel);
+}
+
+.cs-screen-state-action {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+  align-items: center;
+  padding: 8px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 9px / 1.2 var(--font-pixel);
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+/* ▶: tentar de novo vai adiante (o ◀ dizia voltar, R9) */
+.cs-screen-state-action::before {
+  content: "▶";
+  margin-right: 8px;
+  color: var(--red);
+}
+
+.cs-screen-state-action:focus-visible,
+.cs-screen-state-action[data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+.cs-screen-state-action:focus-visible::before,
+.cs-screen-state-action[data-cursor-on]:focus::before {
+  color: var(--white);
+}
+
+.cs-screen-state-talk .cs-rotom {
+  margin: 0;
+}
+
+/* tela baixa (deitado): marca, placa, ação e a fala do Rotom cabem inteiras acima da barra de dicas — a caixa do
+   Rotom não passa por baixo dela (r3) */
+#console-screen[data-short] .cs-screen-state {
+  gap: 10px;
+  padding-block: 8px;
+}
+
+#console-screen[data-short] .cs-screen-state-main {
+  gap: 6px;
+}
+
+#console-screen[data-short] .cs-screen-state-talk .cs-rotom {
+  min-height: 0;
+}
+
+/* celular baixo em pé (320×568, 360×640): a marca sai — a placa já diz o estado — e placa, ação e fala cabem na
+   primeira tela, sem a marca pela metade no alto nem o Rotom sob a barra (r3) */
+@container (max-width: 439px) {
+  #console-screen[data-short] .cs-screen-state-main > .cs-mark-ball,
+  #console-screen[data-short] .cs-screen-state-main > .cs-mark-question {
+    display: none;
+  }
+}
+
+/* rótulo com minúscula: DotGothic 15px (plateFont) */
+.cs-screen-state-action.is-game {
+  font: 15px / 1.2 var(--font-game);
+}
+
+/* ================= cartão de detalhe (.dt do protótipo) ================= */
+.dt {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.dt-category {
+  margin: 0;
+  color: var(--ink-2);
+  font: 9px / 1.3 var(--font-pixel);
+}
+
+.dt-category.is-game {
+  font: 15px / 1.3 var(--font-game);
+}
+
+.dt-art {
+  display: grid;
+  width: 96px;
+  height: 96px;
+  box-sizing: border-box;
+  place-items: center;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.dt-art img,
+.dt-art svg {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* só a arte em .png é pixel-art: o resto (svg, webp) suaviza como sempre */
+.dt-art img[src$=".png"],
+.dt-art img[src*=".png?"] {
+  image-rendering: pixelated;
+}
+
+.dt-name {
+  margin: 0;
+  color: var(--ink);
+  font: 18px / 1.2 var(--font-game);
+  text-align: center;
+}
+
+.dt-pill {
+  padding: 6px 10px 5px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  color: var(--white);
+  font: 9px / 1.4 var(--font-pixel);
+  background: var(--teal);
+}
+
+.dt-pill.is-off {
+  color: var(--ink);
+  background: var(--cream-2);
+}
+
+.dt-pill.is-error {
+  background: var(--red-ui);
+}
+
+.dt-facts {
+  display: grid;
+  width: 100%;
+  margin: 0;
+  gap: 4px;
+}
+
+.dt-fact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--cream-2);
+}
+
+.dt-fact dt {
+  color: var(--ink-2);
+  font: 15px / 1.3 var(--font-game);
+}
+
+.dt-fact dd {
+  margin: 0;
+  color: var(--ink);
+  font: 15px / 1.3 var(--font-game);
+}
+
+.dt-talk {
+  width: 100%;
+}
+
+.dt-talk .cs-rotom {
+  margin: 0;
+}
+
+/* ================= o detalhe aberto (Bolsa, Benefícios): o cartão cresce da linha até virar a tela =================
+   A tela de cada um é um contêiner de largura (bag, benefits): a consulta sem nome pega o mais próximo. */
+.cs-detail {
+  width: min(100%, 460px);
+  margin: 4px auto 0;
+}
+
+.cs-detail .dt-name {
+  overflow-wrap: anywhere;
+}
+
+.cs-detail .dt-fact dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* tela larga (deitado, computador): o cartão deita — arte e nome à esquerda, fatos e Rotom à direita; no celular
+   deitado ele cabe sem rolar */
+@container (min-width: 440px) {
+  .cs-detail {
+    width: min(100%, 620px);
+  }
+
+  /* o item (sem pílula): a arte sozinha à esquerda; categoria e nome no alto da direita, nunca sob a arte nem em duas
+     linhas (R7) */
+  .cs-detail .dt {
+    grid-template-columns: 132px minmax(0, 1fr);
+    grid-template-areas:
+      "art cat"
+      "art name"
+      "art facts"
+      "art talk";
+    grid-template-rows: auto auto auto 1fr;
+    align-items: start;
+    column-gap: 16px;
+  }
+
+  .cs-detail .dt-category {
+    grid-area: cat;
+  }
+
+  .cs-detail .dt-art {
+    grid-area: art;
+  }
+
+  .cs-detail .dt-name {
+    grid-area: name;
+  }
+
+  /* o item: categoria e nome na coluna da direita, alinhados com os fatos */
+  .cs-detail .dt:not(:has(> .dt-pill)) > .dt-category,
+  .cs-detail .dt:not(:has(> .dt-pill)) > .dt-name {
+    justify-self: start;
+    text-align: left;
+  }
+
+  .cs-detail .dt-facts {
+    grid-area: facts;
+  }
+
+  .cs-detail .dt-talk {
+    grid-area: talk;
+    align-self: end;
+  }
+
+  /* com pílula de estado (Benefícios): a coluna da esquerda fica junta no alto (categoria, arte, nome, pílula) e o
+     Rotom ocupa o resto da direita */
+  .cs-detail .dt:has(> .dt-pill) {
+    grid-template-areas:
+      "cat facts"
+      "art facts"
+      "name talk"
+      "pill talk"
+      ". talk";
+    grid-template-rows: auto auto auto auto 1fr;
+  }
+
+  .cs-detail .dt-pill {
+    grid-area: pill;
+  }
+}
+
+/* tela baixa e estreita (celular 320×568, 360×640): o cartão compacto — a arte pequena ao lado da categoria, do nome
+   e da pílula; logo abaixo a fala do Rotom (o alvo do cursor) e os fatos depois. O topo do cartão e o cursor abrem
+   juntos à vista; os fatos ficam a uma rolagem (o ▼ da barra de dicas avisa) */
+@container (width < 440px) {
+  #console-screen[data-short] .cs-detail {
+    margin-top: 0;
+  }
+
+  #console-screen[data-short] .cs-detail .dt {
+    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-areas:
+      "art cat"
+      "art name"
+      "talk talk"
+      "facts facts";
+    grid-template-rows: auto 1fr auto auto;
+    justify-items: start;
+    align-items: center;
+    gap: 2px 10px;
+    padding: 8px;
+  }
+
+  /* com pílula: ela sobe para a linha da categoria, à direita (o nome longo quebra sem empurrar o cartão) */
+  #console-screen[data-short] .cs-detail .dt:has(> .dt-pill) {
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "art cat pill"
+      "art name name"
+      "talk talk talk"
+      "facts facts facts";
+  }
+
+  #console-screen[data-short] .cs-detail .dt-category {
+    grid-area: cat;
+  }
+
+  #console-screen[data-short] .cs-detail .dt-art {
+    grid-area: art;
+    width: 64px;
+    height: 64px;
+    align-self: start;
+  }
+
+  #console-screen[data-short] .cs-detail .dt-name {
+    grid-area: name;
+    text-align: left;
+  }
+
+  #console-screen[data-short] .cs-detail .dt-pill {
+    grid-area: pill;
+    justify-self: end;
+    padding-block: 1px;
+  }
+
+  #console-screen[data-short] .cs-detail .dt-talk {
+    grid-area: talk;
+    margin-top: 6px;
+  }
+
+  #console-screen[data-short] .cs-detail .dt-facts {
+    grid-area: facts;
+    margin-top: 6px;
+  }
+
+  #console-screen[data-short] .cs-detail .cs-rotom {
+    min-height: 0;
+    padding: 13px 10px 10px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+}
+
+/* ================= computador (tela larga e alta): a ficha da etapa 3 (G4) =================
+   o palco à esquerda (~45%) com a arte grande sobre o céu e a grama, e à direita a categoria, o nome, a pílula, os
+   fatos e o Rotom embaixo — o cartão inteiro esticado até a barra de dicas (a tela de cada um é flex em coluna) */
+@container (min-width: 720px) {
+  #console-screen:not([data-short]) .cs-detail {
+    display: flex;
+    width: 100%;
+    flex: 1 0 auto;
+    margin: 0;
+  }
+
+  #console-screen:not([data-short]) .cs-detail .dt,
+  #console-screen:not([data-short]) .cs-detail .dt:has(> .dt-pill) {
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 45%) minmax(0, 1fr);
+    /* os dados e o Rotom juntos, centrados na altura do palco: nada de vão entre os fatos e a fala (R7) */
+    grid-template-rows: 1fr auto auto auto auto auto 1fr;
+    grid-template-areas:
+      "art ."
+      "art cat"
+      "art name"
+      "art pill"
+      "art facts"
+      "art talk"
+      "art .";
+    align-items: start;
+    justify-items: start;
+    gap: 8px 22px;
+    padding: 14px 18px 14px 14px;
+  }
+
+  #console-screen:not([data-short]) .cs-detail .dt-art,
+  #console-screen:not([data-short]) .cs-detail .dt-art:has(> .is-banner) {
+    position: relative;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    min-height: 220px;
+    align-self: stretch;
+    aspect-ratio: auto;
+    border-radius: 10px;
+    background: linear-gradient(180deg, var(--stage-sky) 0 62%, var(--stage-grass) 62%);
+  }
+
+  /* a sombra do item no chão, pixelada (degraus), como a do palco da Pokédex */
+  #console-screen:not([data-short]) .cs-detail .dt-art:not(:has(> .is-banner))::after {
+    position: absolute;
+    bottom: 22%;
+    left: 50%;
+    width: 168px;
+    height: 20px;
+    translate: -50% 0;
+    background: var(--stage-shade);
+    clip-path: polygon(
+      12% 0,
+      88% 0,
+      88% 25%,
+      100% 25%,
+      100% 75%,
+      88% 75%,
+      88% 100%,
+      12% 100%,
+      12% 75%,
+      0 75%,
+      0 25%,
+      12% 25%
+    );
+    content: "";
+  }
+
+  #console-screen:not([data-short]) .cs-detail .dt-art > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* a arte genérica com pílula (o ovo dos Benefícios): o palco tem a altura do bloco de texto, não da tela — a arte
+     pequena não fica perdida num palco alto (r3, arte 5); o bloco inteiro continua centrado na altura do cartão. O
+     saquinho da Bolsa (sem pílula, um fato só) fica no palco inteiro de todo item: com o palco do bloco de texto o
+     cartão sobrava ~60px de papel em cima e embaixo (etapa 8, B30) */
+  #console-screen:not([data-short]) .cs-detail .dt:has(> .dt-pill):has(> .dt-art.is-generic) {
+    grid-template-areas:
+      ". ."
+      "art cat"
+      "art name"
+      "art pill"
+      "art facts"
+      "art talk"
+      ". .";
+  }
+
+  #console-screen:not([data-short]) .cs-detail .dt:has(> .dt-pill) > .dt-art.is-generic {
+    min-height: 0;
+  }
+
+  /* a Bolsa: o texto pelo topo do palco (portão final, arte 8) — categoria, nome, fatos e Rotom começam na altura do
+     céu, ao lado do saquinho no dobro */
+  #console-screen:not([data-short]) .cs-detail.bag-detail .dt {
+    grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-areas:
+      "art cat"
+      "art name"
+      "art pill"
+      "art facts"
+      "art talk"
+      "art .";
+  }
+
+  #console-screen:not([data-short]) .cs-detail .dt-category {
+    font-size: 10px;
+  }
+
+  #console-screen:not([data-short]) .cs-detail .dt-category.is-game {
+    font-size: 17px;
+  }
+
+  #console-screen:not([data-short]) .cs-detail .dt-name {
+    font-size: 26px;
+    text-align: left;
+  }
+
+  #console-screen:not([data-short]) .cs-detail .dt-facts {
+    gap: 6px;
+  }
+
+  #console-screen:not([data-short]) .cs-detail .dt-fact dt,
+  #console-screen:not([data-short]) .cs-detail .dt-fact dd {
+    font-size: 17px;
+  }
+
+  #console-screen:not([data-short]) .cs-detail .dt-talk {
+    align-self: start;
+    margin-top: 10px;
+  }
+}

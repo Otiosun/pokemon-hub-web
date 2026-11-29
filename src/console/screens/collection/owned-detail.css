@@ -1,0 +1,921 @@
+/*
+ * Ficha do Pokémon do jogador como tela do console (DA §5 "Fichas"; protótipo SCREENS.mon: .sp, .sp-info, .moves).
+ * O palco e o arranjo (palco + coluna de dados, por largura) são os da ficha da Pokédex (pokedex-species.css,
+ * classes .pds-*); aqui ficam só as peças do Pokémon do jogador: as setas ◀ ▶ da coleção, o cabeçalho com lugar,
+ * HP e MENU, a barra de abas RESUMO / GOLPES / DADOS, a grade de golpes (.moves do protótipo), a faixa do golpe
+ * novo, os IVs em barras e o estado dito pelo Rotom.
+ * Dentro da tela: bordas 3px ink, cantos 6px, sombra dura cream-2, zero desfoque, zero degradê.
+ */
+
+/* ================= setas ◀ ▶ da coleção (o mesmo lugar das setas da Pokédex) ================= */
+.owned-pokemon-side-nav {
+  position: absolute;
+  top: 50%;
+  right: calc(-1 * (var(--side-w) + 10px));
+  left: calc(-1 * (var(--side-w) + 10px));
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+/* ================= palco: a forma sem sprite e o sprite que não veio ================= */
+/* forma alternativa (Mega, regional): um "?" de pixel com a plaquinha FORMA, apoiado na sombra (C1) */
+.odt-form-mark {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  box-sizing: border-box;
+  translate: -50% 0;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  border: 3px dashed var(--ink-2);
+  border-radius: 6px;
+  color: var(--ink-2);
+  background: var(--paper);
+}
+
+.odt-form-mark b {
+  font: 24px/1 var(--font-pixel);
+  font-weight: 400;
+}
+
+.odt-form-mark small {
+  font: 9px/1 var(--font-pixel);
+}
+
+/* o sprite que falhou vira o "?" de reserva — visível (nunca o palco vazio) */
+.odt-screen .pds-stage .pokemon-asset-placeholder.pds-sprite {
+  visibility: visible;
+  translate: -50% 0;
+}
+
+/* as falas do palco (3D que falhou, avisos) em DotGothic de 15px, nunca menor (X3) */
+.odt-screen .pds-model-status-line,
+.odt-screen .pds-notice {
+  font-size: 15px;
+}
+
+/* celular em pé: o palco fica com ~45% da tela; as setas ◀ ▶ sobem para o alto das calhas e o 2D/3D é a pílula em
+   pé na calha da direita, logo abaixo do ▶ (E2) — fora do palco: não come o sprite, o "? FORMA" nem o 3D OFF, e nada
+   encosta em "TIME · SLOT N". Cada botão da pílula tem 44 × 44 no toque. */
+@container pds (max-width: 439px) {
+  .odt-screen .pds-visual {
+    padding-bottom: 0;
+  }
+
+  .odt-screen .pds-frame {
+    width: min(100%, 280px);
+    max-width: none;
+    height: clamp(146px, 45cqh, 260px);
+    aspect-ratio: auto;
+  }
+
+  .odt-screen .owned-pokemon-side-nav {
+    top: 0;
+    align-items: flex-start;
+    translate: none;
+  }
+
+  .odt-screen .pds-tog {
+    top: 50px;
+    right: calc(-1 * (var(--side-w) + 10px));
+    left: auto;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    border-width: 2px;
+    translate: none;
+  }
+
+  .odt-screen .pds-tog button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* o chip único 2D/3D (F4): só na tela baixa estreita, no lugar da pílula */
+.odt-screen .pds-tog-chip {
+  display: none;
+}
+
+/* tela baixa em pé (320×568, 360×640; data-short medido na tela do console, F4): o 2D/3D vira um chip único de
+   44 × 44 logo abaixo do ▶ (▶ 44 + 6 + chip 44 = 94px, o palco tem no mínimo 110), o palco fica com ~45% da
+   altura e a linha "• TIME · SLOT N" sai (ela está em DADOS > LOCAL ATUAL): nome e Nv inteiros acima da dobra */
+@container pds (max-width: 439px) {
+  #console-screen[data-short] .odt-screen .pds-tog {
+    display: none;
+  }
+
+  #console-screen[data-short] .odt-screen .pds-tog-chip {
+    position: absolute;
+    top: 50px;
+    right: calc(-1 * (var(--side-w) + 10px));
+    z-index: 5;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    box-sizing: border-box;
+    grid-template-rows: 1fr 1fr;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    color: var(--ink-2);
+    font: 9px/1 var(--font-pixel);
+    background: var(--white);
+    box-shadow: 2px 2px 0 var(--cream-2);
+    cursor: pointer;
+  }
+
+  #console-screen[data-short] .odt-screen .pds-tog-chip > span {
+    display: grid;
+    place-items: center;
+  }
+
+  #console-screen[data-short] .odt-screen .pds-tog-chip > .is-on {
+    color: var(--white);
+    background: var(--teal);
+  }
+
+  #console-screen[data-short] .odt-screen .pds-tog-chip:focus-visible {
+    outline: 3px solid var(--red);
+    outline-offset: 2px;
+  }
+
+  #console-screen[data-short] .odt-screen .pds-tog-chip[aria-disabled='true'] > :last-child {
+    text-decoration: line-through;
+  }
+
+  #console-screen[data-short] .odt-screen .pds-frame {
+    height: clamp(110px, 45cqh, 260px);
+  }
+
+  #console-screen[data-short] .odt-screen .odt-place {
+    display: none;
+  }
+}
+
+/* 3D que falhou no palco estreito: a frase longa sai e o TENTAR ganha o "3D falhou" em DotGothic, visível; o selo
+   "3D OFF" sai (o "3D falhou" já diz, e no palco pequeno ele cobria o sprite, F4) */
+@container pds (max-width: 439px) {
+  .odt-screen .pds-model-status.is-strip:has(.pds-chip-button[aria-label='Tentar novamente']) .pds-model-status-line {
+    display: none;
+  }
+
+  .odt-screen .pds-model-plate:has(~ .pds-model-status .pds-chip-button[aria-label='Tentar novamente']) {
+    display: none;
+  }
+
+  /* "3D falhou" numa linha inteira, o TENTAR embaixo */
+  .odt-screen .pds-model-status.is-strip:has(.pds-chip-button[aria-label='Tentar novamente']) {
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px;
+  }
+
+  .odt-screen .pds-model-status.is-strip:has(.pds-chip-button[aria-label='Tentar novamente'])::before {
+    content: '3D falhou';
+    color: var(--ink);
+    font: 15px/1.2 var(--font-game);
+    white-space: nowrap;
+  }
+}
+
+/* ================= cabeçalho: lugar, nome, identidade, tipos, HP ================= */
+.odt-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px 10px;
+  /* lugar do MENU no canto de cima à direita */
+  padding-right: 96px;
+  min-height: 44px;
+}
+
+.odt-place {
+  margin: 0;
+  color: var(--ink);
+  font: 9px/1.6 var(--font-pixel);
+}
+
+.odt-place-dot {
+  color: var(--teal);
+}
+
+.odt-shiny {
+  color: var(--gold-ui, var(--gold));
+}
+
+.odt-name {
+  margin-top: 2px;
+}
+
+.odt-meta {
+  margin-top: 2px;
+}
+
+/* tipos, HP e estado usam a largura inteira (o MENU fica só ao lado do nome) */
+.odt-head > .pds-types,
+.odt-hp-row,
+.odt-state-chips {
+  margin-right: -96px;
+}
+
+.odt-hp-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.odt-hp-key {
+  color: var(--ink-2);
+  font: 9px/1 var(--font-pixel);
+}
+
+/* barra de HP do protótipo (.hp): moldura ink, enchimento chapado verde / amarelo / vermelho */
+.odt-hp {
+  height: 10px;
+  border: 2px solid var(--ink);
+  background: var(--white);
+}
+
+.odt-hp i {
+  display: block;
+  width: calc(var(--k, 1) * 100%);
+  height: 100%;
+  background: var(--hp-ok);
+}
+
+.odt-hp.is-mid i {
+  background: var(--hp-warn);
+}
+
+.odt-hp.is-low i {
+  background: var(--hp-low);
+}
+
+.odt-hp-num {
+  font: 9px/1 var(--font-pixel);
+  white-space: nowrap;
+}
+
+.odt-state-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  margin-bottom: 0;
+}
+
+.odt-state-chips strong {
+  padding: 4px 6px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  color: var(--white);
+  /* CAÍDO em DotGothic: o acento sai certo (E7) */
+  font: 15px/1.2 var(--font-game);
+  font-weight: 400;
+  background: var(--red-ui);
+}
+
+/* ================= abas RESUMO / GOLPES / DADOS ================= */
+.odt-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 14px 0 0;
+}
+
+/* com o selo de pendências, o rótulo ganha folga à direita (R9) */
+.odt-tab.has-count {
+  padding-right: 12px;
+}
+
+.odt-tab {
+  position: relative;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 9px/1.2 var(--font-pixel);
+  white-space: nowrap;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.odt-tab.is-active {
+  color: var(--cream);
+  background: var(--ink);
+}
+
+/* decisões pendentes: um selo vermelho no canto da aba (o rótulo GOLPES nunca corta, A1) */
+.odt-tab-count {
+  position: absolute;
+  top: -9px;
+  right: -6px;
+  display: grid;
+  min-width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  place-items: center;
+  padding: 0 4px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  color: var(--white);
+  font: 9px/1 var(--font-pixel);
+  background: var(--red-ui);
+}
+
+.odt-tab:hover:not(.is-active) {
+  background: var(--cursor-soft);
+}
+
+.odt-tab:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+.odt-panel {
+  margin-top: 14px;
+}
+
+.odt-panel > .pds-rows:first-child {
+  margin-top: 0;
+}
+
+.odt-row-note {
+  display: block;
+  color: var(--ink-2);
+  font: 15px/1.3 var(--font-game);
+}
+
+.odt-sex {
+  color: var(--teal);
+}
+
+/* ================= golpes: grade de 2 colunas (.moves do protótipo) ================= */
+.odt-learn-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+/* FALTA DECIDIR sempre na ponta direita, também quando a linha quebra (E10) */
+.odt-learn-title small {
+  margin-left: auto;
+  font: 10px/1.3 var(--font-pixel);
+}
+
+.odt-learn-title small.is-blocked {
+  color: var(--red-ui);
+}
+
+.odt-moves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.odt-move {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--white);
+  box-shadow: 2px 2px 0 var(--cream-2);
+}
+
+.odt-move-name {
+  overflow-wrap: anywhere;
+  font: 17px/1.2 var(--font-game);
+  font-weight: 400;
+}
+
+.odt-move-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+/* o selo de tipo vira plaqueta do console (o TypeBadge pinta borda e fundo em estilo inline) */
+.odt-move-tags .pokemon-type-badge {
+  min-height: 22px;
+  gap: 4px;
+  padding: 2px 6px 2px 2px;
+  /* biome-ignore lint/complexity/noImportantStyles: o TypeBadge pinta borda e fundo em estilo inline */
+  border: 2px solid var(--ink) !important;
+  border-radius: 4px;
+  color: var(--ink);
+  font: 9px/1 var(--font-pixel);
+  /* biome-ignore lint/complexity/noImportantStyles: o TypeBadge pinta borda e fundo em estilo inline */
+  background: var(--white) !important;
+}
+
+/* FÍSICO / ESPECIAL / STATUS em DotGothic: o acento aparece inteiro (D7) */
+.odt-move-cat {
+  color: var(--ink-2);
+  font: 15px/1.2 var(--font-game);
+}
+
+.odt-move-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font: 15px/1.3 var(--font-game);
+}
+
+.odt-move-key {
+  color: var(--ink-2);
+  font: 9px/1 var(--font-pixel);
+}
+
+/* ================= golpe novo: a faixa (A abre o menu de escolha) ================= */
+/* o aprendizado pendente vem depois dos quatro golpes (A2) */
+.odt-learn {
+  margin-top: 18px;
+}
+
+.odt-learn-choice + .odt-learn-choice {
+  margin-top: 12px;
+}
+
+.odt-new-move {
+  display: grid;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  text-align: left;
+  background: var(--moving);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.odt-new-move small {
+  color: var(--ink-2);
+  font: 9px/1.3 var(--font-pixel);
+}
+
+.odt-new-move strong {
+  font: 10px/1.5 var(--font-pixel);
+  font-weight: 400;
+}
+
+.odt-new-move strong span {
+  font: 20px/1.2 var(--font-game);
+}
+
+/* "A ESCOLHER" pisca 3 vezes no ritmo do cursor (0,6s) e fica; red-dark no amarelo: 5,3:1 (M9) */
+.odt-new-move .odt-new-move-action {
+  justify-self: end;
+  color: var(--red-dark);
+  animation: odt-blink 0.6s steps(2, jump-none) 3;
+}
+
+.odt-new-move:active:not([aria-disabled='true']) {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+.odt-new-move[aria-disabled='true'] {
+  border-style: dashed;
+  background: var(--paper);
+  cursor: not-allowed;
+}
+
+.odt-new-move[aria-disabled='true'] .odt-new-move-action {
+  color: var(--ink-2);
+  animation: none;
+}
+
+@keyframes odt-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.odt-learn-copy {
+  margin: 8px 0 0;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* o menu de escolha e a confirmação aparecem logo abaixo da faixa, encostados à direita */
+.odt-learn-choice > .cs-choose {
+  max-width: min(100%, 340px);
+}
+
+.odt-learn-choice .cs-choose-option {
+  white-space: normal;
+}
+
+/* celular em pé (G6): o menu do golpe e o SIM/NÃO na largura inteira da ficha (as margens de 14px da tela), SIM e
+   NÃO lado a lado em todo celular de pé */
+@container pds (max-width: 439px) {
+  .odt-learn-choice > .cs-choose {
+    width: 100%;
+    max-width: none;
+    margin: 12px 0 0;
+  }
+
+  .odt-learn-choice .cs-confirm-choices {
+    flex: 1 1 100%;
+    flex-direction: row;
+    gap: 4px;
+  }
+
+  .odt-learn-choice .cs-confirm-choices button {
+    flex: 1 1 0;
+  }
+}
+
+.odt-note {
+  margin: 12px 0 0;
+  color: var(--ink-2);
+}
+
+.odt-note.is-status {
+  padding: 8px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  color: var(--ink);
+  background: var(--white);
+}
+
+/* ================= dados: IVs em barras (.stat do protótipo) ================= */
+.odt-stats {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.odt-stat {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.odt-stat dt {
+  color: var(--ink-2);
+  font: 9px/1.3 var(--font-pixel);
+}
+
+.odt-stat dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.odt-stat-bar {
+  height: 10px;
+  border: 2px solid var(--ink);
+  background: var(--white);
+}
+
+/* dado não se mexe (DA §7): a barra aparece cheia até o valor, sem crescer (M8) */
+.odt-stat-bar i {
+  display: block;
+  width: calc(var(--v, 0) * 100%);
+  height: 100%;
+  background: var(--teal);
+}
+
+.odt-stat-num {
+  font: 10px/1 var(--font-pixel);
+  text-align: right;
+}
+
+.odt-dex-link {
+  margin-top: 16px;
+}
+
+/* ================= registro indisponível: estado do Rotom ================= */
+.odt-screen.is-state {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 12px 14px 16px;
+  color: var(--ink);
+  font: 15px/1.4 var(--font-game);
+}
+
+.odt-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 520px);
+  margin: 18px auto 6px;
+}
+
+.odt-state > .cs-rotom {
+  align-self: stretch;
+}
+
+.odt-state-plate {
+  margin: 0;
+  padding: 10px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  font: 12px/1.4 var(--font-pixel);
+  text-align: center;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+/* pokébola apagada desenhada com bordas (sem degradê): metade de cima cream-2, faixa ink-2 */
+.odt-state-mark {
+  position: relative;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+  place-items: center;
+  overflow: hidden;
+  border: 3px solid var(--ink-2);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 21px 0 var(--cream-2);
+}
+
+.odt-state-mark::before {
+  content: '';
+  position: absolute;
+  inset: 18px 0 auto;
+  height: 3px;
+  background: var(--ink-2);
+}
+
+.odt-state-mark::after {
+  content: '';
+  position: relative;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 3px solid var(--ink-2);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+/* ================= arranjos (os mesmos da ficha da Pokédex) ================= */
+@container pds (min-width: 440px) and (max-width: 719px) {
+  /* deitado: o menu do golpe e o SIM/NÃO ficam acima das máscaras da coluna (G3) */
+  .odt-learn-choice > .cs-choose,
+  .odt-learn-choice > .cs-confirm {
+    position: relative;
+    z-index: 7;
+  }
+
+  .owned-pokemon-side-nav {
+    right: calc(-1 * (var(--side-w) + 6px));
+    left: calc(-1 * (var(--side-w) + 6px));
+  }
+}
+
+@container pds (min-width: 720px) {
+  .odt-tab {
+    font-size: 10px;
+  }
+
+  /* computador: o cartão do golpe novo sobe ao topo da coluna e o menu abre por cima dele, no canto direito, como
+     a caixa de escolha do jogo — a coluna não rola nem deixa um pedaço de frase solto (arte r2 item 6) */
+  .odt-learn-choice {
+    position: relative;
+  }
+
+  /* o menu e o SIM/NÃO no mesmo lugar, de largura fixa; o cartão do golpe encolhe ao lado deles e a frase sai
+     (o LCD diz) — nada fica embaixo do diálogo (E6) */
+  .odt-learn-choice.has-dialog {
+    min-height: 330px;
+  }
+
+  /* com o diálogo aberto, a coluna ganha folga embaixo: o aprendizado fica no topo sem a rolagem ser cortada pelo
+     fim da coluna (nem fatias de cartão no alto, nem pulo ao trocar o menu pelo SIM/NÃO) */
+  .odt-info:has(.odt-learn-choice.has-dialog) {
+    padding-bottom: 100cqh;
+  }
+
+  .odt-learn-choice > .cs-choose,
+  .odt-learn-choice > .cs-confirm {
+    position: absolute;
+    top: 0;
+    right: 0;
+    /* acima das máscaras da coluna (G3) */
+    z-index: 7;
+    width: 250px;
+    margin: 0;
+  }
+
+  .odt-learn-choice.has-dialog > .odt-new-move {
+    width: calc(100% - 262px);
+  }
+
+  .odt-learn-choice.has-dialog > .odt-learn-copy {
+    display: none;
+  }
+}
+
+/* coluna estreita: o MENU fica só com os quadradinhos e os golpes em uma coluna abaixo de 300px */
+@container pdsinfo (max-width: 359px) {
+  .odt-head {
+    padding-right: 52px;
+  }
+
+  .odt-head > .pds-types,
+  .odt-hp-row,
+  .odt-state-chips {
+    margin-right: -52px;
+  }
+}
+
+@container pdsinfo (max-width: 299px) {
+  .odt-moves {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* GOLPES a 320 (G6): "4 / 4" sobre "SLOTS", a plaquinha cabe na linha do título */
+  .odt-slots {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+  }
+}
+
+/* rótulos com acento agudo/circunflexo (NÍVEL): o Press Start desenha a maiúscula acentuada como minúscula — em
+   DotGothic o acento sai certo (E7). A fonte é do grupo (F5): se um rótulo da lista tem acento, a lista inteira vai
+   em DotGothic 15px, nunca NÍVEL em DotGothic ao lado de XP em Press Start */
+.odt-screen .pds-rows.is-accented dt {
+  font: 15px/1.3 var(--font-game);
+}
+
+/* ================= bordas do rolável da ficha (F9) ================= */
+/* nada fatiado contra a borda: quando a ficha (celular) ou a coluna (computador, deitado) rola, uma máscara chapada
+   na cor da tela cobre a borda daquele lado (12px, ou a linha inteira que a borda cortaria: --odt-fold-top/bottom) — só enquanto há o que rolar dali (data-edge-top/bottom, medido
+   pela página); sem degradê dentro da tela */
+.odt-screen::before,
+.odt-screen::after {
+  content: '';
+  position: sticky;
+  z-index: 6;
+  display: none;
+  height: 12px;
+  background: var(--cream);
+  pointer-events: none;
+}
+
+/* a ficha rola com padding 12px em cima e 16px embaixo: as faixas encostam na borda de verdade */
+.odt-screen::before {
+  top: -12px;
+  height: var(--odt-fold-top, 12px);
+  margin: -12px -14px calc(12px - var(--odt-fold-top, 12px));
+}
+
+.odt-screen::after {
+  bottom: -16px;
+  height: var(--odt-fold-bottom, 12px);
+  margin: calc(-1 * var(--odt-fold-bottom, 12px)) -14px 0;
+}
+
+.odt-screen[data-edge-top]::before,
+.odt-screen[data-edge-bottom]::after {
+  display: block;
+}
+
+/* com um diálogo aberto (menu do golpe, SIM/NÃO) a máscara do alto fica — nenhuma linha fatiada sob a barra (G3; ela
+   só cobre a linha cortada acima do diálogo, que entra à vista com folga) — e a do pé sai: o diálogo rolado até o
+   pé nunca tem a moldura coberta (a coluna é um contexto de empilhamento próprio, o z-index não a atravessa) */
+.odt-screen:has([data-console-dialog])::after {
+  display: none;
+}
+
+/* o cursor e os diálogos rolados até a vista param fora das faixas (a moldura inteira, nunca sob a máscara) */
+.odt-screen,
+.odt-screen .odt-info {
+  scroll-padding-block: 14px;
+}
+
+@container pds (min-width: 440px) {
+  /* a coluna: as faixas da Pokédex (8px no alto, a dobra no pé) viram as de 12px, só quando rola */
+  .odt-screen .odt-info::before {
+    display: none;
+    height: var(--odt-fold-top, 12px);
+    margin-bottom: calc(-1 * var(--odt-fold-top, 12px));
+    background: var(--cream);
+  }
+
+  /* o pé da coluna diz que a tabela continua (portão final, arte 9): o ▼ pequeno no meio, só quando a faixa tem
+     14px ou mais */
+  .odt-screen .odt-info::after {
+    content: '▼' / '';
+    display: none;
+    height: var(--odt-fold-bottom, 12px);
+    margin-top: calc(-1 * var(--odt-fold-bottom, 12px));
+    overflow: hidden;
+    color: var(--ink-2);
+    font-family: var(--font-game);
+    font-size: clamp(0px, (var(--odt-fold-bottom, 12px) - 13px) * 100, 15px);
+    line-height: var(--odt-fold-bottom, 12px);
+    text-align: center;
+    background: var(--cream);
+  }
+
+  .odt-screen .odt-info[data-edge-top]::before,
+  .odt-screen .odt-info[data-edge-bottom]::after {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .odt-new-move .odt-new-move-action {
+    animation: none;
+  }
+}
+
+/* ================= Ruling 1 — plaquinha MENU =================
+ * Ruling 1 (etapa 3): a ficha do Pokémon do jogador mantém o gatilho do MENU dentro de
+ * `.owned-detail-stage-actions` (contrato do check:menu-layout e do teste de integridade). No console ele é uma
+ * plaquinha MENU no canto de cima à direita da coluna de dados, no plástico dos botões da tela: borda 3px ink,
+ * fundo branco, sombra dura creme; 44px de toque. START também abre o MENU.
+ * Veio do CSS antigo da plaquinha da ficha (etapa 8, Task 2: mesmas regras, mesma ordem).
+ */
+.owned-detail-stage-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.owned-detail-stage-actions .hub-menu-trigger {
+  min-width: 44px;
+  min-height: 44px;
+  gap: 6px;
+  padding: 0 8px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--white);
+  box-shadow: 2px 2px 0 var(--cream-2);
+}
+
+.owned-detail-stage-actions .hub-menu-trigger:hover,
+.owned-detail-stage-actions .hub-menu-trigger:focus-visible {
+  border-color: var(--ink);
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+.owned-detail-stage-actions .hub-menu-trigger:active {
+  translate: 2px 2px;
+}
+
+/* tela estreita: só os quatro quadradinhos (o nome do botão continua "Abrir menu principal") */
+@container pdsinfo (max-width: 359px) {
+  .owned-detail-stage-actions .hub-menu-trigger > span:last-child {
+    display: none;
+  }
+}
+
+/* o tamanho aprovado da plaquinha (o CSS antigo de ajustes da Pokédex, apagado na Task 1, o dava): MENU em .68rem com .07em
+   e a grade de 16px com quadradinhos de 5px. No celular a plaquinha mostra só a grade. */
+.owned-detail-stage-actions .hub-menu-trigger > span:last-child {
+  font-size: 0.68rem;
+  letter-spacing: 0.07em;
+}
+
+.owned-detail-stage-actions .hub-menu-trigger-grid {
+  width: 16px;
+  height: 16px;
+  grid-template-columns: repeat(2, 5px);
+  grid-template-rows: repeat(2, 5px);
+  gap: 3px;
+}

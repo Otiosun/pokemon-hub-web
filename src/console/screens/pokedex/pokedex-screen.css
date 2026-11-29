@@ -1,0 +1,755 @@
+/*
+ * Índice da Pokédex como tela do console (DA §5 "Listas grandes"; protótipo: .dex-grid / .dex-cell).
+ * Dentro da tela: bordas 3px ink, cantos 6px, sombra dura cream-2, zero desfoque.
+ * As colunas da grade são as que o cursor usa (data-cursor-cols lê a grade calculada): 3 numa tela estreita
+ * (celular em pé, nome legível em DotGothic 15px; 13px no de 320px), 6 numa larga (computador e celular deitado).
+ * A largura é a da própria tela (container).
+ */
+
+.pdx-screen {
+  container: pdx / inline-size;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 10px 10px 16px;
+  color: var(--ink);
+  font: 15px/1.4 var(--font-game);
+}
+
+/* ================= topo: busca, FILTROS e NORMAL/SHINY ================= */
+.pdx-tools {
+  display: grid;
+  /* na ordem do cursor: FILTROS, NORMAL, SHINY e a busca (a busca fica junto da grade).
+     Estreita: [FILTROS][NORMAL][SHINY] / [busca de ponta a ponta]; larga: tudo numa linha. */
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+/* o par NORMAL/SHINY é um grupo só para o leitor de tela: na grade, cada botão é uma coluna */
+.pdx-modes {
+  display: contents;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pdx-search {
+  position: relative;
+  grid-column: 1 / -1;
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+/* escrevendo: moldura vermelha parada (o cursor do console está "dentro" do campo) */
+.pdx-search:has(> .pdx-search-field:focus) {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+.pdx-search-key {
+  position: relative;
+  flex: none;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 2px 0 0 2px;
+  color: var(--cream);
+  font: 9px/1 var(--font-pixel);
+  background: var(--ink);
+  cursor: pointer;
+}
+
+/* alvo de 44px invisível (fix round 1 da Task 8): a tecla também pega o toque na borda de 3px da barra */
+.pdx-search-key::before {
+  content: '';
+  position: absolute;
+  inset: -3px 0;
+}
+
+#console-screen .pdx-search-key[data-cursor]:focus-visible,
+#console-screen .pdx-search-key[data-cursor][data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-ui);
+  outline-offset: 5px;
+}
+
+/* 16px em todas as larguras: o iOS não dá zoom no campo (C2) */
+.pdx-search-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* alvo de 44px invisível (fix round 1 da Task 8): o campo (transparente, sem borda) se estica sobre a borda de
+     3px da barra; o texto fica no mesmo lugar (centrado no meio da mesma altura) */
+  margin-block: -3px;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: 0 3px 3px 0;
+  color: var(--ink);
+  font: 16px/1 var(--font-game);
+  background: transparent;
+  outline: none;
+  appearance: none;
+}
+
+.pdx-search-field::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+
+.pdx-search-field::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+.pdx-button,
+.pdx-mode {
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 9px/1.2 var(--font-pixel);
+  white-space: nowrap;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+/* botão de plástico: afunda 2px ao apertar (DA §6) */
+.pdx-button:active:not(:disabled, [aria-disabled='true']),
+.pdx-mode:active:not(:disabled, [aria-disabled='true']),
+.pdx-chip:active {
+  translate: 2px 2px;
+  box-shadow: 1px 1px 0 var(--cream-2);
+}
+
+.pdx-filters-key.has-active {
+  background: var(--cream-hi);
+}
+
+.pdx-mode.is-active {
+  color: var(--cream);
+  background: var(--ink);
+}
+
+/* SHINY ativo: dourado escuro com texto branco (5,9:1, A1) */
+.pdx-mode.is-shiny.is-active {
+  color: var(--white);
+  background: var(--gold-ui);
+}
+
+.pdx-button:disabled,
+.pdx-mode:disabled,
+.pdx-search-key:disabled,
+.pdx-search-field:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* bloqueado mas no cursor (SHINY sem histórico, LIMPAR sem filtro): legível, sem opacidade (A5) — texto
+   ink-2 e borda tracejada dizem "indisponível" */
+.pdx-mode[aria-disabled='true']:not(:disabled),
+.pdx-button[aria-disabled='true'] {
+  border-style: dashed;
+  border-color: var(--ink-2);
+  color: var(--ink-2);
+  background: var(--paper);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* item com o cursor fica vermelho, como os tiles do MENU */
+#console-screen .pdx-button[data-cursor]:focus-visible,
+#console-screen .pdx-button[data-cursor][data-cursor-on]:focus,
+#console-screen .pdx-mode[data-cursor]:focus-visible,
+#console-screen .pdx-mode[data-cursor][data-cursor-on]:focus,
+#console-screen .pdx-chip[data-cursor]:focus-visible,
+#console-screen .pdx-chip[data-cursor][data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+/* ================= filtros ativos: chips no material dos cartões (R9) ================= */
+/* grade de verdade: as colunas que o cursor lê (data-cursor-cols) são as desenhadas.
+   Estreita: 2 por linha; larga: todos numa linha (no máximo 4 filtros). Cada chip tem a largura do texto. */
+.pdx-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pdx-chip {
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 9px/1 var(--font-pixel);
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.pdx-chip > span {
+  color: var(--red-ui);
+  font: 10px/1 var(--font-pixel);
+}
+
+#console-screen .pdx-chip[data-cursor]:focus > span,
+#console-screen .pdx-chip[data-cursor]:focus-visible > span {
+  color: var(--white);
+}
+
+/* ================= linha de contagem ================= */
+/* quando não cabe numa linha, a contagem quebra em duas (nunca corta, P2); cada parte fica inteira */
+.pdx-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 14px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 3px solid var(--cream-2);
+  color: var(--ink-2);
+  font: 9px/1.3 var(--font-pixel);
+}
+
+.pdx-status > span {
+  white-space: nowrap;
+}
+
+.pdx-status b {
+  color: var(--ink);
+  font-weight: inherit;
+}
+
+/* estreita: a contagem cabe numa linha só (abreviada); o texto inteiro fica para o leitor de tela (R10) */
+.pdx-short {
+  display: inline;
+}
+
+/* "REG" só na tela bem estreita (Q3); no resto, "REGISTROS" */
+.pdx-reg-short {
+  display: none;
+}
+
+.pdx-long {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ================= a grade de cartões ================= */
+.pdx-grid {
+  --pdx-art: 76px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pdx-grid.is-filtering {
+  opacity: 0.5;
+}
+
+.pdx-card {
+  container: pdx-card / inline-size;
+  position: relative;
+  display: flex;
+  min-width: 0;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 4px 2px 5px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.pdx-card-top {
+  display: flex;
+  min-height: 12px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 2px;
+}
+
+.pdx-card-no {
+  color: var(--ink-2);
+  font: 9px/1 var(--font-pixel);
+}
+
+.pdx-card-shiny {
+  color: var(--gold);
+  font: 15px/1 var(--font-game);
+}
+
+/* capturado: uma pokébola de pixel no canto (o estilo diz CAPTURADO; o LCD e o leitor dizem o resto) */
+.pdx-card.is-caught .pdx-card-top::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: linear-gradient(var(--red) 0 45%, var(--ink) 45% 60%, var(--white) 60%);
+}
+
+/* avistado: no lugar da pokébola, um olho de pixel (pupila ink num olho branco de borda ink-2) (R12) */
+.pdx-card.is-seen .pdx-card-top::after {
+  content: '';
+  width: 10px;
+  height: 6px;
+  margin-left: auto;
+  border: 2px solid var(--ink-2);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ink) 0 2px, var(--white) 2px);
+}
+
+.pdx-card.is-shiny-seen.is-caught .pdx-card-top::after,
+.pdx-card.is-shiny-seen.is-seen .pdx-card-top::after {
+  margin-left: 0;
+}
+
+/* a arte não encosta no nome: 2px de respiro (R2) */
+.pdx-card-art {
+  display: flex;
+  width: 100%;
+  height: var(--pdx-art);
+  margin-bottom: 2px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.pdx-card-sprite {
+  display: contents;
+}
+
+/* o sprite de 96px quase do tamanho da caixa (fator 1.05; 1× no computador): nada corta o Pokémon (R2) */
+.pdx-card-art img {
+  width: calc(var(--pdx-art) * 1.05);
+  height: calc(var(--pdx-art) * 1.05);
+  max-width: none;
+  flex: none;
+  object-fit: contain;
+}
+
+.pdx-card-art .pokemon-asset-placeholder,
+.pdx-card-glyph {
+  display: grid;
+  place-items: center;
+  border: 0;
+  color: var(--ink-2);
+  font: 16px/1 var(--font-pixel);
+  background: none;
+}
+
+.pdx-card-glyph.is-locked {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+/* nome legível no celular: DotGothic 15px, o piso da DA (A3, a11y r5). O tamanho vem da largura do cartão, não da
+   janela (portão final, arte 1): o nome mais longo tem 10 letras de 0,5em, então 15px pede 75px e desce em degraus
+   inteiros (14, 13, 12px) quando o cartão estreita — celular de 320px e deitado ficam em 13px, como na etapa 2 —,
+   sem nunca cortar glifo (exceção medida, A3) */
+.pdx-card-name {
+  overflow: hidden;
+  font: 15px/1.2 var(--font-game);
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+
+@container pdx-card (max-width: 76.49px) {
+  .pdx-card-name {
+    font-size: 14px;
+  }
+}
+
+@container pdx-card (max-width: 70.99px) {
+  .pdx-card-name {
+    font-size: 13px;
+  }
+}
+
+@container pdx-card (max-width: 65.49px) {
+  .pdx-card-name {
+    font-size: 12px;
+  }
+}
+
+/* avistado: borda mais clara que o capturado */
+.pdx-card.is-seen {
+  border-color: var(--ink-2);
+}
+
+/* desconhecido: cartão de papel com borda tracejada ink-2 e "?" ink-2 (contraste ≥ 3:1, A5), sem sombra */
+.pdx-card.is-unknown {
+  border-style: dashed;
+  border-color: var(--ink-2);
+  color: var(--ink-2);
+  background: var(--paper);
+  box-shadow: none;
+}
+
+.pdx-card.is-shiny-visual {
+  border-color: var(--gold);
+}
+
+/* o cartão com o cursor clareia (protótipo .dex-cell.on); a moldura vermelha é a da casca */
+#console-screen .pdx-card[data-cursor]:focus-visible,
+#console-screen .pdx-card[data-cursor][data-cursor-on]:focus {
+  background: var(--cursor-soft);
+}
+
+/* carregando: 12 cartões-esqueleto piscando em 2 degraus */
+.pdx-card.is-skeleton {
+  min-height: calc(var(--pdx-art) + 40px);
+  border-color: var(--cream-2);
+  background: var(--paper);
+  box-shadow: none;
+  animation: pdx-skeleton 1.2s steps(2, jump-none) infinite;
+}
+
+@keyframes pdx-skeleton {
+  to {
+    background: var(--cream);
+  }
+}
+
+/* ================= estados ditos pelo Rotom (centrados na área creme, R11) ================= */
+.pdx-screen.is-state {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.pdx-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin: 18px auto 6px;
+  width: min(100%, 520px);
+}
+
+.pdx-state > .cs-rotom {
+  align-self: stretch;
+}
+
+.pdx-state-plate {
+  margin: 0;
+  padding: 10px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  font: 12px/1.4 var(--font-pixel);
+  text-align: center;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+/* a peça de pixel do estado: pokébola apagada ou "?" numa moldura tracejada */
+.pdx-state-mark {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+  place-items: center;
+  font: 20px/1 var(--font-pixel);
+  font-style: normal;
+  color: var(--ink-2);
+}
+
+.pdx-state-mark.is-ball {
+  position: relative;
+  border: 3px solid var(--ink-2);
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--cream-2) 0 44%, var(--ink-2) 44% 56%, var(--paper) 56%);
+}
+
+.pdx-state-mark.is-ball::after {
+  content: '';
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 3px solid var(--ink-2);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.pdx-state-mark.is-question {
+  border: 3px dashed var(--ink-2);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+/* ================= sub-tela de filtros ================= */
+.pdx-filter-value {
+  display: flex;
+  justify-content: center;
+}
+
+/* a explicação de cada linha legível: DotGothic 15px (A8) */
+.pdx-filter-row .hub-menu-row-main small {
+  font-size: 15px;
+}
+
+.pdx-filter-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pdx-filter-type img,
+.pdx-filter-type svg {
+  width: 18px;
+  height: 18px;
+}
+
+.pdx-filter-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.pdx-button.is-primary {
+  color: var(--white);
+  background: var(--teal);
+}
+
+/* toque: a busca tem 44px úteis dentro da borda de 3px (X5) */
+@media (pointer: coarse) {
+  .pdx-search {
+    min-height: 50px;
+  }
+}
+
+/* tela bem estreita (celular de 320–360px): FILTROS, NORMAL e SHINY cabem inteiros a 9px (nada abaixo de 9px,
+   Q2) — folga 5px, sem o ✦ do SHINY e sem o "(0)" quando não há filtro (os chips dizem quantos há); com filtro
+   ativo, "FILTROS 1" sem parênteses e folga de 3px. Folgas menores e a contagem numa linha só ("386 REG · 374
+   VIS · 365 CAP"): a primeira tela mostra a fileira de cartões (Q3) */
+@container pdx (max-width: 300px) {
+  .pdx-screen {
+    padding-top: 8px;
+  }
+
+  .pdx-tools {
+    gap: 4px;
+  }
+
+  .pdx-button,
+  .pdx-mode {
+    padding: 0 5px;
+  }
+
+  .pdx-tools:has(.pdx-filters-key.has-active) :is(.pdx-button, .pdx-mode) {
+    padding: 0 3px;
+  }
+
+  .pdx-mode-star,
+  .pdx-filters-paren,
+  .pdx-filters-key:not(.has-active) .pdx-filters-count {
+    display: none;
+  }
+
+  .pdx-search-key {
+    padding: 0 6px;
+  }
+
+  .pdx-status {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 0 6px;
+    margin: 8px 0 6px;
+    padding-bottom: 4px;
+  }
+
+  .pdx-status > span + span::before {
+    content: '·' / '';
+    margin-right: 6px;
+  }
+
+  /* com filtro ativo, os chips e a contagem dividem a mesma linha (só "N REG": o progresso VIS/CAP sai) —
+     a grade de cartões sobe e a primeira tela mostra sprites; com vários chips, a contagem desce para a
+     linha de baixo */
+  .pdx-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 8px;
+    margin: 8px 0 6px;
+    padding-bottom: 4px;
+    border-bottom: 3px solid var(--cream-2);
+  }
+
+  .pdx-meta .pdx-chips {
+    margin-top: 0;
+  }
+
+  /* com filtro: chip de 28px desenhado, alvo de toque de 44px (o ::after estica a área clicável) */
+  .pdx-meta:has(.pdx-chips) {
+    margin: 4px 0 4px;
+    padding-bottom: 3px;
+  }
+
+  .pdx-meta .pdx-chip {
+    position: relative;
+    min-height: 28px;
+  }
+
+  .pdx-meta .pdx-chip::after {
+    content: '';
+    position: absolute;
+    inset: -8px 0;
+  }
+
+  .pdx-search {
+    min-height: 44px;
+  }
+
+  .pdx-meta .pdx-status {
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .pdx-chips + .pdx-status > span + span {
+    display: none;
+  }
+
+  .pdx-reg-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .pdx-reg-short {
+    display: inline;
+  }
+}
+
+/* ================= tela larga: celular deitado e computador (6 colunas, topo numa linha) ================= */
+@container pdx (min-width: 440px) {
+  .pdx-tools {
+    grid-template-columns: auto auto auto minmax(0, 1fr);
+  }
+
+  .pdx-search {
+    grid-column: auto;
+  }
+
+  .pdx-chips {
+    grid-template-columns: repeat(4, max-content);
+  }
+
+  .pdx-short {
+    display: none;
+  }
+
+  .pdx-long {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .pdx-grid {
+    --pdx-art: 72px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* celular deitado: FILTROS, NORMAL e SHINY viram um controle só (bordas coladas, R10) */
+@container pdx (min-width: 440px) and (max-width: 719px) {
+  .pdx-tools {
+    column-gap: 0;
+  }
+
+  .pdx-tools > .pdx-filters-key {
+    border-radius: 6px 0 0 6px;
+  }
+
+  .pdx-modes > .pdx-mode {
+    margin-left: -3px;
+    border-radius: 0;
+  }
+
+  .pdx-modes > .pdx-mode.is-shiny {
+    border-radius: 0 6px 6px 0;
+  }
+
+  .pdx-search {
+    margin-left: 10px;
+  }
+}
+
+/* ================= tela grande (computador): cartões maiores, sprite em 1×, nome em pixel ================= */
+@container pdx (min-width: 720px) {
+  .pdx-screen > * {
+    margin-inline: 4px;
+  }
+
+  .pdx-screen > .pdx-state {
+    margin-inline: auto;
+  }
+
+  .pdx-button,
+  .pdx-mode {
+    padding: 0 12px;
+  }
+
+  .pdx-search-field {
+    padding: 0 10px;
+  }
+
+  .pdx-grid {
+    --pdx-art: 96px;
+    gap: 10px;
+  }
+
+  .pdx-card-art img {
+    width: var(--pdx-art);
+    height: var(--pdx-art);
+  }
+
+  .pdx-card {
+    padding: 4px 5px 6px;
+  }
+
+  .pdx-card-name {
+    font: 9px/1.4 var(--font-pixel);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pdx-card.is-skeleton {
+    animation: none;
+  }
+}

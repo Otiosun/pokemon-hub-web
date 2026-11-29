@@ -1,0 +1,1174 @@
+/*
+ * Ficha da espécie como tela do console (DA §5 "Fichas"; protótipo SCREENS.species: .sp, .sp-art, .sp-tog).
+ * A ficha ocupa a tela inteira do console (absoluta dentro de #console-screen) e decide o arranjo pela própria
+ * largura: estreita (celular em pé) = palco em cima (centrado) e dados embaixo, tudo rolando junto;
+ * deitado = palco à esquerda (~52%) e dados à direita rolando; computador = palco à esquerda (~48%, ≥ 380px de
+ * largura e a altura inteira da tela) e dados à direita (P1).
+ * Em todas: setas ◀ ▶ inteiras fora da moldura, na altura do meio do palco. O seletor 2D/3D é uma aba no canto
+ * de cima à direita do palco no computador (como o protótipo) e fica embaixo do palco no celular (Ruling 5). Dentro da tela: bordas 3px ink, cantos 6px, sombra dura cream-2, zero desfoque; o céu e o chão do palco
+ * são duas cores chapadas (corte seco a 62%, como o protótipo).
+ */
+
+.pds-screen {
+  --side-w: 36px;
+  --tog-h: 42px;
+  position: absolute;
+  inset: 0;
+  container: pds / size;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px 16px;
+  color: var(--ink);
+  font: 15px/1.4 var(--font-game);
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-2) transparent;
+}
+
+.pds {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ================= palco ================= */
+/* estreita: o palco usa toda a largura que as setas deixam (P1), quadrado, até 260px */
+.pds-visual {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  align-self: center;
+  /* lugar das setas dos dois lados e do seletor 2D/3D embaixo do palco */
+  padding: 0 calc(var(--side-w) + 10px) calc(var(--tog-h) + 14px);
+}
+
+.pds-frame {
+  position: relative;
+  width: 100%;
+  max-width: 260px;
+  margin-inline: auto;
+  aspect-ratio: 1;
+}
+
+/* celular em pé com altura de sobra: o palco fica em pé (3:4) para os sprites grandes caberem em 2× (P1) */
+@container pds (max-width: 439px) and (min-height: 420px) {
+  .pds-frame {
+    max-width: 240px;
+    aspect-ratio: 3 / 4;
+  }
+}
+
+/* desconhecido: sem seletor 2D/3D, sem lugar reservado para ele */
+.pds-visual.is-unknown {
+  padding-bottom: 0;
+}
+
+.pds-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #cdeef0 0 62%, #a9d482 62%);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.pds-art.is-3d {
+  background: linear-gradient(180deg, #d9f3ff 0 62%, #9fd47a 62%);
+}
+
+/* desconhecido: palco de papel e só um "?" (nada de silhueta, nome ou tipo) */
+.pds-art.is-unknown {
+  border-color: var(--ink-2);
+  border-style: dashed;
+  background: linear-gradient(180deg, var(--paper) 0 62%, var(--cream-2) 62%);
+}
+
+/* o palco é o item do cursor: um botão do tamanho do palco, sem cara de botão */
+.pds-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pds-art.is-unknown .pds-stage {
+  cursor: default;
+}
+
+/* a moldura vermelha do cursor vai no palco inteiro (o botão fica dentro do recorte arredondado) */
+#console-screen .pds-art .pds-stage[data-cursor]:focus-visible,
+#console-screen .pds-art .pds-stage[data-cursor][data-cursor-on]:focus {
+  outline: none;
+  animation: none;
+}
+
+.pds-frame:has(.pds-stage:focus-visible) > .pds-art,
+.pds-frame:has(.pds-stage[data-cursor-on]:focus) > .pds-art {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+  animation: cs-cursor 0.6s steps(2, jump-none) infinite;
+}
+
+/* a sombra no chão: o centro dela fica a 24% do pé do palco */
+.pds-floor {
+  position: absolute;
+  bottom: 18%;
+  left: 23%;
+  width: 54%;
+  height: 12%;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+/* o sprite pisa na sombra: pé do sprite no centro da elipse, escala inteira posta pela ficha (R1).
+   Fica escondido até ter a medida (sem pulo de tamanho). */
+.pds-sprite {
+  position: absolute;
+  bottom: 24%;
+  left: 50%;
+  z-index: 1;
+  max-width: none;
+  translate: -50% 4%;
+  visibility: hidden;
+}
+
+.pds-sprite.is-ready {
+  visibility: visible;
+}
+
+/* o sprite parado (96px) tem uma folga embaixo: desce um pouco para os pés tocarem a sombra */
+.pds-sprite[data-asset-role='pixel'] {
+  translate: -50% 12%;
+}
+
+/* o GIF já se mexe sozinho: o pulinho de 2 degraus é só do sprite parado (I10) */
+.pds-sprite.is-ready[data-asset-role='pixel'] {
+  animation: pds-bob 1.4s steps(2, jump-none) infinite;
+}
+
+/* 3D sem modelo: o sprite continua, esmaecido, atrás da faixa (R7) */
+.pds-sprite.is-faded {
+  opacity: 0.45;
+}
+
+@keyframes pds-bob {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.pds-stage .pokemon-asset-placeholder,
+.pds-unknown-mark {
+  border: 0;
+  color: var(--ink-2);
+  font: 40px/1 var(--font-pixel);
+  background: none;
+}
+
+/* 3D: o viewer cobre o palco; as falas dele (carregando, status) ficam por conta da ficha */
+.pds-model {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.pds-model .generations-status,
+.pds-model .generations-loading,
+.pds-model .generations-error {
+  display: none;
+}
+
+.pds-model .generations-canvas {
+  cursor: grab;
+}
+
+/* carregando o 3D: pokébola no meio do palco e a etiqueta embaixo dela */
+.pds-model-status {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+}
+
+.pds-model-status.is-waiting {
+  top: 50%;
+  right: 8px;
+  left: 8px;
+  flex-direction: column;
+  gap: 8px;
+  translate: 0 -50%;
+}
+
+.pds-model-status-text {
+  padding: 4px 6px;
+  border-radius: 3px;
+  color: var(--white);
+  font: 9px/1.5 var(--font-pixel);
+  text-align: center;
+  background: var(--ink);
+}
+
+/* 3D sem modelo: uma faixa no chão do palco (placa curta + a frase + TENTAR / VER 2D), R6 e R7 */
+.pds-model-status.is-strip {
+  right: 6px;
+  bottom: 6px;
+  left: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+  padding: 6px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+/* a placa "3D OFF": etiqueta no canto do céu (fora da faixa, que fica só com a frase e os botões) */
+.pds-model-plate {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  padding: 3px 5px;
+  border-radius: 3px;
+  color: var(--white);
+  font: 9px/1.3 var(--font-pixel);
+  background: var(--ink);
+}
+
+.pds-model-status-line {
+  font: 15px/1.3 var(--font-game);
+}
+
+.pds-model-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.pds-chip-button {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 9px/1.2 var(--font-pixel);
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+/* pokébola girando enquanto o modelo chega (nada de imagem parada que pareça um modelo travado) */
+.pds-ball {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  box-sizing: border-box;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--red) 0 44%, var(--ink) 44% 56%, var(--white) 56%);
+  animation: pds-ball-spin 0.8s steps(8) infinite;
+}
+
+.pds-ball::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  translate: -50% -50%;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--white);
+}
+
+@keyframes pds-ball-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* aviso curto do palco (A no 3D, 3D indisponível): frase em DotGothic (R6) */
+.pds-notice {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 4;
+  max-width: calc(100% - 16px);
+  margin: 0;
+  padding: 2px 6px;
+  border-radius: 3px;
+  color: var(--white);
+  font: 15px/1.3 var(--font-game);
+  background: var(--ink);
+  pointer-events: none;
+}
+
+/* seletor 2D/3D deitado embaixo do palco, no material do protótipo (.sp-tog) */
+.pds-tog {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 2px;
+  translate: -50% 0;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 2px 2px 0 var(--cream-2);
+}
+
+.pds-tog button {
+  min-width: 44px;
+  min-height: 30px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 3px;
+  color: var(--ink-2);
+  font: 9px/1 var(--font-pixel);
+  background: transparent;
+  cursor: pointer;
+}
+
+.pds-tog button.is-on {
+  color: var(--white);
+  background: var(--teal);
+}
+
+/* foco do teclado igual ao do console, e o foco tem a mesma cara do hover (X4) */
+.pds-tog button:focus-visible,
+.pds-side:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+.pds-tog button:hover:not(.is-on, [aria-disabled='true']),
+.pds-tog button:focus-visible:not(.is-on, [aria-disabled='true']) {
+  color: var(--ink);
+  background: var(--cursor-soft);
+}
+
+.pds-tog button[aria-disabled='true'] {
+  color: var(--ink-2);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+/* anterior/próximo: setas inteiras fora da moldura, na altura do meio do palco (tocar = trocar de espécie) */
+.pokedex-species-side-nav {
+  position: absolute;
+  top: 50%;
+  right: calc(-1 * (var(--side-w) + 10px));
+  left: calc(-1 * (var(--side-w) + 10px));
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.pds-side {
+  display: grid;
+  width: var(--side-w);
+  height: 40px;
+  box-sizing: border-box;
+  place-items: center;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 12px/1 var(--font-pixel);
+  text-decoration: none;
+  background: var(--white);
+  box-shadow: 2px 2px 0 var(--cream-2);
+  pointer-events: auto;
+}
+
+/* sem vizinho (nº 1 e nº 386): a seta fica, do mesmo tamanho, tracejada em ink-2 a meia força e com o ◀/▶ em
+   ink-2 (não some, P7) */
+.pds-side.is-placeholder {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--ink-2) 50%, transparent);
+  color: var(--ink-2);
+  background: var(--paper);
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.pds-side:hover:not(.is-placeholder),
+.pds-side:focus-visible:not(.is-placeholder) {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+/* botões de plástico: afundam 2px ao apertar (DA §6, I6) */
+.pds-side:active:not(.is-placeholder),
+.pds-tog button:active:not([aria-disabled='true']),
+.pds-chip-button:active,
+.pds-variant:active:not([aria-disabled='true']) {
+  translate: 2px 2px;
+}
+
+/* toque: alvos de 44px (I7); o 3D não prende a rolagem da ficha — arrastar na vertical rola, na horizontal
+   gira (I8; só a moldura do viewer muda) */
+@media (pointer: coarse) {
+  .pds-screen {
+    --side-w: 44px;
+    --tog-h: 54px;
+  }
+
+  .pds-tog button,
+  .pds-chip-button,
+  .pds-variant {
+    min-height: 44px;
+  }
+
+  .pds-side {
+    height: 44px;
+  }
+
+  .pds-model,
+  .pds-model canvas {
+    /* biome-ignore lint/complexity/noImportantStyles: o OrbitControls põe touch-action: none em estilo inline */
+    touch-action: pan-y !important;
+  }
+}
+
+/* texto só para o leitor de tela */
+.pds-sr {
+  position: absolute;
+  /* preso no canto do bloco que o contém: nunca empurra a rolagem (a11y r5) */
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* o voltar da ficha (B): invisível até receber foco pelo teclado */
+.pds-up {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pds-up:focus-visible {
+  position: static;
+  display: inline-block;
+  width: auto;
+  height: auto;
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  clip-path: none;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 9px/1.2 var(--font-pixel);
+  text-decoration: none;
+  background: var(--white);
+}
+
+/* ================= dados ================= */
+/* o pé dos dados tem folga: a plaquinha ▼ não cobre a última linha (P6) */
+.pds-info {
+  container: pdsinfo / inline-size;
+  position: relative;
+  min-width: 0;
+  padding-bottom: 24px;
+}
+
+.pds-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px 10px;
+}
+
+/* CAPTURADO / AVISTADO: texto ink, o ● teal (A2) */
+.pds-owned {
+  margin: 0;
+  color: var(--ink);
+  font: 9px/1.4 var(--font-pixel);
+}
+
+.pds-owned-dot {
+  color: var(--ink-2);
+}
+
+.pds-owned.is-caught .pds-owned-dot {
+  color: var(--teal);
+}
+
+.pds-name {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  font: 22px/1.25 var(--font-game);
+}
+
+.pds-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+/* o selo de tipo vira plaqueta do console: fundo branco e borda ink (o ícone mantém a cor do tipo) */
+.pds-types .pokemon-type-badge {
+  min-height: 28px;
+  gap: 6px;
+  padding: 3px 8px 3px 4px;
+  /* biome-ignore lint/complexity/noImportantStyles: o TypeBadge pinta borda e fundo em estilo inline */
+  border: 2px solid var(--ink) !important;
+  border-radius: 4px;
+  color: var(--ink);
+  font: 9px/1 var(--font-pixel);
+  letter-spacing: 0;
+  /* biome-ignore lint/complexity/noImportantStyles: o TypeBadge pinta borda e fundo em estilo inline */
+  background: var(--white) !important;
+}
+
+.pds-meta,
+.pds-counts {
+  margin: 6px 0 0;
+  color: var(--ink-2);
+}
+
+.pds-counts {
+  margin-top: 0;
+  color: var(--ink);
+}
+
+/* "5 avistamentos" e "2 capturas" nunca quebram no meio (P8) */
+.pds-counts > span {
+  white-space: nowrap;
+}
+
+/* NORMAL / SHINY: seletor compacto no material do .pds-tog, da largura do texto (R3) */
+.pds-variants {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  gap: 2px;
+  margin: 12px 0 0;
+  padding: 2px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 2px 2px 0 var(--cream-2);
+}
+
+.pds-variant {
+  position: relative;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 3px;
+  color: var(--ink-2);
+  font: 9px/1.2 var(--font-pixel);
+  white-space: nowrap;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* alvo de 44px invisível (fix round 1 da Task 8): 4px a mais em cima e embaixo, dentro do padding + borda do
+   seletor (5px); nada para o lado, então NORMAL e SHINY não se encostam */
+.pds-variant::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.pds-variant.is-active {
+  color: var(--white);
+  background: var(--teal);
+}
+
+/* SHINY ativo: dourado escuro com texto branco (5,9:1, A1) */
+.pds-variant.is-shiny.is-active {
+  color: var(--white);
+  background: var(--gold-ui);
+}
+
+/* SHINY bloqueado: legível, sem opacidade — ✦ e texto ink-2 com contorno tracejado (A5) */
+.pds-variant[aria-disabled='true'] {
+  color: var(--ink-2);
+  outline: 2px dashed var(--ink-2);
+  outline-offset: -4px;
+  cursor: not-allowed;
+}
+
+.pds-desc {
+  margin: 12px 0 0;
+}
+
+.pds-section {
+  margin-top: 16px;
+}
+
+.pds-section-title {
+  margin: 0 0 6px;
+  padding-bottom: 6px;
+  border-bottom: 3px solid var(--cream-2);
+  color: var(--ink-2);
+  font: 9px/1.3 var(--font-pixel);
+}
+
+.pds-rows {
+  margin: 0;
+}
+
+.pds-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding: 5px 0;
+  border-bottom: 2px solid var(--cream-2);
+}
+
+/* rótulos com acento legíveis em pixel: 10px (R6) */
+.pds-row dt {
+  color: var(--ink-2);
+  font: 10px/1.6 var(--font-pixel);
+}
+
+.pds-row dd {
+  margin: 0 0 0 auto;
+  text-align: right;
+}
+
+.pds-row.is-locked dd {
+  color: var(--ink-2);
+}
+
+.pds-owned-link {
+  display: flex;
+  min-height: 44px;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: 12px;
+  padding: 6px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.pds-owned-link > span {
+  font: 9px/1.4 var(--font-pixel);
+}
+
+.pds-owned-link > strong {
+  color: var(--teal);
+  font: 15px/1.3 var(--font-game);
+}
+
+.pds-owned-link.is-empty {
+  border-style: dashed;
+  border-color: var(--ink-2);
+  color: var(--ink-2);
+  background: var(--paper);
+  box-shadow: none;
+}
+
+.pds-owned-link.is-empty > strong {
+  color: var(--ink-2);
+}
+
+.pds-forms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pds-forms li {
+  padding: 2px 8px;
+  border: 2px solid var(--ink-2);
+  border-radius: 4px;
+  background: var(--white);
+}
+
+.pds-forms li.is-default {
+  border-color: var(--ink);
+}
+
+.pds-empty {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* ================= linha evolutiva: cartões que abrem outra ficha ================= */
+.pds-evo {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0 2px;
+}
+
+.pds-evo-branch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pds-evo-children {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px 12px;
+}
+
+/* a coluna da seta tem lugar para a condição (P4): seta pequena e a condição em duas linhas centradas */
+.pds-evo-edge {
+  display: flex;
+  min-width: 64px;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  color: var(--ink-2);
+}
+
+.pds-evo-arrow::before {
+  content: '▼';
+  color: var(--red);
+  font: 10px/1 var(--font-pixel);
+}
+
+.pds-evo-conditions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 132px;
+  font: 15px/1.2 var(--font-game);
+  text-align: center;
+}
+
+.pds-evo-condition {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pds-evo-card {
+  --evo-art-w: 112px;
+  --evo-box-h: 96px;
+  display: flex;
+  width: calc(var(--evo-art-w) + 14px);
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 4px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  /* deitado: a rolagem da coluna para em cartão inteiro (Q9) */
+  scroll-snap-align: center;
+}
+
+/* a linha inteira: a altura da arte vem do grupo (--evo-art-h, Q5); os cartões herdam pelo display: contents */
+.pds-evo-seats {
+  display: contents;
+}
+
+/* a arte do cartão: caixa fixa e o sprite em escala inteira apoiado embaixo (P5) — escondido até ter a medida */
+.pds-evo-art {
+  display: block;
+  margin: 2px 0 4px;
+}
+
+/* celular (linha em pé): caixa grande para o 2× (P5); coluna larga: a linha deitada usa a caixa menor. A altura
+   é a do maior recorte da linha × a escala da linha (Q5), sem 2/3 de branco; até a medida, a caixa padrão */
+.pds-evo-card .pdx-card-sprite.is-seated {
+  position: relative;
+  display: block;
+  width: var(--evo-art-w);
+  height: var(--evo-art-h, var(--evo-box-h));
+  overflow: hidden;
+}
+
+.pds-evo-card .pdx-card-sprite.is-seated img {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  max-width: none;
+  translate: -50% 0;
+  visibility: hidden;
+}
+
+/* espécie ainda não descoberta (EV): cartão de papel tracejado e "?" (sem imagem nem nome) */
+.pds-evo-card.is-unknown {
+  border-style: dashed;
+  border-color: var(--ink-2);
+  color: var(--ink-2);
+  background: var(--paper);
+  box-shadow: none;
+}
+
+.pds-evo-card .pokemon-asset-placeholder,
+.pds-evo-glyph {
+  display: grid;
+  width: var(--evo-art-w);
+  height: var(--evo-art-h, var(--evo-box-h));
+  margin: 2px 0 4px;
+  place-items: center;
+  border: 0;
+  color: var(--ink-2);
+  font: 16px/1 var(--font-pixel);
+  background: none;
+}
+
+.pds-evo-no {
+  color: var(--ink-2);
+  font: 9px/1.3 var(--font-pixel);
+}
+
+.pds-evo-card strong {
+  max-width: 100%;
+  overflow: hidden;
+  font: 15px/1.3 var(--font-game);
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+/* ================= cursor nos itens de dados (vermelho como os tiles do MENU) ================= */
+#console-screen .pds-variant[data-cursor]:focus-visible,
+#console-screen .pds-variant[data-cursor][data-cursor-on]:focus,
+#console-screen .pds-chip-button[data-cursor]:focus-visible,
+#console-screen .pds-chip-button[data-cursor][data-cursor-on]:focus,
+#console-screen .pds-owned-link[data-cursor]:focus-visible,
+#console-screen .pds-owned-link[data-cursor][data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+#console-screen .pds-owned-link[data-cursor]:focus-visible > strong,
+#console-screen .pds-owned-link[data-cursor][data-cursor-on]:focus > strong {
+  color: var(--white);
+}
+
+#console-screen .pds-evo-card[data-cursor]:focus-visible,
+#console-screen .pds-evo-card[data-cursor][data-cursor-on]:focus {
+  background: var(--cursor-soft);
+}
+
+/* ================= linha evolutiva deitada quando a coluna de dados é larga ================= */
+@container pdsinfo (min-width: 460px) {
+  .pds-evo {
+    justify-content: flex-start;
+  }
+
+  .pds-evo-branch {
+    flex-direction: row;
+  }
+
+  .pds-evo-children {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .pds-evo-branch {
+    align-items: center;
+  }
+
+  .pds-evo-edge {
+    padding: 0 8px;
+  }
+
+  .pds-evo-arrow::before {
+    content: '▶';
+  }
+
+  .pds-evo-conditions {
+    max-width: 104px;
+  }
+
+  .pds-evo-card {
+    --evo-art-w: 80px;
+    --evo-box-h: 64px;
+  }
+}
+
+/* ================= tela larga: palco à esquerda do tamanho da tela, dados rolando à direita ================= */
+@container pds (min-width: 440px) {
+  .pds {
+    display: grid;
+    height: 100%;
+    grid-template-columns: minmax(0, 52%) minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .pds-visual {
+    container-type: size;
+    display: grid;
+    width: auto;
+    align-self: stretch;
+    min-height: 0;
+    padding-inline: 0;
+    place-items: center;
+  }
+
+  /* o palco cabe com as setas dos dois lados e o seletor embaixo */
+  .pds-frame {
+    width: min(100cqw - 2 * (var(--side-w) + 8px), 100cqh);
+    max-width: none;
+  }
+
+  .pds-info {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 2px 24px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink-2) transparent;
+  }
+
+  /* o topo da coluna rolada: uma faixa creme de 8px em dois degraus chapados (a DA não deixa degradê dentro
+     da tela; o texto que sobe some atrás dela, P6) */
+  .pds-info::before {
+    content: '';
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: block;
+    height: 8px;
+    margin-bottom: -2px;
+    background: linear-gradient(var(--cream) 0 4px, color-mix(in srgb, var(--cream) 60%, transparent) 4px 8px);
+    pointer-events: none;
+  }
+
+  /* o pé da coluna: a linha que a borda de baixo cortaria fica atrás de uma faixa creme (Q6) — a altura vem da
+     página (--pds-fold, a parte que apareceria da linha cortada); sem corte, 0. A faixa diz que a tabela continua
+     (portão final, arte 9): o ▼ pequeno no meio, só quando ela tem 14px ou mais (abaixo disso o tamanho dá 0) */
+  .pds-info::after {
+    content: '▼' / '';
+    position: sticky;
+    /* o sticky para antes da folga de 24px do pé: a faixa desce até a borda de verdade */
+    bottom: -24px;
+    z-index: 2;
+    display: block;
+    height: var(--pds-fold, 0px);
+    margin-top: calc(-1 * var(--pds-fold, 0px));
+    overflow: hidden;
+    color: var(--ink-2);
+    font-family: var(--font-game);
+    font-size: clamp(0px, (var(--pds-fold, 0px) - 13px) * 100, 15px);
+    line-height: var(--pds-fold, 0px);
+    text-align: center;
+    background:
+      linear-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px) 0 0 / 100% 3px,
+      var(--cream);
+    pointer-events: none;
+  }
+}
+
+/* palco pequeno (celular): a faixa do 3D ocupa só o chão (~30% de baixo) numa linha só — placa e botões
+   menores com 6px de folga — e o sprite esmaecido aparece inteiro acima dela (P3); a frase segue na região
+   de status para o leitor de tela */
+@container pds (max-width: 719px) {
+  .pds-model-status.is-strip {
+    right: 6px;
+    bottom: 6px;
+    left: 6px;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .pds-model-plate {
+    top: 6px;
+    left: 6px;
+    padding: 2px 4px;
+  }
+
+  /* o seletor embaixo do palco já leva ao 2D: na faixa só fica TENTAR (Q4) */
+  .pds-chip-button.is-2d {
+    display: none;
+  }
+
+  .pds-model-status-line {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .pds-model-actions {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .pds-model-actions {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* baixo (a faixa fica em ~30% do palco, Q4) e com letra de 9px (nunca 8, Q2); o alvo de toque continua com
+     44px de altura: a área de toque sobe 14px por cima da caixa do botão (dentro do palco, que corta o que sai dele).
+     O inset conta da borda de dentro (2px): -16px dá os 14px de fora (30 + 14 = 44, conferido por elementFromPoint no
+     portão final, a11y 3) */
+  .pds-chip-button {
+    position: relative;
+    min-height: 30px;
+    padding: 0 6px;
+    border-width: 2px;
+    white-space: nowrap;
+    box-shadow: 2px 2px 0 var(--cream-2);
+  }
+
+  .pds-chip-button::after {
+    content: '';
+    position: absolute;
+    inset: -16px -4px 0;
+  }
+}
+
+/* o aviso de entrada no 3D OFF é do celular: no computador a faixa já diz a frase inteira */
+@container pds (min-width: 720px) {
+  .pds-notice.is-off {
+    display: none;
+  }
+}
+
+/* a condição da evolução ("Nível 16") numa linha só a partir de 360px; abaixo disso fica em duas linhas (P4) */
+@media (min-width: 360px) {
+  .pds-evo-condition {
+    display: block;
+    white-space: nowrap;
+  }
+}
+
+/* palco bem pequeno (celular de 320px): "VER 2D" vira "2D" (o nome para o leitor continua "Ver em 2D") */
+@container pds (max-width: 300px) {
+  .pds-chip-long {
+    display: none;
+  }
+
+  /* o sprite esmaecido desce 8px (atrás da faixa): a placa 3D OFF, no canto de cima, não cobre mais a cabeça dele */
+  .pds-sprite.is-faded {
+    translate: 0 8px;
+  }
+}
+
+/* celular deitado: a tela é baixa e larga — colunas ~52/48 (P8), as setas dos lados e o 2D/3D embaixo; a
+   coluna de dados chega até a calha da direita */
+@container pds (min-width: 440px) and (max-width: 719px) {
+  .pds-screen {
+    padding-right: 8px;
+  }
+
+  /* a evolução para em cartão inteiro ao rolar a coluna (Q9); perto de um cartão só, o resto rola livre */
+  .pds-info {
+    scroll-snap-type: y proximity;
+  }
+
+  .pokedex-species-side-nav {
+    right: calc(-1 * (var(--side-w) + 6px));
+    left: calc(-1 * (var(--side-w) + 6px));
+  }
+
+  .pds-visual {
+    padding-bottom: calc(var(--tog-h) + 8px);
+  }
+
+  .pds-tog {
+    top: calc(100% + 6px);
+  }
+}
+
+/* tela grande (computador): palco ~48% com a altura inteira (≥ 380px de largura na janela de 1440px, P1), a
+   seta da esquerda encostada na calha e os dados indo até a calha da direita — calhas iguais (P9); o 2D/3D é
+   uma aba em pé no canto de cima à direita do palco (Ruling 5); nome grande */
+@container pds (min-width: 720px) {
+  .pds {
+    grid-template-columns: minmax(0, 48%) minmax(0, 1fr);
+    gap: 22px;
+  }
+
+  .pds-visual {
+    padding: 0;
+  }
+
+  .pds-frame {
+    width: calc(100cqw - 2 * (var(--side-w) + 10px));
+    height: 100cqh;
+    aspect-ratio: auto;
+  }
+
+  .pokedex-species-side-nav {
+    right: calc(-1 * (var(--side-w) + 10px));
+    left: calc(-1 * (var(--side-w) + 10px));
+  }
+
+  .pds-tog {
+    top: 10px;
+    right: -14px;
+    left: auto;
+    flex-direction: column;
+    gap: 2px;
+    translate: none;
+  }
+
+  .pds-tog button {
+    min-width: 40px;
+    min-height: 32px;
+  }
+
+  .pds-name {
+    font-size: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pds-sprite.is-ready[data-asset-role='pixel'],
+  .pds-ball,
+  .pds-frame:has(.pds-stage:focus-visible) > .pds-art,
+  .pds-frame:has(.pds-stage[data-cursor-on]:focus) > .pds-art {
+    animation: none;
+  }
+}

@@ -1,0 +1,935 @@
+/*
+ * MENU do console (DA §4–§7; protótipo: .menu-grid, .tile, .menu-desc, .list/.row, .dialog).
+ * O <dialog id="hub-global-menu"> é desenhado DENTRO de #console-screen (portal) e cobre a área
+ * visível da tela; o conteúdo da página atrás fica escondido e inerte enquanto ele está aberto.
+ * Fora do console (ADM, até a etapa 7) o mesmo menu aparece num painel creme sobre a página.
+ */
+
+/* ================= moldura da página e gatilho antigo (cabeçalho de módulo antigo, ficha do Pokémon, ADM) ================= */
+.hub-with-navigation {
+  min-height: 100svh;
+  background: #0d1112;
+}
+
+.hub-navigation-content {
+  min-width: 0;
+}
+
+.hub-menu-trigger {
+  min-width: 92px;
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 16px;
+  border: 1px solid rgba(216, 237, 238, 0.18);
+  border-bottom: 3px solid rgba(117, 201, 211, 0.62);
+  border-radius: 999px;
+  background: rgba(11, 16, 18, 0.96);
+  color: #f1f7f7;
+  cursor: pointer;
+}
+
+.hub-menu-trigger > span:last-child {
+  font: 9px/1 var(--font-pixel);
+}
+
+.hub-menu-trigger-grid {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, 6px);
+  grid-template-rows: repeat(2, 6px);
+  place-content: center;
+  gap: 3px;
+}
+
+.hub-menu-trigger-grid i {
+  display: block;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+}
+
+.hub-menu-trigger:hover {
+  border-color: rgba(216, 237, 238, 0.34);
+  border-bottom-color: rgba(117, 201, 211, 0.88);
+}
+
+.hub-menu-trigger:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 3px;
+}
+
+/* ================= a tela MENU dentro do console ================= */
+#console-screen.cs-view-menu {
+  overflow: hidden;
+}
+
+#console-screen.cs-view-menu > :not(.hub-menu-screen) {
+  visibility: hidden;
+}
+
+.hub-menu-screen {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 20;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 14px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  color: var(--ink);
+  font: 15px/1.4 var(--font-game);
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px) 0 0 / 100% 3px,
+    var(--cream);
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-2) transparent;
+}
+/* a troca de tela (abrir, fechar, sub-telas) é a cortina da casca (.cs-wipe, console.css) */
+
+/* MENU: a descrição desce para junto do rodapé de dicas (sem vazio entre ela e o fim da tela) */
+.hub-menu-screen.is-main {
+  display: flex;
+  flex-direction: column;
+}
+.hub-menu-screen.is-main > .hub-menu-desc {
+  flex-shrink: 0;
+  margin-top: auto;
+}
+.hub-menu-screen.is-main > .hub-menu-grid {
+  flex: none;
+  margin-bottom: 12px;
+}
+
+/* ---------- grade de tiles: 2 colunas, todas da mesma altura ---------- */
+.hub-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 10px 14px;
+}
+
+/* o último tile sozinho na fileira ocupa as duas colunas */
+.hub-menu-grid > .hub-menu-tile:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.hub-menu-tile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: 9px/1.2 var(--font-pixel);
+  text-align: left;
+  text-decoration: none;
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+  cursor: pointer;
+}
+
+.hub-menu-tile img {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
+/* o nome nunca quebra no meio da palavra */
+.hub-menu-tile > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+
+/* item atual: marca discreta; item sob o cursor: fica vermelho (protótipo .tile.on).
+   O vermelho é só do cursor: passar o mouse leva o cursor até o tile (a casca cuida disso). */
+.hub-menu-tile[aria-current='page'] {
+  background: #fff7e3;
+}
+
+.hub-menu-tile[aria-current='page']::after {
+  content: 'AQUI';
+  margin-left: auto;
+  padding: 2px 4px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  font: 9px/1 var(--font-pixel);
+  color: var(--ink);
+  background: var(--cream);
+}
+
+.hub-menu-tile:focus-visible,
+.hub-menu-tile[data-cursor-on]:focus {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+/* caixa de descrição do item com o cursor: presa ao pé da lista que rola, sempre inteira */
+.hub-menu-desc {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border: 3px double var(--ink);
+  border-radius: 6px;
+  font: 15px/1.4 var(--font-game);
+  background: var(--white);
+  box-shadow: 0 -6px 0 var(--cream);
+}
+
+/* ---------- OPÇÕES: linhas com ◀ valor ▶ ---------- */
+.hub-menu-list {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+/* a linha é o cartão; o botão principal (o cursor) cobre o cartão inteiro e ◀ ▶ ficam por cima dele */
+.hub-menu-row {
+  position: relative;
+  display: grid;
+  min-height: 48px;
+  box-sizing: border-box;
+  /* a coluna do valor tem largura fixa (17 letras de Press Start 2P): ◀ e ▶ ficam parados e alinhados */
+  --value-w: calc(17 * 9px);
+  grid-template-columns: minmax(0, 1fr) auto min(var(--value-w), calc(100% - 96px)) auto;
+  align-items: center;
+  gap: 0 2px;
+  padding: 2px 4px 2px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.hub-menu-row-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: none;
+  cursor: pointer;
+}
+
+.hub-menu-row-main::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* o cursor desenha a moldura no cartão inteiro, não só no texto */
+#console-screen .hub-menu-row > .hub-menu-row-main[data-cursor]:focus,
+#console-screen .hub-menu-row > .hub-menu-row-main[data-cursor][data-cursor-on]:focus {
+  outline: 0;
+  animation: none;
+}
+
+.hub-menu-row:has(> .hub-menu-row-main:focus-visible),
+.hub-menu-row:has(> .hub-menu-row-main[data-cursor-on]:focus) {
+  background: #fff7e3;
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+  animation: cs-cursor 0.6s steps(2, jump-none) infinite;
+}
+
+.hub-menu-row-main b {
+  font: 9px/1.2 var(--font-pixel);
+}
+
+.hub-menu-row-main small {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.hub-menu-row-value {
+  min-width: 0;
+  font: 9px/1.2 var(--font-pixel);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* ◀ e ▶: alvos próprios de 44px (◀ = anterior, ▶ = próximo) */
+.hub-menu-row-arrow {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  color: var(--red);
+  font: 16px/1 var(--font-game);
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hub-menu-row-arrow:active {
+  translate: 0 1px;
+}
+
+/* ---------- OPÇÕES: só a lista rola; a frase fica fixa embaixo e nunca corta o último cartão ---------- */
+.hub-menu-screen.is-options {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.hub-menu-screen.is-options > .hub-menu-sub {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.hub-menu-screen.is-options .hub-menu-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: -6px;
+  padding: 6px 6px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-2) transparent;
+  /* o fim da área que rola se apaga em 12px: dá para ver que há mais embaixo (no fim, é só o respiro) */
+  mask-image: linear-gradient(180deg, #000 calc(100% - 12px), transparent);
+}
+.hub-menu-screen.is-options .hub-menu-list > li {
+  flex-shrink: 0;
+}
+.hub-menu-screen.is-options .hub-menu-desc {
+  position: static;
+  flex: none;
+  box-shadow: none;
+}
+
+/* ---------- sub-telas: uma coluna que ocupa a tela (o Rotom fica ancorado embaixo) ---------- */
+.hub-menu-sub {
+  display: flex;
+  min-height: 100%;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ---------- AJUDA: 6 cartões dos botões, SISTEMAS e o Rotom embaixo ---------- */
+.hub-help-keys {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  list-style: none;
+}
+
+.hub-help-keys li {
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  font: 15px/1.2 var(--font-game);
+  background: var(--white);
+  box-shadow: 3px 3px 0 var(--cream-2);
+}
+
+.hub-help-keys b {
+  flex-shrink: 0;
+  padding: 3px 5px;
+  border-radius: 3px;
+  font: 9px/1.2 var(--font-pixel);
+  color: var(--cream);
+  background: var(--ink);
+}
+
+/* os cartões na altura natural (nada estica: a fala que muda de tamanho não faz os cartões pularem); o Rotom
+   continua ancorado embaixo */
+.hub-help-keys {
+  flex: none;
+}
+
+.hub-help-key-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* o desenho da tecla física, na cor de verdade da peça (todos na mesma faixa de 28px: 6 cartões cabem com o Rotom) */
+.hub-help-glyph {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+}
+.hub-help-glyph.is-dpad {
+  width: 28px;
+  height: 28px;
+  background:
+    linear-gradient(#2c2c33, #2c2c33) center / 34% 100% no-repeat,
+    linear-gradient(#2c2c33, #2c2c33) center / 100% 34% no-repeat;
+  filter: drop-shadow(0 2px 0 #000);
+}
+.hub-help-glyph.is-a,
+.hub-help-glyph.is-b {
+  width: 16px;
+  height: 28px;
+  border: 3px solid var(--ink);
+  border-radius: 99px;
+  box-shadow: 0 2px 0 var(--ink);
+}
+.hub-help-glyph.is-a {
+  background: #136aa6;
+}
+.hub-help-glyph.is-b {
+  background: #b80d22;
+}
+.hub-help-glyph.is-start {
+  width: 34px;
+  height: 14px;
+  margin: 7px 0;
+  border: 3px solid var(--ink);
+  border-radius: 99px;
+  background: var(--white);
+  box-shadow: 0 2px 0 var(--ink);
+}
+/* SELECT: a telinha verde mínima (cor chapada da peça, a faixa escura do vidro em cima, sem degradê) */
+.hub-help-glyph.is-select {
+  width: 34px;
+  height: 24px;
+  margin: 2px 0;
+  border: 3px solid var(--ink);
+  border-radius: 3px;
+  background: #3fae3c;
+  box-shadow:
+    inset 0 3px 0 #0d3b0f,
+    0 2px 0 var(--ink);
+}
+/* o botão de cor: a cúpula preta com um brilho de pixel quadrado */
+.hub-help-glyph.is-skin {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  margin: 3px 0;
+  border: 3px solid #000;
+  border-radius: 50%;
+  background: #2a2a30;
+  box-shadow: 0 2px 0 #000;
+}
+.hub-help-glyph.is-skin::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  width: 4px;
+  height: 4px;
+  background: #6a6a72;
+}
+
+/* o cartão do botão de que o Rotom está falando */
+.hub-help-keys li.is-on {
+  color: var(--white);
+  background: var(--red-ui);
+}
+
+.hub-help-keys li.is-on b {
+  color: var(--ink);
+  background: var(--cream);
+}
+
+.hub-menu-help-link {
+  justify-content: space-between;
+}
+
+/* o ▶ vermelho de "abre", o mesmo das setas das Opções e da ação das telas de estado */
+/* o mesmo ▶ das Opções (16px da letra de jogo): no Press Start de 10px ele tinha ~6px e sumia na linha (B6) */
+.hub-menu-help-arrow {
+  color: var(--red);
+  font: 16px/1 var(--font-game);
+}
+
+.hub-help-talk {
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.hub-help-talk .cs-rotom {
+  margin: 0;
+}
+
+/* ================= fora do console (ADM): painel creme sobre a página ================= */
+.hub-menu-standalone {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgba(13, 17, 18, 0.72);
+}
+
+.hub-menu-standalone .hub-menu-screen {
+  position: relative;
+  width: min(560px, 100%);
+  height: auto;
+  max-height: 100%;
+  border: 4px solid var(--ink);
+  border-radius: 8px;
+}
+
+/* ================= celular e tablet em pé: nomes curtos, marca de "aqui" no canto ================= */
+@media (max-width: 899px), (max-height: 519px) {
+  .hub-menu-tile-prefix {
+    display: none;
+  }
+  /* o selo AQUI vira uma etiqueta pequena presa na borda de cima do tile: não ocupa a largura do nome
+     (o nome nunca quebra nem é cortado por ela) */
+  .hub-menu-tile[aria-current='page']::after {
+    position: absolute;
+    top: -9px;
+    right: 8px;
+    margin: 0;
+    padding: 2px 3px;
+  }
+  /* Opções: a descrição usa a largura toda e o valor ◀ ▶ fica embaixo, à direita */
+  .hub-menu-row {
+    grid-template-columns: minmax(0, 1fr) auto min(var(--value-w), calc(100% - 96px)) auto;
+    grid-template-areas:
+      'main main main main'
+      '. prev value next';
+    padding: 2px 4px 0 10px;
+  }
+  .hub-menu-row-main {
+    grid-area: main;
+    padding-bottom: 0;
+  }
+  .hub-menu-row > .hub-menu-row-arrow:nth-of-type(2) {
+    grid-area: prev;
+  }
+  .hub-menu-row-value {
+    grid-area: value;
+  }
+  .hub-menu-row > .hub-menu-row-arrow:last-child {
+    grid-area: next;
+  }
+}
+
+/* ================= celular estreito ================= */
+@media (max-width: 380px) {
+  .hub-menu-screen {
+    padding: 10px;
+  }
+  .hub-menu-grid,
+  .hub-help-keys {
+    gap: 8px;
+  }
+  .hub-menu-tile {
+    gap: 5px;
+    padding: 7px 6px;
+    font-size: 9px;
+  }
+  .hub-menu-tile img {
+    width: 24px;
+    height: 24px;
+  }
+  .hub-help-keys li {
+    gap: 6px;
+    padding: 7px 6px;
+  }
+}
+
+/* ================= celular em pé estreito (< 340px): nome do tile sempre inteiro ================= */
+@media (max-width: 339px) {
+  .hub-menu-tile {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  .hub-menu-tile img {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/* ================= celular alto: os tiles crescem até a descrição (sem vazio no meio) =================
+   os 9 cabem inteiros acima da descrição (portão final, arte 3): fileiras de 64px no mínimo, 6px entre elas */
+@media (max-width: 899px) and (min-height: 760px) {
+  .hub-menu-screen.is-main > .hub-menu-grid {
+    flex: 1 1 auto;
+    grid-auto-rows: minmax(64px, 1fr);
+    row-gap: 6px;
+  }
+  /* tiles altos: ícone em cima do nome centralizado (a mesma linguagem do deitado) */
+  .hub-menu-grid > .hub-menu-tile {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding-block: 5px;
+    text-align: center;
+  }
+  .hub-menu-grid > .hub-menu-tile img {
+    width: 30px;
+    height: 30px;
+  }
+  /* Opções: cartões mais justos, os 4 cabem */
+  .hub-menu-list {
+    gap: 4px;
+  }
+  .hub-menu-row > .hub-menu-row-main {
+    gap: 2px;
+    padding-top: 2px;
+  }
+  .hub-menu-screen.is-options .hub-menu-list {
+    padding-bottom: 8px;
+  }
+  /* a frase do pé tem 3 linhas (a música na BEYOND FM): menos papel em volta, os 4 cartões continuam inteiros */
+  .hub-menu-screen.is-options > .hub-menu-sub {
+    gap: 10px;
+  }
+  .hub-menu-screen.is-options .hub-menu-desc {
+    margin-top: 0;
+    padding-block: 6px;
+    line-height: 1.3;
+  }
+}
+
+/* ================= telas baixas: tiles mais baixos e menos respiro, a descrição continua inteira ================= */
+@media (max-height: 700px) and (max-width: 899px) {
+  .hub-menu-grid {
+    gap: 8px;
+  }
+  .hub-menu-tile {
+    min-height: 44px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  .hub-menu-tile img {
+    width: 24px;
+    height: 24px;
+  }
+  /* a descrição numa linha só, presa embaixo e fora da grade (nunca cobre o último tile) */
+  .hub-menu-desc {
+    position: static;
+    margin-top: 8px;
+    padding: 6px 8px;
+    overflow: hidden;
+    font-size: 13px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    box-shadow: none;
+  }
+  /* Opções: a frase fixa do pé sai; o LCD e as linhas já dizem tudo */
+  .hub-menu-sub .hub-menu-desc {
+    display: none;
+  }
+  .hub-help-keys {
+    gap: 6px;
+  }
+  .hub-help-keys li {
+    min-height: 44px;
+    flex-direction: row;
+    gap: 8px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  /* tela baixa: sem o desenho da tecla (os cartões voltam a uma linha e tudo cabe sem rolar) */
+  .hub-help-glyph {
+    display: none;
+  }
+  .hub-menu-screen.is-help {
+    padding-block: 10px;
+  }
+  .hub-menu-sub {
+    gap: 8px;
+  }
+  /* Ajuda: 6 cartões, o SISTEMAS e o Rotom inteiros na tela baixa */
+  .hub-menu-help {
+    gap: 6px;
+  }
+  .hub-help-talk {
+    padding-top: 0;
+  }
+  .hub-help-talk .cs-rotom {
+    padding-top: 14px;
+    padding-bottom: 22px;
+    font-size: 15px;
+  }
+}
+
+/* ================= celular baixo em pé: os 6 cartões em 3 colunas de 2 fileiras (a tecla em cima da palavra),
+   para o SISTEMAS e o Rotom caberem embaixo ================= */
+@media (max-height: 700px) and (max-width: 899px) and (orientation: portrait) {
+  .hub-help-keys {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px 6px;
+  }
+  .hub-menu-screen.is-help .hub-help-keys li {
+    flex-direction: column;
+    gap: 3px;
+    padding: 3px 2px;
+    line-height: 1.1;
+  }
+  .hub-help-key-text {
+    flex-direction: column;
+    gap: 3px;
+  }
+  .hub-menu-screen.is-help {
+    padding-block: 8px;
+  }
+}
+
+/* ================= celular deitado: MENU em 4 colunas, descrição inteira; Opções em uma linha ================= */
+@media (orientation: landscape) and (min-width: 700px) {
+  .hub-menu-row {
+    grid-template-columns: minmax(0, 1fr) auto min(var(--value-w), calc(100% - 96px)) auto;
+    grid-template-areas: none;
+    padding: 2px 4px 2px 10px;
+  }
+  .hub-menu-row > .hub-menu-row-main,
+  .hub-menu-row > .hub-menu-row-value,
+  .hub-menu-row > .hub-menu-row-arrow:nth-of-type(2),
+  .hub-menu-row > .hub-menu-row-arrow:last-child {
+    grid-area: auto;
+  }
+  .hub-menu-row > .hub-menu-row-main {
+    padding-bottom: 6px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 519px) and (min-width: 561px) {
+  .hub-menu-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .hub-menu-grid > .hub-menu-tile:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+  /* último tile sozinho na 3ª posição da fileira (7 tiles): ocupa as 2 colunas que sobram */
+  .hub-menu-grid > .hub-menu-tile:last-child:nth-child(4n + 3) {
+    grid-column: span 2;
+  }
+  /* 4 colunas estreitas: ícone em cima do nome, para o nome caber inteiro (só nos tiles da grade;
+     o link SISTEMAS da Ajuda continua em linha) */
+  .hub-menu-grid > .hub-menu-tile {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 5px 4px;
+    text-align: center;
+  }
+  .hub-menu-desc {
+    white-space: normal;
+  }
+  /* Ajuda deitada: 6 cartões em 3 colunas (2 fileiras; o SISTEMAS e o Rotom cabem embaixo) */
+  .hub-help-keys {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* os tiles crescem até a descrição (sem vazio no meio) */
+  .hub-menu-screen.is-main > .hub-menu-grid {
+    flex: 1 1 auto;
+    grid-auto-rows: minmax(52px, 1fr);
+  }
+  .hub-menu-grid > .hub-menu-tile img {
+    width: 28px;
+    height: 28px;
+  }
+  /* Opções: cartões mais baixos, os 4 cabem sem rolar */
+  .hub-menu-list {
+    gap: 4px;
+  }
+  .hub-menu-row > .hub-menu-row-main {
+    gap: 2px;
+    padding-block: 3px;
+  }
+  .hub-menu-screen.is-options .hub-menu-list {
+    padding-bottom: 8px;
+  }
+}
+/* ================= telas minúsculas (zoom alto): a descrição volta para o fim da lista, sem cobrir os tiles ================= */
+@media (max-height: 420px) and (max-width: 899px) {
+  .hub-menu-desc {
+    position: static;
+    box-shadow: none;
+  }
+}
+
+/* ================= arranjo minúsculo (320×256, zoom alto): MENU em uma coluna, nomes sempre inteiros
+   (o cursor segue as colunas desenhadas: useConsoleInput lê grid-template-columns) ================= */
+@media (orientation: landscape) and (max-width: 560px) and (max-height: 519px) {
+  .hub-menu-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .hub-menu-grid > .hub-menu-tile:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+  /* Opções: ◀ valor ▶ ocupam a linha de baixo inteira; setas de 30px (o toque continua com 44px) */
+  .hub-menu-row {
+    grid-template-columns: 30px minmax(0, 1fr) 30px;
+    grid-template-areas:
+      'main main main'
+      'prev value next';
+  }
+  .hub-menu-row-arrow {
+    width: 30px;
+  }
+  .hub-menu-row-arrow::before {
+    content: '';
+    position: absolute;
+    inset: 0 -7px;
+  }
+}
+
+/* ================= computador: a tela é maior, as letras acompanham ================= */
+@media (min-width: 900px) and (min-height: 520px) {
+  .hub-menu-screen {
+    padding: 18px 20px;
+  }
+  /* os 9 itens cabem inteiros acima da descrição (portão final, arte 3): 5 fileiras de 52px e 6px entre elas (só na
+     grade do MENU; o SISTEMAS da Ajuda continua com 58px) */
+  .hub-menu-grid {
+    gap: 6px 18px;
+  }
+  .hub-menu-tile {
+    min-height: 58px;
+    font-size: 12px;
+  }
+  .hub-menu-grid > .hub-menu-tile {
+    min-height: 52px;
+    padding-block: 5px;
+  }
+  .hub-menu-tile img {
+    width: 36px;
+    height: 36px;
+  }
+  .hub-menu-desc {
+    font-size: 20px;
+  }
+  .hub-menu-row-main b,
+  .hub-menu-row-value {
+    font-size: 12px;
+  }
+  .hub-menu-row {
+    --value-w: calc(17 * 12px);
+  }
+  .hub-menu-row-main small {
+    font-size: 15px;
+  }
+  .hub-help-keys {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hub-help-keys li {
+    min-height: 58px;
+    gap: 6px;
+    padding-block: 6px;
+    font-size: 20px;
+  }
+  .hub-help-keys b {
+    font-size: 12px;
+  }
+  /* computador: as teclas no tamanho da etapa 1 (36px); o cartão e o respiro acima do Rotom cedem para tudo caber */
+  .hub-help-glyph.is-dpad {
+    width: 36px;
+    height: 36px;
+  }
+  .hub-help-glyph.is-a,
+  .hub-help-glyph.is-b {
+    width: 20px;
+    height: 36px;
+  }
+  .hub-help-glyph.is-start {
+    width: 40px;
+    height: 16px;
+    margin: 10px 0;
+  }
+  .hub-help-glyph.is-select {
+    width: 40px;
+    height: 28px;
+    margin: 4px 0;
+  }
+  .hub-help-glyph.is-skin {
+    width: 26px;
+    height: 26px;
+    margin: 5px 0;
+  }
+  .hub-help-glyph.is-skin::after {
+    top: 3px;
+    left: 4px;
+  }
+  .hub-help-talk {
+    padding-top: 8px;
+  }
+}
+
+/* o ● do botão de cor: no Press Start ele vira um pontinho fora do centro; a plaquinha desenha o botão redondo
+   no meio (o ● continua no texto, para o leitor de tela). Depois das regras do computador: nada desce de força. */
+/* C36: a plaquinha tem o tamanho das de uma letra (A, B: a letra de 1em + 5px de cada lado; 1.2em + 6px de altura) e
+   o botão redondo fica no meio com o tamanho de antes */
+.hub-help-keys li[data-key='skin'] b {
+  position: relative;
+  box-sizing: border-box;
+  width: calc(1em + 10px);
+  height: calc(1.2em + 6px);
+  padding: 0;
+  color: transparent;
+}
+.hub-help-keys li[data-key='skin'] b::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(0.6em + 3px);
+  height: calc(0.6em + 3px);
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--cream);
+}
+.hub-help-keys li.is-on[data-key='skin'] b::after {
+  background: var(--ink);
+}
+
+/* ================= movimento reduzido (DA §7): cursor parado ================= */
+@media (prefers-reduced-motion: reduce) {
+  .hub-menu-row:has(> .hub-menu-row-main:focus-visible),
+  .hub-menu-row:has(> .hub-menu-row-main[data-cursor-on]:focus) {
+    animation: none;
+  }
+}
+
+/* Voltar do MENU: só para leitor de tela (o B e o Escape fazem o mesmo no teclado). */
+.hub-menu-back {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

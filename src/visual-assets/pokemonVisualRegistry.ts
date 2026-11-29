@@ -2,7 +2,14 @@ import { getPokemonAssetUrl } from './assetBaseUrl';
 import { resolveTypeIconPath } from './TypeIcon';
 
 export type PokemonVisualVariant = 'regular' | 'shiny';
-export type PokemonImageRole = 'official-artwork' | 'home-artwork' | 'icon' | 'portrait';
+export type PokemonImageRole =
+  | 'official-artwork'
+  | 'home-artwork'
+  | 'icon'
+  | 'portrait'
+  | 'pixel'
+  | 'pixel-animated';
+export type PokemonFacing = 'front' | 'back';
 
 export type PokemonSpeciesVisualAssets = {
   artworkHome: string;
@@ -27,6 +34,7 @@ export type VisualProviderId =
   | 'pokeapi-official-artwork'
   | 'pokeapi-gen8-icon'
   | 'pokeapi-core-sprite'
+  | 'pokeapi-animated-sprite'
   | 'pmdcollab-portrait'
   | 'partywhale-type-icons'
   | 'generations-cobblemon-3d';
@@ -54,6 +62,11 @@ export const POKEMON_VISUAL_PROVIDERS: Readonly<Record<VisualProviderId, {
   'pokeapi-core-sprite': {
     role: 'lightweight-shiny-navigation-sprite',
     source: 'PokeAPI/sprites · core sprites',
+    rights: 'pokemon-derived',
+  },
+  'pokeapi-animated-sprite': {
+    role: 'pixel-animated-sprite',
+    source: 'PokeAPI/sprites · generation-v animated sprites',
     rights: 'pokemon-derived',
   },
   'pmdcollab-portrait': {
@@ -103,12 +116,27 @@ export function getPokemonSpeciesVisualAssets(
   };
 }
 
+const ANIMATED_SPRITE_MAX_DEX = 649;
+
+function pixelStillUrl(dex: number, variant: PokemonVisualVariant, facing: PokemonFacing) {
+  const back = facing === 'back' ? '/back' : '';
+  const shiny = variant === 'shiny' ? '/shiny' : '';
+  return `${POKEAPI_SPRITES_ROOT}${back}${shiny}/${dex}.png`;
+}
+
+function pixelAnimatedUrl(dex: number, variant: PokemonVisualVariant, facing: PokemonFacing) {
+  const back = facing === 'back' ? '/back' : '';
+  const shiny = variant === 'shiny' ? '/shiny' : '';
+  return `${POKEAPI_SPRITES_ROOT}/versions/generation-v/black-white/animated${back}${shiny}/${dex}.gif`;
+}
+
 export function getPokemonImageSources(
   dex: number,
   assetRole: PokemonImageRole,
   variant: PokemonVisualVariant = 'regular',
   formSlug?: string,
   speciesSlug?: string,
+  facing: PokemonFacing = 'front',
 ): readonly PokemonVisualImageSource[] {
   // The Gen I-III catalog names the default form with the same slug as its
   // species (for example species "charizard" + form "charizard"). Only a
@@ -138,6 +166,14 @@ export function getPokemonImageSources(
     src: visual.portrait,
   };
 
+  const pixelStill = (face: PokemonFacing): PokemonVisualImageSource => ({
+    role: 'pixel',
+    provider: 'pokeapi-core-sprite',
+    src: pixelStillUrl(dex, variant, face),
+  });
+  // Back sprites do not exist for every species: fall through to the front one.
+  const pixelStills = facing === 'back' ? [pixelStill('back'), pixelStill('front')] : [pixelStill('front')];
+
   switch (assetRole) {
     case 'official-artwork':
       return [official, home, icon];
@@ -149,6 +185,21 @@ export function getPokemonImageSources(
       // Portraits are a visual language of their own. Never fall through to HOME/artwork,
       // otherwise one shiny can look unrelated to the other five members of the same team.
       return [portrait];
+    case 'pixel':
+      return [...pixelStills, official];
+    case 'pixel-animated': {
+      const animated: PokemonVisualImageSource[] =
+        dex <= ANIMATED_SPRITE_MAX_DEX
+          ? [
+              {
+                role: 'pixel-animated',
+                provider: 'pokeapi-animated-sprite',
+                src: pixelAnimatedUrl(dex, variant, facing),
+              },
+            ]
+          : [];
+      return [...animated, ...pixelStills, official];
+    }
   }
 }
 
