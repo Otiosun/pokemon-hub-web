@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRefreshGate, REFRESH_LOCK_MS } from './refreshGate';
+import { createLatestRequestGate, createRefreshGate, REFRESH_LOCK_MS } from './refreshGate';
 
 describe('createRefreshGate (G19: focus + visibilitychange = uma recarga)', () => {
   it('o primeiro gatilho passa; o segundo dentro da trava, não', () => {
@@ -17,5 +17,37 @@ describe('createRefreshGate (G19: focus + visibilitychange = uma recarga)', () =
 
   it('a trava é de cerca de 1 s', () => {
     expect(REFRESH_LOCK_MS).toBe(1000);
+  });
+});
+
+describe('createLatestRequestGate (respostas fora de ordem)', () => {
+  it('não deixa uma resposta antiga sobrescrever a mais recente', async () => {
+    const gate = createLatestRequestGate();
+    const published: string[] = [];
+    let resolveOld: (value: string) => void = () => undefined;
+    const oldResponse = new Promise<string>((resolve) => {
+      resolveOld = resolve;
+    });
+    const old = gate.begin();
+    const pending = oldResponse.then((value) => {
+      if (old()) published.push(value);
+    });
+    const latest = gate.begin();
+    if (latest()) published.push('revogado');
+    resolveOld('ativo');
+    await pending;
+    expect(published).toEqual(['revogado']);
+  });
+
+  it('invalida a consulta pendente no cleanup, mesmo após uma nova montagem', () => {
+    const gate = createLatestRequestGate();
+    const old = gate.begin();
+    gate.invalidate();
+    expect(old()).toBe(false);
+    const next = gate.begin();
+    expect(old()).toBe(false);
+    expect(next()).toBe(true);
+    gate.invalidate();
+    expect(next()).toBe(false);
   });
 });

@@ -4,7 +4,7 @@ import { consoleHints } from '../../console/consoleHints';
 import { screenTransition, shrinkTo } from '../../console/consoleTransition';
 import { PlateText } from '../../console/PlateText';
 import { RotomDialog } from '../../console/RotomDialog';
-import { useRefreshOnReturn, useVisibleClock } from '../../console/refreshGate';
+import { createLatestRequestGate, useRefreshOnReturn, useVisibleClock } from '../../console/refreshGate';
 import { readScreenItem, rememberScreenItem } from '../../console/screenMemory';
 import {
   type BenefitRow,
@@ -113,19 +113,22 @@ export function BenefitsPage() {
 
   // A consulta: `fresh` volta à tela CONSULTANDO (a primeira e o TENTAR NOVAMENTE, G15 — sem recarregar a página);
   // `keep` consulta por baixo da lista ao voltar à página.
-  const mountedRef = useRef(true);
-  const load = useCallback(async (mode: 'fresh' | 'keep') => {
-    if (mode === 'fresh') setState({ status: 'loading' });
-    const result = await getOwnBenefits();
-    if (mountedRef.current) setState(result);
-  }, []);
+  const [latestRequest] = useState(createLatestRequestGate);
+  const load = useCallback(
+    async (mode: 'fresh' | 'keep') => {
+      const isCurrent = latestRequest.begin();
+      if (mode === 'fresh') setState({ status: 'loading' });
+      const result = await getOwnBenefits();
+      if (isCurrent()) setState(result);
+    },
+    [latestRequest],
+  );
   useEffect(() => {
-    mountedRef.current = true;
     void load('fresh');
     return () => {
-      mountedRef.current = false;
+      latestRequest.invalidate();
     };
-  }, [load]);
+  }, [latestRequest, load]);
   // focus e visibilitychange chegam juntos ao voltar à página: uma consulta só (G19)
   useRefreshOnReturn(() => {
     setNow(Date.now());

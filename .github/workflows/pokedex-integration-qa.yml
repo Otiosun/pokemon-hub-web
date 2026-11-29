@@ -1,0 +1,68 @@
+name: Pokedex integration QA
+
+on:
+  pull_request:
+    branches:
+      - layout-pokedex
+  push:
+    branches:
+      - qa/layout-pokedex-benefits-latest-response
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pokedex-qa-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.19.0
+      - run: corepack enable
+      - run: corepack prepare pnpm@11.23.0 --activate
+      - run: pnpm install --ignore-scripts --no-frozen-lockfile
+      - name: Lint and typecheck
+        run: |
+          pnpm check
+          pnpm typecheck
+      - name: Unit tests
+        run: pnpm test:run
+      - name: Build frontend for private-route smoke (not the full 3D build)
+        run: pnpm exec vite build
+      - name: Browser QA in real time
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/pokedex-qa
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          pnpm exec vite --host 127.0.0.1 --port 4173 > /tmp/pokedex-qa/dev.log 2>&1 &
+          DEV_PID=$!
+          pnpm exec vite preview --host 127.0.0.1 --port 4174 > /tmp/pokedex-qa/preview.log 2>&1 &
+          PREVIEW_PID=$!
+          "$CHROME" --headless=new --no-sandbox --disable-dev-shm-usage --disable-gpu --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --user-data-dir=/tmp/pokedex-qa-profile about:blank > /tmp/pokedex-qa/chrome.log 2>&1 &
+          CHROME_PID=$!
+          trap 'kill "$CHROME_PID" "$DEV_PID" "$PREVIEW_PID" 2>/dev/null || true' EXIT
+          for url in http://127.0.0.1:4173/scripts/trainer-card-visual-uat.html http://127.0.0.1:4174/pokemon http://127.0.0.1:9222/json/version; do
+            for i in $(seq 1 60); do
+              if curl -fsS "$url" >/dev/null; then break; fi
+              sleep 0.5
+            done
+            curl -fsS "$url" >/dev/null
+          done
+          CDP_ENDPOINT=http://127.0.0.1:9222 BASE_URL=http://127.0.0.1:4174 DEV_URL=http://127.0.0.1:4173 OUTPUT_DIR=/tmp/pokedex-qa node scripts/pokedex-integration-qa-cdp.mjs
+      - name: Upload screenshots, DOM and browser diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pokedex-integration-qa
+          path: /tmp/pokedex-qa
+          if-no-files-found: warn
+          retention-days: 3
